@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../lib/api-error';
 import type { EditionSettingsDto } from '../../lib/race.types';
 import {
+  describeSettingsForm,
+  isOrganiserListFull,
   addOrganiserEmail,
   buildSettingsFormDefaults,
   buildSettingsPayload,
@@ -359,5 +361,50 @@ describe('hasInvalidPrice', () => {
     expect(hasInvalidPrice(new Set(['price']))).toBe(true);
     expect(hasInvalidPrice(new Set(['relayPrice']))).toBe(true);
     expect(hasInvalidPrice(new Set(['payeeIban']))).toBe(false);
+  });
+});
+
+describe('isOrganiserListFull', () => {
+  it('is full at the last organiser allowed', () => {
+    const emails = Array.from({ length: MAXIMUM_ORGANISERS }, (_, rank) => `o${rank}@example.test`);
+    expect(isOrganiserListFull(emails)).toBe(true);
+    expect(isOrganiserListFull(emails.slice(1))).toBe(false);
+  });
+});
+
+describe('describeSettingsForm', () => {
+  const AT_REST = { isSaving: false, isRefused: false };
+
+  it('lets a valid form be saved, once at a time', () => {
+    expect(describeSettingsForm(VALUES, AT_REST)).toEqual({
+      invalidFields: new Set(),
+      isTight: false,
+      paymentLabelRoom: selectPaymentLabelRoom(new Set()),
+      isPriceInvalid: false,
+      isIbanInvalid: false,
+      isPaymentRowInvalid: false,
+      canSave: true,
+    });
+    expect(describeSettingsForm(VALUES, { ...AT_REST, isSaving: true }).canSave).toBe(false);
+  });
+
+  it('makes room for the message of a refusal without holding the save', () => {
+    const view = describeSettingsForm(VALUES, { ...AT_REST, isRefused: true });
+    expect(view).toMatchObject({ isTight: true, canSave: true });
+  });
+
+  it('names the field to mend in the row of the price and the account', () => {
+    expect(describeSettingsForm({ ...VALUES, price: 'free' }, AT_REST)).toMatchObject({
+      isTight: true,
+      isPriceInvalid: true,
+      isIbanInvalid: false,
+      isPaymentRowInvalid: true,
+      canSave: false,
+    });
+    expect(describeSettingsForm({ ...VALUES, payeeIban: 'FR00' }, AT_REST)).toMatchObject({
+      isPriceInvalid: false,
+      isIbanInvalid: true,
+      isPaymentRowInvalid: true,
+    });
   });
 });

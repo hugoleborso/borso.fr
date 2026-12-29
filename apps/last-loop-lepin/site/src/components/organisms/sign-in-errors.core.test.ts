@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../lib/api-error';
 import {
+  selectNewPasswordStep,
   isPasswordChangeRequired,
   isResetLinkExpired,
   PASSWORD_RESET_ERROR_VALUES,
@@ -90,5 +91,19 @@ describe('isPasswordChangeRequired', () => {
     );
     expect(isPasswordChangeRequired(new Error('offline'))).toBe(false);
     expect(isPasswordChangeRequired(null)).toBe(false);
+  });
+});
+
+describe('selectNewPasswordStep', () => {
+  const expired = new ApiError(410, { reason: 'reset-link-expired' });
+
+  it('keeps the form until the password is saved, and through a refusal that can be retried', () => {
+    expect(selectNewPasswordStep(false, null)).toBe('form');
+    expect(selectNewPasswordStep(false, new ApiError(502, null))).toBe('form');
+    expect(selectNewPasswordStep(true, null)).toBe('saved');
+  });
+
+  it('gives up on a link that has expired', () => {
+    expect(selectNewPasswordStep(false, expired)).toBe('expired');
   });
 });

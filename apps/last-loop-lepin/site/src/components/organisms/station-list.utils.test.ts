@@ -1,6 +1,8 @@
+import { MAXIMUM_STATIONS } from '@domain/registration-limits.core';
 import { describe, expect, it } from 'vitest';
 import type { StationDto } from '../../lib/race.types';
 import {
+  isStationListFull,
   addStation,
   buildStationCode,
   buildStationId,
@@ -94,5 +96,13 @@ describe('buildStationCode', () => {
   it('numbers the stations from P1', () => {
     expect(buildStationCode(0)).toBe('P1');
     expect(buildStationCode(4)).toBe('P5');
+  });
+});
+
+describe('isStationListFull', () => {
+  it('is full at the last station allowed', () => {
+    const stations = Array.from({ length: MAXIMUM_STATIONS }, () => LAKE);
+    expect(isStationListFull(stations)).toBe(true);
+    expect(isStationListFull(stations.slice(1))).toBe(false);
   });
 });

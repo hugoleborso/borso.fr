@@ -23,6 +23,7 @@ import {
   listStationMarkers,
   selectProjectionMode,
 } from './course-map-markers.core';
+import { hasNoArea } from './course-map.utils';
 
 interface CourseMapProps {
   readonly edition: RaceEditionDto;
@@ -103,8 +104,7 @@ function drawContours(layer: L.LayerGroup, contours: ContourLines, attribution: 
 }
 
 function capZoomOut(map: L.Map, trackBounds: L.LatLngBounds): void {
-  const frame = map.getSize();
-  if (frame.x === 0 || frame.y === 0) return;
+  if (hasNoArea(map.getSize())) return;
   map.setMinZoom(map.getBoundsZoom(trackBounds) - ZOOM_LEVELS_PAST_TRACK);
 }
 
@@ -114,8 +114,7 @@ function markPastContours(map: L.Map, container: HTMLElement, drawn: L.LatLngBou
 }
 
 function fitTrack(map: L.Map, latLngs: readonly L.LatLngTuple[]): void {
-  const frame = map.getSize();
-  if (frame.x === 0 || frame.y === 0) return;
+  if (hasNoArea(map.getSize())) return;
   map.fitBounds(L.latLngBounds([...latLngs]), { padding: FIT_BOUNDS_PADDING, animate: false });
 }
 

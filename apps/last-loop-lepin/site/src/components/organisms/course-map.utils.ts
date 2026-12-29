@@ -128,6 +128,10 @@ export function avatarHtmlWithPhoto(input: AvatarHtmlInput): string {
   return `<span class="${MAP_AVATAR_CLASS}" data-runner-slug="${escapeHtml(input.slug)}" data-surface="map" style="width:${MAP_AVATAR_PX}px;height:${MAP_AVATAR_PX}px"><img class="${MAP_AVATAR_PHOTO_CLASS}" src="${escapeHtml(view.photoUrl)}" alt="${escapeHtml(input.displayName)}" style="width:${MAP_AVATAR_PX}px;height:${MAP_AVATAR_PX}px" onerror="this.parentNode.innerHTML=${escapedInitialsHtmlJson}"></span>`;
 }
 
+export function hasNoArea(frame: { readonly x: number; readonly y: number }): boolean {
+  return frame.x === 0 || frame.y === 0;
+}
+
 export interface RaceTimingInputs {
   readonly status: 'setup' | 'live' | 'finished';
   readonly startsAt: string;

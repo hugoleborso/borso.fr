@@ -1,4 +1,5 @@
 import { useForm } from '@tanstack/react-form';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MAXIMUM_PASSWORD_LENGTH, MINIMUM_PASSWORD_LENGTH } from '@domain/account-limits.core';
 import { replaceLocation } from '../../lib/navigation';
@@ -6,13 +7,13 @@ import { listPresent } from '../../lib/optional.utils';
 import { useNewPassword } from '../../lib/queries/auth';
 import { Button } from '../atoms/Button';
 import { ErrorText } from '../atoms/ErrorText';
-import { Show } from '../atoms/Show';
 import { FormField } from '../molecules/FormField';
 import { PATH_BY_TAB } from './app-tabs.core';
 import {
-  isResetLinkExpired,
+  type NewPasswordStep,
   PASSWORD_RESET_ERROR_VALUES,
   selectForgottenPasswordErrorKey,
+  selectNewPasswordStep,
 } from './sign-in-errors.core';
 
 const PASSWORD_ID = 'new-password';
@@ -29,13 +30,56 @@ function openSignInForm(): void {
 export function NewPasswordForm({ token }: NewPasswordFormProps) {
   const { t } = useTranslation();
   const newPassword = useNewPassword();
-  const isExpired = isResetLinkExpired(newPassword.error);
+  const step = selectNewPasswordStep(newPassword.isSuccess, newPassword.error);
   const form = useForm({
     defaultValues: { password: '' },
     onSubmit: ({ value }) => {
       newPassword.mutate({ token, password: value.password });
     },
   });
+
+  const bodyByStep: Readonly<Record<NewPasswordStep, ReactNode>> = {
+    form: (
+      <form
+        className="flex flex-col gap-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void form.handleSubmit();
+        }}
+      >
+        <form.Field name="password">
+          {(field) => (
+            <FormField
+              maximumLength={MAXIMUM_PASSWORD_LENGTH}
+              id={PASSWORD_ID}
+              label={t('account.password.new-password')}
+              type="password"
+              value={field.state.value}
+              onValueChange={field.handleChange}
+              onBlur={field.handleBlur}
+              autoComplete="new-password"
+              minimumLength={MINIMUM_PASSWORD_LENGTH}
+              required
+            />
+          )}
+        </form.Field>
+        <Button type="submit" variant="primary" disabled={newPassword.isPending}>
+          {t('account.forgotten-password.save')}
+        </Button>
+      </form>
+    ),
+    saved: (
+      <>
+        <p role="status" className="m-0 text-[14px]">
+          {t('account.forgotten-password.done')}
+        </p>
+        <Button variant="primary" onClick={openSignInForm}>
+          {t('account.password.submit-sign-in')}
+        </Button>
+      </>
+    ),
+    expired: <Button onClick={openSignInForm}>{t('account.forgotten-password.back')}</Button>,
+  };
 
   return (
     <section className="flex flex-col gap-[18px]">
@@ -45,46 +89,7 @@ export function NewPasswordForm({ token }: NewPasswordFormProps) {
           {t(selectForgottenPasswordErrorKey(error), PASSWORD_RESET_ERROR_VALUES)}
         </ErrorText>
       ))}
-      <Show when={!newPassword.isSuccess && !isExpired}>
-        <form
-          className="flex flex-col gap-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void form.handleSubmit();
-          }}
-        >
-          <form.Field name="password">
-            {(field) => (
-              <FormField
-                maximumLength={MAXIMUM_PASSWORD_LENGTH}
-                id={PASSWORD_ID}
-                label={t('account.password.new-password')}
-                type="password"
-                value={field.state.value}
-                onValueChange={field.handleChange}
-                onBlur={field.handleBlur}
-                autoComplete="new-password"
-                minimumLength={MINIMUM_PASSWORD_LENGTH}
-                required
-              />
-            )}
-          </form.Field>
-          <Button type="submit" variant="primary" disabled={newPassword.isPending}>
-            {t('account.forgotten-password.save')}
-          </Button>
-        </form>
-      </Show>
-      <Show when={newPassword.isSuccess}>
-        <p role="status" className="m-0 text-[14px]">
-          {t('account.forgotten-password.done')}
-        </p>
-        <Button variant="primary" onClick={openSignInForm}>
-          {t('account.password.submit-sign-in')}
-        </Button>
-      </Show>
-      <Show when={isExpired}>
-        <Button onClick={openSignInForm}>{t('account.forgotten-password.back')}</Button>
-      </Show>
+      {bodyByStep[step]}
     </section>
   );
 }

@@ -18,7 +18,7 @@ import { type RegistrationErrorKey, selectRegistrationErrorKey } from './registr
 import { FormGapsNote } from './FormGapsNote';
 import {
   deriveProfileFormGaps,
-  hasNoGap,
+  describeProfileForm,
   type RegistrationFormTab,
   selectOpeningTab,
 } from './form-gaps.core';
@@ -95,8 +95,12 @@ export function TeamJoinForm({
   });
   const values = useSelector(form.store, (state) => state.values.edited);
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
-  const gaps = deriveProfileFormGaps(values, requiresLicenceOrPps);
-  const canSubmit = hasNoGap(gaps) && hasAcceptedWaiver && !isSubmitting;
+  const { gaps, canSubmit } = describeProfileForm({
+    values,
+    requiresLicenceOrPps,
+    isWaiverMissing: !hasAcceptedWaiver,
+    isSubmitting,
+  });
 
   return (
     <form

@@ -293,7 +293,7 @@ describe('screens-fit-safari', () => {
       <BibKeypad
         isTight={false}
         tiles={[]}
-        runnersBeingMarked={new Set()}
+
         onPunch={vi.fn()}
         lastMark={null}
       />,

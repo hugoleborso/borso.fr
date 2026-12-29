@@ -20,7 +20,7 @@ recorded against it.
 
 | Id | Weak point | Map | Engaged on | Countermeasure under way |
 | --- | --- | --- | --- | --- |
-| `gate-measures-nothing` | A gate reports green while measuring nothing | factory | 2026-10-10 | Shipped 2026-12-29: `scripts/gates/run.ts` refuses a gate that recognised nothing or cannot read what it found, `scripts/gates/planted-defects.test.ts` fails for a gate with no planted defect, and `scripts/wiring-survivors.sh` names the changed lines of any TypeScript file no test would miss, and the changed files it did not grade |
+| `gate-measures-nothing` | A gate reports green while measuring nothing | factory | 2026-10-10 | Shipped 2026-12-29: `scripts/gates/run.ts` refuses a gate that recognised nothing or cannot read what it found, and `scripts/gates/planted-defects.test.ts` fails for a gate with no planted defect |
 | `prose-stands-in-for-a-check` | A document asserts a property that nothing checks or nobody reads | factory | 2026-10-10 | Proposed: route each knowledge entry to the tool call that needs it, and level instruction edits at 5 |
 | `optimistic-write-undone` | An optimistic write is undone by a refetch, a stale DSQL read, or a concurrent write that commits last | product | 2026-10-10 | Shipped 2026-11-01: `borso/optimistic-mutation-declares-scope`. Proposed: extend `borso/no-refetch-of-optimistically-written-query` to `refetchInterval` |
 

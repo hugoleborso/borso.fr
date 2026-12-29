@@ -241,6 +241,10 @@ export function addOrganiserEmail(
   return [...emails, email];
 }
 
+export function isOrganiserListFull(emails: readonly string[]): boolean {
+  return emails.length >= MAXIMUM_ORGANISERS;
+}
+
 export function removeOrganiserEmail(emails: readonly string[], email: string): readonly string[] {
   return emails.filter((entry) => entry !== email);
 }
@@ -272,11 +276,42 @@ export function hasInvalidPrice(invalidFields: ReadonlySet<SettingsFieldName>): 
   return invalidFields.has('price') || invalidFields.has('relayPrice');
 }
 
+function hasInvalidPaymentRow(invalidFields: ReadonlySet<SettingsFieldName>): boolean {
+  return hasInvalidPrice(invalidFields) || invalidFields.has('payeeIban');
+}
+
 export type PaymentLabelRoom = 'clear' | 'none';
 
 export function selectPaymentLabelRoom(
   invalidFields: ReadonlySet<SettingsFieldName>,
 ): PaymentLabelRoom {
-  const isRowAboveIban = hasInvalidPrice(invalidFields) || invalidFields.has('payeeIban');
-  return isRowAboveIban && invalidFields.has('whatsappUrl') ? 'none' : 'clear';
+  return hasInvalidPaymentRow(invalidFields) && invalidFields.has('whatsappUrl') ? 'none' : 'clear';
+}
+
+export interface SettingsFormView {
+  readonly invalidFields: ReadonlySet<SettingsFieldName>;
+  readonly isTight: boolean;
+  readonly paymentLabelRoom: PaymentLabelRoom;
+  readonly isPriceInvalid: boolean;
+  readonly isIbanInvalid: boolean;
+  readonly isPaymentRowInvalid: boolean;
+  readonly canSave: boolean;
+}
+
+// @FollowsBlueprint core-view-projection
+export function describeSettingsForm(
+  values: RegistrationSettingsFormValues,
+  save: { readonly isSaving: boolean; readonly isRefused: boolean },
+): SettingsFormView {
+  const invalidFields = new Set(listInvalidSettingsFields(values));
+  const isValid = invalidFields.size === 0;
+  return {
+    invalidFields,
+    isTight: save.isRefused || !isValid,
+    paymentLabelRoom: selectPaymentLabelRoom(invalidFields),
+    isPriceInvalid: hasInvalidPrice(invalidFields),
+    isIbanInvalid: invalidFields.has('payeeIban'),
+    isPaymentRowInvalid: hasInvalidPaymentRow(invalidFields),
+    canSave: isValid && !save.isSaving,
+  };
 }

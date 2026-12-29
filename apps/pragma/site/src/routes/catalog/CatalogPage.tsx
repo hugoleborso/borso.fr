@@ -52,7 +52,7 @@ const FILTER_LABEL_KEY = {
 /**
  * @Blueprint route-list-page
  * @BlueprintName Route List Page
- * @BlueprintUsage Use for a route that reads a collection and renders it as a list or a grid.
+ * @BlueprintUsage Use for a route that reads a collection and renders it as a list or a grid. Read everything, then let one pure function return the finished view, and only draw it here.
  * @BlueprintDescription Calls one query hook per domain it needs, funnels their errors into a single message and their loading flags into a single flag, then hands the derivation to `catalog-page.core.ts` so sorting, filtering and the To learn projection stay pure and testable. The route owns only the search text and reads its filter from the address, so coming back from a song keeps it, and the markup below is one list organism, so the page holds no layout primitive of its own.
  */
 export function CatalogPage(): JSX.Element {

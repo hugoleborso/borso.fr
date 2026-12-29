@@ -49,14 +49,7 @@ Use only when the user knowingly defers the perspective for a follow-up; never a
 > *Use a visual interface to explain how the feature will work: BPMN / sequence diagram / domain modelling (DDD) / database changes.*
 
 - **Visual first.** BPMN / sequence diagram / domain model. Plain text only when a visual is genuinely overkill.
-- Numbered happy path. Each situation a sentence covers and whose answer could surprise is a `- Case:` line under it, with what the user then gets. The question step writes them.
-
-  ```markdown
-  6. A link that is unknown, already used or older than one hour is refused, and the page says to ask for a new one.
-     - Case: the link is longer than the schema accepts. The page says to ask for a new one too.
-     - Case: the network drops while the link is checked. The page says so and offers to try again.
-  ```
-
+- Numbered happy path.
 - Bulleted edge cases.
 - Bulleted error cases.
 - If a case is not listed here, it does not exist for this iteration.

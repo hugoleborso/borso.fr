@@ -90,7 +90,7 @@ function GatedRoute({ gateState }: GatedRouteProps): JSX.Element {
 /**
  * @Blueprint organism-query-owning
  * @BlueprintName Organism That Owns A Query
- * @BlueprintUsage Use for the lowest component allowed to call a query hook, where a screen region needs server data.
+ * @BlueprintUsage Use for the lowest component allowed to call a query hook, where a screen region needs server data. Read everything, then let one pure function return the finished view, and only draw it here.
  * @BlueprintDescription Calls the query hook at the organism level rather than in a molecule, hands the marker, the probe's answer and the cache's opening wait to `selectSessionGateState` in a covered core file, and indexes a table of views with the union it returns, so the component body carries no branch. The probe stays disabled until the browser holds a session marker, so a first time visitor sends no gated request. The route waits for the band, whose rows and waiting changes it reads, then keeps one element type across the opening states, so it mounts once beneath the opening screen.
  */
 export function RequireSession(): JSX.Element {

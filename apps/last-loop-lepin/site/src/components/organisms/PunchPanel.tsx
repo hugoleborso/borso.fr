@@ -25,22 +25,17 @@ import type { AdminErrorMessage } from './admin-errors.core';
 import { BibKeypad } from './BibKeypad';
 import {
   buildUndoRequests,
-  collectStationPassers,
+  describePunchPanel,
   describeRunnerForPunch,
-  countPunchedTiles,
   EMPTY_PUNCH_OVERLAY,
-  filterPunchTiles,
   FINISH_PLACE,
   type LastMark,
-  listPunchTiles,
-  listStationTiles,
   projectPunchLoopClock,
   type PunchMode,
   type PunchOverlay,
   type PunchTileFilter,
   type PunchTileTone,
   readPunchId,
-  selectPunchTileTone,
   selectRunnerBibText,
   withoutPendingPunch,
   withPendingPunch,
@@ -52,12 +47,6 @@ import { type ReportFailure, sendAbout } from './send-about.utils';
 import { hasEditionEnded } from './spectator.core';
 
 const EMPTY_STATIONS: readonly StationDto[] = [];
-const EMPTY_PASSAGES: readonly {
-  readonly runnerSlug: string;
-  readonly stationId: string;
-  readonly loopIndex: number;
-}[] = [];
-
 const TILE_CLASS =
   'flex min-h-16 w-full min-w-0 flex-col items-center justify-center gap-0.5 border-2 border-ink px-[3px] py-1 transition-transform duration-150 active:scale-[0.97] disabled:cursor-progress disabled:opacity-60';
 
@@ -79,8 +68,8 @@ interface PunchPanelProps {
 /**
  * @Blueprint organism-mutation-panel
  * @BlueprintName Organism Mutation Panel
- * @BlueprintUsage Use for a panel whose controls each fire a mutation and have to look applied before the server answers.
- * @BlueprintDescription Each tile's click handler writes an immutable overlay through `withPendingPunch` and then sends the write through `sendAbout`, whose refusal names the runner, puts the overlay back with `withoutPendingPunch` and reaches the page even once the panel is gone, so the optimistic state is a value rather than an effect watching the request. A tile waits for its own write alone, read from the library's cache with `useMutationState`, because `isPending` of a mutation speaks of its last send whatever runner it was about. The overlay carries the loop it belongs to, so the next loop simply stops matching it and nothing has to clear it. The tiles themselves come from `listPunchTiles`, a pure projection over the standings, the clock and the overlay.
+ * @BlueprintUsage Use for a panel whose controls each fire a mutation and have to look applied before the server answers. Read everything, then let one pure function return the finished view, and only draw it here.
+ * @BlueprintDescription Each tile's click handler writes an immutable overlay through `withPendingPunch` and then sends the write through `sendAbout`, whose refusal names the runner, puts the overlay back with `withoutPendingPunch` and reaches the page even once the panel is gone, so the optimistic state is a value rather than an effect watching the request. A tile waits for its own write alone, read from the library's cache with `useMutationState`, because `isPending` of a mutation speaks of its last send whatever runner it was about. The overlay carries the loop it belongs to, so the next loop simply stops matching it and nothing has to clear it. Every fact the panel reads goes to `describePunchPanel`, one pure function that answers the finished view: which tiles show, in which tone, which are held and what the counts say. The markup reads that view and decides nothing.
  */
 export function PunchPanel({
   edition,
@@ -112,30 +101,30 @@ export function PunchPanel({
   const clock = projectPunchLoopClock(edition.startsAt, edition.intervalMinutes, now.getTime());
   const loopIndex = clock.currentLoopIndex;
   const station = stations.find((candidate) => candidate.id === punchPlace) ?? null;
-  const tiles =
-    station === null
-      ? listPunchTiles(ranked, clock, overlay)
-      : listStationTiles(
-          ranked,
-          clock,
-          overlay,
-          collectStationPassers(passages.data?.passages ?? EMPTY_PASSAGES, station.id, loopIndex),
-        );
-  const runnersBeingMarked = station === null ? runnersBeingPunched : runnersPassing;
-  const punchedCount = countPunchedTiles(tiles);
-  const hasReadPassers = station === null || passages.data !== undefined;
+  const { tiles, shownTiles, counts, isTicketTight, isNobodyNoteShown } = describePunchPanel({
+    ranked,
+    clock,
+    overlay,
+    stationId: station?.id ?? null,
+    passages: passages.data?.passages,
+    runnersBeingPunched,
+    runnersPassing,
+    filter: tileFilter,
+    isFinishPrompted,
+    isFailureShown,
+  });
   const unread = t('common.empty-value');
   const tileFilterChips: readonly FilterChip<PunchTileFilter>[] = [
     {
       value: 'to-punch',
       label: t('admin.punch.filter-to-punch', {
-        total: hasReadPassers ? tiles.length - punchedCount : unread,
+        total: counts?.toPunch ?? unread,
       }),
       tone: 'alert',
     },
     {
       value: 'punched',
-      label: t('admin.punch.filter-punched', { total: hasReadPassers ? punchedCount : unread }),
+      label: t('admin.punch.filter-punched', { total: counts?.punched ?? unread }),
       tone: 'done',
     },
   ];
@@ -222,10 +211,10 @@ export function PunchPanel({
         stubLabel={t('admin.punch.ticket.top-label')}
         stubValue={t('admin.punch.ticket.top-minutes', { minutes: clock.minutesToNextTop })}
         stubNote={t('admin.punch.ticket.punched', {
-          punched: hasReadPassers ? punchedCount : unread,
+          punched: counts?.punched ?? unread,
           runners: tiles.length,
         })}
-        isTight={isFinishPrompted || isFailureShown}
+        isTight={isTicketTight}
       />
       <div className="grid shrink-0 auto-cols-fr grid-flow-col gap-1.5">
         <Show when={stations.length > 0}>
@@ -244,7 +233,7 @@ export function PunchPanel({
         </Show>
         <PunchModeSwitch mode={mode} onModeChange={setMode} />
       </div>
-      <Show when={tiles.length === 0 && !isFinishPrompted}>
+      <Show when={isNobodyNoteShown}>
         <div className="text-ink-3">{t('admin.punch.nobody')}</div>
       </Show>
       <Show when={mode === 'grid'}>
@@ -253,22 +242,21 @@ export function PunchPanel({
           // eslint-disable-next-line borso/no-vertical-scroll-container -- The bibs are the one list of this screen.
           className="m-0 grid min-h-0 list-none grid-cols-4 content-start gap-1 overflow-y-auto p-0 sm:grid-cols-8 sm:gap-1.5 lg:grid-cols-10"
         >
-          {filterPunchTiles(tiles, tileFilter).map((tile) => {
-            const tone = selectPunchTileTone(tile.isPunched, tile.isLate);
+          {shownTiles.map((tile) => {
             const runner = tile.entry.runner;
             return (
               <li key={runner.slug} className="flex min-w-0">
                 <button
                   type="button"
-                  className={clsx(TILE_CLASS, TILE_CLASS_BY_TONE[tone])}
-                  data-tone={tone}
+                  className={clsx(TILE_CLASS, TILE_CLASS_BY_TONE[tile.tone])}
+                  data-tone={tile.tone}
                   aria-label={t('admin.punch.tile-label', {
                     runner: describeRunnerForPunch(runner),
                   })}
                   onClick={() => {
                     markRunner(runner);
                   }}
-                  disabled={runnersBeingMarked.has(runner.slug)}
+                  disabled={tile.isHeld}
                 >
                   <span className="font-display type-24 leading-none tabular-nums">
                     {selectRunnerBibText(runner.bib)}
@@ -285,7 +273,6 @@ export function PunchPanel({
       <Show when={mode === 'keypad'}>
         <BibKeypad
           tiles={tiles}
-          runnersBeingMarked={runnersBeingMarked}
           isTight={isFailureShown}
           onPunch={markRunner}
           lastMark={lastMarkBar}

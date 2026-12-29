@@ -7,7 +7,7 @@ import {
 } from '@domain/runner-limits.core';
 import { z } from 'zod';
 
-const MINIMUM_NAME_LENGTH = 2;
+export const MINIMUM_NAME_LENGTH = 2;
 const BYTES_PER_KIBIBYTE = 1_024;
 const BYTES_PER_MEBIBYTE = BYTES_PER_KIBIBYTE * BYTES_PER_KIBIBYTE;
 const MAXIMUM_PHOTO_MEBIBYTES = 5;
@@ -55,4 +55,37 @@ export function selectPhotoRejection(photo: PhotoDescriptor): PhotoRejection {
 
 export function readPhotoContentType(rawContentType: string): PhotoContentType | null {
   return PHOTO_CONTENT_TYPES.find((type) => type === rawContentType) ?? null;
+}
+
+export type RunnerPanelTab = 'list' | 'add';
+
+export type RunnerPanelBody = 'add' | 'unread' | 'empty' | 'list';
+
+export interface RunnerPanelFacts {
+  readonly tab: RunnerPanelTab;
+  readonly runnerCount: number | null;
+  readonly isCreating: boolean;
+  readonly isUploading: boolean;
+}
+
+export interface RunnerPanelView {
+  readonly body: RunnerPanelBody;
+  readonly isSending: boolean;
+  readonly submitKey: 'admin.runners.sending' | 'admin.runners.add';
+}
+
+function selectRunnerPanelBody(tab: RunnerPanelTab, runnerCount: number | null): RunnerPanelBody {
+  if (tab === 'add') return 'add';
+  if (runnerCount === null) return 'unread';
+  return runnerCount === 0 ? 'empty' : 'list';
+}
+
+// @FollowsBlueprint core-view-projection
+export function describeRunnerPanel(facts: RunnerPanelFacts): RunnerPanelView {
+  const isSending = facts.isCreating || facts.isUploading;
+  return {
+    body: selectRunnerPanelBody(facts.tab, facts.runnerCount),
+    isSending,
+    submitKey: isSending ? 'admin.runners.sending' : 'admin.runners.add',
+  };
 }

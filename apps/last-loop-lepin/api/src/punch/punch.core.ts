@@ -1,5 +1,6 @@
 import { canSelfPunch } from '@domain/self-punch-authority.core';
 import { selectPunchLoopIndex } from '@domain/punch-loop.core';
+import { hourlyTopOfLoopMs, loopIndexAt } from '@domain/race-clock.core';
 import type { RaceEdition } from '../edition/edition.types';
 
 export type PunchTimingRejectReason = 'race-not-started' | 'race-finished';
@@ -28,6 +29,25 @@ export function validatePunchTiming(edition: RaceEdition, now: Date): PunchValid
     return { ok: false, reason: 'race-finished' };
   }
   return { ok: true, loopIndex: selectPunchLoopIndex(edition, now.getTime()) };
+}
+
+export type CatchupTiming =
+  | { readonly ok: true; readonly finishedAt: Date }
+  | { readonly ok: false; readonly reason: 'race-not-started' };
+
+const ONE_MILLISECOND = 1;
+
+// @FollowsBlueprint core-decision
+export function decideCatchupTiming(
+  edition: RaceEdition,
+  loopIndex: number,
+  now: Date,
+): CatchupTiming {
+  if (loopIndex > loopIndexAt(edition, now)) return { ok: false, reason: 'race-not-started' };
+  return {
+    ok: true,
+    finishedAt: new Date(hourlyTopOfLoopMs(edition, loopIndex + 1) - ONE_MILLISECOND),
+  };
 }
 
 export type SelfPunchRefusalReason = 'not-your-bib' | 'ran-by-required' | 'ran-by-not-in-team';

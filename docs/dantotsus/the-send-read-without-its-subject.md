@@ -29,6 +29,7 @@ Every row was measured in a test that holds the answer of the first send. No use
 | An organiser marks an entry refunded | « Mark refunded » is greyed on every entry | It is greyed on his alone |
 | The operator types a new text in the memory search of Talos | The results of the text before stay under it until the answer | They leave |
 | A daron's proposal is refused, then his next title looks like a task (found by the review of PR #606, repaired there) | The question opens with « Ça n'a pas marché. Réessaie. » | No alert |
+| The network drops while a runner fills the shotgun form of Last Loop | The refresh fails behind the page, and the form disappears | The form stays, with what it holds |
 
 ## Causal chain
 
@@ -46,9 +47,13 @@ Every row was measured in a test that holds the answer of the first send. No use
   - It read `proposeTask.error`, which held the refusal of the proposal before.
     - The line was correct in the form it came from, where the proposal sent is the one on screen. `ba8b07485` reused it for a question about another proposal, inside the same component. The hook is older than the question it now answered for.
 
+- The shotgun form disappeared, and the account page lost its tabs.
+  - They read `isSuccess` as « has been read ». It is false once a refresh fails, while the data is still there.
+
 ## Root cause of occurrence
 
-*Thought `isPending` and `error` of a mutation speak of the row or the question on screen, actually they speak of its last send, whatever it was about.* (Machine)
+*Thought the state React Query gives speaks of what is on the screen, actually
+it speaks of the last attempt, a send or a read, whatever it was about.* (Machine)
 
 `mutationObserver.ts` of the installed `@tanstack/query-core` 5.108.7 drops the send before when a new one starts:
 
@@ -139,4 +144,5 @@ error TS2339: Property 'isPending' does not exist on type 'RowSend<...>'
 | names every runner whose follow failed | `apps/last-loop-lepin/site/src/routes/follow-stars.test.tsx`. Before, the message named nobody | refused |
 | `registerPunch.isPending \|\| recordPassage.isPending`, the line of the defect, for every tile | `tsc --noEmit` in `apps/last-loop-lepin`, planted in `apps/last-loop-lepin/site/src/components/organisms/PunchPanel.tsx`. TS2339 | refused |
 | A bare `isPending` or `error` of a punch cancelled, a passage deleted, a runner recorded out or caught up, an entry marked paid, a follow | `tsc --noEmit` in `apps/last-loop-lepin`, planted in each panel. TS2339 each time | refused |
+| keeps what a runner has typed in the shotgun form | `apps/last-loop-lepin/site/src/routes/failed-refresh.test.tsx`, planted in `apps/last-loop-lepin/site/src/routes/ShotgunPage.tsx`. Before, a failed refresh emptied the page | refused |
 | A new screen reads `isPending` for a list, from a mutation that does not declare `RowSend` | `oxlint --type-aware apps/last-loop-lepin/site/src/components/organisms/CorrectionPanel.tsx`, on the file before this change | passes |

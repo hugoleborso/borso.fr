@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  describeRunnerPanel,
   readBibNumber,
   readPhotoContentType,
   runnerFormValuesSchema,
@@ -88,5 +89,28 @@ describe('readPhotoContentType', () => {
 
   it('returns null for anything else', () => {
     expect(readPhotoContentType('application/pdf')).toBeNull();
+  });
+});
+
+describe('describeRunnerPanel', () => {
+  const FACTS = { tab: 'list', runnerCount: 2, isCreating: false, isUploading: false } as const;
+
+  it.each([
+    { tab: 'add', runnerCount: null, body: 'add' },
+    { tab: 'list', runnerCount: null, body: 'unread' },
+    { tab: 'list', runnerCount: 0, body: 'empty' },
+    { tab: 'list', runnerCount: 1, body: 'list' },
+  ] as const)('shows $body on the tab $tab with $runnerCount runners', ({ body, ...facts }) => {
+    expect(describeRunnerPanel({ ...FACTS, ...facts }).body).toBe(body);
+  });
+
+  it('holds the button while the photo or the runner is leaving', () => {
+    const sending = { isSending: true, submitKey: 'admin.runners.sending' };
+    expect(describeRunnerPanel(FACTS)).toMatchObject({
+      isSending: false,
+      submitKey: 'admin.runners.add',
+    });
+    expect(describeRunnerPanel({ ...FACTS, isCreating: true })).toMatchObject(sending);
+    expect(describeRunnerPanel({ ...FACTS, isUploading: true })).toMatchObject(sending);
   });
 });

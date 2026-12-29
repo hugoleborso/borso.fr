@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  isKeypadPacked,
   type BibKeypadState,
   EMPTY_BIB_KEYPAD,
   findByBib,
@@ -7,7 +8,9 @@ import {
   pressBibKey,
   selectKeypadAriaLabelKey,
   selectTypedBib,
+  describeBibKeypad,
 } from './bib-keypad.core';
+import type { PunchTileView } from './punch-panel.core';
 
 function typeDigits(digits: string, start: BibKeypadState = EMPTY_BIB_KEYPAD): BibKeypadState {
   return digits
@@ -87,5 +90,76 @@ describe('selectKeypadAriaLabelKey', () => {
     expect(selectKeypadAriaLabelKey('digit')).toBe('admin.punch.keypad.key-digit');
     expect(selectKeypadAriaLabelKey('relay')).toBe('admin.punch.keypad.key-relay');
     expect(selectKeypadAriaLabelKey('delete')).toBe('admin.punch.keypad.key-delete');
+  });
+});
+
+function buildTile(overrides: Partial<PunchTileView> = {}): PunchTileView {
+  const runner = {
+    editionSlug: 'lepin-2026',
+    slug: 'alice',
+    displayName: 'Alice',
+    photoKey: null,
+    photoUrl: null,
+    bib: 7,
+  };
+  return {
+    entry: {
+      runner,
+      rank: 1,
+      status: { kind: 'in-race', lastLoop: 0 },
+      lastLoopDurationMs: null,
+      lastFinishedAt: null,
+    },
+    isPunched: false,
+    isLate: false,
+    closedLoopCount: 0,
+    tone: 'pending',
+    isHeld: false,
+    ...overrides,
+  };
+}
+
+describe('describeBibKeypad', () => {
+  const SEVEN = { digits: '7', isRelay: false };
+
+  it('offers the runner of the typed bib', () => {
+    const tile = buildTile();
+    expect(describeBibKeypad([tile], SEVEN)).toEqual({
+      typed: '7',
+      runner: tile.entry.runner,
+      outcome: 'to-punch',
+      canPunch: true,
+    });
+  });
+
+  it('holds the runner whose punch is leaving, and names him still', () => {
+    const view = describeBibKeypad([buildTile({ isHeld: true })], SEVEN);
+    expect(view).toMatchObject({ outcome: 'to-punch', canPunch: false });
+  });
+
+  it('refuses a runner already punched', () => {
+    const tile = buildTile({ isPunched: true });
+    expect(describeBibKeypad([tile], SEVEN)).toEqual({
+      typed: '7',
+      runner: tile.entry.runner,
+      outcome: 'already-punched',
+      canPunch: false,
+    });
+  });
+
+  it.each([
+    { state: EMPTY_BIB_KEYPAD, typed: '', outcome: 'nothing-typed' },
+    { state: { digits: '8', isRelay: false }, typed: '8', outcome: 'unknown' },
+  ])('punches nobody when $outcome', ({ state, typed, outcome }) => {
+    const view = describeBibKeypad([buildTile()], state);
+    expect(view).toEqual({ typed, runner: null, outcome, canPunch: false });
+  });
+});
+
+describe('isKeypadPacked', () => {
+  it('packs the keys for a tight ticket or for the note that nobody is left', () => {
+    expect(isKeypadPacked([buildTile()], false)).toBe(false);
+    expect(isKeypadPacked([buildTile()], true)).toBe(true);
+    expect(isKeypadPacked([], false)).toBe(true);
   });
 });

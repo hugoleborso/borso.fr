@@ -100,3 +100,34 @@ export function buildPasswordSignUpPayload(values: PasswordFormValues) {
     displayName: values.displayName.trim(),
   };
 }
+
+interface PasswordSend {
+  readonly error: Error | null;
+  readonly isPending: boolean;
+}
+
+export interface PasswordFormFacts {
+  readonly mode: PasswordFormMode;
+  readonly signIn: PasswordSend & { readonly variables: PasswordSignInPayload | undefined };
+  readonly signUp: PasswordSend;
+  readonly isLatestAction: boolean;
+}
+
+export interface PasswordFormView extends PasswordFormStepView {
+  readonly step: PasswordFormStep;
+  readonly failure: Error | null;
+  readonly isSending: boolean;
+}
+
+// @FollowsBlueprint core-view-projection
+export function describePasswordForm(facts: PasswordFormFacts): PasswordFormView {
+  const { mode, signIn, signUp } = facts;
+  const step = selectPasswordFormStep(mode, isNewPasswordAsked(signIn.error, signIn.variables));
+  const failure = { 'sign-in': signIn.error, 'sign-up': signUp.error }[mode];
+  return {
+    ...describePasswordFormStep(step),
+    step,
+    failure: facts.isLatestAction ? failure : null,
+    isSending: signIn.isPending || signUp.isPending,
+  };
+}

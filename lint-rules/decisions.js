@@ -6,6 +6,19 @@ const EMPTY_STRING_COMPARISON_OPERATORS = new Set(['===', '!==', '==', '!=']);
 
 const CLAIM_PREFIXES = ['is', 'has', 'can', 'should', 'show', 'did', 'are', 'was'];
 const CLAIM_NAME_PATTERN = new RegExp(`^(?:${CLAIM_PREFIXES.join('|')})[A-Z0-9_]`);
+const YES_OR_NO_METHOD_NAMES = new Set([
+  'endsWith',
+  'every',
+  'has',
+  'includes',
+  'matches',
+  'some',
+  'startsWith',
+  'test',
+]);
+const COMPARISON_OPERATORS = new Set(['===', '!==', '==', '!=', '<', '>', '<=', '>=']);
+const ORDERING_OPERATORS = new Set(['<', '>', '<=', '>=']);
+const LOOP_TYPES = new Set(['ForStatement', 'WhileStatement', 'DoWhileStatement']);
 const MEANINGLESS_WRAPPER_TYPES = new Set([
   'ChainExpression',
   'TSNonNullExpression',
@@ -107,15 +120,16 @@ function isEmptyStringComparison(node) {
   );
 }
 
-function isShapeBinaryTest(node) {
+function isNarrowingBinaryTest(node) {
   if (node.operator === 'in' || node.operator === 'instanceof') {
     return true;
   }
+  return isNullishComparison(node) || isTypeofComparison(node);
+}
+
+function isShapeBinaryTest(node) {
   return (
-    isNullishComparison(node) ||
-    isTypeofComparison(node) ||
-    isEmptinessComparison(node) ||
-    isEmptyStringComparison(node)
+    isNarrowingBinaryTest(node) || isEmptinessComparison(node) || isEmptyStringComparison(node)
   );
 }
 
@@ -173,6 +187,95 @@ export function isNamedResultTest(node) {
 
 export function isNamedResultOrPresenceTest(node) {
   return isSettledTest(node, true);
+}
+
+function isCombination(node) {
+  return node.type === 'LogicalExpression' && node.operator !== '??';
+}
+
+function isNegation(node) {
+  return node.type === 'UnaryExpression' && node.operator === '!';
+}
+
+function unwrapNegation(node) {
+  const inner = unwrap(node);
+  return isNegation(inner) ? unwrapNegation(inner.argument) : inner;
+}
+
+function readOwnName(node) {
+  if (node.type === 'Identifier') {
+    return node.name;
+  }
+  return node.type === 'MemberExpression' && !node.computed ? node.property.name : '';
+}
+
+function isFact(node) {
+  if (node.type === 'BinaryExpression') {
+    return COMPARISON_OPERATORS.has(node.operator) && !isNarrowingBinaryTest(node);
+  }
+  if (node.type === 'LogicalExpression') {
+    return isFact(unwrapNegation(node.left));
+  }
+  if (node.type === 'CallExpression') {
+    const name = readOwnName(unwrap(node.callee));
+    return (
+      !isArrayIsArrayCall(node) &&
+      (CLAIM_NAME_PATTERN.test(name) || YES_OR_NO_METHOD_NAMES.has(name))
+    );
+  }
+  return CLAIM_NAME_PATTERN.test(readOwnName(node));
+}
+
+function countFacts(node) {
+  const inner = unwrapNegation(node);
+  if (isCombination(inner)) {
+    return countFacts(inner.left) + countFacts(inner.right);
+  }
+  return isFact(inner) ? 1 : 0;
+}
+
+function ordersTwoAmounts(node) {
+  const inner = unwrapNegation(node);
+  if (isCombination(inner)) {
+    return ordersTwoAmounts(inner.left) || ordersTwoAmounts(inner.right);
+  }
+  return (
+    inner.type === 'BinaryExpression' &&
+    ORDERING_OPERATORS.has(inner.operator) &&
+    !isZeroLiteral(inner.left) &&
+    !isZeroLiteral(inner.right)
+  );
+}
+
+export function decidesOnFacts(node) {
+  return countFacts(node) > 1 || ordersTwoAmounts(node);
+}
+
+function countFactsBesideIdentifiers(node) {
+  const inner = unwrap(node);
+  if (inner.type === 'LogicalExpression' && inner.operator === '&&') {
+    return countFactsBesideIdentifiers(inner.left) + countFactsBesideIdentifiers(inner.right);
+  }
+  const isIdentifierRead =
+    inner.type === 'BinaryExpression' && inner.operator === '!==' && isEmptyStringComparison(inner);
+  return isIdentifierRead ? 0 : countFacts(inner);
+}
+
+export function waitsForIdentifiers(node) {
+  const { parent } = node;
+  return (
+    parent.type === 'Property' &&
+    readOwnName(parent.key) === 'enabled' &&
+    countFactsBesideIdentifiers(node) <= 1
+  );
+}
+
+export function isWholeCondition(node) {
+  let { parent } = node;
+  while (isNegation(parent) || MEANINGLESS_WRAPPER_TYPES.has(parent.type)) {
+    parent = parent.parent;
+  }
+  return !isCombination(parent) && !LOOP_TYPES.has(parent.type);
 }
 
 export function isPlainValue(node) {

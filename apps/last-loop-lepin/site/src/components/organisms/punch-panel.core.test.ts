@@ -5,7 +5,9 @@ import {
   countPunchedTiles,
   buildUndoRequests,
   filterPunchTiles,
+  describePunchPanel,
   describeRunnerForPunch,
+  type PunchPanelFacts,
   listStationTiles,
   readPunchId,
   selectRunnerBibLabel,
@@ -316,5 +318,70 @@ describe('describeRunnerForPunch', () => {
       'R3 Les Lacustres',
     );
     expect(describeRunnerForPunch({ bib: null, displayName: 'Alice' })).toBe('Alice');
+  });
+});
+
+describe('describePunchPanel', () => {
+  const alice = buildRunner('alice', { status: { kind: 'in-race', lastLoop: 1 } });
+  const bob = buildRunner('bob');
+  const carol = buildRunner('carol');
+  const FACTS: PunchPanelFacts = {
+    ranked: [alice, bob, carol],
+    clock: projectPunchLoopClock(RACE_START, 60, RACE_START_MS + HOUR_MS / 2),
+    overlay: EMPTY_PUNCH_OVERLAY,
+    stationId: null,
+    passages: undefined,
+    runnersBeingPunched: new Set(),
+    runnersPassing: new Set(),
+    filter: 'to-punch',
+    isFinishPrompted: false,
+    isFailureShown: false,
+  };
+
+  it('tightens the ticket for the prompt to finish the race and for a failure', () => {
+    expect(describePunchPanel(FACTS).isTicketTight).toBe(false);
+    expect(describePunchPanel({ ...FACTS, isFinishPrompted: true }).isTicketTight).toBe(true);
+    expect(describePunchPanel({ ...FACTS, isFailureShown: true }).isTicketTight).toBe(true);
+  });
+
+  it('notes that nobody is left, except where the prompt to finish already says it', () => {
+    const nobody = { ...FACTS, ranked: [] };
+    expect(describePunchPanel(FACTS).isNobodyNoteShown).toBe(false);
+    expect(describePunchPanel(nobody).isNobodyNoteShown).toBe(true);
+    expect(describePunchPanel({ ...nobody, isFinishPrompted: true }).isNobodyNoteShown).toBe(false);
+  });
+
+  function listHeld(facts: Partial<PunchPanelFacts>): readonly string[] {
+    const { tiles } = describePunchPanel({ ...FACTS, ...facts });
+    return tiles.filter((tile) => tile.isHeld).map((tile) => tile.entry.runner.slug);
+  }
+
+  it('holds the runner whose punch is leaving, and leaves the others free', () => {
+    expect(listHeld({ runnersBeingPunched: new Set(['bob']) })).toEqual(['bob']);
+  });
+
+  it('reads the sends of the place being punched alone', () => {
+    const sends = { runnersBeingPunched: new Set(['bob']), runnersPassing: new Set(['carol']) };
+    expect(listHeld({ ...sends, stationId: 'bridge' })).toEqual(['carol']);
+  });
+
+  it('counts the finish, and shows the tiles of the filter in their tone', () => {
+    const view = describePunchPanel({ ...FACTS, filter: 'punched' });
+    expect(view.counts).toEqual({ punched: 1, toPunch: 2 });
+    expect(view.shownTiles.map((tile) => [tile.entry.runner.slug, tile.tone])).toEqual([
+      ['alice', 'punched'],
+    ]);
+  });
+
+  it('gives no count of a station whose passages are unread, and nobody as passed', () => {
+    const view = describePunchPanel({ ...FACTS, stationId: 'bridge' });
+    expect(view.counts).toBeNull();
+    expect(view.tiles.map((tile) => tile.isPunched)).toEqual([false, false, false]);
+  });
+
+  it('counts the runners who passed a station in this loop', () => {
+    const passages = [{ runnerSlug: 'bob', stationId: 'bridge', loopIndex: 1 }];
+    const view = describePunchPanel({ ...FACTS, stationId: 'bridge', passages });
+    expect(view.counts).toEqual({ punched: 1, toPunch: 2 });
   });
 });

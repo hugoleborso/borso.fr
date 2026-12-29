@@ -1,4 +1,3 @@
-import { isRunnerProfileComplete } from '@domain/runner-profile.core';
 import { Fragment, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getCurrentTime, readServerTime, subscribeClock } from '../clock-store';
@@ -12,15 +11,12 @@ import { ShrinkingGap } from '../components/atoms/ShrinkingGap';
 import { ActionLink } from '../components/molecules/ActionLink';
 import {
   isPlaceLive,
-  selectRegistrationErrorKey,
   selectRegistrationPath,
   selectSeatStatusLabelKey,
 } from '../components/organisms/registration-status.core';
 import { RunnerProfileForm } from '../components/organisms/RunnerProfileForm';
 import {
-  isShotgunFormShown,
   OPENING_SHOTGUN_CHOICE,
-  selectClaimFooter,
   selectShotgunPhase,
 } from '../components/organisms/shotgun-card.core';
 import { ShotgunCard } from '../components/organisms/ShotgunCard';
@@ -40,9 +36,7 @@ import {
   useClaimShotgunRequests,
   useUnclaimedRequests,
 } from '../lib/queries/unclaimed-request.queries';
-import { isClaimable } from '../lib/unclaimed-request.utils';
-
-type ShotgunAction = 'claim' | 'seat' | 'profile' | 'alert';
+import { describeShotgunPage, type ShotgunAction } from './shotgun-page.core';
 
 // @FollowsBlueprint route-list-page
 export function ShotgunPage() {
@@ -55,7 +49,6 @@ export function ShotgunPage() {
   const signedIn = useSignedInAccount();
   const account = signedIn.data?.account ?? null;
   const isSignedIn = account !== null;
-  const isSignedOut = signedIn.isSuccess && account === null;
   const registration = useMyRegistration(editionSlug, isSignedIn);
   const profile = useMyProfile(isSignedIn);
   const waiver = useCurrentWaiver();
@@ -70,26 +63,22 @@ export function ShotgunPage() {
   const myProfile = profile.data?.profile ?? null;
   // eslint-disable-next-line borso/no-default-on-unread-data -- a request kept on this phone is only drawn, no sentence says there is none
   const unclaimedRequests = unclaimed.data ?? [];
-  const claimableRequests = unclaimedRequests.filter((stored) => isClaimable(stored, nowMs));
-  const formInputs = listWhen(
-    isShotgunFormShown({
-      isSignedOut,
-      hasReadSignedInState: registration.isSuccess && profile.isSuccess,
-      registrationStatus: myRegistration?.status ?? null,
-      hasLiveUnclaimedRequest: claimableRequests.length > 0,
-    }),
-    { profile: myProfile, waiverVersion: waiver.data?.waiver.version ?? null },
-  );
-  const isProfileToComplete =
-    myRegistration !== null &&
-    isPlaceLive(myRegistration.status) &&
-    profile.isSuccess &&
-    !isRunnerProfileComplete(myProfile, publicSettings?.requiresLicenceOrPps ?? false);
-  if (isProfileToComplete && !hasOpenedProfile) setHasOpenedProfile(true);
-  const openedProfile = listWhen(isProfileToComplete || hasOpenedProfile, myProfile);
+  const view = describeShotgunPage({
+    nowMs,
+    edition: currentEdition,
+    account: signedIn,
+    registration,
+    profile,
+    settings,
+    unclaimedRequests,
+    hasAskedToSignIn,
+    hasOpenedProfile,
+    latestAction,
+    claimError: claim.error,
+  });
+  const { claimableRequests } = view;
+  if (view.isProfileOpening) setHasOpenedProfile(true);
 
-  const isCardShown = publicSettings !== null && formInputs.length > 0;
-  const isSigningIn = isSignedOut && hasAskedToSignIn;
   const claimEveryRequest = () => {
     setLatestAction('claim');
     claim.mutate({ editionSlug, unclaimedRequests: claimableRequests });
@@ -100,7 +89,7 @@ export function ShotgunPage() {
 
   return (
     <Screen>
-      <Show when={isSigningIn}>
+      <Show when={view.signInOffer === 'form'}>
         <SignInStep
           onBack={() => {
             setHasAskedToSignIn(false);
@@ -108,11 +97,11 @@ export function ShotgunPage() {
           onSignedIn={claimableRequests.length > 0 ? claimEveryRequest : undefined}
         />
       </Show>
-      <Show when={!isSigningIn}>
-        <Show when={!isCardShown}>
+      <Show when={view.signInOffer !== 'form'}>
+        <Show when={view.isTitleShown}>
           <h1 className="sr-only">{t('shotgun.title')}</h1>
         </Show>
-        <Show when={currentEdition.isSuccess && edition === null}>
+        <Show when={view.isMissingEditionNoted}>
           <MonoNote>{t('shotgun.no-edition')}</MonoNote>
         </Show>
         {listPresent(myRegistration).map((existing) => (
@@ -125,7 +114,7 @@ export function ShotgunPage() {
             {listWhen(isPlaceLive(existing.status), existing).map((live) => (
               <Fragment key="live-place">
                 <ShrinkingGap />
-                {openedProfile.map((opened) => (
+                {listWhen(view.isProfileShown, myProfile).map((opened) => (
                   <RunnerProfileForm
                     key="runner-profile"
                     profile={opened}
@@ -149,23 +138,23 @@ export function ShotgunPage() {
           <UnclaimedRequestPanel
             unclaimedRequests={unclaimedRequests}
             nowMs={nowMs}
-            footer={selectClaimFooter(claimableRequests.length > 0, isSignedIn)}
+            footer={view.claimFooter}
             isClaiming={claim.isPending}
             onClaim={claimEveryRequest}
             onSignIn={askToSignIn}
           />
         </Show>
-        {listPresent(latestAction === 'claim' ? claim.error : null).map((error) => (
-          <ErrorText key="claim-error">{t(selectRegistrationErrorKey(error))}</ErrorText>
+        {listPresent(view.claimErrorKey).map((key) => (
+          <ErrorText key="claim-error">{t(key)}</ErrorText>
         ))}
         {listPresent(publicSettings).map((registrationSettings) =>
-          formInputs.map((inputs) =>
-            listPresent(inputs.waiverVersion).map((waiverVersion) => (
+          listWhen(view.isFormShown, waiver.data?.waiver.version ?? null).map((version) =>
+            listPresent(version).map((waiverVersion) => (
               <ShotgunForm
                 key={`${editionSlug}-${account?.id ?? ''}`}
                 editionSlug={editionSlug}
                 settings={registrationSettings}
-                profile={inputs.profile}
+                profile={myProfile}
                 waiverVersion={waiverVersion}
                 isOpen={selectShotgunPhase(registrationSettings.shotgunOpensAt, nowMs) === 'open'}
                 isSignedIn={isSignedIn}
@@ -191,7 +180,7 @@ export function ShotgunPage() {
             )),
           ),
         )}
-        <Show when={isSignedOut && claimableRequests.length === 0}>
+        <Show when={view.signInOffer === 'button'}>
           <ShrinkingGap />
           <Button onClick={askToSignIn}>
             <Icon name="account" />

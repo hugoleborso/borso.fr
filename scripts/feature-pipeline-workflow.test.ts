@@ -370,17 +370,6 @@ describe('the feature-pipeline workflow script', () => {
     );
   });
 
-  it('grades the lines of each slice from the commit it started on, fix rounds included', async () => {
-    const run = await replay(SPEC, { 'technical-validation-01-record': fail('round-1.md') });
-
-    expect(find(run, 'implementation-02').prompt).toContain(
-      'scripts/wiring-survivors.sh implementation-01-sha',
-    );
-    expect(find(run, 'implementation-04').prompt).toContain(
-      'scripts/wiring-survivors.sh after-round-1.md',
-    );
-  });
-
   it('tells the recorder where the technical report is, and each slice to test what it changed', async () => {
     const run = await replay(SPEC);
 

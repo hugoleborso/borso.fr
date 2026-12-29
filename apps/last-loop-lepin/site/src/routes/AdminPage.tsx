@@ -138,7 +138,7 @@ export function AdminPage() {
 
   return (
     <>
-      <Show when={signedIn.isSuccess && account === null}>
+      <Show when={signedIn.data?.account === null}>
         <Screen>
           <SignInPanel place="admin" />
         </Screen>

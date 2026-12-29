@@ -10,15 +10,7 @@ import {
 import { Icon } from '../atoms/Icon';
 import { Show } from '../atoms/Show';
 import { HomeScreenHint } from '../molecules/HomeScreenHint';
-import {
-  isPushBellOn,
-  isPushBellPressable,
-  selectPushBellAction,
-  selectPushBellState,
-  selectPushLocale,
-  selectPushPermission,
-  shouldExplainHomeScreen,
-} from './push-permission.core';
+import { describePushBell, selectPushLocale } from './push-permission.core';
 
 const FOLLOW_ALERT_SCOPE = 'my-registration';
 
@@ -47,15 +39,15 @@ export function FollowAlertSwitch({
   const [deviceId, setDeviceId] = useState(readKnownDeviceId);
   const [isHintOpen, setIsHintOpen] = useState(false);
   const subscription = useDeviceSubscription(deviceId);
-  const permission = selectPushPermission(readPushCapabilities());
-  const isOn = isPushBellOn(FOLLOW_ALERT_SCOPE, subscription.data?.subscription ?? null);
-  const state = selectPushBellState({
-    permission,
-    isSubscribed: isOn,
+  const bell = describePushBell({
+    scope: FOLLOW_ALERT_SCOPE,
+    capabilities: readPushCapabilities(),
+    subscription: subscription.data?.subscription ?? null,
     isPending: applyBell.isPending,
+    hasFailed: applyBell.isError,
+    isLatestAction,
   });
-  const look = isOn ? 'on' : 'off';
-  const isHomeScreenStepMissing = shouldExplainHomeScreen(permission);
+  const look = bell.isOn ? 'on' : 'off';
   const openHint = () => {
     setIsHintOpen(true);
   };
@@ -63,7 +55,7 @@ export function FollowAlertSwitch({
     onAttempt();
     applyBell.mutate(
       {
-        action: selectPushBellAction(FOLLOW_ALERT_SCOPE, isOn),
+        action: bell.action,
         locale: selectPushLocale(i18n.language),
       },
       {
@@ -82,14 +74,14 @@ export function FollowAlertSwitch({
         <button
           type="button"
           role="switch"
-          aria-checked={isOn}
+          aria-checked={bell.isOn}
           aria-label={t('follow.sheet.alert-label')}
-          disabled={!isPushBellPressable(state)}
+          disabled={!bell.isPressable}
           className={clsx(
             'relative h-[30px] w-[52px] shrink-0 border-2 border-ink p-0 disabled:opacity-50',
             TRACK_CLASS_BY_LOOK[look],
           )}
-          onClick={isHomeScreenStepMissing ? openHint : applyAction}
+          onClick={bell.isHomeScreenStepMissing ? openHint : applyAction}
         >
           <span
             className={clsx(
@@ -99,10 +91,10 @@ export function FollowAlertSwitch({
           />
         </button>
       </div>
-      <Show when={state === 'blocked'}>
+      <Show when={bell.state === 'blocked'}>
         <p className="m-0 font-mono text-[11px] uppercase text-ink-3">{t('push.bell.blocked')}</p>
       </Show>
-      <Show when={state === 'unsupported'}>
+      <Show when={bell.state === 'unsupported'}>
         <p className="m-0 font-mono text-[11px] uppercase text-ink-3">
           {t('push.bell.unsupported')}
         </p>
@@ -117,7 +109,7 @@ export function FollowAlertSwitch({
           }}
         />
       </Show>
-      <Show when={applyBell.isError && isLatestAction}>
+      <Show when={bell.isFailureShown}>
         <p role="alert" className="m-0 font-mono text-[12px] text-danger">
           {t('push.failed')}
         </p>

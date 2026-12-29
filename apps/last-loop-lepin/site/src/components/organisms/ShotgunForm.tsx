@@ -27,28 +27,23 @@ import {
 import { FormGapsNote } from './FormGapsNote';
 import {
   deriveShotgunFormGaps,
-  hasNoGap,
   type RegistrationFormTab,
   selectOpeningTab,
-  selectSubmitIconName,
 } from './form-gaps.core';
 import { RegistrationFormTabs } from './RegistrationFormTabs';
 import { RunnerProfileFields } from './RunnerProfileFields';
 import {
-  areOfferedKindsFull,
   buildProfilePayload,
   buildProfileFormDefaults,
   buildShotgunRequestPayload,
-  isKindFull,
-  listOfferedKinds,
   selectKindLabelKey,
   selectKindTabState,
   selectPriceCents,
   selectSeatTally,
-  selectSubmitLabelKey,
   type ShotgunChoice,
   STORED_PROFILE_FIELDS,
 } from './shotgun-card.core';
+import { describeShotgunForm } from './shotgun-view.core';
 
 const ID_PREFIX = 'shotgun';
 const PAYMENT_PATH = '/paiement';
@@ -151,14 +146,16 @@ export function ShotgunForm({
   });
   const values = useSelector(form.store, (state) => state.values.edited);
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
-  const gaps = deriveShotgunFormGaps(
-    { ...values, ...choice },
-    settings.requiresLicenceOrPps,
+  const view = describeShotgunForm({
+    values,
+    choice,
+    settings,
+    isOpen,
     isSignedIn,
-  );
-  const hasWaiverItNeeds = !isSignedIn || hasAcceptedWaiver;
-  const canSubmit = isOpen && hasNoGap(gaps) && hasWaiverItNeeds && !isSubmitting;
-  const isChosenKindFull = isOpen && isKindFull(settings, choice.kind);
+    hasAcceptedWaiver,
+    isSubmitting,
+  });
+  const { gaps, canSubmit } = view;
 
   const teamName = (
     <Show when={choice.kind === 'relay'}>
@@ -178,10 +175,10 @@ export function ShotgunForm({
   const ticket = (
     <>
       {card}
-      <Show when={listOfferedKinds(settings).length > 1}>
+      <Show when={view.kindChoices.length > 0}>
         <ShrinkingGap />
         <div className="flex" role="group" aria-label={t('shotgun.kind-label')}>
-          {listOfferedKinds(settings).map((kind) => (
+          {view.kindChoices.map((kind) => (
             <button
               key={kind}
               type="button"
@@ -210,7 +207,7 @@ export function ShotgunForm({
           {t('shotgun.relay-team-size', { size: settings.relayTeamSize })}
         </p>
       </Show>
-      <Show when={isChosenKindFull && !areOfferedKindsFull(settings)}>
+      <Show when={view.isChosenKindFullNoted}>
         <ShrinkingGap />
         <StubTicket
           testId="shotgun-full"
@@ -232,8 +229,8 @@ export function ShotgunForm({
 
   const submitLabel = (
     <>
-      {t(selectSubmitLabelKey(isSubmitting, isChosenKindFull))}
-      <Icon name={selectSubmitIconName(canSubmit, isChosenKindFull)} />
+      {t(view.submitLabelKey)}
+      <Icon name={view.submitIconName} />
     </>
   );
 

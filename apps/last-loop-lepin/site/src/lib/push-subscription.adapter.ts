@@ -3,9 +3,10 @@
  */
 
 import { z } from 'zod';
-import type {
-  BrowserNotificationPermission,
-  PushCapabilities,
+import {
+  type BrowserNotificationPermission,
+  isOpenedFromHomeScreen,
+  type PushCapabilities,
 } from '../components/organisms/push-permission.core';
 
 interface BrowserPushSubscription {
@@ -53,10 +54,12 @@ export class PushUnavailableError extends Error {
 }
 
 function isOpenedFromTheHomeScreen(): boolean {
-  const isHomeScreenApp = homeScreenNavigatorSchema.safeParse(navigator).success;
   const hasStandaloneDisplay =
     typeof window.matchMedia === 'function' && window.matchMedia(STANDALONE_DISPLAY_QUERY).matches;
-  return isHomeScreenApp || hasStandaloneDisplay;
+  return isOpenedFromHomeScreen({
+    isAppleHomeScreenApp: homeScreenNavigatorSchema.safeParse(navigator).success,
+    hasStandaloneDisplay,
+  });
 }
 
 function readNotification(): PushEnvironment['notification'] {

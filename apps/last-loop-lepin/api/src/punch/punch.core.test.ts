@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RaceEdition } from '../edition/edition.types';
-import { selectSelfPunchAuthority, validatePunchTiming } from './punch.core';
+import { decideCatchupTiming, selectSelfPunchAuthority, validatePunchTiming } from './punch.core';
 
 const EDITION: RaceEdition = {
   slug: 'lepin-2026',
@@ -134,6 +134,25 @@ describe('selectSelfPunchAuthority', () => {
     expect(selectSelfPunchAuthority(ORGANISER, RELAY_TEAM, RELAY_MEMBERS, 2)).toEqual({
       ok: true,
       ranByAccountId: 'google-sub-nina',
+    });
+  });
+});
+
+describe('decideCatchupTiming', () => {
+  const DURING_LOOP_2 = new Date('2026-09-19T07:30:00+02:00');
+
+  it('dates a missed loop at its very last millisecond', () => {
+    expect(decideCatchupTiming(EDITION, 1, DURING_LOOP_2)).toEqual({
+      ok: true,
+      finishedAt: new Date('2026-09-19T06:59:59.999+02:00'),
+    });
+  });
+
+  it('takes the loop being run, and refuses the one after it', () => {
+    expect(decideCatchupTiming(EDITION, 2, DURING_LOOP_2).ok).toBe(true);
+    expect(decideCatchupTiming(EDITION, 3, DURING_LOOP_2)).toEqual({
+      ok: false,
+      reason: 'race-not-started',
     });
   });
 });

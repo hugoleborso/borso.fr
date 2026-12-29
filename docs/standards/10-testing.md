@@ -157,10 +157,9 @@ rather than exempted.
 
 ### Which suffix earns a gate
 
-This table says which files must reach 100 %. It never says that the others need
-no test: the changed lines of every file are graded below. A suffix joins the
-list when its files hold behaviour that can be wrong without the type checker
-noticing, **and** that can be driven without a live dependency. Both halves matter: the first is why the test is worth writing, the
+A suffix joins the list when its files hold behaviour that can be wrong without
+the type checker noticing, **and** that can be driven without a live
+dependency. Both halves matter: the first is why the test is worth writing, the
 second is why it can be written at all.
 
 | suffix          | behaviour that can be wrong | drivable without a dependency | gated |
@@ -238,44 +237,12 @@ A pull request therefore no longer grades the untouched statements of a file it
 edits. A changed constant that only another function reads can leave a survivor
 there, which the unscoped run on `main` reports after the merge.
 
-The gate picks its files by suffix, and a behaviour also lives in the lines that
-connect them. The section below grades those.
-
 Scoping the pull request gate is only honest because the unscoped run exists somewhere,
 and `main` is where it exists.
 
 When a mutant survives, the fix is a new assertion, and it is not an exclusion.
 Add a Stryker disable comment only for a mutant that is genuinely equivalent,
 e.g., a change that cannot alter behaviour, and say why on the line.
-
-## A changed line no test would miss
-
-[`scripts/wiring-survivors.sh <base>`](../../scripts/wiring-survivors.sh) grades
-every TypeScript file changed since the base, whatever it is called. It removes
-each changed statement, property, JSX attribute, nested element and call chained
-on another, turns each value and list item into `undefined`, empties each list a
-loop reads, turns each condition true then false, and prints the ones that leave every test green. The implementer
-runs it on each slice, with the commit the slice started from as the base, while
-the files are still open.
-
-Write the test of each printed line a behaviour needs. A line with no behaviour
-to test, such as a class name the browser suites measure, stays printed. It is a
-list to judge, so no gate reads it.
-
-- A cut reads as held only when a test that runs the line fails twice. A cut
-  that times out is printed as not graded, and so is each changed file the
-  command cannot cut, such as a shell script, a stylesheet or a migration, and
-  each changed line no cut removes, such as the head of a `switch`.
-- A file under `apps/<app>/api/` runs against the application's local Postgres,
-  one cut at a time, because its tests share one database.
-- It never changes an argument, a number or a part of a text. A value whose absence
-  a test notices reads as held even when nothing checks which value it is.
-- A test that opens every screen or reads a source as text is left out. A script
-  its test starts as a process of its own reads « no test calls it ».
-
-It proves a test notices the line, never that the line is right. The situations
-a sentence of a spec covers are written under it as `- Case:` lines, and the two
-validators take a row for each.
 
 ## Every screen fits
 

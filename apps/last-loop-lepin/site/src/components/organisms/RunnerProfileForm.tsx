@@ -12,7 +12,7 @@ import { ErrorText } from '../atoms/ErrorText';
 import { ShrinkingGap } from '../atoms/ShrinkingGap';
 import { type RegistrationErrorKey, selectRegistrationErrorKey } from './registration-status.core';
 import { FormGapsNote } from './FormGapsNote';
-import { deriveProfileFormGaps, hasNoGap } from './form-gaps.core';
+import { describeProfileForm } from './form-gaps.core';
 import { RunnerProfileFields } from './RunnerProfileFields';
 import {
   buildProfileFormDefaults,
@@ -70,7 +70,12 @@ export function RunnerProfileForm({
   });
   const values = useSelector(form.store, (state) => state.values.edited);
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
-  const gaps = deriveProfileFormGaps(values, requiresLicenceOrPps);
+  const { gaps, canSubmit } = describeProfileForm({
+    values,
+    requiresLicenceOrPps,
+    isWaiverMissing: false,
+    isSubmitting,
+  });
 
   return (
     <form
@@ -105,7 +110,7 @@ export function RunnerProfileForm({
       <ShrinkingGap />
       <button
         type="submit"
-        disabled={!hasNoGap(gaps) || isSubmitting}
+        disabled={!canSubmit}
         className="flex min-h-12 items-center justify-center border-2 border-ink bg-rust px-4 font-display type-22 font-black uppercase text-on-rust disabled:opacity-50"
       >
         {t(selectLabel(isSubmitting, 'shotgun.profile.saving', 'shotgun.profile.save'))}

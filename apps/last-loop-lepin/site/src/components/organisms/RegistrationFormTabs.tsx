@@ -64,11 +64,7 @@ export function RegistrationFormTabs({
           />
           <ShrinkingGap />
           <Show when={hasNoGap(gaps)}>
-            <button
-              type="submit"
-              disabled={!isSubmittable || !hasAcceptedWaiver}
-              className={SUBMIT_CLASS}
-            >
+            <button type="submit" disabled={!isSubmittable} className={SUBMIT_CLASS}>
               <Show when={hasAcceptedWaiver}>{submit}</Show>
               <Show when={!hasAcceptedWaiver}>
                 {t('waiver.to-sign')}

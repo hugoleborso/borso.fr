@@ -66,7 +66,7 @@ createRuleTester(serviceFile, { jsx: false }).run('conditions-live-in-pure-funct
 
     'const limit = requested ?? DEFAULT_LIMIT;',
     'const label = runner.nickname || runner.firstName;',
-    'const ready = loaded && parsed;',
+    'const isReady = isLoaded && isParsed;',
   ],
   invalid: [
     {
@@ -251,3 +251,73 @@ createRuleTester(componentFile).run('conditions-live-in-pure-functions (componen
     },
   ],
 });
+
+const readsAsDecision = (code) => ({
+  code,
+  options: ['without-named-decisions'],
+  errors: [{ messageId: 'moveToPureFunction' }],
+});
+const readsAsNoDecision = (code) => ({ code, options: ['without-named-decisions'] });
+
+createRuleTester(componentFile).run(
+  'conditions-live-in-pure-functions (a name does not move a decision)',
+  rule,
+  {
+    valid: [
+      'const isPending = registerPunch.isPending;',
+      'const isMine = row.memberId === me.id;',
+      'const isShown = draft !== undefined && isOnline;',
+      'const isShown = typeof draft === "string" && isOnline;',
+      'const isShown = Array.isArray(drafts) && isOnline;',
+      'const isUnread = title !== null && subtitle !== null;',
+      'const isLate = kind instanceof Late || "late" in kind || !row;',
+      'const label = runner.nickname || runner.firstName;',
+      'const limit = (isAdmin && requested) ?? DEFAULT_LIMIT;',
+      'const query = { enabled: isEnabled && editionSlug !== "" && runnerSlug !== "" };',
+      'const query = { enabled: editionSlug !== "" && runnerSlug !== "" };',
+      'const hasRows = count > 0;',
+      'const hasRows = 0 < count;',
+      'const total = laps + penalties;',
+      'function wait(end: number) { while (clock.read() < end) { rest(); } }',
+      'function start() { isReady && launch(options); }',
+      'const Row = () => <span className={clsx(isActive && ACTIVE_CLASS, laps % 2 === 0 && "even")} />;',
+      'const Row = () => <span className={clsx(isLeader && laps > required && "font-bold")} />;',
+      'const Row = () => <Dot dotClassName={laps > required ? "bg-red" : "bg-blue"} />;',
+      'const Row = () => <span>{isBusy && <Spinner />}</span>;',
+      'function read(row: Row) { if (row.kind === "late") { return null; } return row; }',
+    ].map(readsAsNoDecision),
+    invalid: [
+      'const isPending = registerPunch.isPending || recordPassage.isPending;',
+      'const canPunch = !isLocked && !isPending;',
+      'const canPunch = !(isLocked || isPending);',
+      'const canPunch = isOpen && isLocked && isPending;',
+      'const canPunch = isOpen as boolean && row.kind === "late";',
+      'const canPunch = (query.data?.isOpen ?? false) && isOnline;',
+      'const isShown = kinds.has(kind) || kind === wanted;',
+      'const isShown = isOpen(row) && rows.length === 0;',
+      'const isShown = isOnline && name === "";',
+      'const query = { enabled: isEnabled && isOnline && slug !== "" };',
+      'const query = { enabled: isEnabled || slug !== "" };',
+      'const query = { enabled: isEnabled && slug === "" };',
+      'const query = { isShown: isEnabled && slug !== "" };',
+      'const isShown = isEnabled && slug !== "";',
+      'const isFull = runners.length >= capacity;',
+      'const isFull = draft !== null && runners.length >= capacity;',
+      'const Row = () => <Button disabled={isFull || isSaving} />;',
+      'const Row = () => <div className="row">{isFull || isSaving}</div>;',
+      'const Row = () => <span>{isConcert && isUpcoming && <Friends />}</span>;',
+      'const Row = () => <span>{isConcert && !isEditing ? <ConcertPanel /> : null}</span>;',
+      'const Row = () => <span>{laps > required && <Medal />}</span>;',
+      'const Row = () => <span>{laps > required ? <Medal /> : <Runner />}</span>;',
+      'const label = laps > required ? "done" : "running";',
+      'function read(row: Row) { if (isLocked || row.laps > row.required) { return null; } return row; }',
+      'function read(row: Row) { if (isLocked && isOwn) { lock(row); } else { free(row); } }',
+    ].map(readsAsDecision),
+  },
+);
+
+createRuleTester(coreFile, { jsx: false }).run(
+  'conditions-live-in-pure-functions (a pure file combines facts)',
+  rule,
+  { valid: [readsAsNoDecision('export const canPunch = isOpen && !isLocked;')], invalid: [] },
+);

@@ -1,5 +1,7 @@
-import type { RaceEditionDto, RunnerStatusDto } from '../../lib/race.types';
-import { selectRunnerStatusLoop } from '../../lib/runner-status.utils';
+import type { RaceEditionDto, RankedRunnerDto, RunnerStatusDto } from '../../lib/race.types';
+import { hasRead, type QueryRead } from '../../lib/query-read.utils';
+import { countStandingRunners, selectRunnerStatusLoop } from '../../lib/runner-status.utils';
+import { currentLoopIndex } from './runner-splits.core';
 
 const MINUTES_TO_MS = 60_000;
 const FIRST_LOOP_INDEX = 1;
@@ -94,4 +96,44 @@ export function isShowingAnnouncement(
 ): boolean {
   if (!hasReadEdition) return false;
   return selectSpectatorView(edition) === 'waiting';
+}
+
+export interface RaceReadsView {
+  readonly areRunnersRead: boolean;
+  readonly isPositionRead: boolean;
+  readonly isFeedRead: boolean;
+}
+
+export function describeRaceReads(
+  standings: QueryRead<unknown>,
+  positionReads: readonly QueryRead<unknown>[],
+): RaceReadsView {
+  const areRunnersRead = hasRead(standings);
+  const isPositionRead = positionReads.every(hasRead);
+  return { areRunnersRead, isPositionRead, isFeedRead: areRunnersRead && isPositionRead };
+}
+
+export interface RaceTickerFacts {
+  readonly ranked: readonly RankedRunnerDto[];
+  readonly raceClockMs: number;
+  readonly isOver: boolean;
+  readonly areRunnersRead: boolean;
+}
+
+export interface RaceTickerView {
+  readonly loopIndex: number | null;
+  readonly msUntilTop: number;
+  readonly runnersInRace: number | null;
+}
+
+// @FollowsBlueprint core-view-projection
+export function describeRaceTicker(
+  edition: RaceEditionDto,
+  { ranked, raceClockMs, isOver, areRunnersRead }: RaceTickerFacts,
+): RaceTickerView {
+  return {
+    loopIndex: isOver && !areRunnersRead ? null : currentLoopIndex(edition, raceClockMs),
+    msUntilTop: projectNextLoopBoundaryMs(edition, raceClockMs) - raceClockMs,
+    runnersInRace: areRunnersRead ? countStandingRunners(ranked) : null,
+  };
 }

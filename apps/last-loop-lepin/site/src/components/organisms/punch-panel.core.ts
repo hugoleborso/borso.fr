@@ -164,11 +164,65 @@ export function countPunchedTiles(tiles: readonly PunchTile[]): number {
 
 export type PunchTileFilter = 'to-punch' | 'punched';
 
-export function filterPunchTiles(
-  tiles: readonly PunchTile[],
+export function filterPunchTiles<Tile extends PunchTile>(
+  tiles: readonly Tile[],
   filter: PunchTileFilter,
-): readonly PunchTile[] {
+): readonly Tile[] {
   return tiles.filter((tile) => tile.isPunched === (filter === 'punched'));
+}
+
+export interface PunchPanelFacts {
+  readonly ranked: readonly RankedRunnerDto[];
+  readonly clock: PunchLoopClock;
+  readonly overlay: PunchOverlay;
+  readonly stationId: string | null;
+  readonly passages: readonly StationPassageView[] | undefined;
+  readonly runnersBeingPunched: ReadonlySet<string | undefined>;
+  readonly runnersPassing: ReadonlySet<string | undefined>;
+  readonly filter: PunchTileFilter;
+  readonly isFinishPrompted: boolean;
+  readonly isFailureShown: boolean;
+}
+
+export interface PunchTileView extends PunchTile {
+  readonly tone: PunchTileTone;
+  readonly isHeld: boolean;
+}
+
+export interface PunchPanelView {
+  readonly tiles: readonly PunchTileView[];
+  readonly shownTiles: readonly PunchTileView[];
+  readonly counts: { readonly punched: number; readonly toPunch: number } | null;
+  readonly isTicketTight: boolean;
+  readonly isNobodyNoteShown: boolean;
+}
+
+// @FollowsBlueprint core-view-projection
+export function describePunchPanel(facts: PunchPanelFacts): PunchPanelView {
+  const { ranked, clock, overlay, stationId, passages } = facts;
+  const isAtFinish = stationId === null;
+  const passers =
+    isAtFinish || passages === undefined
+      ? new Set<string>()
+      : collectStationPassers(passages, stationId, clock.currentLoopIndex);
+  const marked = isAtFinish
+    ? listPunchTiles(ranked, clock, overlay)
+    : listStationTiles(ranked, clock, overlay, passers);
+  const runnersBeingMarked = isAtFinish ? facts.runnersBeingPunched : facts.runnersPassing;
+  const tiles = marked.map((tile) => ({
+    ...tile,
+    tone: selectPunchTileTone(tile.isPunched, tile.isLate),
+    isHeld: runnersBeingMarked.has(tile.entry.runner.slug),
+  }));
+  const punched = countPunchedTiles(tiles);
+  return {
+    tiles,
+    shownTiles: filterPunchTiles(tiles, facts.filter),
+    counts:
+      isAtFinish || passages !== undefined ? { punched, toPunch: tiles.length - punched } : null,
+    isTicketTight: facts.isFinishPrompted || facts.isFailureShown,
+    isNobodyNoteShown: tiles.length === 0 && !facts.isFinishPrompted,
+  };
 }
 
 export function selectRunnerBibLabel(bib: number | null): string {

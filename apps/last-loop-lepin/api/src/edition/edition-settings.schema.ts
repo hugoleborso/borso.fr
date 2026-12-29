@@ -16,10 +16,13 @@ import {
   MAXIMUM_WERO_HANDLE_LENGTH,
   MINIMUM_RELAY_TEAM_SIZE,
 } from '@domain/registration-limits.core';
+import {
+  DEFAULT_RELAY_SEATS,
+  DEFAULT_RELAY_TEAM_SIZE,
+  DEFAULT_SOLO_SEATS,
+  hasDistinctStationIds,
+} from './edition-settings.core';
 
-const DEFAULT_SOLO_SEATS = 50;
-const DEFAULT_RELAY_SEATS = 0;
-const DEFAULT_RELAY_TEAM_SIZE = 4;
 const NO_STATIONS = '[]';
 
 // @FollowsBlueprint schema-dsql-constraints
@@ -50,10 +53,6 @@ const stationSchema = z.object({
 });
 
 export const stationsColumnSchema = z.array(stationSchema);
-
-function hasDistinctStationIds(stations: readonly { readonly id: string }[]): boolean {
-  return new Set(stations.map((station) => station.id)).size === stations.length;
-}
 
 const priceCentsSchema = z.number().int().min(0).max(MAXIMUM_PRICE_CENTS).nullable();
 

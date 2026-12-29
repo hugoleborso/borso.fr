@@ -19,13 +19,11 @@ import { TabStrip } from '../molecules/TabStrip';
 import type { AdminErrorMessage } from './admin-errors.core';
 import { OrganiserListEditor } from './OrganiserListEditor';
 import {
+  describeSettingsForm,
   hasInvalidField,
-  hasInvalidPrice,
-  listInvalidSettingsFields,
   type PaymentLabelRoom,
   SEAT_COUNTER_BOUNDS,
   type SeatCounterName,
-  selectPaymentLabelRoom,
   SETTINGS_TABS,
   type SettingsTab,
   stepCounter,
@@ -76,15 +74,13 @@ export function RegistrationSettingsForm({
     settings,
     onFailureChange,
   );
-  const invalidFields = new Set(listInvalidSettingsFields(values));
-  const isIbanInvalid = invalidFields.has('payeeIban');
-  const paymentLabelRoom = selectPaymentLabelRoom(invalidFields);
-  const isPriceInvalid = hasInvalidPrice(invalidFields);
+  const view = describeSettingsForm(values, { isSaving, isRefused });
+  const { invalidFields, paymentLabelRoom } = view;
 
   return (
     <form
       className="mx-auto flex min-h-0 w-full max-w-[560px] flex-1 flex-col gap-3"
-      data-tight={isRefused || invalidFields.size > 0}
+      data-tight={view.isTight}
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();
@@ -214,13 +210,13 @@ export function RegistrationSettingsForm({
               }}
             />
           </div>
-          <Show when={isPriceInvalid || isIbanInvalid}>
+          <Show when={view.isPaymentRowInvalid}>
             <ShrinkingGap />
             <div className="flex flex-wrap justify-between gap-x-3 short:-my-1">
-              <Show when={isPriceInvalid}>
+              <Show when={view.isPriceInvalid}>
                 <ErrorText>{t('admin.config.invalid-price')}</ErrorText>
               </Show>
-              <Show when={isIbanInvalid}>
+              <Show when={view.isIbanInvalid}>
                 <ErrorText className="ml-auto">{t('admin.config.invalid-iban')}</ErrorText>
               </Show>
             </div>
@@ -295,7 +291,7 @@ export function RegistrationSettingsForm({
       <ShrinkingGap />
       <button
         type="submit"
-        disabled={invalidFields.size > 0 || isSaving}
+        disabled={!view.canSave}
         className="flex min-h-12 short:min-h-11 shrink-0 items-center justify-center border-2 border-ink bg-rust px-4 font-display type-22 font-black uppercase text-on-rust disabled:opacity-50"
       >
         {t(selectLabel(isSaving, 'admin.config.saving', 'admin.config.save'))}

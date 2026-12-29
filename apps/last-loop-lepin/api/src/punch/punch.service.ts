@@ -1,13 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseExecutor } from '../database/client';
-import { hourlyTopOfLoopMs, loopIndexAt } from '@domain/race-clock.core';
 import { getEdition } from '../edition/edition.service';
 import type { RaceEdition } from '../edition/edition.types';
 import { findRunnerLockedWithin } from '../runner/runner.service';
 import { haversineDistanceMeters } from '@domain/haversine.core';
 
 import { z } from 'zod';
-import { type PunchRejectReason, validatePunchTiming } from './punch.core';
+import { decideCatchupTiming, type PunchRejectReason, validatePunchTiming } from './punch.core';
 import {
   catchupPunchInputSchema,
   createDidNotFinishInputSchema,
@@ -256,28 +255,21 @@ export async function listManualDidNotFinishes(
 
 export type CatchupPunchInput = z.infer<typeof catchupPunchInputSchema>;
 
-function lastInstantOfLoop(edition: RaceEdition, loopIndex: number): number {
-  const ONE_MILLISECOND = 1;
-  return hourlyTopOfLoopMs(edition, loopIndex + 1) - ONE_MILLISECOND;
-}
-
 export async function catchupPunch(
   input: CatchupPunchInput,
   now: Date,
   recordedByAccountId: string,
 ): Promise<LoopPunch> {
   const edition = await getEdition(input.editionSlug);
-  const currentLoopFloor = loopIndexAt(edition, now);
-  if (input.loopIndex > currentLoopFloor) {
-    throw new PunchRejectedError('race-not-started');
-  }
+  const timing = decideCatchupTiming(edition, input.loopIndex, now);
+  if (!timing.ok) throw new PunchRejectedError(timing.reason);
   return await recordPunchUnlessLoopTaken(
     {
       id: randomUUID(),
       editionSlug: input.editionSlug,
       runnerSlug: input.runnerSlug,
       loopIndex: input.loopIndex,
-      finishedAt: new Date(lastInstantOfLoop(edition, input.loopIndex)),
+      finishedAt: timing.finishedAt,
       correctedAt: now,
       voidedAt: null,
       source: 'admin',

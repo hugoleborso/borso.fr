@@ -34,12 +34,12 @@ import {
 } from '../components/organisms/runner-focus.core';
 import { RunnerFocusCard } from '../components/organisms/RunnerFocusCard';
 import { RunnerList } from '../components/organisms/RunnerList';
-import { currentLoopIndex } from '../components/organisms/runner-splits.core';
 import { SelfPunchModal } from '../components/organisms/SelfPunchModal';
 import {
+  describeRaceReads,
+  describeRaceTicker,
   isRaceOver,
   isShowingAnnouncement,
-  projectNextLoopBoundaryMs,
   readCorrectionInstant,
   selectRaceClockMs,
   selectRacingEdition,
@@ -61,7 +61,6 @@ import type {
   StationDto,
   StationPassageDto,
 } from '../lib/race.types';
-import { countStandingRunners } from '../lib/runner-status.utils';
 
 const EMPTY_STANDINGS: readonly never[] = [];
 const EMPTY_STATIONS: readonly StationDto[] = [];
@@ -96,10 +95,11 @@ export function SpectatorPage() {
 
   const ranked = standings.data?.standings.ranked ?? EMPTY_STANDINGS;
   const relayRanked = standings.data?.standings.relayRanked ?? EMPTY_STANDINGS;
-  const areRunnersRead = standings.data !== undefined;
-  const isPositionRead = [events, passages, registrationSettings].every(
-    ({ data }) => data !== undefined,
-  );
+  const { areRunnersRead, isPositionRead, isFeedRead } = describeRaceReads(standings, [
+    events,
+    passages,
+    registrationSettings,
+  ]);
   const everyEntry = [...ranked, ...relayRanked];
   const liveAction = {
     latestAction,
@@ -180,11 +180,7 @@ export function SpectatorPage() {
             />
             <LiveTicker
               size="tall"
-              loopIndex={
-                isOver && !areRunnersRead ? null : currentLoopIndex(raceEdition, raceClockMs)
-              }
-              msUntilTop={projectNextLoopBoundaryMs(raceEdition, raceClockMs) - raceClockMs}
-              runnersInRace={areRunnersRead ? countStandingRunners(ranked) : null}
+              {...describeRaceTicker(raceEdition, { ranked, raceClockMs, isOver, areRunnersRead })}
               isRaceOver={isOver}
             />
             <LiveFailure {...liveAction} punchRefusal={punchRefusal} isDialogOpen={isDialogOpen} />
@@ -260,7 +256,7 @@ export function SpectatorPage() {
                   <RaceFeedPanel
                     entries={feed}
                     followedSlugs={followedSlugs}
-                    isRead={areRunnersRead && isPositionRead}
+                    isRead={isFeedRead}
                     {...liveAction}
                   />
                 ),

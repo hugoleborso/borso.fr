@@ -145,3 +145,47 @@ export function selectPushBellAction(scope: PushBellScope, isOn: boolean): PushB
 export function selectPushBellScope(phase: ShotgunPhase): PushBellScope {
   return phase === 'open' ? 'my-registration' : 'shotgun-opening';
 }
+
+export interface PushBellFactsRead {
+  readonly scope: PushBellScope;
+  readonly capabilities: PushCapabilities;
+  readonly subscription: DeviceSubscriptionView | null;
+  readonly isPending: boolean;
+  readonly hasFailed: boolean;
+  readonly isLatestAction: boolean;
+}
+
+export interface PushBellView {
+  readonly state: PushBellState;
+  readonly isOn: boolean;
+  readonly isPressable: boolean;
+  readonly isHomeScreenStepMissing: boolean;
+  readonly action: PushBellAction;
+  readonly isFailureShown: boolean;
+}
+
+// @FollowsBlueprint core-view-projection
+export function describePushBell(facts: PushBellFactsRead): PushBellView {
+  const permission = selectPushPermission(facts.capabilities);
+  const isOn = isPushBellOn(facts.scope, facts.subscription);
+  const state = selectPushBellState({
+    permission,
+    isSubscribed: isOn,
+    isPending: facts.isPending,
+  });
+  return {
+    state,
+    isOn,
+    isPressable: isPushBellPressable(state),
+    isHomeScreenStepMissing: shouldExplainHomeScreen(permission),
+    action: selectPushBellAction(facts.scope, isOn),
+    isFailureShown: facts.hasFailed && facts.isLatestAction,
+  };
+}
+
+export function isOpenedFromHomeScreen(display: {
+  readonly isAppleHomeScreenApp: boolean;
+  readonly hasStandaloneDisplay: boolean;
+}): boolean {
+  return display.isAppleHomeScreenApp || display.hasStandaloneDisplay;
+}

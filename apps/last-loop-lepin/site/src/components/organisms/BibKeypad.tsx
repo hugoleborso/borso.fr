@@ -3,19 +3,18 @@ import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type NameSize, selectNameSize } from '../../lib/name-size.utils';
 import type { RunnerDto } from '../../lib/race.types';
-import { Show } from '../atoms/Show';
 import {
   type BibKeypadKey,
   type BibKeypadKeyKind,
   type BibKeypadState,
   EMPTY_BIB_KEYPAD,
-  findByBib,
-  formatTypedBib,
+  describeBibKeypad,
+  isKeypadPacked,
   pressBibKey,
   selectKeypadAriaLabelKey,
-  selectTypedBib,
+  type TypedBibOutcome,
 } from './bib-keypad.core';
-import type { PunchTile } from './punch-panel.core';
+import type { PunchTileView } from './punch-panel.core';
 
 const KEY_CLASS =
   'min-h-11 border-2 border-ink bg-bg-elev font-display type-30 text-ink active:scale-[0.97] disabled:opacity-50';
@@ -26,6 +25,13 @@ const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
   regular: 'leading-tight short:font-display short:text-[16px]',
   long: 'text-[11px] leading-tight short:font-display',
 };
+
+const OUTCOME_LOOK = {
+  'nothing-typed': null,
+  unknown: { labelKey: 'admin.punch.keypad.unknown-bib', className: 'text-ink-3' },
+  'already-punched': { labelKey: 'admin.punch.keypad.already-punched', className: 'text-accent' },
+  'to-punch': { labelKey: 'admin.punch.keypad.to-punch', className: 'text-forest' },
+} as const satisfies Record<TypedBibOutcome, unknown>;
 
 interface KeypadKeyView {
   readonly label: string;
@@ -46,42 +52,28 @@ const BOTTOM_ROW_KEYS: readonly KeypadKeyView[] = [
 const KEYPAD_KEYS: readonly KeypadKeyView[] = [...DIGIT_KEYS, ...BOTTOM_ROW_KEYS];
 
 interface BibKeypadProps {
-  readonly tiles: readonly PunchTile[];
-  readonly runnersBeingMarked: ReadonlySet<string | undefined>;
+  readonly tiles: readonly PunchTileView[];
   readonly isTight: boolean;
   readonly onPunch: (runner: RunnerDto) => void;
   readonly lastMark: ReactNode;
 }
 
 // @FollowsBlueprint organism-state-machine
-export function BibKeypad({
-  tiles,
-  runnersBeingMarked,
-  isTight,
-  onPunch,
-  lastMark,
-}: BibKeypadProps) {
+export function BibKeypad({ tiles, isTight, onPunch, lastMark }: BibKeypadProps) {
   const { t } = useTranslation();
   const [keypad, setKeypad] = useState<BibKeypadState>(EMPTY_BIB_KEYPAD);
-  const match = findByBib(
-    tiles.map((tile) => ({ bib: tile.entry.runner.bib, tile })),
-    selectTypedBib(keypad),
-  );
-  const isPacked = isTight || tiles.length === 0;
-  const typed = formatTypedBib(keypad);
-  const shownName = match?.tile.entry.runner.displayName ?? t('common.empty-value');
-  const canPunch =
-    match !== null &&
-    !match.tile.isPunched &&
-    !runnersBeingMarked.has(match.tile.entry.runner.slug);
+  const { typed, runner, outcome, canPunch } = describeBibKeypad(tiles, keypad);
+  const outcomeLook = OUTCOME_LOOK[outcome];
+  const isPacked = isKeypadPacked(tiles, isTight);
+  const shownName = runner?.displayName ?? t('common.empty-value');
 
   function press(key: BibKeypadKey): void {
     setKeypad((current) => pressBibKey(current, key));
   }
 
   function punchTypedBib(): void {
-    if (match === null) return;
-    onPunch(match.tile.entry.runner);
+    if (runner === null) return;
+    onPunch(runner);
     setKeypad(EMPTY_BIB_KEYPAD);
   }
 
@@ -121,25 +113,13 @@ export function BibKeypad({
           >
             {shownName}
           </span>
-          <Show when={match !== null}>
+          {outcomeLook === null ? null : (
             <span
-              className={clsx(
-                'font-mono text-[11px] tracking-[0.08em]',
-                match?.tile.isPunched === true ? 'text-accent' : 'text-forest',
-              )}
+              className={clsx('font-mono text-[11px] tracking-[0.08em]', outcomeLook.className)}
             >
-              {t(
-                match?.tile.isPunched === true
-                  ? 'admin.punch.keypad.already-punched'
-                  : 'admin.punch.keypad.to-punch',
-              )}
+              {t(outcomeLook.labelKey)}
             </span>
-          </Show>
-          <Show when={match === null && typed !== ''}>
-            <span className="font-mono text-[11px] tracking-[0.08em] text-ink-3">
-              {t('admin.punch.keypad.unknown-bib')}
-            </span>
-          </Show>
+          )}
         </div>
       </div>
       <div

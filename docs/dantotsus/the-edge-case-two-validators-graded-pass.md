@@ -104,4 +104,4 @@ both remaining unasserted claims were pinned in `73d85e7`.
 | Way | Run | Result |
 | --- | --- | --- |
 | The edge case of PR #107, no test setting it up | `technical-validator`, fourth pass, briefed by hand | refused |
-| A sentence that covers several situations, with a test of one, in [First visual reviews: 32 findings sat under a sentence whose test was green, instead of 0](./a-green-test-held-one-case-of-its-sentence.md) | `technical-validator`, row D08 of the forgotten password | passes |
+| A sentence that covers several situations, with a test of one, in [Applications: decisions taken inside screens and services, about 530 of them, instead of 0](./a-name-moved-no-decision.md) | `technical-validator`, row D08 of the forgotten password | passes |

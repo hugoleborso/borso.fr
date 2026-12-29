@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  hasDistinctStationIds,
   buildDefaultEditionSettings,
   isShotgunOpen,
   mergeEditionSettings,
@@ -156,5 +157,12 @@ describe('mergeEditionSettings', () => {
     );
     expect(conflicts).toEqual([{ part: 'relayPriceCents', stationName: null }]);
     expect(merged.editionSlug).toBe('lepin-2027');
+  });
+});
+
+describe('hasDistinctStationIds', () => {
+  it('tells stations that share an identifier from stations that do not', () => {
+    expect(hasDistinctStationIds([{ id: 'plage' }, { id: 'eglise' }])).toBe(true);
+    expect(hasDistinctStationIds([{ id: 'plage' }, { id: 'plage' }])).toBe(false);
   });
 });

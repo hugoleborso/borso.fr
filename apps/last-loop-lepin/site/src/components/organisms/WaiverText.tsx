@@ -14,7 +14,7 @@ export function WaiverText() {
 
   return (
     <>
-      <Show when={waiver.isError}>
+      <Show when={waiver.isLoadingError}>
         <ErrorText>{t('waiver.unavailable')}</ErrorText>
       </Show>
       {listPresent(waiver.data?.waiver).map((current) => (

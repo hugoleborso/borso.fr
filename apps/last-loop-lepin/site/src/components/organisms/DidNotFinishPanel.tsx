@@ -13,10 +13,11 @@ import { Show } from '../atoms/Show';
 import { SegmentedChoice } from '../atoms/SegmentedChoice';
 import { AdminRunnerRow } from '../molecules/AdminRunnerRow';
 import {
+  describeDidNotFinishPanel,
+  type DidNotFinishView,
   selectMissedLoop,
   selectOutAtLoop,
   selectOutReasonKey,
-  splitByDidNotFinish,
 } from './did-not-finish.core';
 import { type ReportFailure, sendAbout } from './send-about.utils';
 
@@ -26,8 +27,6 @@ interface DidNotFinishPanelProps {
   readonly isFinishPrompted: boolean;
   readonly onFailureChange: ReportFailure;
 }
-
-type DidNotFinishView = 'pending' | 'out' | 'in-race';
 
 const VIEWS: readonly DidNotFinishView[] = ['pending', 'out', 'in-race'];
 
@@ -55,7 +54,11 @@ export function DidNotFinishPanel({
   const recordDidNotFinish = useRecordDidNotFinish();
   const catchupPunch = useCatchupPunch();
   const runnersChangingStanding = useRunnersChangingStanding();
-  const lists = splitByDidNotFinish(ranked);
+  const { totals, shown, isEmptyNoteShown } = describeDidNotFinishPanel(
+    ranked,
+    view,
+    isFinishPrompted,
+  );
 
   function confirmOut(entry: RankedRunnerDto): void {
     const target = { editionSlug: edition.slug, runnerSlug: entry.runner.slug };
@@ -102,11 +105,6 @@ export function DidNotFinishPanel({
     }
   }
 
-  const entriesByView: Readonly<Record<DidNotFinishView, readonly RankedRunnerDto[]>> = {
-    pending: lists.awaitingConfirmation,
-    out: lists.allOut,
-    'in-race': lists.stillRunning,
-  };
   const reinstateButton = (entry: RankedRunnerDto) => (
     <Button
       size="small"
@@ -175,8 +173,6 @@ export function DidNotFinishPanel({
       />
     ),
   };
-  const shown = entriesByView[view];
-  const isSaidByPrompt = view === 'in-race' && isFinishPrompted;
 
   return (
     <>
@@ -184,12 +180,12 @@ export function DidNotFinishPanel({
         label={t('admin.tab.did-not-finish')}
         options={VIEWS.map((value) => ({
           value,
-          label: t(VIEW_LABEL_KEY[value], { total: entriesByView[value].length }),
+          label: t(VIEW_LABEL_KEY[value], { total: totals[value] }),
         }))}
         selected={view}
         onSelect={setView}
       />
-      <Show when={shown.length === 0 && !isSaidByPrompt}>
+      <Show when={isEmptyNoteShown}>
         <p className="m-0 text-ink-3">{t(EMPTY_KEY[view])}</p>
       </Show>
       <Show when={shown.length > 0}>

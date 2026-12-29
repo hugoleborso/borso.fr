@@ -101,16 +101,45 @@ a return type, and three tests.
 The rule counts `if`, `else if`, the ternary operator, `switch`, and `&&` or
 `||` when either one chooses between behaviours rather than combining values.
 
+It also counts an expression that decides without branching: two facts combined,
+or two amounts ordered. A name does not move the decision, because the name
+sits in a component no test reaches cheaply.
+
+```tsx
+// Don't, because one volunteer's tap locks the button of every runner
+const isPending = registerPunch.isPending || recordPassage.isPending;
+
+// Do: read everything, let one pure function return the finished view, draw it
+const view = projectPunchPanel(tiles, pendingRunnerSlugs, now);
+```
+
+A fact is a value named as a claim (`isOpen`, `query.isPending`), a call that
+answers yes or no, or a comparison.
+
 ### What the rule exempts
 
-A guard clause that only narrows a type or throws is exempt, e.g.,
-`if (result === null) throw new NotFoundError()`. An early return in a
-controller that maps an absent resource to a 404 is exempt. Any condition
-inside a `.core.ts` or `.utils.ts` file is exempt, because a condition inside
-one of those files is exactly where the rule wants it. React's own `Suspense`
-and error boundary fallbacks are exempt.
+- A test of `null`, `undefined` or a type, because TypeScript narrows on it
+  where the value is used. It never counts as one of two facts.
+- One fact on its own, such as `row.memberId === me.id` or `isOpen && <Panel />`,
+  and an amount compared with zero.
+- A guard clause on one fact, such as
+  `if (result === null) throw new NotFoundError()`, or the early return of a
+  controller that maps an absent resource to a 404.
+- A choice between two plain values on one fact, and a `switch` that only looks
+  a value up.
+- A condition inside a class name attribute, which only draws, and the bound of
+  a loop.
+- The `enabled` of a query that waits for its identifiers, such as
+  `isEnabled && editionSlug !== ''`, because the query cannot be sent without them.
+- Any condition inside a `.core.ts` or `.utils.ts` file, which is where the rule
+  wants it.
+- React's own `Suspense` and error boundary fallbacks.
 
-The lint rule encodes the same list.
+Combined facts and ordered amounts are refused in the applications whose glob
+carries `without-named-decisions` in `.oxlintrc.json`. An application joins by
+adding its glob to that `files` list, once its findings are at zero. The option
+goes once every application is on it, with the exemption of named combinations
+in `lint-rules/decisions.js`.
 
 ## Choosing between core and utils
 
@@ -260,6 +289,8 @@ CI. **Mutation runs in CI** on the pull request, and once before it opens. See
   file.
 - `oxlint:borso/conditions-live-in-pure-functions` fails on a condition outside
   a `.core.ts` or `.utils.ts` file that does not match the exemption list above.
+  With `without-named-decisions` it also fails on two facts combined and two
+  amounts ordered, whatever name holds them.
 - `oxlint:borso/no-adapter-import-in-pure-module` rejects an `.adapter.ts`
   import from a `.core.ts` or `.utils.ts`, which is the one way a pure file
   reaches the network while both pure gates still score full marks.

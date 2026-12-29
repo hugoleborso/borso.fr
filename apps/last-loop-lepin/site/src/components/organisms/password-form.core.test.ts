@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../lib/api-error';
 import {
+  describePasswordForm,
+  type PasswordFormFacts,
   buildPasswordSignInPayload,
   buildPasswordSignUpPayload,
   describePasswordFormStep,
@@ -119,5 +121,52 @@ describe('buildPasswordSignUpPayload', () => {
       password: 'loop after loop',
       displayName: 'Lou Coureur',
     });
+  });
+});
+
+describe('describePasswordForm', () => {
+  const FACTS: PasswordFormFacts = {
+    mode: 'sign-in',
+    signIn: { error: null, isPending: false, variables: undefined },
+    signUp: { error: null, isPending: false },
+    isLatestAction: true,
+  };
+  const refusedSignIn = new ApiError(401, { reason: 'invalid-credentials' });
+  const refusedSignUp = new ApiError(409, { reason: 'email-uses-google' });
+  const REFUSED: PasswordFormFacts = {
+    ...FACTS,
+    signIn: { ...FACTS.signIn, error: refusedSignIn },
+    signUp: { ...FACTS.signUp, error: refusedSignUp },
+  };
+
+  it('draws the step of the chosen mode', () => {
+    expect(describePasswordForm(FACTS)).toEqual({
+      ...describePasswordFormStep('sign-in'),
+      step: 'sign-in',
+      failure: null,
+      isSending: false,
+    });
+  });
+
+  it('asks for a new password once a temporary one was used', () => {
+    const signIn = {
+      error: new ApiError(409, { reason: 'password-change-required' }),
+      isPending: false,
+      variables: { email: 'lou@example.fr', password: 'temporary-123' },
+    };
+    expect(describePasswordForm({ ...FACTS, signIn }).step).toBe('new-password');
+  });
+
+  it('shows the refusal of the open mode, only while it is the last thing the person did', () => {
+    expect(describePasswordForm(REFUSED).failure).toBe(refusedSignIn);
+    expect(describePasswordForm({ ...REFUSED, mode: 'sign-up' }).failure).toBe(refusedSignUp);
+    expect(describePasswordForm({ ...REFUSED, isLatestAction: false }).failure).toBeNull();
+  });
+
+  it('holds the button while either send is leaving', () => {
+    const signIn = { ...FACTS.signIn, isPending: true };
+    const signUp = { ...FACTS.signUp, isPending: true };
+    expect(describePasswordForm({ ...FACTS, signIn }).isSending).toBe(true);
+    expect(describePasswordForm({ ...FACTS, signUp }).isSending).toBe(true);
   });
 });

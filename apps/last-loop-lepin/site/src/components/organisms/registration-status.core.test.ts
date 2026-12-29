@@ -3,6 +3,7 @@ import { ApiError } from '../../lib/api-error';
 import { ChangedMeanwhileUnreadError } from '../../lib/change-conflict.utils';
 import type { RegistrationDto } from '../../lib/race.types';
 import {
+  describeWaiverSigning,
   canDeclareTransfer,
   canWithdraw,
   formatEuros,
@@ -341,5 +342,19 @@ describe('selectPaymentView', () => {
     expect(selectPaymentView(buildRegistration({ status: 'confirmed', waiver: signed }))).toBe(
       'none',
     );
+  });
+});
+
+describe('describeWaiverSigning', () => {
+  it('signs a ticked waiver, once at a time', () => {
+    expect(describeWaiverSigning(false, false)).toEqual({
+      canSign: false,
+      labelKey: 'payment.sign',
+    });
+    expect(describeWaiverSigning(true, false)).toEqual({ canSign: true, labelKey: 'payment.sign' });
+    expect(describeWaiverSigning(true, true)).toEqual({
+      canSign: false,
+      labelKey: 'payment.signing',
+    });
   });
 });

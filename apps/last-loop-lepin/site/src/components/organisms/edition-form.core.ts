@@ -239,3 +239,27 @@ export function selectCreateFormTitleKey(
   if (edition === null) return 'admin.setup.create-title';
   return 'admin.setup.create-another-title';
 }
+
+export interface EditionWrites {
+  readonly isAnyBeingWritten: boolean;
+  readonly isSaving: boolean;
+  readonly isStarting: boolean;
+  readonly isDeleting: boolean;
+}
+
+export interface EditionActionsView {
+  readonly isBusy: boolean;
+  readonly saveKey: 'admin.setup.updating' | 'admin.setup.update-action';
+  readonly startKey: 'admin.setup.starting' | 'admin.setup.start-action';
+  readonly deleteKey: 'admin.setup.deleting' | 'admin.setup.delete';
+}
+
+// @FollowsBlueprint core-view-projection
+export function describeEditionActions(writes: EditionWrites): EditionActionsView {
+  return {
+    isBusy: writes.isSaving || writes.isAnyBeingWritten,
+    saveKey: writes.isSaving ? 'admin.setup.updating' : 'admin.setup.update-action',
+    startKey: writes.isStarting ? 'admin.setup.starting' : 'admin.setup.start-action',
+    deleteKey: writes.isDeleting ? 'admin.setup.deleting' : 'admin.setup.delete',
+  };
+}

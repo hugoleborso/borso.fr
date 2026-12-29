@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import english from '../i18n/en.json';
 import french from '../i18n/fr.json';
@@ -139,7 +139,10 @@ describe('a runner page with no place to show', () => {
       expect(said).not.toBe('');
 
       stubAnswers({ ...ANSWERS, [path]: answerNothing });
-      await client.refetchQueries({ queryKey });
+      await act(async () => {
+        await client.refetchQueries({ queryKey });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
 
       await waitFor(() => expect(client.getQueryState(queryKey)?.status).toBe('error'));
       expect(document.body.textContent).toBe(said);

@@ -44,9 +44,9 @@ export interface PublicRegistrationSettings {
   readonly stations: readonly Station[];
 }
 
-const DEFAULT_SOLO_SEATS = 50;
-const DEFAULT_RELAY_SEATS = 0;
-const DEFAULT_RELAY_TEAM_SIZE = 4;
+export const DEFAULT_SOLO_SEATS = 50;
+export const DEFAULT_RELAY_SEATS = 0;
+export const DEFAULT_RELAY_TEAM_SIZE = 4;
 
 // @FollowsBlueprint core-decision
 export function buildDefaultEditionSettings(editionSlug: string): EditionSettings {
@@ -67,6 +67,10 @@ export function buildDefaultEditionSettings(editionSlug: string): EditionSetting
     updatedAt: null,
     updatedByAccountId: null,
   };
+}
+
+export function hasDistinctStationIds(stations: readonly Pick<Station, 'id'>[]): boolean {
+  return new Set(stations.map((station) => station.id)).size === stations.length;
 }
 
 export function projectPublicRegistrationSettings(

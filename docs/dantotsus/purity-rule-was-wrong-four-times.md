@@ -134,3 +134,7 @@ rules that still call the narrow predicate: `no-adapter-import-in-pure-module`,
 `no-impure-calls-in-core-files`, `no-literal-jsx-text` and
 `test-file-has-sibling-source`. Whether each one means the narrow question is
 unverified.
+
+| Way | Run | Result |
+| --- | --- | --- |
+| A decision whose result has a name, in [Applications: decisions taken inside screens and services, about 530 of them, instead of 0](./a-name-moved-no-decision.md) | `node_modules/.bin/oxlint`, with the rule of 8 August | passes |

@@ -10,16 +10,11 @@ import { Show } from '../atoms/Show';
 import { HomeScreenHint } from '../molecules/HomeScreenHint';
 import { PushBell } from '../molecules/PushBell';
 import {
-  isPushBellOn,
-  isPushBellPressable,
+  describePushBell,
   type PushBellScope,
-  selectPushBellAction,
   selectPushBellLabelKey,
   selectPushBellLook,
-  selectPushBellState,
   selectPushLocale,
-  selectPushPermission,
-  shouldExplainHomeScreen,
 } from './push-permission.core';
 
 const HOME_SCREEN_STEP_KEYS = [
@@ -41,14 +36,14 @@ export function PushAlertToggle({ scope, isLatestAction = true, onAttempt }: Pus
   const [isHintOpen, setIsHintOpen] = useState(false);
   const subscription = useDeviceSubscription(deviceId);
   const applyBell = useApplyPushBell();
-  const permission = selectPushPermission(readPushCapabilities());
-  const isOn = isPushBellOn(scope, subscription.data?.subscription ?? null);
-  const state = selectPushBellState({
-    permission,
-    isSubscribed: isOn,
+  const bell = describePushBell({
+    scope,
+    capabilities: readPushCapabilities(),
+    subscription: subscription.data?.subscription ?? null,
     isPending: applyBell.isPending,
+    hasFailed: applyBell.isError,
+    isLatestAction,
   });
-  const isHomeScreenStepMissing = shouldExplainHomeScreen(permission);
   const openHint = () => {
     setIsHintOpen(true);
   };
@@ -56,7 +51,7 @@ export function PushAlertToggle({ scope, isLatestAction = true, onAttempt }: Pus
     onAttempt?.();
     applyBell.mutate(
       {
-        action: selectPushBellAction(scope, isOn),
+        action: bell.action,
         locale: selectPushLocale(i18n.language),
       },
       {
@@ -70,11 +65,11 @@ export function PushAlertToggle({ scope, isLatestAction = true, onAttempt }: Pus
   return (
     <div className="flex flex-col gap-2">
       <PushBell
-        label={t(selectPushBellLabelKey(scope, state))}
-        look={selectPushBellLook(state)}
-        isPressed={isOn}
-        isPressable={isPushBellPressable(state)}
-        onPress={isHomeScreenStepMissing ? openHint : applyAction}
+        label={t(selectPushBellLabelKey(scope, bell.state))}
+        look={selectPushBellLook(bell.state)}
+        isPressed={bell.isOn}
+        isPressable={bell.isPressable}
+        onPress={bell.isHomeScreenStepMissing ? openHint : applyAction}
       />
       <Show when={isHintOpen}>
         <HomeScreenHint
@@ -86,7 +81,7 @@ export function PushAlertToggle({ scope, isLatestAction = true, onAttempt }: Pus
           }}
         />
       </Show>
-      <Show when={applyBell.isError && isLatestAction}>
+      <Show when={bell.isFailureShown}>
         <p role="alert" className="m-0 font-mono text-[12px] text-paper">
           {t('push.failed')}
         </p>

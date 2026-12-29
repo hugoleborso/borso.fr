@@ -10,6 +10,7 @@ import { ShrinkingGap } from '../atoms/ShrinkingGap';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { PasswordAccess } from './PasswordAccess';
 import { SIGN_IN_ERROR_VALUES, selectSignInErrorKey } from './sign-in-errors.core';
+import { describeSignInPanel, type SignInAction } from './sign-in-panel.core';
 import { TestSignInForm } from './TestSignInForm';
 
 export type SignInPanelPlace = 'account' | 'admin';
@@ -27,8 +28,6 @@ const TEXT_KEYS_BY_PLACE = {
   },
 } as const;
 
-type SignInAction = 'google' | 'test' | 'password';
-
 interface SignInPanelProps {
   readonly place: SignInPanelPlace;
   readonly onSignedIn?: () => void;
@@ -42,19 +41,20 @@ export function SignInPanel({ place, onSignedIn }: SignInPanelProps) {
   const googleSignIn = useGoogleSignIn();
   const testSignIn = useTestSignIn();
   const { mutate: signInWithGoogle } = googleSignIn;
-  const googleClientId = configuration.data?.googleClientId ?? null;
-  const isTestSignInOpen = configuration.data?.testSignIn ?? false;
   const [latestAction, setLatestAction] = useState<SignInAction>('google');
-  const failure = { google: googleSignIn.error, test: testSignIn.error, password: null }[
-    latestAction
-  ];
+  const view = describeSignInPanel({
+    configuration,
+    google: googleSignIn,
+    test: testSignIn,
+    latestAction,
+  });
 
   return (
     <section aria-label={t('account.password.sign-in')} className="contents">
       {listPresent(textKeys.heading).map((heading) => (
         <PageHeading key="heading" eyebrow={t(heading.eyebrow)} title={t(heading.title)} />
       ))}
-      {listPresent(googleClientId).map((clientId) => (
+      {listPresent(view.googleClientId).map((clientId) => (
         <Fragment key={clientId}>
           <GoogleSignInButton
             clientId={clientId}
@@ -76,13 +76,13 @@ export function SignInPanel({ place, onSignedIn }: SignInPanelProps) {
           </Show>
         </Fragment>
       ))}
-      <Show when={configuration.isSuccess && googleClientId === null && !isTestSignInOpen}>
+      <Show when={view.isMissingGoogleNoted}>
         <MonoNote>{t('account.google-not-configured')}</MonoNote>
       </Show>
-      <Show when={googleSignIn.isPending || testSignIn.isPending}>
+      <Show when={view.isSigningIn}>
         <MonoNote>{t('account.signing-in')}</MonoNote>
       </Show>
-      {listPresent(failure).map((error) => (
+      {listPresent(view.failure).map((error) => (
         <ErrorText key="sign-in-error">
           {t(selectSignInErrorKey(error), SIGN_IN_ERROR_VALUES)}
         </ErrorText>
@@ -97,7 +97,7 @@ export function SignInPanel({ place, onSignedIn }: SignInPanelProps) {
           onSignedIn={onSignedIn}
         />
       </Show>
-      <Show when={isTestSignInOpen}>
+      <Show when={view.isTestSignInOpen}>
         <TestSignInForm
           isPending={testSignIn.isPending}
           onSubmit={(variables) => {

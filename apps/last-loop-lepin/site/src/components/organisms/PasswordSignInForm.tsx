@@ -20,13 +20,11 @@ import { FormField } from '../molecules/FormField';
 import {
   buildPasswordSignInPayload,
   buildPasswordSignUpPayload,
-  describePasswordFormStep,
-  isNewPasswordAsked,
+  describePasswordForm,
   PASSWORD_FORM_MODES,
   type PasswordFormMode,
   type PasswordFormStep,
   type PasswordFormValues,
-  selectPasswordFormStep,
 } from './password-form.core';
 import { SIGN_IN_ERROR_VALUES, selectSignInErrorKey } from './sign-in-errors.core';
 
@@ -71,13 +69,10 @@ export function PasswordSignInForm({
   const [mode, setMode] = useState<PasswordFormMode>('sign-in');
   const signIn = usePasswordSignIn();
   const signUp = usePasswordSignUp();
-  const mutationByMode = { 'sign-in': signIn, 'sign-up': signUp };
-  const failure = mutationByMode[mode].error;
-  const step = selectPasswordFormStep(mode, isNewPasswordAsked(signIn.error, signIn.variables));
-  const view = describePasswordFormStep(step);
+  const view = describePasswordForm({ mode, signIn, signUp, isLatestAction });
   const submitByMode = {
     'sign-in': (values: PasswordFormValues) => {
-      signIn.mutate(buildPasswordSignInPayload(values, step), { onSuccess: onSignedIn });
+      signIn.mutate(buildPasswordSignInPayload(values, view.step), { onSuccess: onSignedIn });
     },
     'sign-up': (values: PasswordFormValues) => {
       signUp.mutate(buildPasswordSignUpPayload(values), { onSuccess: onSignedIn });
@@ -130,7 +125,7 @@ export function PasswordSignInForm({
         </form.Field>
       </Show>
       <ShrinkingGap />
-      <div className={clsx(CREDENTIALS_CLASS, CREDENTIALS_CLASS_BY_STEP[step])}>
+      <div className={clsx(CREDENTIALS_CLASS, CREDENTIALS_CLASS_BY_STEP[view.step])}>
         <form.Field name="email">
           {(field) => (
             <FormField
@@ -193,7 +188,7 @@ export function PasswordSignInForm({
           </form.Field>
         </Show>
       </div>
-      {listPresent(isLatestAction ? failure : null).map((error) => (
+      {listPresent(view.failure).map((error) => (
         <Fragment key="password-sign-in-error">
           <ShrinkingGap />
           <ErrorText>{t(selectSignInErrorKey(error), SIGN_IN_ERROR_VALUES)}</ErrorText>
@@ -203,7 +198,7 @@ export function PasswordSignInForm({
       <Button
         type="submit"
         variant="primary"
-        disabled={signIn.isPending || signUp.isPending}
+        disabled={view.isSending}
         testId="password-sign-in-submit"
       >
         {t(view.submitKey)}

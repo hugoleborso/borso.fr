@@ -23,7 +23,6 @@ import { RunnerList } from '../components/organisms/RunnerList';
 import { currentLoopIndex } from '../components/organisms/runner-splits.core';
 import { projectNextLoopBoundaryMs } from '../components/organisms/spectator.core';
 import { formatRaceDate } from '../lib/formatters.utils';
-import { isNotFoundError } from '../lib/api-error.utils';
 import { listPresent } from '../lib/optional.utils';
 import { usePublicRegistrationSettings } from '../lib/queries/edition-settings.queries';
 import { useEdition } from '../lib/queries/editions';
@@ -47,6 +46,7 @@ import {
   selectReplayBounds,
   selectStandingsAt,
 } from './archived-race.core';
+import { selectArchivedRaceRead } from './archived-race-read.core';
 import {
   changePlaybackSpeed,
   isAtReplayEnd,
@@ -204,22 +204,13 @@ export function ArchivedRacePage({ editionSlug }: ArchivedRacePageProps) {
   const events = useArchivedLiveEvents(finishedSlug);
   const passages = useArchivedEditionPassages(finishedSlug);
   const settings = usePublicRegistrationSettings(finishedSlug);
-  const isOutsideArchives =
-    isNotFoundError(edition.error) || (edition.data !== undefined && finishedSlug === '');
-  const hasFailed =
-    (edition.isLoadingError && !isOutsideArchives) ||
-    standings.isLoadingError ||
-    events.isLoadingError;
-  const isReading =
-    !isOutsideArchives &&
-    !hasFailed &&
-    [edition, standings, events].some(({ data }) => data === undefined);
+  const read = selectArchivedRaceRead(edition, [standings, events]);
   const finished = finishedSlug === '' ? null : (edition.data?.edition ?? null);
   const finalStandings = standings.data?.standings ?? null;
 
   return (
     <>
-      <Show when={isOutsideArchives}>
+      <Show when={read === 'outside-archives'}>
         <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-4 p-4 text-center sm:p-6">
           <p className="m-0 text-ink-3">{t('archived-race.not-archived')}</p>
           <ButtonLink href={ARCHIVES_PATH} variant="primary">
@@ -227,7 +218,7 @@ export function ArchivedRacePage({ editionSlug }: ArchivedRacePageProps) {
           </ButtonLink>
         </div>
       </Show>
-      <RaceReadState isReading={isReading} hasFailed={hasFailed} />
+      <RaceReadState isReading={read === 'reading'} hasFailed={read === 'failed'} />
       {listPresent(finished).map((raceEdition) =>
         listPresent(finalStandings).map((final) =>
           listPresent(events.data ?? null).map((loadedEvents) => (

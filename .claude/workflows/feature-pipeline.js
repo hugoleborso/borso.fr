@@ -281,7 +281,6 @@ async function implement(task, previousReport, patch, gradedFrom) {
       '- before a new file, run `scripts/blueprint.sh show <id>` with the blueprint id the plan names for it, copy that shape and mark the code `// @FollowsBlueprint <id>`. The commit refuses a new unmarked file under apps/ in a layer whose files mostly carry a marker;',
       '- a hook checks the page after each `agent-browser screenshot` of changed UI. When it prints `[page-health]`, the slice is not done;',
       `- test only what changed, with \`pnpm --filter ${workspace} run test:core --changed ${work.head} --coverage\`, for an api/ or domain/ change \`pnpm --filter ${workspace} run test:e2e --changed ${work.head}\`, and for a screen that a file of the app's browser/ folder measures, \`pnpm --filter ${workspace} run test:browser <that file>\`;`,
-      `- once your code and its tests are written, run \`scripts/wiring-survivors.sh ${work.head}\` with run_in_background. It prints each line you changed that could go with every test green, whatever the file is called, and the changed files it did not grade. Write the test of each line a behaviour needs, drop a line nothing needs, and name the others in your summary with the reason. A file it did not grade is not a file that passed;`,
       '- to pick a number, such as a size, a scale or a weight, compute what every candidate gives in one script, then run the test once, on the one you keep;',
       ...(gradedFrom
         ? [

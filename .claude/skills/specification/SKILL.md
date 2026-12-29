@@ -23,7 +23,7 @@ A spec is **a conversation, not a writing task**. Ask one closed question at a t
    - **Reviewer.** Each ADR trigger, each new table or column, each record two members can change at once, each unmerged branch that rewrites the same files.
    - **Production.** Each secret, console, IAM right, vendor quota, dispatch and existing row the release needs.
 
-   Settle what a command or a prototype can answer. Decide what a standard, a mockup, an existing screen or an earlier answer of his already settles. Ask the operator the rest, one at a time. Write an answer that settles a situation as a `- Case:` line under its behaviour, which the implementer and both validators read, and any other in *Questions, Options and Decisions*. Run the agent again on the amended spec until none of its questions needs him.
+   Settle what a command or a prototype can answer. Decide what a standard, a mockup, an existing screen or an earlier answer of his already settles, and write it in *Questions, Options and Decisions*. Ask the operator the rest, one at a time. Run the agent again on the amended spec until none of its questions needs him.
 6. **Get every need now.** Fill *Needs from the operator*. A step an agent has any path to is never a need. Call `request_credential` for a key, and give him the exact steps for a console. Each row is closed by a command that proves it, run in this session. A need that waits holds the go.
 7. **Prove the success figure.** Fill *Success*, whose threshold and delay he chooses, and run its query once on production. What it prints is the baseline.
 8. **Show him the spec page**, built as [`page.md`](./page.md) says, and take his corrections into the spec and the page.

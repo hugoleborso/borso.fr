@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { LatLngDto, RankedRunnerDto } from '../../lib/race.types';
 import { MAP_AVATAR_CLASS } from '../../lib/runner-avatar.utils';
 import {
+  hasNoArea,
   avatarHtmlWithPhoto,
   escapeHtml,
   type Indexed,
@@ -377,5 +378,13 @@ describe('avatarHtmlWithPhoto', () => {
     expect(html).not.toContain('<script>');
     expect(html).toContain('data-runner-slug="evil&quot;&#39;&lt;"');
     expect(html).toContain('src="https://photos-cdn.example/x.jpg&quot; onclick=&quot;alert(1)"');
+  });
+});
+
+describe('hasNoArea', () => {
+  it('finds no area in a frame that lacks a width or a height', () => {
+    expect(hasNoArea({ x: 0, y: 200 })).toBe(true);
+    expect(hasNoArea({ x: 300, y: 0 })).toBe(true);
+    expect(hasNoArea({ x: 300, y: 200 })).toBe(false);
   });
 });
