@@ -71,3 +71,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-29 22:32] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)
 - [2026-12-29 22:32] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)
 - [2026-12-29 22:32] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)
+- [2026-12-29 22:37] `visual-bottom-bars-placed-by-css-2026-12-29-2230` the full walk printed 'did not open … finds no role=button[name="Nouvelle amélioration"]' while its own picture shows the sheet open. Two repeats with --only improvements printed no defect. Load average was 10 to 12 (where: pnpm screens pragma, /improvements > new improvement at 375x553, extreme data)
+- [2026-12-29 22:37] `visual-bottom-bars-placed-by-css-2026-12-29-2230` after the tap the page reads pointer: coarse as false, so the bars that hide while typing stayed visible in the screenshot taken after it (where: scripts/phone.sh touch 'main input[type=search]')
