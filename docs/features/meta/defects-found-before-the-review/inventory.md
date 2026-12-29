@@ -1,33 +1,43 @@
 # Defects found before the review
 
-The operator asked for this kaizen on 2026-12-29, one improvement on the rework
-between implementation and merge, and one on the hooks and the defects. No pull
-request was swept. Nothing merges without him.
+The operator asked for this kaizen on 2026-12-29: first one improvement on the
+rework between implementation and merge and one on the hooks, then one kaizen per
+problem the analysis had found, each down to its root cause. Nothing merges
+without him.
 
 He gets a finished feature sooner when the first review passes. The next
-maintainer inherits two checks that plant the defect themselves.
+maintainer inherits checks that were tried on the defects they refuse.
 
 | # | Seen | Evidence | Decision |
 | --- | --- | --- | --- |
 | 01 | 128 of 308 blocking findings are a behaviour no test holds | the oldest December technical report of each feature, 81 failed out of 104, read on 2026-12-29 | dantotsu: a-line-could-go-with-every-test-green, for the 68 whose code is right |
 | 02 | 18 of 27 shell gates had no test, and 3 accepted their own defect | `scripts/planted-defects.test.ts`, run before the fixes | dantotsu: a-gate-that-recognised-nothing-printed-success |
-| 03 | Three hooks read the artifact or end-of-turn tools by a name this session does not have: `kaizen-sweep-is-seeded`, `mockup-reads-visual-rules`, `mockup-copy`. `screens-shown` did not count a page published by the new tools | the tools of the session of 2026-12-29: `WrapUp`, `mcp__claude-artifacts__guide`, `mcp__claude-artifacts__publish_files` | fixed here, both names are read. `mockup-copy` had fired on 2026-12-26 under the old name, so some sessions still have it. Nothing warns of the next renaming |
+| 03 | Three hooks read the artifact or end-of-turn tools by a name this session does not have: `kaizen-sweep-is-seeded`, `mockup-reads-visual-rules`, `mockup-copy`. `screens-shown` did not count a page published by the new tools | the tools of the session of 2026-12-29: `WrapUp`, `mcp__claude-artifacts__guide`, `mcp__claude-artifacts__publish_files` | dantotsu: four-hooks-waited-for-a-tool-no-session-had. The hooks name an action, and one hook says which of them do nothing in the session |
 | 04 | 8 hooks have no recorded firing | `node scripts/hooks/firings.ts report`, whose record starts on 2026-12-24 | kept. Five days of silence prove nothing. Two of the eight are in row 03, three were written on 2026-12-26 or later, `no-shared-checkout-switch` is silent in a cloud session by design, and `no-hand-drawn-art` and `subagent-no-staging` guard rare acts |
 | 05 | 32 of 377 findings of the first visual reviews sit under a sentence of the spec whose test covers another situation | the oldest December visual report of each feature, 68 failed out of 86, read on 2026-12-29 | dantotsu: a-green-test-held-one-case-of-its-sentence. It holds by words only |
+| 06 | 48 of the 92 dantotsus of December repeat the class of an earlier one | the entries of `docs/dantotsus/` dated December 2026, read on 2026-12-29 | dantotsu: half-of-december-repeated-an-earlier-dantotsu |
+| 07 | 18 of the 47 red jobs of `main` come from one test that took longer than its limit in the mutation run of `main` alone | the 47 job logs of `full-suite` on `main`, 2026-11-26 to 12-29 | dantotsu: a-test-three-times-slower-on-main-than-on-its-pull-request |
+| 08 | 8 copies of one logging module, and a leak corrected in one of them | `diff` between the copies, 2026-12-29 | dantotsus: eight-copies-of-one-logging-module and archipels-site-sent-no-event-to-sentry. Spec: `../one-logging-for-every-application/` |
+| 09 | 8 of 120 findings of code that contradicts its spec show a send under a subject it was not about | the same December reports as row 01 | dantotsu: the-send-read-without-its-subject. Spec: `../sends-that-carry-their-subject/` |
+| 10 | 18 of the 21 screen alarms of Pragma come from the script that places the tab bar: 6 real losses, 9 false alarms, 3 undecidable | each event of 2026-11-30 to 12-26 read in Sentry | dantotsu: the-tab-bar-moved-by-the-script-that-placed-it. Spec: `../../pragma/bottom-bars-placed-by-css/` |
+| 11 | `main` takes a push no check has passed | ruleset 24956487 targets no branch | `docs/operator-backlog/main-ruleset-requires-ci-and-an-up-to-date-branch.md`, a setting of the operator |
 
 ## Behaviours
 
-1. A new `scripts/check-*.sh` with no planted defect fails `scripts/planted-defects.test.ts`.
-2. Each shell gate is silent on its clean case and names its planted defect.
+1. A new `scripts/gates/*.gate.ts` with no planted defect fails `scripts/gates/planted-defects.test.ts`, and so does a new `scripts/check-*.sh`.
+2. Each gate is silent on its clean case and names its planted defect.
 3. `scripts/wiring-survivors.sh <base> [<path>...]` cuts each statement, property, attribute, nested element, chained call, list item, value and condition on a changed line of every TypeScript file, whatever it is called. The implementer runs it on each slice.
    - Case: the file is under `apps/<app>/api/`. Its tests run against the app's local Postgres, one cut at a time.
    - Case: the changed line sits in the middle of a longer statement. The smallest piece that holds it is cut.
    - Case: a test fails once and passes the second time. The cut does not count as noticed.
 4. It prints one line per cut no test would miss, the outermost one when they nest, and exits 1 when there is one.
-   - Case: a changed file is not TypeScript, has nothing to cut, or its run stopped. It is named as not graded.
+   - Case: a changed file is not TypeScript, has nothing to cut, or its run stopped, or belongs to no tested workspace. It is named as not graded.
    - Case: a cut times out. Its line is named as not graded.
 5. The question step of `/specification` writes each settled situation as a `- Case:` line under its behaviour, and both validators give it a row. No tool reads the line.
-6. The four hooks of row 03 answer to the old and the new tool names.
+6. The four hooks of row 03 answer to the old and the new tool names. A hook whose tools the session does not have is named at the end of a turn.
+7. A gate that finds nothing to judge, or that cannot read what it judges, is refused unless it says why that is normal.
+8. A dantotsu whose table of ways holds a `passes` row is open. A `refused` row names a mechanism that exists.
+9. A file added to an application and identical to one of another application is refused at the commit and in CI.
 
 ## Success
 
