@@ -82,4 +82,4 @@ The grep is gone. It also refused `[body.jumping_&]:`, which Tailwind 4.3.5 comp
 
 | Way | Run | Result |
 | --- | --- | --- |
-| An entry that closes one way and calls the class closed, outside Tailwind, in [Dantotsus: 73 of the 159](./half-of-december-repeated-an-earlier-dantotsu.md) | `scripts/check-tailwind-classes-generate.ts`, which reads class names alone | passes |
+| An entry that closes one way and calls the class closed, outside Tailwind, in [Kaizen: 24 of December's 168 dantotsus remove what let the defect in, and 64 add a check, instead of the reverse](./the-case-stopped-showing-and-its-cause-stayed.md) | `scripts/check-tailwind-classes-generate.ts`, which reads class names alone | passes |

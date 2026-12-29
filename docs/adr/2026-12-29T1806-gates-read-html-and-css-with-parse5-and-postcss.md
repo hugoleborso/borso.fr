@@ -83,4 +83,4 @@ are now declared in the root `package.json`.
 ## Implementation pointers
 
 - Files: `scripts/gates/html-tags.utils.ts`, `scripts/gates/stylesheet-contents.gate.ts`, `package.json`
-- Dantotsu: `docs/dantotsus/a-gate-that-recognised-nothing-printed-success.md`
+- Dantotsu: `docs/dantotsus/the-case-stopped-showing-and-its-cause-stayed.md`

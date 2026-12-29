@@ -17,7 +17,7 @@ suite.
 The runner already refuses a gate that recognised nothing. It cannot see a net
 that is too narrow, or a judge that answers "holds" wrongly. One row proves one
 way of writing the defect, so plant the others too. See
-[the dantotsu](../dantotsus/a-gate-that-recognised-nothing-printed-success.md).
+[the dantotsu](../dantotsus/the-case-stopped-showing-and-its-cause-stayed.md).
 
 A gate that counts lines from `git diff --numstat` needs `--no-renames`: with
 rename detection a moved file prints as `docs/{knowledge => dantotsus}/moved.md`,

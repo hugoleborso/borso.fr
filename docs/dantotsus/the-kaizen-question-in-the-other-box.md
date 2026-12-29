@@ -73,4 +73,4 @@ The check now declares the action `end the turn`, and
 
 | Way | Run | Result |
 | --- | --- | --- |
-| The box under the name the cloud gives it, `WrapUp`, in [Hooks: 4 waited for a tool no session had, instead of 0](./four-hooks-waited-for-a-tool-no-session-had.md) | `node scripts/hooks/hook.ts`, with this entry's matcher on the transcript of 29 December | passes |
+| The box under the name the cloud gives it, `WrapUp`, in [Kaizen: 24 of December's 168 dantotsus remove what let the defect in, and 64 add a check, instead of the reverse](./the-case-stopped-showing-and-its-cause-stayed.md) | `node scripts/hooks/hook.ts`, with this entry's matcher on the transcript of 29 December | passes |

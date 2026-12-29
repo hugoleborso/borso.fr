@@ -116,4 +116,4 @@ request's two shapes across two checks.
 
 | Way | Run | Result |
 | --- | --- | --- |
-| A name typed in the check and in the matcher, that no session offers, in [Hooks: 4 waited for a tool no session had, instead of 0](./four-hooks-waited-for-a-tool-no-session-had.md) | `node scripts/hooks/check-settings.ts`, on commit `10dda2431` | passes |
+| A name typed in the check and in the matcher, that no session offers, in [Kaizen: 24 of December's 168 dantotsus remove what let the defect in, and 64 add a check, instead of the reverse](./the-case-stopped-showing-and-its-cause-stayed.md) | `node scripts/hooks/check-settings.ts`, on commit `10dda2431` | passes |

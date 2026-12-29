@@ -135,4 +135,4 @@ not touch. The same resolver would serve
 
 | Way | Run | Result |
 | --- | --- | --- |
-| A new check that reads git and names no folder, in [Claude hooks: a clean pull request refused for 1 file of another checkout instead of 0](./the-cd-the-hooks-did-not-follow.md) | read in `scripts/hooks/check.core.ts`, where `HookWorld.run` takes no folder | passes |
+| A new check that reads git and names no folder, in [Kaizen: 24 of December's 168 dantotsus remove what let the defect in, and 64 add a check, instead of the reverse](./the-case-stopped-showing-and-its-cause-stayed.md) | read in `scripts/hooks/check.core.ts`, where `HookWorld.run` takes no folder | passes |

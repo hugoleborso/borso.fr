@@ -147,4 +147,4 @@ line was removed.
 | Way | Run | Result |
 | --- | --- | --- |
 | A name the tooling never imported | `pnpm run typecheck`, the import removed | refused |
-| A gate that recognised nothing, in [Gates: 24 of 27 print success on an empty repository, instead of 0](./a-gate-that-recognised-nothing-printed-success.md) | `tsc -p tsconfig.json --noEmit` | passes |
+| A gate that recognised nothing, in [Kaizen: 24 of December's 168 dantotsus remove what let the defect in, and 64 add a check, instead of the reverse](./the-case-stopped-showing-and-its-cause-stayed.md) | `tsc -p tsconfig.json --noEmit` | passes |

@@ -326,7 +326,7 @@ run_check hooks-are-typescript '^. (\.claude/settings\.json|scripts/hooks/)' \
 # The gates of scripts/gates/, in one process. Each one lists what it judges and
 # refuses an empty list, so a gate that recognises nothing never passes. The
 # runner reads the staged change and picks the gates it concerns. See
-# docs/dantotsus/a-gate-that-recognised-nothing-printed-success.md.
+# docs/dantotsus/the-case-stopped-showing-and-its-cause-stayed.md.
 launch gates node --import ./scripts/typescript-resolve.mjs scripts/gates/run.ts --staged
 
 # `deploy`, `destroy`, `install`, `update`, `sync`, `fetch` and `publish` are

@@ -2,7 +2,8 @@
 
 The operator asked for this kaizen on 2026-12-29: first one improvement on the
 rework between implementation and merge and one on the hooks, then one kaizen per
-problem the analysis had found, each down to its root cause. Nothing merges
+problem the analysis had found. He then had every dantotsu redone, down to the way
+of working, so rows that share a cause now share one dantotsu. Nothing merges
 without him.
 
 He gets a finished feature sooner when the first review passes. The next
@@ -11,17 +12,19 @@ maintainer inherits checks that were tried on the defects they refuse.
 | # | Seen | Evidence | Decision |
 | --- | --- | --- | --- |
 | 01 | 128 of 308 blocking findings are a behaviour no test holds | the oldest December technical report of each feature, 81 failed out of 104, read on 2026-12-29 | dantotsu: a-line-could-go-with-every-test-green, for the 68 whose code is right |
-| 02 | 18 of 27 shell gates had no test, and 3 accepted their own defect | `scripts/planted-defects.test.ts`, run before the fixes | dantotsu: a-gate-that-recognised-nothing-printed-success |
-| 03 | Three hooks read the artifact or end-of-turn tools by a name this session does not have: `kaizen-sweep-is-seeded`, `mockup-reads-visual-rules`, `mockup-copy`. `screens-shown` did not count a page published by the new tools | the tools of the session of 2026-12-29: `WrapUp`, `mcp__claude-artifacts__guide`, `mcp__claude-artifacts__publish_files` | dantotsu: four-hooks-waited-for-a-tool-no-session-had. The hooks name an action, and one hook says which of them do nothing in the session |
+| 02 | 18 of 27 shell gates had no test, and 3 accepted their own defect | `scripts/planted-defects.test.ts`, run before the fixes | dantotsu: the-case-stopped-showing-and-its-cause-stayed |
+| 03 | Three hooks read the artifact or end-of-turn tools by a name this session does not have: `kaizen-sweep-is-seeded`, `mockup-reads-visual-rules`, `mockup-copy`. `screens-shown` did not count a page published by the new tools | the tools of the session of 2026-12-29: `WrapUp`, `mcp__claude-artifacts__guide`, `mcp__claude-artifacts__publish_files` | dantotsu: the-case-stopped-showing-and-its-cause-stayed. The hooks name an action, and one hook says which of them do nothing in the session |
 | 04 | 8 hooks have no recorded firing | `node scripts/hooks/firings.ts report`, whose record starts on 2026-12-24 | kept. Five days of silence prove nothing. Two of the eight are in row 03, three were written on 2026-12-26 or later, `no-shared-checkout-switch` is silent in a cloud session by design, and `no-hand-drawn-art` and `subagent-no-staging` guard rare acts |
 | 05 | 32 of 377 findings of the first visual reviews sit under a sentence of the spec whose test covers another situation | the oldest December visual report of each feature, 68 failed out of 86, read on 2026-12-29 | dantotsu: a-green-test-held-one-case-of-its-sentence. It holds by words only |
-| 06 | 48 of the 92 dantotsus of December repeat the class of an earlier one | the entries of `docs/dantotsus/` dated December 2026, read on 2026-12-29 | dantotsu: half-of-december-repeated-an-earlier-dantotsu |
+| 06 | 48 of the 92 dantotsus of December repeat the class of an earlier one | the entries of `docs/dantotsus/` dated December 2026, read on 2026-12-29 | dantotsu: the-case-stopped-showing-and-its-cause-stayed |
 | 07 | 18 of the 47 red jobs of `main` come from one test that took longer than its limit in the mutation run of `main` alone | the 47 job logs of `full-suite` on `main`, 2026-11-26 to 12-29 | dantotsu: three-million-pixels-per-mutant, corrected |
 | 08 | 8 copies of one logging module, and a leak corrected in one of them | `diff` between the copies, 2026-12-29 | dantotsus: eight-copies-of-one-logging-module and archipels-site-sent-no-event-to-sentry. Spec: `../one-logging-for-every-application/` |
 | 09 | 8 of 120 findings of code that contradicts its spec show a send under a subject it was not about | the same December reports as row 01 | dantotsu: the-send-read-without-its-subject. Spec: `../sends-that-carry-their-subject/` |
 | 10 | 18 of the 21 screen alarms of Pragma come from the script that places the tab bar: 6 real losses, 9 false alarms, 3 undecidable | each event of 2026-11-30 to 12-26 read in Sentry | dantotsu: the-tab-bar-moved-by-the-script-that-placed-it. Spec: `../../pragma/bottom-bars-placed-by-css/` |
 | 11 | `main` takes a push no check has passed | ruleset 24956487 targets no branch | `docs/operator-backlog/main-ruleset-requires-ci-and-an-up-to-date-branch.md`, a setting of the operator |
-| 12 | Six hooks judged the folder a command starts in, and not the one its `cd` reaches | a clean pull request refused in this session, for the uncommitted files of another checkout | dantotsu: the-cd-the-hooks-did-not-follow |
+| 12 | Six hooks judged the folder a command starts in, and not the one its `cd` reaches | a clean pull request refused in this session, for the uncommitted files of another checkout | dantotsu: the-case-stopped-showing-and-its-cause-stayed |
+| 13 | 9 merges landed on a red `main` in December | the runs of `full-suite` and the merges of December, read on 2026-12-29 | dantotsu: the-inspection-that-came-after-the-merge, a proposal for the operator |
+| 14 | 40 Sentry alerts open, 31 of them already repaired | each alert read in Sentry or in the sessions that saw it, 2026-12-29 | dantotsu: the-alerts-that-went-quiet-counted-as-solved |
 
 ## Behaviours
 

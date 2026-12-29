@@ -72,18 +72,18 @@ in the event.
 
 ## Root cause of occurrence
 
-*Thought `visualViewport` tells at every event what the person sees, so a
-script can place a bar from it, actually after a bounce, a return to the app
-or a resize it holds figures that match no screen, and the script moves a bar
-CSS had put in the right place.* (Material)
+*Thought each new wrong position was a case the calculation had missed, actually
+the calculation had no use left for the bar.* (Method)
 
-*Thought hiding the bar while typing completed the calculation, actually it
-removed the one state that needed it.* (Method) Nobody asked again what the
-calculation was still for. The entry of 15 November had named the pattern,
-« Each fix then emulated the missing resize for one state », and kept the
-emulation. #451 and #582 then repaired it twice more.
+#331 shipped two repairs together, the calculation and `while-typing:hidden`.
+The second one hides the bar in the only state the first was made for, and
+nothing could show which of the two worked. The entry of 15 November had named
+the pattern, « Each fix then emulated the missing resize for one state », and
+kept the emulation. #451 and #582 then repaired it twice more. It is one case of
+[a defect judged finished when its case stops showing](./the-case-stopped-showing-and-its-cause-stayed.md).
 
-The figures above prove it, because no screen shows -136 px. An
+The figures themselves are false after a bounce, a return to the app or a
+resize. No screen shows -136 px. An
 [Apple forum thread](https://developer.apple.com/forums/thread/800125)
 says the same of iOS 26, after the keyboard closes:
 "visualViewport.height consistently remains smaller than window.innerHeight".

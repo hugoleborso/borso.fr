@@ -45,7 +45,7 @@ It serves the volunteer who punches two runners arriving together, the organiser
 
 ## Out of scope
 
-- The hooks that read the wrong checkout. Their cause is another one, written in `docs/dantotsus/the-cd-the-hooks-did-not-follow.md`.
+- The hooks that read the wrong checkout. Their cause is another one, written in `docs/dantotsus/the-case-stopped-showing-and-its-cause-stayed.md`.
 - The evaluation bar of Borsouvertures, which keeps the reading of the position before until the new one lands. `apps/borsouvertures/DESIGN.md` says so, under a section dated by the operator.
 - The forms that write one thing and are held while it is written.
 

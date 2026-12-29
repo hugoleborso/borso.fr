@@ -460,7 +460,7 @@ review.
   unless the gate writes why it may be empty in `mayBeEmpty`, a whole tree where
   nothing was judged unless it writes why in `mayJudgeNone`, and a subject the
   judge cannot read or crashes on. A gate has no other way to say it found nothing
-  ([dantotsu](../dantotsus/a-gate-that-recognised-nothing-printed-success.md)).
+  ([dantotsu](../dantotsus/the-case-stopped-showing-and-its-cause-stayed.md)).
   On a commit, `read` and `has` answer from the index.
   `scripts/gates/planted-defects.test.ts` fails for a gate with no planted
   defect, and for a `check-*.sh` beside the runner. Copy the smallest gate of the folder to start one.

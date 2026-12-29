@@ -84,3 +84,7 @@ The first version said level 1 needed branch protection, which this repository c
 **Proof it can fail:** not replanted this session. The job fires on `failure()` of `app` or `infra`, which the twenty red runs above would each have triggered.
 
 **Similar instances:** `grep -ln "branches: \[main\]" .github/workflows/*.yml` finds `deploy.yml` and `wiki.yml` running on `main` besides this one (and `ci.yml`, whose match is its pull request trigger). `grep -c "if: failure()"` finds no failure report in either. [`an-approval-gate-that-only-existed-in-a-comment.md`](./an-approval-gate-that-only-existed-in-a-comment.md) is the previous time this repository believed in a protection that was not there.
+
+| Way | Run | Result |
+| --- | --- | --- |
+| A merge made before the alarm speaks, in [CI: 9 merges landed on a red `main` in December instead of 0](./the-inspection-that-came-after-the-merge.md) | `gh run list --workflow full-suite.yml` | passes |
