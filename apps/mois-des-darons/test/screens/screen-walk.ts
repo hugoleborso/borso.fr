@@ -213,28 +213,15 @@ const CONSENT_SCREENS: readonly WalkedScreen[] = [
 
 const GOAL_SHEET = sheet('goal', [button('Choisir mon objectif')]);
 
+const countdown = (rest: Partial<Opening> & Pick<Opening, 'name'>): WalkedScreen =>
+  screen({ address: '/', phase: 'before', shows: heading('Début dans'), ...rest });
+
 const COUNTDOWN_SCREENS: readonly WalkedScreen[] = [
-  screen({
-    name: 'countdown',
-    address: '/',
-    phase: 'before',
-    shows: heading('Début dans'),
-    data: ['usual', 'extreme', 'none'],
-  }),
-  screen({
-    name: 'countdown, wide pseudo',
-    address: '/',
-    phase: 'before',
-    member: WIDE,
-    shows: heading('Début dans'),
-    data: ['usual'],
-  }),
-  screen({
+  countdown({ name: 'countdown', data: ['usual', 'extreme', 'none'] }),
+  countdown({ name: 'countdown, wide pseudo', member: WIDE, data: ['usual'] }),
+  countdown({
     name: 'countdown, no goal',
-    address: '/',
-    phase: 'before',
     member: NO_GOAL,
-    shows: heading('Début dans'),
     sheets: [
       GOAL_SHEET,
       sheet('goal refused', [button('Choisir mon objectif'), button('Valider')]),
