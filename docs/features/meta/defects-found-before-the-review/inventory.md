@@ -18,7 +18,7 @@ maintainer inherits two checks that plant the defect themselves.
 
 1. A new `scripts/check-*.sh` with no planted defect fails `scripts/planted-defects.test.ts`.
 2. Each shell gate is silent on its clean case and names its planted defect.
-3. `scripts/wiring-survivors.sh <base> apps/<app>` grades the handlers, flags, calls and conditions that hold a changed line of a component or page, and the components written on changed lines. Inside the body of a function, only the lines that changed count.
+3. `scripts/wiring-survivors.sh <base> apps/<app>` grades the handlers, flags, calls and conditions that hold a changed line of a component or page, and the components written on changed lines. A change inside the body of a function grades its own lines. A change outside it, such as the dependencies of an effect, grades the whole call.
 4. It prints one line per wire no test would miss, the outermost one when they nest, and exits 1 when there is one.
 5. Opening a pull request that changes an app needs `validation/covering-tests.md` beside each spec that lists behaviours: a row for each rank of the list, each naming a title its test file holds, or `visual` or `structural` with a reason.
 6. The four hooks of row 03 answer to the old and the new tool names.

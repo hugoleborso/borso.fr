@@ -77,7 +77,7 @@ describe('widenToWires', () => {
     ['a handler with no body', 'const a = <A onClose={() =>\n  save(id)\n} />;', 2, [1, 3]],
     ['what an effect reads', 'useEffect(() => {\n  a();\n}, [\n  id,\n]);', 4, [1, 5]],
     ['one call of an effect', 'useEffect(() => {\n  a();\n  b();\n}, []);', 2, [2, 2]],
-  ])('grades %s whole, and never the rest of a body', (_what, source, line, [first, last]) => {
+  ])('grades the range of %s', (_what, source, line, [first, last]) => {
     expect(widenToWires('a.tsx', source, [{ first: line, last: line }])).toEqual([{ first, last }]);
   });
 
