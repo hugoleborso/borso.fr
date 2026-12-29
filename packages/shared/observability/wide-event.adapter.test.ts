@@ -3,22 +3,21 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  addWideEventFields,
+  buildWideEventRun,
+  countInWideEvent,
+  measureOutboundCall,
+  type RunInWideEvent,
+} from './wide-event.adapter';
 
-const spanRecorder = vi.hoisted(() => ({ recordAttributesOnActiveSpan: vi.fn() }));
+const spanRecorder = { recordAttributesOnActiveSpan: vi.fn() };
 
-type RunInWideEvent = import('./wide-event.adapter').RunInWideEvent;
-type WideEventAdapter = typeof import('./wide-event.adapter');
-
-async function importFreshAdapter(): Promise<
-  WideEventAdapter & { runInWideEvent: RunInWideEvent }
-> {
-  vi.resetModules();
-  const adapter = await import('./wide-event.adapter');
-  const runInWideEvent = adapter.buildWideEventRun({
+function buildFreshRun(): RunInWideEvent {
+  return buildWideEventRun({
     serviceName: 'an-api',
     recordOnSpan: spanRecorder.recordAttributesOnActiveSpan,
   });
-  return { ...adapter, runInWideEvent };
 }
 
 function captureWrittenLines() {
@@ -47,7 +46,7 @@ afterEach(() => {
 describe('runInWideEvent', () => {
   it('writes one line holding the opening fields, the added ones and the outcome, then sets them on the span', async () => {
     const write = captureWrittenLines();
-    const { addWideEventFields, runInWideEvent } = await importFreshAdapter();
+    const runInWideEvent = buildFreshRun();
 
     const answer = await runInWideEvent({ 'event.kind': 'scheduled' }, async () => {
       addWideEventFields({ 'job.failed_steps': ['first'] });
@@ -76,7 +75,7 @@ describe('runInWideEvent', () => {
     vi.stubEnv('STAGE', '');
     vi.stubEnv('SENTRY_RELEASE', '');
     const write = captureWrittenLines();
-    const { runInWideEvent } = await importFreshAdapter();
+    const runInWideEvent = buildFreshRun();
 
     await runInWideEvent({}, () => Promise.resolve());
 
@@ -87,7 +86,7 @@ describe('runInWideEvent', () => {
 
   it('marks only the first event of an instance as a cold start', async () => {
     const write = captureWrittenLines();
-    const { runInWideEvent } = await importFreshAdapter();
+    const runInWideEvent = buildFreshRun();
 
     await runInWideEvent({}, () => Promise.resolve());
     await runInWideEvent({}, () => Promise.resolve());
@@ -100,7 +99,7 @@ describe('runInWideEvent', () => {
 
   it('names the request an event was opened inside as its parent, and no parent for any other', async () => {
     const write = captureWrittenLines();
-    const { runInWideEvent } = await importFreshAdapter();
+    const runInWideEvent = buildFreshRun();
 
     await runInWideEvent({ 'request.id': 'batch' }, () =>
       runInWideEvent({ 'request.id': 'read' }, () => Promise.resolve()),
@@ -113,7 +112,7 @@ describe('runInWideEvent', () => {
 
   it('records the failure of work that threw and throws it on', async () => {
     const write = captureWrittenLines();
-    const { runInWideEvent } = await importFreshAdapter();
+    const runInWideEvent = buildFreshRun();
     const failure = new RangeError('no row');
 
     await expect(
@@ -132,7 +131,7 @@ describe('runInWideEvent', () => {
 
   it('records a thrown value that is not an error, never its text', async () => {
     const write = captureWrittenLines();
-    const { runInWideEvent } = await importFreshAdapter();
+    const runInWideEvent = buildFreshRun();
 
     // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- this case is exactly the non-Error value describeThrownValue names NonErrorThrown
     await expect(runInWideEvent({}, () => Promise.reject('no row'))).rejects.toBe('no row');
@@ -145,7 +144,7 @@ describe('runInWideEvent', () => {
 
   it('keeps the outcome the work set rather than calling it a success', async () => {
     const write = captureWrittenLines();
-    const { addWideEventFields, runInWideEvent } = await importFreshAdapter();
+    const runInWideEvent = buildFreshRun();
 
     await runInWideEvent({}, () => {
       addWideEventFields({ outcome: 'refused' });
@@ -161,7 +160,6 @@ describe('runInWideEvent', () => {
 describe('addWideEventFields', () => {
   it('writes nothing for a field added outside any event', async () => {
     const write = captureWrittenLines();
-    const { addWideEventFields } = await importFreshAdapter();
 
     addWideEventFields({ 'late.failure': 'TypeError' });
 
@@ -170,7 +168,7 @@ describe('addWideEventFields', () => {
 
   it('writes nothing for a field added after its event left, so the request keeps one line', async () => {
     const write = captureWrittenLines();
-    const { addWideEventFields, runInWideEvent } = await importFreshAdapter();
+    const runInWideEvent = buildFreshRun();
     let lateWork: Promise<void> = Promise.resolve();
 
     await runInWideEvent({ 'request.id': 'answered' }, () => {
@@ -192,7 +190,7 @@ describe('addWideEventFields', () => {
 describe('countInWideEvent', () => {
   it('sums every amount counted inside one event into its line', async () => {
     const write = captureWrittenLines();
-    const { countInWideEvent, runInWideEvent } = await importFreshAdapter();
+    const runInWideEvent = buildFreshRun();
 
     await runInWideEvent({ 'request.id': 'retried' }, () => {
       countInWideEvent('conflict_retries', 1);
@@ -205,7 +203,6 @@ describe('countInWideEvent', () => {
 
   it('writes nothing for a count made outside any event', async () => {
     const write = captureWrittenLines();
-    const { countInWideEvent } = await importFreshAdapter();
 
     countInWideEvent('conflict_retries', 1);
 
@@ -219,7 +216,7 @@ describe('measureOutboundCall', () => {
   it('adds the count, the time and the failures of each call to the event', async () => {
     const write = captureWrittenLines();
     vi.spyOn(performance, 'now').mockReturnValue(5_000);
-    const { measureOutboundCall, runInWideEvent } = await importFreshAdapter();
+    const runInWideEvent = buildFreshRun();
 
     const answer = await runInWideEvent({}, async () => {
       const read = await measureOutboundCall('database', async () => await Promise.resolve('rows'));
@@ -237,7 +234,7 @@ describe('measureOutboundCall', () => {
 
   it('counts an answer that says it failed as a failure, and still answers it', async () => {
     const write = captureWrittenLines();
-    const { measureOutboundCall, runInWideEvent } = await importFreshAdapter();
+    const runInWideEvent = buildFreshRun();
 
     const answers = await runInWideEvent({}, async () => [
       await measureOutboundCall('push_service', () => Promise.resolve(201), isRefused),
@@ -252,7 +249,6 @@ describe('measureOutboundCall', () => {
   });
 
   it('passes the answer and the failure through outside any event', async () => {
-    const { measureOutboundCall } = await importFreshAdapter();
     const lost = new Error('lost');
 
     await expect(measureOutboundCall('database', () => Promise.resolve('rows'))).resolves.toBe(
