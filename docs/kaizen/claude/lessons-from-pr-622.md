@@ -59,3 +59,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-29 01:34] `main` the operator had to approve a read of his own page's comments, and the call then failed (where: mcp__claude-artifacts__read_all_comments, called without its slug before the merge of #627)
 - [2026-12-29 01:38] `main` the operator had said no message goes back to the session that started a kaizen, and saw one leave (where: mcp__claude-code-remote__send_message to @parent, after the merge of #627)
 - [2026-12-29 01:38] `docs-guide` the page exceeds the fetch window and needed three offset fetches (where: https://code.claude.com/docs/en/hooks)
+- [2026-12-29 01:40] `dantotsu-reviewer` the entry says the session met the sentence a minute before the second message; the transcript shows 13 seconds (where: docs/dantotsus/a-finished-session-reported-to-the-one-that-started-it.md:39)

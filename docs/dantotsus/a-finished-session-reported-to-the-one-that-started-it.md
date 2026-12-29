@@ -5,7 +5,7 @@ detected-at: production
 severity: low
 related-pr: '#628'
 fix-commits: [self]
-eradication-level: 1
+eradication-level: 2
 eradication-paths: [.claude/settings.json]
 time-to-detect: days
 tags: [agents, harness, process]
@@ -17,34 +17,35 @@ recurs: none (the-prompt-that-outranked-claude-md is a prompt of another session
 
 ## User impact
 
-The operator had said that a kaizen sends nothing back. He saw one leave, and had to say it again.
+The operator wants no message back from a kaizen (PR #628, 27 December, 22:25 UTC). He saw one leave on the 29th, and had to say it again.
 
 | | Seen | Expected |
 | --- | --- | --- |
 | 27 December, 19:53 UTC | « The kaizen of PR #622 is open as draft PR #627 […] Nothing is needed from this session » | no message |
 | 29 December, 01:33 UTC | « The kaizen of PR #622 is merged […] Nothing is expected from you » | no message |
 
-The second one failed, because that session was archived. Two other messages answered a question that session had asked, so they were due.
+The second one failed, because that session was archived. Two others were useful: an answer to its question, then « Please do not merge PR #627 ».
 
 ## Causal chain
 
-- The kaizen sends an unasked message. ACTUAL 2, EXPECTED 0
-  - It calls `send_message(session_id: "@parent")`. The harness tells each session that another one created: « Unless it asks otherwise, send that session one short message when its request is done »
-    - Nothing that this session read at its start asks otherwise. ❌ The rule is a sentence the shipping session copies into the prompt of the kaizen, `check-feature-success/SKILL.md:18`
+- The kaizen sends an unasked message. ACTUAL 1 after the rule, EXPECTED 0
+  - It calls `send_message(session_id: "@parent")`, 13 seconds after it read the rule against it
+    - Two instructions disagree, and it follows the harness: « Unless it asks otherwise, send that session one short message when its request is done ». Its transcript holds that one four times
+      - ❌ The repository's own rule is addressed to another session. It asks the shipping session to copy a sentence into the prompt of the next kaizen, `check-feature-success/SKILL.md:18`, and this kaizen was already running (Man)
 
-      ```text
-      End its prompt with « Send nothing back to the session that created you ».
-      ```
+        ```text
+        End its prompt with « Send nothing back to the session that created you ».
+        ```
 
-      - A prompt is read once. This session started on 27 December at 19:31, and `c29513a58` wrote the sentence at 22:25. It met the sentence a minute before the second message, in a step addressed to the shipping session, and did not apply it to itself (Method)
+The first message, on 27 December at 19:53, left before any rule existed. It has the harness for only cause.
 
 - Trigger: `send_message` with `@parent`, from any session another one created.
 
 ## Root cause of occurrence
 
-*Thought a rule given in the prompt reaches the session that must follow it, actually it reaches only the sessions started after it, by an agent that copied it, and it competes there with an instruction of the harness.*
+*Thought the sentence was for the session that starts a kaizen, actually it was for the kaizen that read it.*
 
-[Claude Code says it](https://code.claude.com/docs/en/memory) of any written instruction: « They aren't enforced configuration ».
+A written rule loses here whatever its words, because the harness repeats the opposite. [Claude Code says it](https://code.claude.com/docs/en/memory) of any instruction file: « They aren't enforced configuration ».
 
 ## Detection failure causes
 
@@ -53,16 +54,15 @@ The second one failed, because that session was archived. Two other messages ans
 
 ## Options
 
-The four messages of this session were the test. Two must be refused, two must pass.
+Judged on the four messages of this session: two to refuse, two to let through.
 
 | Option | Seen at | Result |
 | --- | --- | --- |
-| The sentence in the prompt | ours, PR #628 | 0 refused of 2, since the session was already running |
-| `deny` on the tool | [Claude Code](https://code.claude.com/docs/en/permissions) | 2 refused of 2, and the 2 due answers refused too |
-| A hook that asks for a written reason | ours, the operator's idea | 2 of 2, with a check, its test and a sentence any session can write |
-| `deny` on the argument `@parent` | [Claude Code, 2.1.352 and up](https://code.claude.com/docs/en/permissions) | 2 of 2, and an answer to a precise session passes. **Chosen** |
-
-An answer carries the id of the session that wrote. `@parent` is the address of a session that asked nothing. So the good reason is read in the call, and nobody has to state it.
+| The sentence in the prompt | ours, PR #628 | Refused neither. Observed |
+| `deny` on the tool | [Claude Code](https://code.claude.com/docs/en/permissions) | Refuses the four, the two useful ones included. Inferred from the page |
+| A hook that asks for a written reason | the operator's idea | Lets through any session that writes one, and this one had a reason ready. Inferred |
+| A hook that refuses a session which never wrote first | the reviewer's idea | Refuses the two and lets the answer through, for a check and its test. Not built |
+| `deny` on the argument `@parent` | [Claude Code, 2.1.352 and up](https://code.claude.com/docs/en/permissions) | Refuses `@parent`, and a call with an id passes. Run in this session. **Chosen**, one line and no code |
 
 ## Countermeasure
 
@@ -70,7 +70,10 @@ The sentence is gone from `check-feature-success`. The rule needs no copy.
 
 ## Eradication
 
-**Type:** structural impossibility (level 1), for the address `@parent`. A session that looks up the id of the one that started it can still write to it.
+**Type:** DevX check (level 2), a refusal at the moment of the call. Two limits:
+
+- An unasked message sent to the id, and not to `@parent`, still passes.
+- An answer sent to `@parent` is refused. The session sends it again to the id the question carried.
 
 **Reference:** the commit adding this file.
 
