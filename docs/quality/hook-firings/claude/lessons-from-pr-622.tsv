@@ -141,3 +141,4 @@
 2026-12-29	notification-gets-no-reply	context	1
 2026-12-29	npx-runs-pnpm-exec	refuse	1
 2026-12-29	session-start	context	2
+2026-12-29	gh-pr-create	refuse	1
