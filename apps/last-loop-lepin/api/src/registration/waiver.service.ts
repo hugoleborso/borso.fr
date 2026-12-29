@@ -4,7 +4,7 @@ import { refuseRegistration } from './registration-facts.service';
 import { findParticipantClaim, upsertWaiverAcceptance } from './registration.repository';
 import type { WaiverStatus } from './registration.types';
 import { CURRENT_WAIVER_VERSION, findWaiverText, type WaiverText } from './waiver-text.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 function computeSha256(text: string): string {
   return createHash('sha256').update(text, 'utf8').digest('hex');

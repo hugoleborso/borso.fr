@@ -1,4 +1,4 @@
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import type { DatabaseExecutor } from '../database/client';
 import type { DeletionOutcome } from '../helpers/persistence/deletion.core';
 import { recordProductEvent } from '../helpers/observability/product-event.adapter';

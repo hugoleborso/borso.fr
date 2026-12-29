@@ -3,7 +3,7 @@
  */
 
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
-import { measureOutboundCall } from '../observability/wide-event.adapter';
+import { measureOutboundCall } from '@borso/shared/observability/wide-event';
 
 const DEFAULT_REGION = 'eu-west-3';
 const JSON_CONTENT_TYPE = 'application/json';

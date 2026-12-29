@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readSecureParameter } from '../helpers/secrets/parameter-store.client';
 import { putJsonObject } from '../helpers/storage/object-store.client';
 import { archiveExport, ExportArchiveError, type ExportFetcher } from './export-archive.adapter';
-import { runInWideEvent } from '../helpers/observability/wide-event.adapter';
+import { runInWideEvent } from '../helpers/observability/wide-event.setup';
 
 vi.mock('../helpers/secrets/parameter-store.client', () => ({ readSecureParameter: vi.fn() }));
 vi.mock('../helpers/storage/object-store.client', () => ({ putJsonObject: vi.fn() }));

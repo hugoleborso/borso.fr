@@ -1,7 +1,7 @@
 import type { ActionRecord, Actor, Refusal } from '@domain/action.types';
 import { describePlayedLog, type LoadedGame } from '../games/games.service';
 import { recordProductEvent } from '../helpers/observability/product-event.adapter';
-import { addWideEventFields, countInWideEvent } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields, countInWideEvent } from '@borso/shared/observability/wide-event';
 import { broadcastGame, readPresenceOf } from '../realtime/realtime.service';
 import { withScheduledDeadlines } from './due-work.core';
 import { listRecordEvents } from './game-event.core';

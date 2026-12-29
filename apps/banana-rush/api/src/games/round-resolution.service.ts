@@ -1,4 +1,4 @@
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { assembleBidTable, selectGameWinners } from './game.core';
 import { didCommitRound, type GameRow, listBidsForRound, listPlayers } from './games.repository';
 import { resolveRound } from './round.core';

@@ -19,7 +19,7 @@ import {
   planStoredDraftStatus,
   selectDrafts,
 } from './drafts.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 const DRAFTS_DIRECTORY = 'etat/brouillons';
 const DELETE_SUMMARY_PREFIX = 'pwa : brouillon supprimé';

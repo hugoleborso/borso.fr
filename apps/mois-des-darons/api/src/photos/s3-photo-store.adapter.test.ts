@@ -4,7 +4,7 @@
 
 import { NotFound, S3Client } from '@aws-sdk/client-s3';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { runInWideEvent } from '../helpers/observability/wide-event.adapter';
+import { runInWideEvent } from '../helpers/observability/wide-event.setup';
 import { openS3PhotoStore } from './s3-photo-store.adapter';
 
 const BUCKET = 'mois-des-darons-test-photos';

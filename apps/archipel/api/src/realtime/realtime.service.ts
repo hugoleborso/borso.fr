@@ -41,7 +41,7 @@ import {
   runRealtimeTransaction,
   type SocketConnectionRow,
 } from './realtime.repository';
-import { addWideEventFields, countInWideEvent } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields, countInWideEvent } from '@borso/shared/observability/wide-event';
 
 export async function leaveConnection(connectionId: string, now: Date): Promise<string | null> {
   return await runRealtimeTransaction(async (executor) => {

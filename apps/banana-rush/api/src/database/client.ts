@@ -9,7 +9,7 @@ import {
   measuringCallsOf,
   retryingConflictAbortsOf,
 } from '@borso/shared/persistence/database/conflict-abort';
-import { measureOutboundCall } from '../helpers/observability/wide-event.adapter';
+import { measureOutboundCall } from '@borso/shared/observability/wide-event';
 import * as schema from './schema';
 
 const DSQL_PORT = 5432;

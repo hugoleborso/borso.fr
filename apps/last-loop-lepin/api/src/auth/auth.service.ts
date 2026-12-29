@@ -5,7 +5,7 @@ import {
 import type { DatabaseExecutor } from '../database/client';
 import { listOrganiserEmails } from '../edition/edition-settings.service';
 import { reportTaggedFailure } from '../helpers/observability/error-reporting.adapter';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { isCopiedAccount } from '@borso/shared/account-handling/copied-credential';
 import {
   closeSession,

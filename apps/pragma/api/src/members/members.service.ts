@@ -19,7 +19,7 @@ import {
 import type { createMemberSchema, updateMemberSchema } from './members.schema';
 import { getInstrumentsSorted } from '../instruments/instruments.service';
 import { type MemberToolView, projectMemberForTool } from './member-tool.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 export { didClaimMemberWithin } from './members.repository';
 

@@ -2,7 +2,7 @@
 
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { reportRenderFailure } from '../../observability/error-reporting.adapter';
+import { reportRenderFailure } from '@borso/shared/observability/browser-reporting';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
 import { EmptyState } from '../molecules/EmptyState';

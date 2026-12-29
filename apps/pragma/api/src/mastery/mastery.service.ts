@@ -23,7 +23,7 @@ import {
   upsertMasteryDefault,
   upsertMasteryOverride,
 } from './mastery.repository';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 /**
  * @Blueprint service-passthrough

@@ -1,6 +1,6 @@
 import type { NamedPages } from '@domain/markdown-page.core';
 import { reportUnhandledError } from '../helpers/observability/error-reporting.adapter';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import {
   listPathsInTexts,
   listPathsInTitles,

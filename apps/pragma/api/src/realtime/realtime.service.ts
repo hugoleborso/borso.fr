@@ -1,4 +1,4 @@
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { buildStaleMessage, type WrittenRoot } from '@domain/stale-scope.core';
 import { getAppConfig } from '../auth/auth.service';
 import type { TaggedFailure } from '../helpers/observability/error-reporting.adapter';

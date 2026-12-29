@@ -4,8 +4,9 @@ import {
   startErrorReporting,
 } from './helpers/observability/error-reporting.adapter';
 import { readErrorReportingInputs } from './helpers/observability/error-reporting.environment';
-import { addWideEventFields, runInWideEvent } from './helpers/observability/wide-event.adapter';
-import { selectRequestOutcome } from './helpers/observability/wide-event.core';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
+import { runInWideEvent } from './helpers/observability/wide-event.setup';
+import { selectRequestOutcome } from '@borso/shared/observability/wide-event-outcome';
 import { buildSocketReply, type SocketEvent, type SocketReply } from './realtime/realtime.service';
 
 startErrorReporting(selectErrorReportingSettings(readErrorReportingInputs()));

@@ -14,7 +14,7 @@ import {
 import { parisCalendarDay } from '@domain/paris-day.core';
 import type { ConcertReadiness, StudiesOverview } from './studies.types';
 import { buildStudyQueue, type StudyCandidateSong } from './study-queue.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 interface ConcertScope {
   readonly readiness: ConcertReadiness | null;

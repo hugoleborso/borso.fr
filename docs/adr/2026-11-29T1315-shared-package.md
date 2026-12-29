@@ -121,3 +121,11 @@ app, it moves it into the package, and the second import admits it.
   `scripts/quality/check-shared-package-admission.ts`,
   `scripts/deploy/apps-importing-shared.sh`.
 - Related ADRs: none superseded.
+
+## Revisions
+
+### Revision 2026-12-29 — a copied folder now meets the rule
+
+What changed: the rule fired « when a session wants something that lives in another app ». ADR-2026-12-29T1811 adds a check that refuses an added file identical to another application's.
+Why: someone who starts an application by copying a folder wants nothing from another one, so Archipel and Mois des darons, created after this record, copied the logging.
+Implication for the original decision: still valid

@@ -13,10 +13,7 @@ import {
   readDeezerPreviewUrl,
 } from './deezer.core';
 import { rankExternalHits } from './search-ranking.core';
-import {
-  addWideEventFields,
-  measureOutboundCall,
-} from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields, measureOutboundCall } from '@borso/shared/observability/wide-event';
 
 const DEEZER_SEARCH_URL = 'https://api.deezer.com/search';
 const DEEZER_TRACK_URL = 'https://api.deezer.com/track/';

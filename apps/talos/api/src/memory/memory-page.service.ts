@@ -37,7 +37,7 @@ import {
 } from './memory.repository';
 import { findDraft } from './memory-drafts.repository';
 import { findDocumentBySlug, readExecutor } from './memory-search.repository';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 async function readComputedSections(
   slug: string,

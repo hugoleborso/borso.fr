@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import { isCopiedAccount } from '@borso/shared/account-handling/copied-credential';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { type OpenedSession, openPasswordSession } from './account-handling.adapter';
 import {
   type AuthDenialReason,

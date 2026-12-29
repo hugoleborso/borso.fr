@@ -1,6 +1,6 @@
 import { sharedAccountHandlingTables } from '@borso/shared/account-handling/account-handling-schema';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { authUserTable } from './auth.schema';
 
 const SITE_ORIGIN = 'https://talos.borso.fr';

@@ -19,7 +19,7 @@ import {
   searchMemory,
 } from '../memory/memory-read.service';
 import { AGENT_TOKEN_NAMES, type AgentTokenName, selectAgentTokenName } from './agent-token.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 async function identifyAgent(authorizationHeader: string | undefined): Promise<AgentTokenName> {
   const configured = await Promise.all(

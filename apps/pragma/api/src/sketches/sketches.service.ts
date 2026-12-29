@@ -36,7 +36,7 @@ import type {
   SketchRefusal,
   SketchRefused,
 } from './sketches.types';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 function refuse(reason: SketchRefusal): SketchRefused {
   return { kind: 'refused', reason };

@@ -28,7 +28,7 @@ import {
 import type { SeatPlayer } from './lobby.service';
 import { hashPlayerToken } from './player-token.utils';
 import { findSeatOfPlayer, issueSeatToken } from './seat-token.repository';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 interface ClaimedSeat {
   readonly seat: SeatIndex;

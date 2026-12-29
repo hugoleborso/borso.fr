@@ -40,7 +40,7 @@ import { insertGameUnlessCodeTaken } from './game-creation.repository';
 import { buildJoinCode } from './join-code.utils';
 import { hashPlayerToken } from './player-token.utils';
 import { resolveWhenEverybodyHasAnswered } from './round-resolution.service';
-import { addWideEventFields, countInWideEvent } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields, countInWideEvent } from '@borso/shared/observability/wide-event';
 
 export const FIRST_ROUND = 1;
 const FIRST_SEAT = 0;

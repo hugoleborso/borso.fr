@@ -3,7 +3,7 @@
  */
 
 import { z } from 'zod';
-import { countInWideEvent, measureOutboundCall } from '../helpers/observability/wide-event.adapter';
+import { countInWideEvent, measureOutboundCall } from '@borso/shared/observability/wide-event';
 
 export const GONE_STATUS_CODE = 410;
 

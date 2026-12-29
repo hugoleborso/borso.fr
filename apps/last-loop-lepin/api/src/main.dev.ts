@@ -6,7 +6,7 @@ import {
   REGISTRATION_SWEEP_INTERVAL_MINUTES,
   REGISTRATION_SWEEP_JOB,
 } from './helpers/lambda-event/lambda-event.core';
-import { runInWideEvent } from './helpers/observability/wide-event.adapter';
+import { runInWideEvent } from './helpers/observability/wide-event.setup';
 import { sweepRegistrations } from './registration/registration-sweep.service';
 
 const DEFAULT_PORT = 3001;

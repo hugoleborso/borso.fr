@@ -13,7 +13,7 @@ import {
   projectPublicRegistrationSettings,
   type PublicRegistrationSettings,
 } from '../edition/edition-settings.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import type { DatabaseExecutor } from '../database/client';
 import { hasRunnerAPassage } from '../passage/passage.service';
 import { hasRunnerAManualDidNotFinish, hasRunnerAnActivePunch } from '../punch/punch.service';

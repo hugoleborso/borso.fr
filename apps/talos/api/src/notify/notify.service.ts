@@ -8,7 +8,7 @@ import {
   type PushMessage,
   pushToEverySubscription,
 } from '../push/push.service';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 // @FollowsBlueprint service-orchestration
 export async function authorizeNotifier(authorizationHeader: string | undefined): Promise<void> {

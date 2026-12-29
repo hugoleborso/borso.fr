@@ -4,8 +4,8 @@ Context reading: 333,835 tokens in the shipping session after the merge (its han
 
 | # | When | Friction | Sources / evidence | Cause | Elsewhere | Decision |
 | --- | --- | --- | --- | --- | --- | --- |
-| 01 | 00:58 | A failed query wrote its parameters, a live reset token among them, to the wide event and to Sentry | log 00:58, report 0048 A16 and D29 | Drizzle composes its error message from the parameters | The six other APIs, and one real event of Talos on 2026-12-21 | dantotsu: the-fix-that-reached-one-api-of-seven |
-| 02 | 00:58 | The fix covered Last Loop Lépin only | 7b897ff82 | Seven copies of one function | row 01 | merge into the-fix-that-reached-one-api-of-seven |
+| 01 | 00:58 | A failed query wrote its parameters, a live reset token among them, to the wide event and to Sentry | log 00:58, report 0048 A16 and D29 | Drizzle composes its error message from the parameters | The six other APIs, and one real event of Talos on 2026-12-21 | dantotsu: the-error-message-that-quoted-the-request |
+| 02 | 00:58 | The fix covered Last Loop Lépin only | 7b897ff82 | Seven copies of one function | row 01 | merge into the-error-message-that-quoted-the-request |
 | 03 | 01:21 | A sign-out was undone by an account read still in flight | report 0121 A05 and D06 | `setQueryData` leaves the read running | Archipel, same race | dantotsu: the-account-that-came-back-after-the-sign-out |
 | 04 | 01:29 | The next account to sign in saw the previous one's registration | report 0129 A03 and D04 | The cache was cleared at a sign-out and not at a sign-in | none: the one other site with data per account and several accounts, Skull King, drops its games at the sign-out and never sees a session end elsewhere without a reload (read) | fixed: 31b88dd8a |
 | 05 | 00:49 | The registration block stayed on screen after a sign-out | visual report 0049 D1 | Same cache | row 04 | fixed: 7b897ff82 |

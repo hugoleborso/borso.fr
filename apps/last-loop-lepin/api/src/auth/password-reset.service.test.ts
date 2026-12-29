@@ -14,7 +14,7 @@ import {
   runWithWritesToTableHeld,
   truncateAllTables,
 } from '../../../test/database-utils';
-import { runInWideEvent } from '../helpers/observability/wide-event.adapter';
+import { runInWideEvent } from '../helpers/observability/wide-event.setup';
 import { AuthDeniedError, findSignedInAccount, signInWithoutGoogle } from './auth.service';
 import { findPasswordCredential } from './password-account.repository';
 import { resetPassword, signInWithPassword, signUpWithPassword } from './password-account.service';

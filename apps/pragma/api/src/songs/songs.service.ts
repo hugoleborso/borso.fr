@@ -53,7 +53,7 @@ import {
 import type { SongRow } from './song-row.repository';
 import { type SongUpdateOutcome, updateSong } from './song-update.service';
 import { songCreateInputSchema, type songUpdateInputSchema } from './songs.schema';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { hasAnyField } from '../helpers/persistence/partial-update.utils';
 export { buildSongCreate, buildSongUpdate } from './song-tool-input.service';
 

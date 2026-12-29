@@ -11,7 +11,7 @@ import {
   reportUnhandledError,
   startErrorReporting,
 } from './helpers/observability/error-reporting.adapter';
-import { runInWideEvent } from './helpers/observability/wide-event.adapter';
+import { runInWideEvent } from './helpers/observability/wide-event.setup';
 import { forgetOldWrites } from './idempotent-writes/idempotent-writes.service';
 import { runStreakReminder } from './streaks/streak-reminder.service';
 

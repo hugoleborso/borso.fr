@@ -5,7 +5,7 @@
 // @FollowsBlueprint test-node-adapter
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { runInWideEvent } from '../helpers/observability/wide-event.adapter';
+import { runInWideEvent } from '../helpers/observability/wide-event.setup';
 import {
   type ExternalFetcher,
   lookUpSpotifyTrack,

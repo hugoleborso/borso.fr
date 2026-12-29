@@ -3,7 +3,7 @@ import { readContentFile } from '../content/content.service';
 import { formatParisDate } from '../helpers/calendar/paris-clock.utils';
 import { type DayPlan, parseDayPlan } from './day-plan.core';
 import { attachPageTitlesToOne } from '../memory/memory-pwa.service';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 const DAY_PLAN_PATH = 'etat/aujourdhui.json';
 

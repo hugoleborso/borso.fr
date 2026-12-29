@@ -7,7 +7,7 @@ import { listDrafts } from '../drafts/drafts.service';
 import { formatParisDate } from '../helpers/calendar/paris-clock.utils';
 import { listProposals } from '../proposals/proposals.service';
 import { type LastRuns, parseLastRuns } from './last-runs.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 const LAST_RUNS_PATH = 'etat/dernier-scan.json';
 

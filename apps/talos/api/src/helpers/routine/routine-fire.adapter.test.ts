@@ -3,7 +3,7 @@
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { runInWideEvent } from '../observability/wide-event.adapter';
+import { runInWideEvent } from '../observability/wide-event.setup';
 import { type SecretName, useSecretReader } from '../secrets/secrets.setup';
 import { fireRoutine } from './routine-fire.adapter';
 

@@ -1,12 +1,21 @@
 # Adding a full-stack previewable app
 
-**Copy `apps/pragma/`.** It is the reference, it is deployed, and every claim
-below was read out of it rather than remembered.
+**Take the shape of `apps/pragma/`, and import what it has in common with
+yours.** It is the reference, it is deployed, and every claim below was read out
+of it rather than remembered. A file identical to one of another application is
+refused at the commit, so for each file you would copy:
 
-This page used to be a specification, written before any full-stack application
-existed. Two exist now, `pragma` and `last-loop-lepin`, so a specification is
-the wrong shape: it drifts from the code and nothing notices. What remains here
-is the part copying an application cannot give you, which is the list of places
+1. If `packages/shared/` exports it, import it. `packages/shared/package.json`
+   lists what it exports.
+2. If it says nothing of the application, move it to `packages/shared/`, then
+   import it from both. What does belong to one application, such as its name,
+   becomes an argument.
+3. Otherwise write yours, from its blueprint (`scripts/blueprint.sh show <layer>`).
+
+`node --import ./scripts/typescript-resolve.mjs scripts/quality/check-repeated-modules.ts --list`
+prints the files applications still hold in several copies.
+
+What this page holds is the part reading an application cannot give you, which is the list of places
 outside the application that have to learn its name.
 
 ## The shape
@@ -34,9 +43,10 @@ A full-stack application has two kinds of test and they cannot share a runner
 configuration. `core` is pure and parallel. `back-e2e` reads one Postgres, and
 most applications run it on a single worker over one database. Pragma gives each
 worker a database of its own, through `test/setup-worker-databases.ts` and
-`test/worker-database.setup.ts`, so copy those two files with its configuration.
+`test/worker-database.setup.ts`, two short files that pass the application's name to
+`@borso/shared/persistence/database/local-schema`. Write yours the same way.
 
-Copy `apps/pragma/vitest.config.ts` whole. Three things in it are load-bearing
+Start from `apps/pragma/vitest.config.ts`. Three things in it are load-bearing
 and each cost a debugging session to learn:
 
 - The projects carry an explicit `sequence.groupOrder`, because vitest refuses
@@ -89,7 +99,7 @@ See [`docs/dantotsus/cdk-destroy-all-wipes-the-shared-cluster-stack.md`](./danto
 
 ## What has to learn the application's name
 
-Copying the folder gets none of these, and the third column says what is gated.
+The third column says what is gated.
 
 | Where | What | Gated by |
 | --- | --- | --- |
@@ -97,6 +107,7 @@ Copying the folder gets none of these, and the third column says what is gated.
 | `infra/cdk/src/internal/cf-host-routing-function.code.js` | `<slug>` in `SINGLE_PAGE_APPS`, then the shared snapshot | `scripts/gates/app-registration.gate.ts` |
 | `README.md` | the app's title in the hero's alt text, and its phone in the image | `scripts/gates/app-registration.gate.ts`, for the text only |
 | `.github/workflows/deploy.yml` and `preview.yml` | the `<APP>_SENTRY_DSN` line | nothing |
+| `api/src/helpers/observability/wide-event.setup.ts` and `site/src/observability/` | the name the logging and the error reporting receive | `scripts/gates/app-registration.gate.ts` |
 | `knip.json` | a `workspaces` entry naming the entry points | `pnpm exec knip` |
 | `apps/<slug>/VOCABULARY.md` | the application's nouns, linked from `docs/VOCABULARY.md` | `scripts/gates/vocabulary-paths.gate.ts` |
 | `apps/<slug>/**/INVARIANTS.md` | the rules a term holds and the tests that hold them, in the folder the term lives in | `scripts/gates/vocabulary-paths.gate.ts` |
@@ -116,7 +127,9 @@ The deploy workflows discover applications from the workspace with
 ## Before merging
 
 - `cd apps/<slug> && pnpm install && pnpm dev` works on a fresh checkout.
-- Nothing imports a sibling application. `@borso/infra` is the only shared code.
+- Nothing imports a sibling application. Shared code comes from `@borso/shared`
+  and `@borso/infra`, and no added file repeats another application's
+  (`scripts/quality/check-repeated-modules.ts`).
 - `pnpm --filter @borso-app/<slug> run synth` produces both stacks.
 - The preview URL renders, and closing the pull request tears down the
   per-stage stack while the cluster stack survives.

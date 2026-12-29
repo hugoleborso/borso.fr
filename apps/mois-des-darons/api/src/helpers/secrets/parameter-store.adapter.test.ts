@@ -19,6 +19,8 @@ vi.mock('@aws-sdk/client-ssm', () => ({
 }));
 
 vi.mock('../observability/error-reporting.adapter', () => ({
+  findActiveTraceId: () => null,
+  traceIncomingRequest: vi.fn(),
   recordAttributesOnActiveSpan: vi.fn(),
 }));
 
@@ -27,7 +29,7 @@ const PARAMETER_NAME = '/mois-des-darons/first-admin-pseudo';
 async function importFreshModules() {
   vi.resetModules();
   const { findParameter } = await import('./parameter-store.adapter');
-  const { runInWideEvent } = await import('../observability/wide-event.adapter');
+  const { runInWideEvent } = await import('../observability/wide-event.setup');
   return { findParameter, runInWideEvent };
 }
 

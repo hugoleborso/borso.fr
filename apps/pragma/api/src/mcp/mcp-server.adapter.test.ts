@@ -10,7 +10,7 @@ import { Hono } from 'hono';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import type { TaggedFailure } from '../helpers/observability/error-reporting.adapter';
-import { runInWideEvent } from '../helpers/observability/wide-event.adapter';
+import { runInWideEvent } from '../helpers/observability/wide-event.setup';
 import { answerMcpRequest } from './mcp-server.adapter';
 import type { ToolActor, ToolDefinition } from './mcp.types';
 import { ChangeConflictError } from '@borso/shared/persistence/database/change-conflict';

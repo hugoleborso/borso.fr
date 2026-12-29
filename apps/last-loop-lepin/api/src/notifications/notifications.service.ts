@@ -15,7 +15,7 @@ import {
   addWideEventFields,
   countInWideEvent,
   measureOutboundCall,
-} from '../helpers/observability/wide-event.adapter';
+} from '@borso/shared/observability/wide-event';
 import {
   buildDeliveryKey,
   buildNotificationPayload,

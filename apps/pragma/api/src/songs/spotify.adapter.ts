@@ -5,10 +5,7 @@
 
 import { selectResolvableIsrc } from '@domain/isrc.core';
 import { describeThrownValue, listKnownTexts } from '@borso/shared/observability/thrown-value';
-import {
-  addWideEventFields,
-  measureOutboundCall,
-} from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields, measureOutboundCall } from '@borso/shared/observability/wide-event';
 import { readSecureParameter } from '../helpers/secrets/parameter-store.client';
 import { readSpotifyAccountsOrigin, readSpotifyApiOrigin } from '../spotify/spotify.environment';
 import {

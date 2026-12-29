@@ -1,4 +1,4 @@
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import type { SpotifyLookupOptions } from '../songs/spotify.adapter';
 import type { SpotifyCredentials } from '../songs/spotify.core';
 import { readSpotifyCredentials } from '../songs/songs.service';

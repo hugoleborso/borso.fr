@@ -22,7 +22,7 @@ import {
   ToolRefusedError,
   type UnresolvedReference,
 } from './tool-refusal.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 export type { ToolActor, ToolAnswer, ToolDefinition, ToolDeletion } from './mcp.types';
 export type { ReferenceCandidate } from '../helpers/reference/reference.core';

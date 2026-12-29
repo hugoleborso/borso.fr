@@ -12,7 +12,7 @@ import {
 } from '@borso/shared/account-handling/account-handling';
 import { sharedAccountHandlingTables } from '@borso/shared/account-handling/account-handling-schema';
 import { buildLoginIdentifier } from '@borso/shared/account-handling/login-identifier';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { createRegistrationContext } from './registration-context.adapter';
 import type { PlayerColor, PlayerIcon } from '@domain/player-mark.core';
 import { readRelyingParty } from './accounts.environment';

@@ -6,10 +6,7 @@ import type { SendAccountEmail } from '@borso/shared/account-handling/account-ha
 import { deliverToRecorder } from '@borso/shared/account-handling/recorded-account-email';
 import { deliverThroughSes } from '@borso/shared/account-handling/ses-account-email';
 import { reportTaggedFailure } from '../helpers/observability/error-reporting.adapter';
-import {
-  addWideEventFields,
-  measureOutboundCall,
-} from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields, measureOutboundCall } from '@borso/shared/observability/wide-event';
 import { composeAccountEmail, composeAccountEmailSender } from './account-email.core';
 import { readAccountEmailAddress } from './auth.environment';
 

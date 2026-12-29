@@ -3,7 +3,7 @@ import {
   keepSpotifyAnswers,
   resolveSavedDuration,
 } from '@domain/source-track.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { refuseUnseenChange } from '@borso/shared/persistence/database/seen-change';
 import { findSongByIdWithin, type SongRow } from './song-row.repository';
 import { mergeSavedSourceTracks } from './song-source-tracks.core';

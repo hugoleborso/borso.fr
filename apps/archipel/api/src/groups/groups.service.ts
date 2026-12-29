@@ -24,7 +24,7 @@ import {
 } from './groups.repository';
 import type { GroupSummary, LeaderboardAnswer } from './groups.types';
 import { describeGroupGames, type FinishedGroupGame, rankLeaderboard } from './leaderboard.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
 

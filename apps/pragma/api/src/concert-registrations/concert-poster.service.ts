@@ -1,4 +1,4 @@
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { mintChartGetUrl } from '../uploads/uploads.service';
 import { isConcert } from './concert-registrations.core';
 import { findConcertAnnouncement } from './concert-registrations.repository';

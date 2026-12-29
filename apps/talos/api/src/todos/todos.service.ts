@@ -24,7 +24,7 @@ import {
   type StoredTodo,
   type TodoRestoration,
 } from './todos.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 export type { TodoList } from '@domain/todo-list.core';
 

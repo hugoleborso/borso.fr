@@ -9,7 +9,7 @@ import {
   measuringCallsOf,
   retryingConflictAbortsOf,
 } from '@borso/shared/persistence/database/conflict-abort';
-import { measureOutboundCall } from '../helpers/observability/wide-event.adapter';
+import { measureOutboundCall } from '@borso/shared/observability/wide-event';
 import { buildDsqlClientOptions, buildLocalClientOptions } from './client-options.core';
 import * as schema from './schema';
 

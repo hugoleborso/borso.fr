@@ -20,7 +20,7 @@ import {
   setRunnerBib,
 } from './runner.repository';
 import type { ConfirmedRunner, Runner, RunnerKind, RunnerParticipation } from './runner.types';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 export { EditionNotFoundError } from '../edition/edition.service';
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';

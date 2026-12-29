@@ -23,7 +23,7 @@ import {
 import { didClaimSetlistWithin, runInOneSetlistTransaction } from './setlists.repository';
 import type { setlistBreakCreateSchema } from './setlists.schema';
 import { notifySetlistChangedById } from './setlists.service';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 type BreakCreateInput = z.infer<typeof setlistBreakCreateSchema>;
 

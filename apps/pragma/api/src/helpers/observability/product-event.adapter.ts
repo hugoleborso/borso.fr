@@ -1,4 +1,4 @@
-import { addWideEventFields } from './wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 export type ProductEventField = string | number | boolean | null;
 

@@ -9,7 +9,7 @@ import {
   startRestoreJob,
 } from '../helpers/backup/backup-vault.client';
 import { RestoreDrillError, runRestoreDrill } from './restore-drill.adapter';
-import { runInWideEvent } from '../helpers/observability/wide-event.adapter';
+import { runInWideEvent } from '../helpers/observability/wide-event.setup';
 
 vi.mock('../helpers/backup/backup-vault.client', () => ({
   listRecoveryPoints: vi.fn(),

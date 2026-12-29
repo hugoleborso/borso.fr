@@ -1,4 +1,4 @@
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { readAccountHandlingErrorCode } from '@borso/shared/account-handling/account-handling-error';
 import { CompetitionRefusalError } from '../helpers/errors/competition-refusal.types';
 import { recordProductEvent } from '../helpers/observability/product-event.adapter';

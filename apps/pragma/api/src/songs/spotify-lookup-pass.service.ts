@@ -1,4 +1,4 @@
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { listSongsNewestFirst } from './songs.repository';
 import { lookUpSpotifyTrack, type SpotifyLookupOptions } from './spotify.adapter';
 import type { SpotifyLookup } from './spotify.core';

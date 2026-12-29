@@ -7,7 +7,7 @@ import { cutHistoryPage, readHistoryCursor } from './history-cursor.core';
 import { buildHistoryEntries, describeTable } from './history-entry.core';
 import { listPlayedGames, listPlayedSeats, listTableSeats } from './history.repository';
 import type { HistoryCursor, HistoryPage, StatisticsAnswer } from './history.types';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
 

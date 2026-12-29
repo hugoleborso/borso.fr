@@ -24,7 +24,7 @@ import {
 } from './edition.repository';
 import type { UpdateEditionInput } from './edition.schema';
 import type { GpxMetadata, RaceEdition } from './edition.types';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
 export { hasEdition, keepEditionWithin, type KeptEdition } from './edition.repository';

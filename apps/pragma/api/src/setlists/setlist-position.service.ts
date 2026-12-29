@@ -7,7 +7,7 @@ import {
 } from '@domain/setlist-order.core';
 import { listBreakPositionsWithin, setBreakPositionWithin } from './setlist-break.repository';
 import { listEntryPositionsWithin, setEntryPositionWithin } from './setlist-entry.repository';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 export async function listItemsWithin(
   executor: DatabaseExecutor,

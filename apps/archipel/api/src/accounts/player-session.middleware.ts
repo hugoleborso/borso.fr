@@ -1,7 +1,7 @@
 import type { Context, MiddlewareHandler } from 'hono';
 import { readClientAddress } from '@borso/shared/http/client-address';
 import { GameError } from '../helpers/errors/game-error.types';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import {
   type AttemptBudget,
   PASSWORD_RESET_REQUEST_BUDGET,

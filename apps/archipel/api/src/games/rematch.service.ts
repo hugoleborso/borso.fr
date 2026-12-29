@@ -15,7 +15,7 @@ import { findTokenSeat, getGameOrRefuse, retryGameWrite } from './games.service'
 import { insertGameWithFreeCode } from './lobby.service';
 import { buildRematchSeats, refuseRematch } from './rematch.core';
 import { copySeatTokens } from './seat-token.repository';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 const SERIALIZATION_FAILURE = '40001';
 

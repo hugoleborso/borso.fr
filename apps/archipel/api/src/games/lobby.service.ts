@@ -47,7 +47,7 @@ import { hashPlayerToken } from './player-token.utils';
 import { describeGameEvent } from '../play/game-event.core';
 import { drawFractionAtRandom } from '../play/random-outcome.adapter';
 import { recordProductEvent } from '../helpers/observability/product-event.adapter';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 const JOIN_CODE_ATTEMPTS = 8;
 const HOST_SEAT = 0;

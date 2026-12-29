@@ -1,4 +1,4 @@
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { selectPhase } from '@domain/competition-phase.core';
 import { assertCompetitionIsOpen } from '../helpers/competition/competition-gate.core';
 import {

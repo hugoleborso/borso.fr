@@ -30,7 +30,7 @@ import {
   isProposalFile,
   selectProposals,
 } from './proposals.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 const PROPOSALS_DIRECTORY = 'etat/propositions';
 

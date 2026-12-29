@@ -15,7 +15,7 @@ import { type RematchOutcome, startRematchUnlessAnnounced } from './game-creatio
 import type { GameView, SeatedPlayer } from './games.types';
 import { hashPlayerToken } from './player-token.utils';
 import { buildRematchSeats, refuseRematch, selectSeatForAvatar } from './rematch.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 async function seatRematch(game: GameRow, now: Date): Promise<void> {
   const players = await listPlayers(game.id);

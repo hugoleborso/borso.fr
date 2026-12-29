@@ -2,7 +2,7 @@ import type { Context, ErrorHandler } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { readChangeConflict } from '@borso/shared/persistence/database/change-conflict';
 import { reportUnhandledError } from './error-reporting.adapter';
-import { addWideEventFields } from './wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 const CONFLICT_STATUS = 409;
 

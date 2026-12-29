@@ -11,10 +11,7 @@ import {
   type ExportPageSummary,
   summariseExportPage,
 } from './export-archive.core';
-import {
-  addWideEventFields,
-  measureOutboundCall,
-} from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields, measureOutboundCall } from '@borso/shared/observability/wide-event';
 
 export type ExportFetcher = (url: string, init: RequestInit) => Promise<Response>;
 

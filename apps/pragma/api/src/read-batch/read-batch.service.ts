@@ -4,8 +4,8 @@ import {
   reportTaggedFailure,
 } from '../helpers/observability/error-reporting.adapter';
 import { buildItemRequest } from './read-batch.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
-import { selectRequestOutcome } from '../helpers/observability/wide-event.core';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
+import { selectRequestOutcome } from '@borso/shared/observability/wide-event-outcome';
 
 export { parseJsonOrNull } from '../helpers/json/json.core';
 

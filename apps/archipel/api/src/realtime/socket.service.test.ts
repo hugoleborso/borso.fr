@@ -34,7 +34,7 @@ import { TAKEOVER_GRACE_MILLISECONDS } from '@domain/rules/deadline.core';
 import { BOT_REST_MILLISECONDS } from '../play/bot-pace.core';
 import { usePickIndex } from '../play/random-outcome.setup';
 import { pickIndexAtRandom } from '../play/random-outcome.adapter';
-import { runInWideEvent } from '../helpers/observability/wide-event.adapter';
+import { runInWideEvent } from '../helpers/observability/wide-event.setup';
 import { useConnectionPoster } from './connection-poster.setup';
 import { GONE_STATUS_CODE } from './socket-route.core';
 

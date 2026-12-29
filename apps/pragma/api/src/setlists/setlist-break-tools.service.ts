@@ -2,7 +2,7 @@ import type { ToolAnswer } from '../mcp/mcp.service';
 import type { WriteActor } from '../notifications/notifications.service';
 import { insertBreak, removeBreakAndCompact, renameBreak } from './setlist-break.service';
 import type { BreakToolAction } from './setlist-tool.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 const BREAK_NOT_FOUND: ToolAnswer = { kind: 'refused', body: { error: 'not-found' } };
 export const BREAK_UNCLEAR: ToolAnswer = {

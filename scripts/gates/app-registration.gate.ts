@@ -14,6 +14,10 @@ const OWNERS_OF_THEIR_BUCKET_NAME = new Set([
 const HERO_TEXT = /src="docs\/assets\/readme\/hero\.jpg" alt="([^"]*)"/gu;
 const APPLIED_MIGRATIONS = /^\s*"dev:db":\s*"[^"]*(?:test\/dev-database\.setup\.ts|dev-db\.sh)/mu;
 
+const LOGGING = 'api/src/helpers/observability/wide-event.setup.ts';
+const SITE_ENTRY = 'site/src/main.tsx';
+const STARTS_REPORTING = /from '\.\/observability\/|^import '\.\/observability\//mu;
+
 interface Rule {
   readonly isBroken: (application: Application) => boolean;
   readonly why: (slug: string) => string;
@@ -24,6 +28,7 @@ interface Application {
   readonly read: (path: string) => string;
   readonly has: (path: string) => boolean;
   readonly infrastructure: string;
+  readonly reporting: string;
   readonly title: string;
   readonly pathFilters: readonly string[];
   readonly heroText: string;
@@ -60,6 +65,19 @@ const RULES: readonly Rule[] = [
       `${slug}'s database client hands its connection to Drizzle without retryingConflictAbortsOf. Write drizzle(retryingConflictAbortsOf(client, waitFor), { schema }), from @borso/shared/persistence/database/conflict-abort. See docs/dantotsus/the-read-every-deploy-could-break.md`,
   },
   {
+    isBroken: ({ slug, has, read }) =>
+      has(LOGGING) && !read(LOGGING).includes(`serviceName: '${slug}-api'`),
+    why: (slug) =>
+      `${slug} signs its events with another name in ${LOGGING}. Write serviceName: '${slug}-api'`,
+  },
+  {
+    isBroken: ({ slug, has, read, reporting }) =>
+      has(SITE_ENTRY) &&
+      !(STARTS_REPORTING.test(read(SITE_ENTRY)) && reporting.includes(`app: '${slug}'`)),
+    why: (slug) =>
+      `${slug}'s site never starts its error reporting under its own name. Import ./observability/error-reporting.setup first in ${SITE_ENTRY}, and call startErrorReporting from @borso/shared/observability/browser-reporting there with app: '${slug}'. See docs/dantotsus/archipels-site-sent-no-event-to-sentry.md`,
+  },
+  {
     isBroken: ({ title, heroText }) => !heroText.toLowerCase().includes(title.toLowerCase()),
     why: (slug) =>
       `${slug} is not in the README hero image. Add its phone to docs/assets/readme/hero.jpg and its page title to the image's alt text`,
@@ -93,14 +111,17 @@ function listApplications({ list }: Repository): string[] {
 function describeApplication(slug: string, repository: Repository): Application {
   const folder = `apps/${slug}/`;
   const read = (path: string): string => readIfThere(repository, `${folder}${path}`);
+  const joinFilesUnder = (path: string): string =>
+    repository
+      .list(new RegExp(`^${folder}${path}/`, 'u'))
+      .map((file) => repository.read(file))
+      .join('\n');
   return {
     slug,
     read,
     has: (path) => repository.has(`${folder}${path}`),
-    infrastructure: repository
-      .list(new RegExp(`^${folder}(?:bin|cdk)/`, 'u'))
-      .map((path) => repository.read(path))
-      .join('\n'),
+    infrastructure: joinFilesUnder('(?:bin|cdk)'),
+    reporting: joinFilesUnder('site/src/observability'),
     title: /<title>([^<]*)/u.exec(read('site/index.html'))?.[1] ?? '',
     pathFilters: readIfThere(repository, PATH_FILTERS).split('\n'),
     heroText: [...readIfThere(repository, 'README.md').matchAll(HERO_TEXT)].join('\n'),
@@ -123,7 +144,7 @@ function listDeclaredKeys(repository: Repository): string[] {
 export const gate = defineGate({
   judgedOn: 'tree',
   scope:
-    /^. (?:apps\/[^/]+\/(?:package\.json|vitest\.config\.ts$|site\/index\.html$|bin\/|cdk\/|api\/src\/database\/(?:migrations\/|client\.ts$))|\.github\/path-filters\.yml$|commitlint\.config\.js$|README\.md$|infra\/cdk\/src\/internal\/cf-host-routing-function\.code\.js$)/u,
+    /^. (?:apps\/[^/]+\/(?:package\.json|vitest\.config\.ts$|site\/index\.html$|bin\/|cdk\/|api\/src\/(?:database\/(?:migrations\/|client\.ts$)|helpers\/observability\/wide-event\.setup\.ts$)|site\/src\/(?:main\.tsx$|observability\/))|\.github\/path-filters\.yml$|commitlint\.config\.js$|README\.md$|infra\/cdk\/src\/internal\/cf-host-routing-function\.code\.js$)/u,
   subjects: (repository) => [
     ...listApplications(repository).map((slug) => ({
       at: `apps/${slug}`,

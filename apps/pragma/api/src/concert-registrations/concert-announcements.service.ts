@@ -1,4 +1,4 @@
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { listConcertAnnouncements } from './concert-registrations.repository';
 import { projectAnnouncement } from './concert-registrations.service';
 import type { AnnouncementView } from './concert-registrations.types';

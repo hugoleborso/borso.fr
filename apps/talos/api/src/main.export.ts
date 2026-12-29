@@ -5,7 +5,7 @@ import {
   startErrorReporting,
 } from './helpers/observability/error-reporting.adapter';
 import { readErrorReportingInputs } from './helpers/observability/error-reporting.environment';
-import { runInWideEvent } from './helpers/observability/wide-event.adapter';
+import { runInWideEvent } from './helpers/observability/wide-event.setup';
 
 startErrorReporting(selectErrorReportingSettings(readErrorReportingInputs()));
 

@@ -12,7 +12,7 @@ import {
   movePaymentReferenceWithin,
 } from './shotgun-claim.repository';
 import type { HeldPlace } from './registration.types';
-import { addWideEventFields, countInWideEvent } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields, countInWideEvent } from '@borso/shared/observability/wide-event';
 
 const PAYMENT_REFERENCE_ATTEMPTS = 8;
 

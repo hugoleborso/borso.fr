@@ -31,7 +31,7 @@ import {
   updateTaskWithin,
 } from './tasks.repository';
 import type { taskCreateSchema, taskUpdateSchema } from './tasks.schema';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 type TaskCreateInput = z.infer<typeof taskCreateSchema>;
 type TaskUpdateInput = z.infer<typeof taskUpdateSchema>;

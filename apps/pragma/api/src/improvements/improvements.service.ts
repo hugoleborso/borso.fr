@@ -18,7 +18,7 @@ import {
   updateImprovement,
 } from './improvements.repository';
 import type { improvementCreateSchema, improvementUpdateSchema } from './improvements.schema';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 type ImprovementCreateInput = z.infer<typeof improvementCreateSchema>;
 type ImprovementUpdateInput = z.infer<typeof improvementUpdateSchema>;

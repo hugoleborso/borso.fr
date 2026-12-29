@@ -6,7 +6,7 @@ import {
   runInOneBandLinkTransaction,
 } from './band-links.repository';
 import type { BandLink, BandLinkCreateInput } from './band-links.schema';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 export async function listBandLinks(): Promise<BandLink[]> {
   const bandLinks = await listBandLinksOldestFirst();

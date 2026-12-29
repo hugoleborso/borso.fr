@@ -4,7 +4,7 @@ import type { PlayerColor, PlayerIcon } from '@domain/player-mark.core';
 import type { Visit } from '../games/games.service';
 import { listMyGames } from '../games/my-games.service';
 import { GameError } from '../helpers/errors/game-error.types';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import {
   type CeremonyAnswer,
   endSession,

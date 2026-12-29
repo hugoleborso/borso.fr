@@ -20,7 +20,7 @@ import {
   judgeSessionCookie,
   type SessionCookieVerdict,
 } from './session-cookie.utils';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 export { readClientAddress } from '@borso/shared/http/client-address';
 export { isCookieSecure } from './auth.environment';

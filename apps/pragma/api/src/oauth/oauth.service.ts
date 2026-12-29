@@ -12,7 +12,7 @@ import {
   type TaggedFailure,
 } from '../helpers/observability/error-reporting.adapter';
 import { recordProductEvent } from '../helpers/observability/product-event.adapter';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import {
   classifyTokenAnswer,
   describeAuthorizationServer,

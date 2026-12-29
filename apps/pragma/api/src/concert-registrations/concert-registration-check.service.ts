@@ -4,7 +4,7 @@ import {
   findRegistrationHoldingToken,
 } from './concert-registrations.repository';
 import { refuse, type Refused } from './concert-registrations.types';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 export interface CheckRegistrationParams {
   readonly registrationId: string;

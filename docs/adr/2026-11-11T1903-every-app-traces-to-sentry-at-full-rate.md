@@ -22,7 +22,7 @@ A slow talos query or a failing borsouvertures page therefore shows an error wit
 Three constraints close doors before the trade-off:
 
 - The free Developer plan includes 5M spans a month (sentry.io/pricing, read 2026-11-11). Sentry's quota page says events over the quota "will not be accepted".
-- Apps never import each other, so each app carries its own copy of the tracing code, as PR #290 did for wide events.
+- Apps never import each other. The tracing code they have in common is received from `packages/shared/` since ADR-2026-12-29T1811.
 - talos has no previews, and borso-fr and borsouvertures have no API.
 
 **Measured volume** over 2026-10-12 to 2026-11-11:
@@ -53,12 +53,12 @@ Neither static site has CloudFront access logs, so page loads cannot be counted 
 |---|---|---|---|---|
 | Does it change the app for its users | operator | high | A member or visitor sees nothing new. The operator sees where a slow or failing request spent its time in every app. | A trace appears in Sentry for each app's page load and API request. |
 | Stays inside the free span quota | operator | high | The operator asked for free tools. Spans over the quota are not accepted. | The worst-case monthly span count below, against 5M. |
-| Same shape as pragma | author | medium | One way to read traces across apps, and one blueprint to copy. | The per-app files mirror pragma's, file for file. |
+| Same shape as pragma | author | medium | One way to read traces across apps. | The request tracing is one module every API runs. |
 | Personal data stays off | author | high | Visitors are EU residents. | Data collection settings match ADR-2026-10-10T0457. Trace headers go only to the app's own API. |
 
 ## Decision
 
-**Copy pragma's tracing into every app at sample rate 1.0, and set each API's wide event on its request span.**
+**Trace every app as pragma does, at sample rate 1.0, and set each API's wide event on its request span.**
 
 - **APIs (last-loop-lepin, banana-rush, talos):** each API gets pragma's `http.server` span. A Hono middleware continues the incoming trace, names the span after the matched route, and flushes before the Lambda freezes. It runs before the wide-event middleware, so `trace.id` is known and the event's fields become span attributes.
 - **Release:** each stack sets `SENTRY_RELEASE` from `GITHUB_SHA`, as pragma's does.
@@ -148,3 +148,11 @@ The total is 56% of 5M, so a sample rate of 1.0 keeps every trace even at this b
   - Sites: `apps/*/site/src/observability/error-reporting.{adapter,core}.ts`, and `apps/last-loop-lepin/site/src/observability/sentry.ts`.
   - Stacks: `apps/{last-loop-lepin,banana-rush,talos}/cdk/{bin/cdk.ts,lib/stack.ts}`.
 - Related ADRs: builds on ADR-2026-10-10T0457 (pragma's tracing and its quota count) and ADR-2026-11-11T1318 (the wide event).
+
+## Revisions
+
+### Revision 2026-12-29 — one module instead of one copy per application
+
+What changed: this record had each application copy the request tracing of pragma. ADR-2026-12-29T1811 moves it to `packages/shared/observability/`.
+Why: `packages/shared/` did not exist when this was decided, and a correction made in one copy left the others wrong.
+Implication for the original decision: still valid

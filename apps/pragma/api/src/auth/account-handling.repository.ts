@@ -6,7 +6,7 @@ import {
 import { sharedAccountHandlingTables } from '@borso/shared/account-handling/account-handling-schema';
 import { answerOAuthRequest as answerBetterAuthOAuthRequest } from '../oauth/oauth-request.adapter';
 import { ensureOAuthResource } from './oauth-resource.repository';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { getDatabase } from '../database/client';
 import {
   buildAccountHandlingSettings,

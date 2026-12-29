@@ -16,7 +16,7 @@ import {
   selectRouteStatus,
   selectSocketRoute,
 } from './socket-route.core';
-import { addWideEventFields, countInWideEvent } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields, countInWideEvent } from '@borso/shared/observability/wide-event';
 
 export interface GameBroadcast {
   readonly kind: 'game';

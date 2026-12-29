@@ -1,5 +1,9 @@
-import { startErrorReporting } from './error-reporting.adapter';
-import { selectBrowserReportingSettings } from './error-reporting.core';
-import { readErrorReportingInputs } from './error-reporting.environment';
+import { startErrorReporting } from '@borso/shared/observability/browser-reporting';
 
-startErrorReporting(selectBrowserReportingSettings(readErrorReportingInputs()));
+// @FollowsBlueprint start-site-error-reporting
+startErrorReporting({
+  app: 'mois-des-darons',
+  dsn: import.meta.env.VITE_SENTRY_DSN,
+  stage: import.meta.env.VITE_STAGE,
+  apiBase: import.meta.env.VITE_API_BASE,
+});

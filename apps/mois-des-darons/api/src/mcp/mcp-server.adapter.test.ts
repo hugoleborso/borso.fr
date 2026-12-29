@@ -11,7 +11,7 @@ import { Hono } from 'hono';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { CompetitionRefusalError } from '../helpers/errors/competition-refusal.types';
-import { runInWideEvent } from '../helpers/observability/wide-event.adapter';
+import { runInWideEvent } from '../helpers/observability/wide-event.setup';
 import { answerMcpRequest, type McpSession } from './mcp-server.adapter';
 import type { ToolDefinition } from './mcp.types';
 

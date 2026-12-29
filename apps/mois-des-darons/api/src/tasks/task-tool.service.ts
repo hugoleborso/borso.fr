@@ -1,4 +1,4 @@
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import type { TaskLimit, TaskStatus, Vote } from '@domain/competition.types';
 import { listSuccesses } from '../successes/successes.service';
 import {

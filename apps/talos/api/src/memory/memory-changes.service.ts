@@ -70,7 +70,7 @@ import {
   runInMemoryTransaction,
   updateChangeBatchResult,
 } from './memory-write.repository';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 const MAXIMUM_BATCH_READS = 20;
 const BATCH_READ_INTERVAL_MILLISECONDS = 250;

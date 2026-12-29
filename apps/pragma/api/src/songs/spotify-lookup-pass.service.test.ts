@@ -6,7 +6,7 @@ import {
   testDatabase,
   truncateAllTables,
 } from '../../../test/database-utils';
-import { runInWideEvent } from '../helpers/observability/wide-event.adapter';
+import { runInWideEvent } from '../helpers/observability/wide-event.setup';
 import { songTable } from './songs.schema';
 import type { ExternalFetcher, SpotifyLookupOptions } from './spotify.adapter';
 import { updateSong } from './song-update.service';

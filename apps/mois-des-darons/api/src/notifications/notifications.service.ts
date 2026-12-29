@@ -10,10 +10,7 @@ import {
 } from '@borso/shared/notifications/web-push';
 import { assertCompetitionIsOpen } from '../helpers/competition/competition-gate.core';
 import { reportUnexpectedFailure } from '../helpers/observability/error-reporting.adapter';
-import {
-  addWideEventFields,
-  measureOutboundCall,
-} from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields, measureOutboundCall } from '@borso/shared/observability/wide-event';
 import { listAdminIds } from '../members/members.service';
 import {
   buildAlertPayload,

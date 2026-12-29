@@ -38,6 +38,8 @@ const INSTALLABLE: Tree = {
     ],
   }),
 };
+const DEMO_LOGGING = 'apps/demo/api/src/helpers/observability/wide-event.setup.ts';
+const DEMO_REPORTING = 'apps/demo/site/src/observability/error-reporting.setup.ts';
 const CLONE_ADR = 'docs/adr/2026-08-09T1654-pragma-previews-clone-production.md';
 const NAMING_STANDARD =
   '## A file name says what the file contains\n\n| `.core.ts` | a decision |\n\n## Next\n';
@@ -69,11 +71,30 @@ const PLANTED_DEFECTS: Readonly<Record<string, Plant>> = {
       '.github/path-filters.yml': "demo: 'apps/demo/**'\n",
       'README.md': '# demo\n',
       'apps/demo/package.json': '{}\n',
+      [DEMO_LOGGING]: "serviceName: 'demo-api',",
+      'apps/demo/site/src/main.tsx': "import './observability/error-reporting.setup';\n",
+      [DEMO_REPORTING]: "startErrorReporting({ app: 'demo' });\n",
     },
     defects: {
       'an app no path filter names': {
         tree: { 'apps/other/package.json': '{}\n' },
         names: 'other has no filter',
+      },
+      'an API that kept the name of the app it was copied from': {
+        tree: { [DEMO_LOGGING]: "serviceName: 'pragma-api'," },
+        names: 'demo signs its events with another name',
+      },
+      'a site that never starts its reporting': {
+        tree: { 'apps/demo/site/src/main.tsx': "import './styles/tokens.css';\n" },
+        names: "demo's site never starts its error reporting",
+      },
+      'a site whose reporting is imported and whose folder is missing': {
+        tree: { [DEMO_REPORTING]: null },
+        names: "demo's site never starts its error reporting",
+      },
+      'a site that reports under the name of the app it was copied from': {
+        tree: { [DEMO_REPORTING]: "startErrorReporting({ app: 'pragma' });\n" },
+        names: "demo's site never starts its error reporting",
       },
     },
   },

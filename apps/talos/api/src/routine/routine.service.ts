@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { reportUnhandledError } from '../helpers/observability/error-reporting.adapter';
 import { fireRoutine } from '../helpers/routine/routine-fire.adapter';
 import { insertRoutineRun, listNewestRoutineRuns, type RoutineRunRow } from './routine.repository';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 const RECENT_ROUTINE_RUN_LIMIT = 20;
 

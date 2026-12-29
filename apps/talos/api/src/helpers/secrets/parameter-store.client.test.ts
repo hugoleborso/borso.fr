@@ -4,7 +4,7 @@ const ssm = vi.hoisted(() => ({ send: vi.fn() }));
 
 interface FreshModules {
   readonly readSecureParameter: typeof import('./parameter-store.client').readSecureParameter;
-  readonly runInWideEvent: typeof import('../observability/wide-event.adapter').runInWideEvent;
+  readonly runInWideEvent: typeof import('../observability/wide-event.setup').runInWideEvent;
 }
 
 async function importWithStubbedParameterStore(): Promise<FreshModules> {
@@ -18,7 +18,7 @@ async function importWithStubbedParameterStore(): Promise<FreshModules> {
     },
   }));
   const { readSecureParameter } = await import('./parameter-store.client');
-  const { runInWideEvent } = await import('../observability/wide-event.adapter');
+  const { runInWideEvent } = await import('../observability/wide-event.setup');
   return { readSecureParameter, runInWideEvent };
 }
 

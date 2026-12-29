@@ -51,7 +51,7 @@ import {
   searchSources,
 } from './memory-search.repository';
 import { runReadOnlyQuery } from './memory-sql.repository';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 export { openMemoryConnection } from './memory-connection.repository';
 

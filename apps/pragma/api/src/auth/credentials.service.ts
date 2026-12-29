@@ -1,5 +1,5 @@
 import { isCopiedAccount } from '@borso/shared/account-handling/copied-credential';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { isLostInsertRace } from '../helpers/persistence/unique-violation.core';
 import type { DatabaseExecutor } from '../database/client';
 import { selectAccountHandlingRefusal } from './account-handling-error.core';

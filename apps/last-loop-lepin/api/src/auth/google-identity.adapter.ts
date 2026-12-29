@@ -3,7 +3,7 @@
  */
 
 import { type Certificates, OAuth2Client } from 'google-auth-library';
-import { measureOutboundCall } from '../helpers/observability/wide-event.adapter';
+import { measureOutboundCall } from '@borso/shared/observability/wide-event';
 
 const GOOGLE_DEPENDENCY = 'google';
 const GOOGLE_ISSUERS = ['accounts.google.com', 'https://accounts.google.com'];

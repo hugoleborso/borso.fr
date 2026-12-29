@@ -7,7 +7,7 @@ import {
   retryOnConflictAbort,
 } from '@borso/shared/persistence/database/conflict-abort';
 import { GameError } from '../helpers/errors/game-error.types';
-import { addWideEventFields, countInWideEvent } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields, countInWideEvent } from '@borso/shared/observability/wide-event';
 import { reportGameFailure, tagGameScope } from '../helpers/observability/error-reporting.adapter';
 import { findStall, type Presence, withScheduledDeadlines } from '../play/due-work.core';
 import { broadcastGame, broadcastTable, readPresenceOf } from '../realtime/realtime.service';

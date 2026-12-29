@@ -44,7 +44,7 @@ import {
   sessionPersistedUpdateSchema,
   type sessionUpdateSchema,
 } from './sessions.schema';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 type SessionCreateInput = z.infer<typeof sessionCreateSchema>;
 type SessionUpdateInput = z.infer<typeof sessionUpdateSchema>;

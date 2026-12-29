@@ -21,7 +21,7 @@ import {
 import { findDraft } from './memory-drafts.repository';
 import { isDraftVisible } from './memory-page.core';
 import { renderProposalPage, renderRecordPage } from './page-rendering.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 export { readSummarizedMemoryPage } from './memory-page.service';
 export { attachPageTitles, attachPageTitlesToOne } from './page-titles.service';

@@ -12,7 +12,7 @@ import {
   STREAK_CATEGORY,
 } from './streak-reminder.core';
 import { readMemberFlames } from './streaks.service';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 const STREAK_PUSH_FAILED = 'streak_push_failed';
 

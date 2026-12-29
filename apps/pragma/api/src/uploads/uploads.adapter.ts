@@ -12,7 +12,7 @@ import {
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import type { UploadsBucketSource } from './uploads.types';
-import { measureOutboundCall } from '../helpers/observability/wide-event.adapter';
+import { measureOutboundCall } from '@borso/shared/observability/wide-event';
 
 let cachedClient: S3Client | null = null;
 

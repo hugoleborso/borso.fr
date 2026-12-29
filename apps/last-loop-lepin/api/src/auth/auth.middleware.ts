@@ -1,7 +1,7 @@
 import type { Context, Next } from 'hono';
 import { deleteCookie, getCookie } from 'hono/cookie';
 import { createMiddleware } from 'hono/factory';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { isRequestOriginRejected, SESSION_COOKIE_NAME } from './auth.core';
 import { readAllowedOrigin } from './auth.environment';
 import { findSignedInAccount, type SignedInAccount, type SignInResult } from './auth.service';

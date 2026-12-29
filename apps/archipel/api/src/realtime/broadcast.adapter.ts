@@ -4,7 +4,7 @@
 
 import { z } from 'zod';
 import { GONE_STATUS_CODE } from './socket-route.core';
-import { countInWideEvent, measureOutboundCall } from '../helpers/observability/wide-event.adapter';
+import { countInWideEvent, measureOutboundCall } from '@borso/shared/observability/wide-event';
 
 const BROADCAST_DEPENDENCY = 'broadcast';
 

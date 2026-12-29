@@ -260,6 +260,13 @@ if is_in_scope '^. (packages/shared/package\.json|scripts/quality/(check-)?share
   queue_node_check shared-package-admission '.' scripts/quality/check-shared-package-admission.ts
 fi
 
+# An added file with behaviour identical to another application's, or to one of
+# packages/shared, is a copy to import instead. It compares the content ids of
+# the index, so it reads no unrelated file. See
+# docs/dantotsus/eight-copies-of-one-logging-module.md.
+queue_node_check repeated-modules '^A apps/.*\.(ts|tsx|js|jsx)$' \
+  scripts/quality/check-repeated-modules.ts
+
 # No new or edited interface text is longer than the limit. Reads the staged
 # edits only.
 # Earning the run: it would have run on 26 of the last 100 commits (measured

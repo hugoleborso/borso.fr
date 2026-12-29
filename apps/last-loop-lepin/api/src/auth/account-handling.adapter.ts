@@ -18,7 +18,7 @@ import {
   SESSION_TTL_SECONDS,
 } from './auth.core';
 import { isCookieSecure, readAllowedOrigin, readGoogleClientId } from './auth.environment';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { authUserTable } from './auth.schema';
 import { hashWithFreshSalt, isPasswordMatchingHash } from './password-hash.utils';
 

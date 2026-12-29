@@ -10,9 +10,8 @@ import { buildCompositionsRouter } from './compositions/compositions.controller'
 import { buildConcertRegistrationsRouter } from './concert-registrations/concert-registrations.controller';
 import { buildFreeSlotsRouter } from './free-slots/free-slots.controller';
 import { reportTaggedFailure } from './helpers/observability/error-reporting.adapter';
-import { traceRequests } from './helpers/observability/request-tracing.middleware';
 import { answerUnhandledError } from './helpers/observability/unhandled-error.middleware';
-import { recordWideEvents } from './helpers/observability/wide-event.middleware';
+import { recordWideEvents, traceRequests } from './helpers/observability/wide-event.setup';
 import { buildIdempotentWriteGate } from './idempotent-writes/idempotent-writes.middleware';
 import { buildImprovementsRouter } from './improvements/improvements.controller';
 import { buildInspirationsRouter } from './inspirations/inspirations.controller';

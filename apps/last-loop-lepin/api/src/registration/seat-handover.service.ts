@@ -15,7 +15,7 @@ import {
 import { listRequestAccountIds } from './shotgun-claim.core';
 import { didDeleteLostClick } from './shotgun-claim.repository';
 import type { ShotgunRequestRecord } from './registration.types';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 export interface SettledSeats {
   readonly editionSlug: string;

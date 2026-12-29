@@ -1,3 +1,4 @@
+import './observability/error-reporting.setup';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { keepLargeTextInItsBox } from '@borso/shared/fitted-text/fitted-text';
 import { StrictMode } from 'react';

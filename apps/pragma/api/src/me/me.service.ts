@@ -8,7 +8,7 @@ import { projectStreaksForTool } from '../streaks/streaks.core';
 import { recordPresence } from '../streaks/presences.service';
 import { readStreaks } from '../streaks/streaks.service';
 import { readStudiesOverviewForTool } from '../studies/studies.service';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 export { changePassword } from '../auth/credentials.service';
 export { removeCalendarFeed, saveCalendarFeed } from '../calendar-feeds/calendar-feeds.service';

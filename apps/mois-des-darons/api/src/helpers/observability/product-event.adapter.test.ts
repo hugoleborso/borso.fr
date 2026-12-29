@@ -4,7 +4,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { recordProductEvent } from './product-event.adapter';
-import { runInWideEvent } from './wide-event.adapter';
+import { runInWideEvent } from './wide-event.setup';
 
 afterEach(() => {
   vi.restoreAllMocks();

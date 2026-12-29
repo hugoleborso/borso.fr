@@ -2,7 +2,7 @@ import type { NamedPages } from '@domain/markdown-page.core';
 import { readContentFile } from '../content/content.service';
 import { parseTopics, type Topics } from './topics.core';
 import { attachPageTitlesToOne } from '../memory/memory-pwa.service';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 const TOPICS_PATH = 'etat/sujets.json';
 

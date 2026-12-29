@@ -5,10 +5,9 @@ import { readSiteOrigin } from './accounts/accounts.environment';
 import { buildConfigRouter } from './config/config.controller';
 import { buildGamesRouter } from './games/games.controller';
 import { selectErrorResponse } from './helpers/errors/error-response.core';
-import { selectAllowedOrigin } from './helpers/http/allowed-origin.core';
+import { selectAllowedOrigin } from '@borso/shared/http/allowed-origin';
 import { reportUnexpectedFailure } from './helpers/observability/error-reporting.adapter';
-import { traceRequests } from './helpers/observability/request-tracing.middleware';
-import { recordWideEvents } from './helpers/observability/wide-event.middleware';
+import { recordWideEvents, traceRequests } from './helpers/observability/wide-event.setup';
 
 // @FollowsBlueprint api-composition-root-with-one-error-translation
 function buildAppRouter() {

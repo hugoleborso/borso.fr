@@ -8,10 +8,7 @@ import {
   expiredBarSearchCacheKeys,
   mapNominatimToBarSearchHits,
 } from './bar-search.core';
-import {
-  addWideEventFields,
-  measureOutboundCall,
-} from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields, measureOutboundCall } from '@borso/shared/observability/wide-event';
 
 const NOMINATIM_BASE_URL = 'https://nominatim.openstreetmap.org/search';
 const NOMINATIM_USER_AGENT = 'Pragma/1.0 (https://pragma-music.fr)';

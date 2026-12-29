@@ -11,6 +11,7 @@ export default defineStrykerConfig({
     'notifications/**/*.core.ts',
     'notifications/**/*.adapter.ts',
     'observability/**/*.core.ts',
+    'observability/**/*.adapter.ts',
     'random/**/*.utils.ts',
     'settled-value/**/*.setup.ts',
   ],

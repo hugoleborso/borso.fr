@@ -5,7 +5,7 @@ import {
   listRegisteringEditionSlugs,
 } from '../edition/edition-settings.service';
 import { getEditionOrNull } from '../edition/edition.service';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { notifyAccounts, notifyShotgunOpening } from '../notifications/notifications.service';
 import { isRequestClaimed, listRequestAccountIds } from './shotgun-claim.core';
 import type { ShotgunRequestRecord } from './registration.types';
