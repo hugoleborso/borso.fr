@@ -201,7 +201,8 @@ jobs:
   # See docs/dantotsus/the-backstop-nobody-was-standing-behind.md.
   report-failure:
     needs: [app, tooling, infra, pull-request-times]
-    if: failure()
+    # A dispatch on a branch says nothing about main, and whoever sent it reads it.
+    if: failure() && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/github-script@v9
