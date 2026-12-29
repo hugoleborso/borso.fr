@@ -272,10 +272,10 @@ describe('screen placement', () => {
       visible: { top: 0, bottom: 500 },
       layoutHeight: 800,
     };
-    reportScreenPlacementBreach('tab-bar-off-visible-bottom', measurement);
+    reportScreenPlacementBreach('tab-bar-off-layout-bottom', measurement);
     expect(sentry.captureMessage).toHaveBeenCalledWith('ScreenPlacementBreach', {
       level: 'error',
-      tags: { 'screen.breach': 'tab-bar-off-visible-bottom' },
+      tags: { 'screen.breach': 'tab-bar-off-layout-bottom' },
       extra: measurement,
     });
   });

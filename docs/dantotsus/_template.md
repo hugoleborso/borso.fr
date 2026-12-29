@@ -5,8 +5,8 @@ detected-at: <layer>                # typing | linter | local | ci | review | qa
 severity: <level>                   # low | medium | high
 related-pr: '#<n>'                  # the PR where the defect first lived, or none (<reason>)
 fix-commits: [<sha>, …]             # commits on main that moved the eradication; [self] = the commit adding this file; or none (<reason>)
-eradication-level: <1-5>            # 1=structural impossibility | 2=devx check | 3=vendor patch | 4=detection | 5=knowledge
-eradication-paths: [<path>, …]      # the files the eradication lives in; levels 1-4 need one that is not markdown
+eradication-kind: <kind>            # structure | check | patch | detection | knowledge; the level is computed from it and the table
+eradication-paths: [<path>, …]      # the files the eradication lives in; every kind but knowledge needs one that is not markdown
 time-to-detect: <minutes/hours/days>
 tags: [<topic>, …]                  # reuse existing tags: cdk, cloudfront, s3, ci, pnpm, dsql, github-actions, …
 zone: <path>                        # where the defect LIVED (not where the fix landed); must exist in the tree
@@ -56,7 +56,7 @@ is. Each one was built and run on the defect and on harder cases.>
 
 ## Eradication
 
-**Type:** <structural impossibility · DevX check · vendor patch · detection · knowledge> (level <N>)
+<What the mechanism is, and what makes the class impossible or refused.>
 
 **Reference:** commit [`<sha>`](url), or "the commit adding this file" for `fix-commits: [self]`. Its pull request is the one `git log` names, never a number guessed before it opens.
 
@@ -65,6 +65,7 @@ is. Each one was built and run on the defect and on harder cases.>
 + <added>
 ```
 
-**Proof it can fail:** <the check's refusal on a planted defect>
-
-**Similar instances:** <the search command and what it found>
+| Way | Run | Result |
+| --- | --- | --- |
+| <the reported defect> | `<path from the root of the script that ran it, or of a test titled with the way>` | refused |
+| <each way the dantotsu-reviewer returned, or that came back since> | `<command or test>` | passes |

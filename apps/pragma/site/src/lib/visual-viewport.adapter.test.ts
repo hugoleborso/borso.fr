@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SETTLE_DELAY_MS } from './screen-placement.core';
 import {
   BOTTOM_GAP_PROPERTY,
-  pinBottomBarsToVisualViewport,
+  liftSheetsAboveKeyboard,
   type ViewportHost,
   type VisibleArea,
 } from './visual-viewport.adapter';
@@ -32,7 +32,7 @@ function readBottomGap(): string {
   return document.documentElement.style.getPropertyValue(BOTTOM_GAP_PROPERTY);
 }
 
-describe('pinBottomBarsToVisualViewport', () => {
+describe('liftSheetsAboveKeyboard', () => {
   afterEach(() => {
     vi.useRealTimers();
     document.documentElement.style.removeProperty(BOTTOM_GAP_PROPERTY);
@@ -41,14 +41,14 @@ describe('pinBottomBarsToVisualViewport', () => {
   it('writes no gap while the visible area fills the layout viewport', () => {
     const area = visibleArea(0, SCREEN_HEIGHT);
 
-    pinBottomBarsToVisualViewport(viewportHost(SCREEN_HEIGHT, area));
+    liftSheetsAboveKeyboard(viewportHost(SCREEN_HEIGHT, area));
 
     expect(readBottomGap()).toBe('0px');
   });
 
-  it('lifts the bars to the bottom of the visible area when the keyboard shrinks it', () => {
+  it('writes the height the keyboard takes', () => {
     const area = visibleArea(0, SCREEN_HEIGHT);
-    pinBottomBarsToVisualViewport(viewportHost(SCREEN_HEIGHT, area));
+    liftSheetsAboveKeyboard(viewportHost(SCREEN_HEIGHT, area));
 
     area.height = SCREEN_HEIGHT - KEYBOARD_HEIGHT;
     area.dispatchEvent(new Event('resize'));
@@ -58,7 +58,7 @@ describe('pinBottomBarsToVisualViewport', () => {
 
   it('follows the visible area as it scrolls over the layout viewport', () => {
     const area = visibleArea(0, SCREEN_HEIGHT - KEYBOARD_HEIGHT);
-    pinBottomBarsToVisualViewport(viewportHost(SCREEN_HEIGHT, area));
+    liftSheetsAboveKeyboard(viewportHost(SCREEN_HEIGHT, area));
 
     area.offsetTop = 120;
     area.dispatchEvent(new Event('scroll'));
@@ -66,9 +66,9 @@ describe('pinBottomBarsToVisualViewport', () => {
     expect(readBottomGap()).toBe('180px');
   });
 
-  it('keeps the bars still while the page bounces past its top', () => {
+  it('writes no gap while the page bounces past its top', () => {
     const area = visibleArea(0, SCREEN_HEIGHT);
-    pinBottomBarsToVisualViewport(viewportHost(SCREEN_HEIGHT, area));
+    liftSheetsAboveKeyboard(viewportHost(SCREEN_HEIGHT, area));
 
     area.offsetTop = -60;
     area.dispatchEvent(new Event('scroll'));
@@ -76,9 +76,9 @@ describe('pinBottomBarsToVisualViewport', () => {
     expect(readBottomGap()).toBe('0px');
   });
 
-  it('keeps the bars still while the page bounces past its bottom', () => {
+  it('writes no gap while the page bounces past its bottom', () => {
     const area = visibleArea(0, SCREEN_HEIGHT);
-    pinBottomBarsToVisualViewport(viewportHost(SCREEN_HEIGHT, area));
+    liftSheetsAboveKeyboard(viewportHost(SCREEN_HEIGHT, area));
 
     area.offsetTop = 60;
     area.dispatchEvent(new Event('scroll'));
@@ -86,9 +86,9 @@ describe('pinBottomBarsToVisualViewport', () => {
     expect(readBottomGap()).toBe('0px');
   });
 
-  it('keeps the bars on the layout bottom when the browser reports a negative height', () => {
+  it('writes no gap when the browser reports a negative height', () => {
     const area = visibleArea(0, SCREEN_HEIGHT);
-    pinBottomBarsToVisualViewport(viewportHost(SCREEN_HEIGHT, area));
+    liftSheetsAboveKeyboard(viewportHost(SCREEN_HEIGHT, area));
 
     area.offsetTop = 186;
     area.height = -136;
@@ -100,22 +100,14 @@ describe('pinBottomBarsToVisualViewport', () => {
   it('rewrites the gap once the screen settles without announcing its last height', () => {
     vi.useFakeTimers();
     const area = visibleArea(0, SCREEN_HEIGHT);
-    pinBottomBarsToVisualViewport(viewportHost(SCREEN_HEIGHT - KEYBOARD_HEIGHT, area));
+    liftSheetsAboveKeyboard(viewportHost(SCREEN_HEIGHT, area));
     area.dispatchEvent(new Event('resize'));
-    expect(readBottomGap()).toBe(`-${KEYBOARD_HEIGHT}px`);
+    expect(readBottomGap()).toBe('0px');
 
     area.height = SCREEN_HEIGHT - KEYBOARD_HEIGHT;
     vi.advanceTimersByTime(SETTLE_DELAY_MS);
 
-    expect(readBottomGap()).toBe('0px');
-  });
-
-  it('pulls the bars down when the layout viewport stays shorter than the screen', () => {
-    const area = visibleArea(0, SCREEN_HEIGHT);
-
-    pinBottomBarsToVisualViewport(viewportHost(SCREEN_HEIGHT - KEYBOARD_HEIGHT, area));
-
-    expect(readBottomGap()).toBe(`-${KEYBOARD_HEIGHT}px`);
+    expect(readBottomGap()).toBe(`${KEYBOARD_HEIGHT}px`);
   });
 
   it.each([
@@ -128,7 +120,7 @@ describe('pinBottomBarsToVisualViewport', () => {
   ])('rewrites the gap from the new layout height when %s', (_moment, announce) => {
     const area = visibleArea(0, SCREEN_HEIGHT - KEYBOARD_HEIGHT);
     const host = viewportHost(SCREEN_HEIGHT - KEYBOARD_HEIGHT, area);
-    pinBottomBarsToVisualViewport(host);
+    liftSheetsAboveKeyboard(host);
 
     host.innerHeight = SCREEN_HEIGHT;
     announce(host);
@@ -136,8 +128,8 @@ describe('pinBottomBarsToVisualViewport', () => {
     expect(readBottomGap()).toBe(`${KEYBOARD_HEIGHT}px`);
   });
 
-  it('leaves the bars on the layout viewport in a browser with no visual viewport', () => {
-    pinBottomBarsToVisualViewport(viewportHost(SCREEN_HEIGHT, null));
+  it('writes nothing in a browser with no visual viewport', () => {
+    liftSheetsAboveKeyboard(viewportHost(SCREEN_HEIGHT, null));
 
     expect(readBottomGap()).toBe('');
   });

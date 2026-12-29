@@ -1,4 +1,5 @@
 // @FollowsBlueprint utils-pure-module
+import { onActions } from '../agent-actions.core.ts';
 import { type Check, type HookInput, type HookWorld, PASS } from '../check.core.ts';
 
 const VISUAL_RULES_NOTE = `[mockup-visual-rules] A mockup of an app follows the rules the app already holds about what a screen may draw: what a colour means, which icons stand for what, which fonts and tokens exist. Read them before the first variant, for the app you are drawing:
@@ -15,12 +16,9 @@ A phone board is one screen, 375 x 553, and a desktop board 1280 x 720, sheets i
 
 pragma: draw members and instruments with the app's own marks, never as words. \`pnpm --filter @borso-app/pragma run mockup-kit\` prints each instrument glyph as SVG and a member-mark example to paste.`;
 
-const DESIGN_GUIDE = 'mcp__claude-artifacts__guide';
-
 function isDesignStart(input: HookInput): boolean {
-  const toolInput = input.tool_input ?? {};
-  const isStart = input.tool_name === DESIGN_GUIDE || toolInput['action'] === 'quickstart';
-  return isStart && toolInput['intent'] === 'design';
+  const { action = 'quickstart', intent } = input.tool_input ?? {};
+  return action === 'quickstart' && intent === 'design';
 }
 
 function sessionMarkerPath(input: HookInput, world: HookWorld): string {
@@ -30,7 +28,7 @@ function sessionMarkerPath(input: HookInput, world: HookWorld): string {
 
 export const mockupReadsVisualRules: Check = {
   name: 'mockup-reads-visual-rules',
-  tools: /^(Artifact|mcp__claude-artifacts__guide)$/u,
+  ...onActions('start a design'),
   run: (input, world) => {
     if (!isDesignStart(input)) return PASS;
     const marker = sessionMarkerPath(input, world);

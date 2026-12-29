@@ -30,7 +30,16 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit|Skill|Agent|Task|Artifact|mcp__claude-artifacts__guide|mcp__claude-artifacts__publish_files|mcp__github__merge_pull_request|mcp__github__create_pull_request|mcp__github__update_pull_request|mcp__claude-code-remote__send_message|mcp__ccd_session_mgmt__send_message|SendMessage|mcp__ccd_turn__wrap_up|WrapUp|mcp__claude-code-remote__create_session|mcp__claude-code-remote__set_session_title|mcp__ccd_session__start_session",
+        "matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit|Skill|Agent|Task|Artifact|mcp__claude-artifacts__guide|mcp__claude-artifacts__publish_files|mcp__claude-artifacts__publish_version|mcp__claude-artifacts__edit_version|mcp__claude-artifacts__create_from_type|mcp__github__merge_pull_request|mcp__github__create_pull_request|mcp__github__update_pull_request|mcp__claude-code-remote__send_message|mcp__ccd_session_mgmt__send_message|SendMessage|mcp__ccd_turn__wrap_up|WrapUp|mcp__claude-code-remote__create_session|mcp__claude-code-remote__set_session_title|mcp__ccd_session__start_session",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "NODE_COMPILE_CACHE=\"${TMPDIR:-/tmp}/borso-hook-compile-cache\" node \"$CLAUDE_PROJECT_DIR\"/scripts/hooks/hook.ts"
+          }
+        ]
+      },
+      {
+        "matcher": "^mcp__[0-9a-f]{8}-[0-9a-f-]{27}__",
         "hooks": [
           {
             "type": "command",

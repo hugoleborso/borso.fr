@@ -17,8 +17,7 @@ gate with no row fails the suite.
 One row proves one way of writing the defect. Plant the others too: the same
 tag over two lines, its attributes in another order, a file in the other site
 layout. Three gates that read HTML line by line passed such a page until
-2026-12-29. See
-[the dantotsu](../dantotsus/three-gates-that-read-a-tag-one-line-at-a-time.md).
+2026-12-29.
 
 A gate that counts lines from `git diff --numstat` needs `--no-renames`: with
 rename detection a moved file prints as `docs/{knowledge => dantotsus}/moved.md`,

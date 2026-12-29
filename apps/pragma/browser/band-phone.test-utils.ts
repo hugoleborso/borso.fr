@@ -24,7 +24,7 @@ const TYPE_BY_EXTENSION: Readonly<Record<string, string>> = {
   '.mjs': 'text/javascript',
 };
 
-function readEngine() {
+export function readEngine() {
   const name = process.env.PRAGMA_BROWSER_ENGINE ?? 'chromium';
   if (name !== 'chromium' && name !== 'webkit') throw new Error(`no engine is named ${name}`);
   return ENGINES[name];

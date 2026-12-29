@@ -77,6 +77,11 @@ describe('featureIsFinished', () => {
   it('runs at the end of a turn, whatever tool came last', () => {
     expect(featureIsFinished.name).toBe('feature-is-finished');
     expect(featureIsFinished.tools).toBeNull();
+    expect(featureIsFinished.actions).toEqual([
+      'start a session',
+      'schedule a task',
+      'rename a session',
+    ]);
   });
 
   it('names each step a merged feature still lacks', () => {

@@ -5,6 +5,15 @@ import {
   stripQuotes,
   type DantotsuDocument,
 } from './dantotsu-record.core';
+import {
+  KIND_FIELD,
+  LEVEL_OF_KIND,
+  checkMechanismStillThere,
+  checkReturnedWays,
+  checkWays,
+  isHeldByWays,
+  type ReadFile,
+} from './dantotsu-ways.core';
 import { readDefectDot, type EngagedWeakPoint } from './weak-points.core';
 
 export const INTRODUCED_AT_VALUES: readonly string[] = [
@@ -40,6 +49,7 @@ const TABLE_HEAD_ROWS = 2;
 const GAP_TITLE_PATTERN = /\S instead of \S/;
 const SHARED_TAGS_FOR_A_RECURRENCE = 2;
 const OVERLAPPING_ENTRIES_NAMED = 3;
+const LEVEL_FIELD = 'eradication-level';
 const LEVELS_THAT_NEED_CODE: ReadonlySet<string> = new Set(['1', '2', '3', '4']);
 const MARKDOWN_EXTENSION = '.md';
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -58,7 +68,6 @@ const REQUIRED_FIELDS: readonly string[] = [
   'severity',
   'related-pr',
   'fix-commits',
-  'eradication-level',
   'eradication-paths',
   'tags',
   'zone',
@@ -67,7 +76,8 @@ const ENUMERATED_FIELDS: readonly (readonly [string, readonly string[]])[] = [
   ['introduced-at', INTRODUCED_AT_VALUES],
   ['detected-at', DETECTED_AT_VALUES],
   ['severity', SEVERITY_VALUES],
-  ['eradication-level', ERADICATION_LEVELS],
+  [LEVEL_FIELD, ERADICATION_LEVELS],
+  [KIND_FIELD, [...LEVEL_OF_KIND.keys()]],
 ];
 
 export interface SchemaFacts {
@@ -76,6 +86,7 @@ export interface SchemaFacts {
   readonly engagedWeakPoints: readonly EngagedWeakPoint[];
   readonly verifiedSlugs: ReadonlySet<string> | null;
   readonly templateSections: readonly string[];
+  readonly readFile: ReadFile;
 }
 
 export function resolveCommit(prefix: string, mainCommits: readonly string[]): string | null {
@@ -90,11 +101,13 @@ function checkRequiredFields(
   document: DantotsuDocument,
   fields: ReadonlyMap<string, string>,
 ): readonly string[] {
-  return REQUIRED_FIELDS.filter((name) => readField(document, name) === undefined).map((name) =>
-    fields.has(name)
-      ? `${document.slug}: \`${name}:\` ${FIELD_WITH_NO_VALUE}`
-      : `${document.slug}: \`${name}:\` is missing`,
-  );
+  return [...REQUIRED_FIELDS, isHeldByWays(document) ? KIND_FIELD : LEVEL_FIELD]
+    .filter((name) => readField(document, name) === undefined)
+    .map((name) =>
+      fields.has(name)
+        ? `${document.slug}: \`${name}:\` ${FIELD_WITH_NO_VALUE}`
+        : `${document.slug}: \`${name}:\` is missing`,
+    );
 }
 
 function checkEnumeratedFields(document: DantotsuDocument): readonly string[] {
@@ -220,12 +233,14 @@ function checkEradicationPaths(document: DantotsuDocument, facts: SchemaFacts): 
   const problems = paths
     .filter((path) => verified && !facts.trackedPaths.has(path))
     .map((path) => `${document.slug}: eradication path ${path} was never in the repository`);
-  const level = readField(document, 'eradication-level');
+  const kind = readField(document, KIND_FIELD);
+  const level =
+    kind === undefined ? readField(document, LEVEL_FIELD) : LEVEL_OF_KIND.get(stripQuotes(kind));
   const namesCode = paths.some((path) => !path.endsWith(MARKDOWN_EXTENSION));
   if (level !== undefined && LEVELS_THAT_NEED_CODE.has(stripQuotes(level)) && !namesCode) {
     problems.push(
-      `${document.slug}: level ${level} names no eradication file other than markdown; ` +
-        'an instruction edit is level 5',
+      `${document.slug}: ${kind ?? `level ${level}`} names no eradication file other than markdown; ` +
+        'an instruction edit is knowledge, level 5',
     );
   }
   return problems;
@@ -295,6 +310,14 @@ function checkRecurs(
   ];
 }
 
+function selectRepeatedEntries(
+  document: DantotsuDocument,
+  corpus: readonly DantotsuDocument[],
+): readonly DantotsuDocument[] {
+  const slugs = readListValue(readField(document, 'recurs'));
+  return corpus.filter(({ slug }) => slugs?.includes(slug) === true);
+}
+
 export function selectSchemaProblems(
   corpus: readonly DantotsuDocument[],
   facts: SchemaFacts,
@@ -320,6 +343,9 @@ export function selectSchemaProblems(
       ...checkRecurs(document, corpus),
       ...checkSections(document, facts.templateSections),
       ...checkOptions(document),
+      ...checkWays(document),
+      ...checkMechanismStillThere(document, facts.readFile),
+      ...checkReturnedWays(document, selectRepeatedEntries(document, corpus)),
     );
   }
   return problems;

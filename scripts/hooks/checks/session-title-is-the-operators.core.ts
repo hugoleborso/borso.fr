@@ -1,4 +1,5 @@
 // @FollowsBlueprint utils-pure-module
+import { onActions } from '../agent-actions.core.ts';
 import { type Check, type HookWorld, PASS, type Verdict } from '../check.core.ts';
 
 export const AGREED_ENDING = /^(?:\[Done\]|Bloqué :) \S/u;
@@ -14,7 +15,7 @@ function isThisSession(sessionId: unknown, world: HookWorld): boolean {
 
 export const sessionTitleIsTheOperators: Check = {
   name: 'session-title-is-the-operators',
-  tools: /^mcp__claude-code-remote__set_session_title$/u,
+  ...onActions('rename a session'),
   run(input, world): Verdict {
     const { title, session_id: sessionId } = input.tool_input ?? {};
     if (AGREED_ENDING.test(String(title)) && isThisSession(sessionId, world)) return PASS;

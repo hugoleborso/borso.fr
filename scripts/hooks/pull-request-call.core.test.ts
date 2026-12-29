@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HookInput, HookWorld } from './check.core.ts';
-import { PULL_REQUEST_TOOLS, readPullRequestCall } from './pull-request-call.core.ts';
+import { ON_PULL_REQUEST_CALLS, readPullRequestCall } from './pull-request-call.core.ts';
 
 function buildWorld(files: Readonly<Record<string, string>> = {}): HookWorld {
   return {
@@ -41,18 +41,18 @@ const CREATE = {
 } as const;
 
 // @FollowsBlueprint test-pure-unit
-describe('PULL_REQUEST_TOOLS', () => {
+describe('ON_PULL_REQUEST_CALLS', () => {
   it.each([
     'Bash',
     'mcp__github__create_pull_request',
     'mcp__github__update_pull_request',
     'mcp__github__merge_pull_request',
   ])('lets %s through', (name) => {
-    expect(PULL_REQUEST_TOOLS.test(name)).toBe(true);
+    expect(ON_PULL_REQUEST_CALLS.tools.test(name)).toBe(true);
   });
 
   it.each(['Write', 'mcp__github__pull_request_read', 'xBash', 'Bashx'])('keeps %s out', (name) => {
-    expect(PULL_REQUEST_TOOLS.test(name)).toBe(false);
+    expect(ON_PULL_REQUEST_CALLS.tools.test(name)).toBe(false);
   });
 });
 

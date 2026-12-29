@@ -2,7 +2,7 @@
 import { validatePullRequest } from '../../pr/pr-body.core.ts';
 import { type Check, PASS, refuse, type Verdict } from '../check.core.ts';
 import {
-  PULL_REQUEST_TOOLS,
+  ON_PULL_REQUEST_CALLS,
   readPullRequestCall,
   type TextReading,
 } from '../pull-request-call.core.ts';
@@ -35,7 +35,7 @@ function checkBudget(title: TextReading | null, body: string): Verdict {
 
 export const ghPrCreate: Check = {
   name: 'gh-pr-create',
-  tools: PULL_REQUEST_TOOLS,
+  ...ON_PULL_REQUEST_CALLS,
   run(input, world) {
     const call = readPullRequestCall(input, world);
     if (call === null || call.kind === 'merge') return PASS;

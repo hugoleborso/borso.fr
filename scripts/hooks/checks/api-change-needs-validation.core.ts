@@ -1,7 +1,7 @@
 // @FollowsBlueprint utils-pure-module
 import { type Check, type HookInput, type HookWorld, PASS } from '../check.core.ts';
 import { checkFeatureRecords } from '../../pr/feature-records.core.ts';
-import { PULL_REQUEST_TOOLS, readPullRequestCall } from '../pull-request-call.core.ts';
+import { ON_PULL_REQUEST_CALLS, readPullRequestCall } from '../pull-request-call.core.ts';
 
 function readHeadToCompare(input: HookInput, world: HookWorld): string | null {
   const call = readPullRequestCall(input, world);
@@ -17,7 +17,7 @@ function resolveComparedHead(head: string, world: HookWorld): string {
 
 export const apiChangeNeedsValidation: Check = {
   name: 'api-change-needs-validation',
-  tools: PULL_REQUEST_TOOLS,
+  ...ON_PULL_REQUEST_CALLS,
   run(input, world) {
     const head = readHeadToCompare(input, world);
     if (head === null) return PASS;

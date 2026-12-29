@@ -50,8 +50,8 @@ export function watchScreenPlacement(
     report(breach, { element, visible: measuredArea, layoutHeight: host.innerHeight });
   };
   const checkPlacement = (): void => {
-    const visible = visibleSpanOf(area, host.innerHeight);
-    if (visible === null) return;
+    const layoutHeight = host.innerHeight;
+    const screen = { visible: visibleSpanOf(area, layoutHeight), layoutHeight };
     const tabBar = host.document.querySelector(TAB_BAR_SELECTOR);
     const field = host.document.activeElement;
     const isFieldTyped = isTypedField(field);
@@ -59,7 +59,7 @@ export function watchScreenPlacement(
       tabBar: tabBar === null ? null : spanOf(tabBar),
       focusedField: isFieldTyped ? spanOf(field) : null,
     };
-    for (const { breach, element } of listScreenPlacementBreaches(placed, visible)) {
+    for (const { breach, element } of listScreenPlacementBreaches(placed, screen)) {
       reportOnce(breach, element);
     }
   };

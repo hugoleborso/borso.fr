@@ -56,45 +56,47 @@ describe('watchScreenPlacement', () => {
     ).not.toThrow();
   });
 
-  it('reports a tab bar left under the keyboard once the screen settles', () => {
+  it('reports a tab bar off the layout bottom once the screen settles', () => {
     const area = visibleArea(SCREEN_HEIGHT);
-    mountTabBar(744, 800);
+    mountTabBar(444, 500);
     watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
 
-    area.height = KEYBOARD_TOP;
     area.dispatchEvent(new Event('resize'));
     vi.advanceTimersByTime(SETTLE_DELAY_MS - 1);
     expect(report).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
 
-    expect(report).toHaveBeenCalledExactlyOnceWith('tab-bar-off-visible-bottom', {
-      element: { top: 744, bottom: 800 },
-      visible: { top: 0, bottom: KEYBOARD_TOP },
+    expect(report).toHaveBeenCalledExactlyOnceWith('tab-bar-off-layout-bottom', {
+      element: { top: 444, bottom: 500 },
+      visible: { top: 0, bottom: SCREEN_HEIGHT },
       layoutHeight: SCREEN_HEIGHT,
     });
   });
 
-  it('checks again after the visible screen scrolls', () => {
-    const area = visibleArea(SCREEN_HEIGHT);
-    mountTabBar(744, 800);
-    watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
+  it.each([
+    ['01d35a63', { top: 373, bottom: 430 }, { offsetTop: 79, height: 430 }, 682],
+    ['f382d355', { top: -193.2, bottom: -136.2 }, { offsetTop: 185.9, height: -136.5 }, 802],
+    ['160e0e25', { top: 971, bottom: 1028 }, { offsetTop: 0, height: 837 }, 837],
+    ['6f66e202', { top: 687, bottom: 744 }, { offsetTop: 0, height: 712 }, 712],
+    ['9eb533ed', { top: 722.3, bottom: 779.3 }, { offsetTop: 0, height: 722.7 }, 722],
+  ])('reports the bar lost in event %s', (_event, bar, shown, innerHeight) => {
+    const area = Object.assign(visibleArea(innerHeight), shown);
+    mountTabBar(bar.top, bar.bottom);
+    watchScreenPlacement({ innerHeight, visualViewport: area, document }, report);
 
-    area.height = KEYBOARD_TOP;
-    area.offsetTop = 60;
     area.dispatchEvent(new Event('scroll'));
     vi.advanceTimersByTime(SETTLE_DELAY_MS);
 
-    expect(report).toHaveBeenCalledWith(
-      'tab-bar-off-visible-bottom',
-      expect.objectContaining({ visible: { top: 60, bottom: KEYBOARD_TOP + 60 } }),
-    );
+    expect(report).toHaveBeenCalledExactlyOnceWith('tab-bar-off-layout-bottom', expect.anything());
   });
 
   it.each([
     ['a page bouncing past its bottom', 38, SCREEN_HEIGHT],
     ['a page bouncing past its top', -64, SCREEN_HEIGHT],
     ['a negative visible height', 186, -136],
-  ])('reports nothing from %s', (_measurement, offsetTop, height) => {
+    ['a visible area shorter than the layout', 0, KEYBOARD_TOP],
+    ['a visible area taller than the layout', 0, SCREEN_HEIGHT + 191],
+  ])('reports nothing for a bar at the layout bottom under %s', (_state, offsetTop, height) => {
     const area = visibleArea(SCREEN_HEIGHT);
     mountTabBar(744, 800);
     watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
@@ -106,7 +108,7 @@ describe('watchScreenPlacement', () => {
     expect(report).not.toHaveBeenCalled();
   });
 
-  it('reports nothing while the tab bar rests on the visible bottom', () => {
+  it('reports nothing while the tab bar rests on the layout bottom', () => {
     const area = visibleArea(SCREEN_HEIGHT);
     mountTabBar(744, 800);
     watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
@@ -119,7 +121,7 @@ describe('watchScreenPlacement', () => {
 
   it('reports a breach once per page load', () => {
     const area = visibleArea(KEYBOARD_TOP);
-    mountTabBar(744, 800);
+    mountTabBar(444, 500);
     watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
 
     area.dispatchEvent(new Event('resize'));

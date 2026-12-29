@@ -1,6 +1,6 @@
 // @FollowsBlueprint utils-pure-module
 import { type Check, type HookWorld, PASS, type Verdict } from '../check.core.ts';
-import { PULL_REQUEST_TOOLS, readPullRequestCall } from '../pull-request-call.core.ts';
+import { ON_PULL_REQUEST_CALLS, readPullRequestCall } from '../pull-request-call.core.ts';
 
 const BASE_BRANCH = 'main';
 const SHARED_SNAPSHOT = 'infra/shared/test/unit/__snapshots__/borso-shared.template.json';
@@ -239,7 +239,7 @@ copy can predate them:
 
 export const mergeDeploysProd: Check = {
   name: 'merge-deploys-prod',
-  tools: PULL_REQUEST_TOOLS,
+  ...ON_PULL_REQUEST_CALLS,
   run(input, world): Verdict {
     const call = readPullRequestCall(input, world);
     if (call?.kind !== 'merge') return PASS;

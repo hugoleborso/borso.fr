@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   listScreenPlacementBreaches,
   isFieldOffScreen,
-  isTabBarOffVisibleBottom,
+  isTabBarOffLayoutBottom,
   MINIMUM_VISIBLE_FIELD_PX,
   PINNED_EDGE_TOLERANCE_PX,
   visibleSpanOf,
 } from './screen-placement.core';
 
-const SCREEN = { top: 0, bottom: 800 };
+const LAYOUT_HEIGHT = 800;
 const ABOVE_KEYBOARD = { top: 0, bottom: 500 };
 const TAB_BAR_HEIGHT = 56;
 
@@ -33,29 +33,35 @@ describe('visibleSpanOf', () => {
   });
 });
 
-describe('isTabBarOffVisibleBottom', () => {
-  it('accepts a tab bar resting on the bottom of the visible screen', () => {
-    expect(isTabBarOffVisibleBottom({ top: 744, bottom: 800 }, SCREEN)).toBe(false);
+describe('isTabBarOffLayoutBottom', () => {
+  it('accepts a tab bar resting on the bottom of the layout viewport', () => {
+    expect(isTabBarOffLayoutBottom({ top: 744, bottom: 800 }, LAYOUT_HEIGHT)).toBe(false);
   });
 
-  it('accepts a tab bar off by no more than the tolerance', () => {
-    const bottom = SCREEN.bottom - PINNED_EDGE_TOLERANCE_PX;
+  it.each([-PINNED_EDGE_TOLERANCE_PX, PINNED_EDGE_TOLERANCE_PX])(
+    'accepts a tab bar %i px off, within the tolerance',
+    (shift) => {
+      const bottom = LAYOUT_HEIGHT + shift;
 
-    expect(isTabBarOffVisibleBottom({ top: bottom - TAB_BAR_HEIGHT, bottom }, SCREEN)).toBe(false);
-  });
+      expect(isTabBarOffLayoutBottom({ top: bottom - TAB_BAR_HEIGHT, bottom }, LAYOUT_HEIGHT)).toBe(
+        false,
+      );
+    },
+  );
 
-  it('flags a tab bar lifted above the bottom of the visible screen', () => {
-    const bottom = SCREEN.bottom - PINNED_EDGE_TOLERANCE_PX - 1;
+  it.each([-PINNED_EDGE_TOLERANCE_PX - 1, PINNED_EDGE_TOLERANCE_PX + 1])(
+    'flags a tab bar %i px off, past the tolerance',
+    (shift) => {
+      const bottom = LAYOUT_HEIGHT + shift;
 
-    expect(isTabBarOffVisibleBottom({ top: bottom - TAB_BAR_HEIGHT, bottom }, SCREEN)).toBe(true);
-  });
-
-  it('flags a tab bar left under the keyboard', () => {
-    expect(isTabBarOffVisibleBottom({ top: 744, bottom: 800 }, ABOVE_KEYBOARD)).toBe(true);
-  });
+      expect(isTabBarOffLayoutBottom({ top: bottom - TAB_BAR_HEIGHT, bottom }, LAYOUT_HEIGHT)).toBe(
+        true,
+      );
+    },
+  );
 
   it('ignores a tab bar that is hidden', () => {
-    expect(isTabBarOffVisibleBottom({ top: 0, bottom: 0 }, ABOVE_KEYBOARD)).toBe(false);
+    expect(isTabBarOffLayoutBottom({ top: 0, bottom: 0 }, LAYOUT_HEIGHT)).toBe(false);
   });
 });
 
@@ -98,27 +104,35 @@ describe('isFieldOffScreen', () => {
 });
 
 describe('listScreenPlacementBreaches', () => {
-  const lowBar = { top: 744, bottom: 800 };
+  const liftedBar = { top: 373, bottom: 430 };
+  const placedBar = { top: 744, bottom: 800 };
   const hiddenField = { top: 620, bottom: 660 };
+  const screen = { visible: ABOVE_KEYBOARD, layoutHeight: LAYOUT_HEIGHT };
 
   it('finds nothing when neither element is on the page', () => {
-    expect(
-      listScreenPlacementBreaches({ tabBar: null, focusedField: null }, ABOVE_KEYBOARD),
-    ).toEqual([]);
+    expect(listScreenPlacementBreaches({ tabBar: null, focusedField: null }, screen)).toEqual([]);
   });
 
-  it('finds nothing when both elements are placed on the visible screen', () => {
-    const placed = { tabBar: { top: 444, bottom: 500 }, focusedField: { top: 300, bottom: 340 } };
+  it('finds nothing when the bar is at the layout bottom and the field is visible', () => {
+    const placed = { tabBar: placedBar, focusedField: { top: 300, bottom: 340 } };
 
-    expect(listScreenPlacementBreaches(placed, ABOVE_KEYBOARD)).toEqual([]);
+    expect(listScreenPlacementBreaches(placed, screen)).toEqual([]);
   });
 
   it('finds both breaches, the tab bar first', () => {
-    const placed = { tabBar: lowBar, focusedField: hiddenField };
+    const placed = { tabBar: liftedBar, focusedField: hiddenField };
 
-    expect(listScreenPlacementBreaches(placed, ABOVE_KEYBOARD)).toEqual([
-      { breach: 'tab-bar-off-visible-bottom', element: lowBar },
+    expect(listScreenPlacementBreaches(placed, screen)).toEqual([
+      { breach: 'tab-bar-off-layout-bottom', element: liftedBar },
       { breach: 'focused-field-off-screen', element: hiddenField },
     ]);
+  });
+
+  it('judges the tab bar alone when the browser gives no possible visible area', () => {
+    const placed = { tabBar: liftedBar, focusedField: hiddenField };
+
+    expect(
+      listScreenPlacementBreaches(placed, { visible: null, layoutHeight: LAYOUT_HEIGHT }),
+    ).toEqual([{ breach: 'tab-bar-off-layout-bottom', element: liftedBar }]);
   });
 });

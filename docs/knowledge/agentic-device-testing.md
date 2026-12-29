@@ -117,9 +117,12 @@ PR #458), so no pass here can show it. Use `svh` in the flow. See
 
 Safari honours it from iOS 27.3 (MDN browser-compat-data 8.1.9, read
 2026-11-15). Below that, only pragma copes, in JavaScript:
-`visual-viewport.adapter.ts` and `keyboard-reveal.adapter.ts`. Do not copy
-them into another app. Move an element in-flow, or hide it while typing, before
-reaching for `visualViewport`.
+`visual-viewport.adapter.ts` for its sheets and `keyboard-reveal.adapter.ts`
+for its fields. Do not copy them into another app, and never place a fixed bar
+from `visualViewport`: after a bounce or a return to the app its figures match
+no screen, and pragma's tab bar followed them off it. Place the bar with
+`bottom: 0` and hide it while typing. See
+[`../dantotsus/the-tab-bar-moved-by-the-script-that-placed-it.md`](../dantotsus/the-tab-bar-moved-by-the-script-that-placed-it.md).
 
 Chromium here opens no keyboard and has no rubber-band bounce, so these states
 never occur in the sandbox. The simulator opens the keyboard:
@@ -130,7 +133,7 @@ never occur in the sandbox. The simulator opens the keyboard:
 | Keyboard open on a field inside a sheet | The sheet shrinks, the field stays where it was | The setlist note was hidden under the keyboard (#332) |
 | Bounce past the top or the bottom of the page | `offsetTop` leaves the range 0 to keyboard height, with no keyboard open | The tab bar rose at the top (#333) |
 | Bounce while a sticky header holds a horizontal strip | The compositor can drop the strip's layer | The filter chips vanished after a bounce (#337) |
-| Back from another app, home-screen app | `innerHeight` changes after the last `visualViewport` event, so a gap written on that event stays stale until the next resize | The tab bar sat 45 px below the visible bottom (Sentry `ScreenPlacementBreach`, 2026-11-30). #451 rewrites the gap on `resize`, `pageshow` and `visibilitychange` too |
+| Back from another app, home-screen app | `innerHeight` changes after the last `visualViewport` event, so a gap written on that event stays stale until the next resize | The tab bar sat 45 px below the visible bottom (Sentry `ScreenPlacementBreach`, 2026-11-30). CSS alone places the bars since |
 | Tab sent to the background, then back | Safari drops the tab's WebGL context, and a canvas with no `webglcontextlost` handler stays blank | The home galaxy showed the bare page colour `#05070d` (#472) |
 
 The lost context is reproducible here, though the backgrounding is not.
@@ -143,8 +146,9 @@ PR #472). See
 #337 turned pragma's document bounce off, and #343 turned it back on. Below
 `lg` the page header and the tab bar are fixed, so the bounce moves only the
 content. pragma also reports to Sentry, as `ScreenPlacementBreach`, a tab
-bar off the bottom of the visible screen or a focused field the keyboard
-hides (`screen-placement.adapter.ts`). Search Sentry for it before closing an
+bar whose rectangle leaves the bottom of the layout viewport or a focused field
+the keyboard hides (`screen-placement.adapter.ts`). A bar iOS draws elsewhere
+while its rectangle stays put is not reported, so look at a picture. Search Sentry for it before closing an
 iOS screen fix.
 
 Every site sends its User-Agent to Sentry, and pragma, talos and banana-rush

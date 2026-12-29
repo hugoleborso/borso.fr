@@ -1,4 +1,6 @@
 // @FollowsBlueprint utils-pure-module
+import type { AgentAction } from './agent-actions.core.ts';
+
 export type HookEvent =
   | 'PreToolUse'
   | 'PostToolUse'
@@ -34,7 +36,12 @@ export interface HookWorld {
   run(command: string, args: readonly string[], input?: string): CommandResult;
 }
 
-export type Verdict =
+export interface BlindCheck {
+  readonly check: string;
+  readonly action: AgentAction;
+}
+
+export type Verdict = (
   | { readonly kind: 'pass'; readonly acted?: true }
   | {
       readonly kind: 'refuse';
@@ -44,11 +51,13 @@ export type Verdict =
     }
   | { readonly kind: 'context'; readonly text: string }
   | { readonly kind: 'ask'; readonly reason: string }
-  | { readonly kind: 'block'; readonly reason: string };
+  | { readonly kind: 'block'; readonly reason: string }
+) & { readonly blind?: readonly BlindCheck[] };
 
 export interface Check {
   readonly name: string;
   readonly tools: RegExp | null;
+  readonly actions?: readonly AgentAction[];
   run(input: HookInput, world: HookWorld): Verdict;
 }
 
@@ -61,7 +70,7 @@ export interface HookOutcome {
 
 export const PASS: Verdict = { kind: 'pass' };
 
-export const ACTED: Verdict = { kind: 'pass', acted: true };
+export const ACTED = { kind: 'pass', acted: true } as const satisfies Verdict;
 
 export function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);

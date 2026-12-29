@@ -1,51 +1,73 @@
 # Dantotsus — root-cause analyses with shipped eradications
 
-One file per defect. Each is a **Dantotsu** on the Future of Software
-guild's template: User impact, Causal chain, Root cause of occurrence,
-Detection failure causes, Countermeasure and **Eradication**. Entries
-written before 2026-11-01 use the older Symptom and Root-cause chain
-headings. The Eradication section links the commit hash, PR, and a diff
-snippet showing the fix.
+One file per defect, on the sections of [`_template.md`](./_template.md).
+Entries written before 2026-11-01 use the older Symptom and Root-cause
+chain headings.
 
 Standard at [`.claude/skills/dantotsu/standard.md`](../../.claude/skills/dantotsu/standard.md).
-Template at [`_template.md`](./_template.md). Skill at
+Skill at
 [`.claude/skills/dantotsu/SKILL.md`](../../.claude/skills/dantotsu/SKILL.md).
 
 ## Eradication ladder
 
-Each entry's `eradication-level` frontmatter records which level was
-reached. The ladder, top is best:
+An entry names the kind of its mechanism in `eradication-kind:`. The
+ladder, top is best:
 
-1. **Structural impossibility** — types / API shapes prevent the
+1. **`structure`**: types / API shapes prevent the
    misconception from being expressed at all.
-2. **DevX check** — linter / type guard / pre-commit / actionlint /
+2. **`check`**: linter / type guard / pre-commit / actionlint /
    GritQL plugin rejects the misconception at lint or commit time.
-3. **Vendor patch** — `patches/<lib>/<short>.patch` applied via
+3. **`patch`**: `patches/<lib>/<short>.patch` applied via
    `pnpm patch`, plus a `.md` with the upstream-PR body the human
    will paste. Agent does NOT open PRs against repos outside
    `hugoleborso/*`.
-4. **Detection** — alarm, synth-time test, integration test that
+4. **`detection`**: alarm, synth-time test, integration test that
    catches the next instance before users see it.
-5. **Knowledge** — only as floor when 1–4 are genuinely impossible.
+5. **`knowledge`**: a triggered entry, only as floor when 1 to 4 are
+   genuinely impossible.
    Pure-knowledge subjects belong under [`../knowledge/`](../knowledge/)
    instead.
 
 A Dantotsu whose only eradication is "knowledge" is almost always
-misclassified — re-read the root-cause section and push harder.
+misclassified. Re-read the root-cause section and push harder.
+
+## The level is computed
+
+The kind says how strong a mechanism is, never how much of the class it
+holds. So the *Eradication* section ends on one table of ways: the
+reported defect, then each other way the same belief can show, which the
+`dantotsu-reviewer` lists before any solution exists. The mechanism is run
+on every row.
+
+- `refused`: the mechanism answered. It did not compile, the check failed,
+  the alarm fired, or the hook printed the entry.
+- `passes`: nothing answered. One such row makes the entry **open**,
+  whatever its kind.
+
+With every row refused, the level is the rank of the kind above.
+
+A refused row stays true only while its mechanism is there. The gate fails
+when a script or test its Run cell names is missing or empty, when a test
+named there has no title carrying the way, and when an `eradication-paths:`
+file is missing or empty. Name each file from the root. Whoever removes a
+mechanism writes `passes` on its rows, which opens the entry.
+
+A defect that returns names the earlier entry in `recurs:`. Its way is
+added to the earlier entry's table as a row that `passes` and links the
+new entry, so the earlier one is open again.
+
+Entries dated before 2026-12-29 typed their level by hand in
+`eradication-level:`, on the kind alone. Read theirs as an upper bound.
+They get the table only when a defect returns.
 
 ## Listing the entries
-
-Plain `ls *.md` is the fast path. For a structured table with
-metadata pulled from each entry's frontmatter, run the helper
-shipped with the dantotsu skill:
 
 ```bash
 pnpm exec tsx .claude/skills/dantotsu/scripts/list.ts
 ```
 
-Outputs a markdown table with file, date, severity, level, tags,
-title — sorted by date. Pass `--json` for machine-readable
-output.
+It prints each entry with its computed level, newest first. Pass `--json`
+for machine-readable output.
 
 ## Reading the frontmatter
 
@@ -54,8 +76,8 @@ output.
 | `introduced-at` | Stage where the defect was *born*. `conception` (design wrong), `implementation` (design right, code didn't match), `self-validation` (developer's checks didn't catch), `code-review` (reviewer didn't catch). |
 | `detected-at` | Where the defect was *finally* caught. Walk the defence-in-depth ladder: typing → linter → local → ci → review → qa → staging → production → operator-deploy. |
 | `severity` | User impact at the time of detection. `low`: nobody noticed. `medium`: degraded UX, recoverable. `high`: user-blocking or data-integrity. |
-| `eradication-level` | Level reached on the ladder above. Should be 1 if at all possible. |
-| `fix-commits` | The actual commits that landed the eradication — not the original countermeasure. Always linkable. |
+| `eradication-kind` | Kind of the mechanism, on the ladder above. `structure` if at all possible. |
+| `fix-commits` | The actual commits that landed the eradication, not the original countermeasure. Always linkable. |
 | `time-to-detect` | Wall-clock from "lives in main" to "we noticed". |
 | `tags` | Topics for grep / future skill matching. |
 
@@ -63,7 +85,8 @@ Patterns to watch as the corpus grows:
 
 - Many `introduced-at: conception` → design isn't getting enough scrutiny.
 - Many `detected-at: production` with `high` severity → defence-in-depth has gaps.
-- Many `eradication-level: 5` → we're settling for documentation when we could reach higher. Push back.
+- Many entries open → mechanisms are built on the reported defect. Ask the owner of the forms instead of listing them.
+- Many `eradication-kind: knowledge` → we're settling for documentation when we could reach higher. Push back.
 
 ## Adding a new entry
 

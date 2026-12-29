@@ -5,7 +5,7 @@ detected-at: production
 severity: low
 related-pr: '#628'
 fix-commits: [self]
-eradication-level: 2
+eradication-kind: check
 eradication-paths: [.claude/settings.json]
 time-to-detect: days
 tags: [agents, harness, process]
@@ -70,10 +70,7 @@ The sentence is gone from `check-feature-success`. The rule needs no copy.
 
 ## Eradication
 
-**Type:** DevX check (level 2), a refusal at the moment of the call. Two limits:
-
-- An unasked message sent to the id, and not to `@parent`, still passes.
-- An answer sent to `@parent` is refused. The session sends it again to the id the question carried.
+A permission rule refuses the call when it is made. An answer sent to `@parent` is refused too, and the session sends it again to the id the question carried.
 
 **Reference:** the commit adding this file.
 
@@ -84,13 +81,14 @@ The sentence is gone from `check-feature-success`. The rule needs no copy.
  ]
 ```
 
-**Proof it can fail:** the same call, in the running session, before and after the line.
+The same call, in the running session, before and after the line.
 
 ```text
 before  Cannot send events to inactive session: session_01K69KnC8vVm76LQaUPJCVWK
 after   Permission to use mcp__claude-code-remote__send_message with session_id:@parent has been denied.
 ```
 
-With another id, the call reaches the server, which answers « session_id is not a valid session id ».
-
-**Similar instances:** `git grep -n "end its prompt\|its prompt says" -- .claude/skills` finds no other rule carried by a prompt.
+| Way | Run | Result |
+| --- | --- | --- |
+| A message sent to `@parent` | `mcp__claude-code-remote__send_message(session_id: "@parent")`, in the running session | refused |
+| An unasked message sent to the session's id, where the server answered « session_id is not a valid session id » to a false one | `mcp__claude-code-remote__send_message(session_id: "<id>")`, in the running session | passes |

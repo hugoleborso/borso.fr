@@ -579,14 +579,18 @@ review.
   ([dantotsu](../dantotsus/a-bucket-name-someone-else-already-owned.md)).
 - `script:scripts/quality/check-dantotsu-front-matter.ts` fails a dantotsu
   whose front matter a tool cannot read: a `detected-at`, `introduced-at`,
-  `severity` or `eradication-level` outside its fixed list, a fix commit that
+  `severity` or `eradication-kind` outside its fixed list, a fix commit that
   does not resolve to one commit on `main`, a placeholder such as `<TBD>`, a
-  level from 1 to 4 whose `eradication-paths` names no file other than
+  kind other than `knowledge` whose `eradication-paths` names no file other than
   markdown, and, from 2026-10-10, a new entry sharing two tags with an earlier
-  one and not saying in `recurs:` whether it repeats it. An audit of the 168
+  one and not saying in `recurs:` whether it repeats it. From 2026-12-29 the
+  level is computed: the entry runs its mechanism on each way the defect can
+  show, one table row each, and is open while one passes. A refused row whose
+  script or test is missing, empty, or without the way in a title fails. An entry that repeats
+  another has to add its way to that one's table. An audit of the 168
   entries found 53 with no resolvable fix commit, 26 with a placeholder, and
   23 claiming a level their eradication did not ship; an instruction edit is
-  level 5, however it is described. On a commit it resolves only the staged
+  `knowledge`, however it is described. On a commit it resolves only the staged
   entries' commits; CI resolves all of them, from a full clone
   ([ADR-2026-10-10T0141](../adr/2026-10-10T0141-weak-point-management-from-the-dantotsu-record.md)).
 - `reviewer` checks that the reason on a disable comment is a claim about that

@@ -24,6 +24,7 @@ import { mockupReadsVisualRules } from './checks/mockup-reads-visual-rules.core.
 import { noBroadKill } from './checks/no-broad-kill.core.ts';
 import { noDiscardingReset } from './checks/no-discarding-reset.core.ts';
 import { noHandDrawnArt } from './checks/no-hand-drawn-art.core.ts';
+import { hookNamesAreOffered } from './checks/hook-names-are-offered.core.ts';
 import { kaizenSweepIsSeeded } from './checks/kaizen-sweep-is-seeded.core.ts';
 import { noRelayedMergeClearance } from './checks/no-relayed-merge-clearance.core.ts';
 import { noSharedCheckoutSwitch } from './checks/no-shared-checkout-switch.core.ts';
@@ -44,7 +45,7 @@ import { validationRunsAsItsAgent } from './checks/validation-runs-as-its-agent.
 import { worktreeAgentStartsOnBranch } from './checks/worktree-agent-starts-on-branch.core.ts';
 import { worktreeDependencies } from './checks/worktree-dependencies.core.ts';
 
-export const CHECKS_BY_EVENT: Readonly<Record<HookEvent, readonly Check[]>> = {
+const GUARDS_BY_EVENT: Readonly<Record<HookEvent, readonly Check[]>> = {
   PreToolUse: [
     worktreeDependencies,
     mergeDeploysProd,
@@ -88,4 +89,9 @@ export const CHECKS_BY_EVENT: Readonly<Record<HookEvent, readonly Check[]>> = {
   PostToolUseFailure: [knowledgeTriggersOnFailure, knowledgeTriggersOnChangedFiles],
   Stop: [screensShown, featureIsFinished],
   SessionStart: [sessionStart, sessionEnv],
+};
+
+export const CHECKS_BY_EVENT: Readonly<Record<HookEvent, readonly Check[]>> = {
+  ...GUARDS_BY_EVENT,
+  Stop: [...GUARDS_BY_EVENT.Stop, hookNamesAreOffered(Object.values(GUARDS_BY_EVENT).flat())],
 };

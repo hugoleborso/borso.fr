@@ -14,7 +14,7 @@ export interface VisibleArea {
   readonly height: number;
 }
 
-export type ScreenPlacementBreach = 'tab-bar-off-visible-bottom' | 'focused-field-off-screen';
+export type ScreenPlacementBreach = 'tab-bar-off-layout-bottom' | 'focused-field-off-screen';
 
 export interface ScreenPlacementMeasurement {
   readonly element: VerticalSpan;
@@ -34,14 +34,19 @@ function isRendered(span: VerticalSpan): boolean {
   return span.bottom > span.top;
 }
 
-export function isTabBarOffVisibleBottom(bar: VerticalSpan, visible: VerticalSpan): boolean {
-  return isRendered(bar) && Math.abs(bar.bottom - visible.bottom) > PINNED_EDGE_TOLERANCE_PX;
+export function isTabBarOffLayoutBottom(bar: VerticalSpan, layoutHeight: number): boolean {
+  return isRendered(bar) && Math.abs(bar.bottom - layoutHeight) > PINNED_EDGE_TOLERANCE_PX;
 }
 
 export function isFieldOffScreen(field: VerticalSpan, visible: VerticalSpan): boolean {
   const shownHeight = Math.min(field.bottom, visible.bottom) - Math.max(field.top, visible.top);
   const expectedHeight = Math.min(MINIMUM_VISIBLE_FIELD_PX, field.bottom - field.top);
   return isRendered(field) && shownHeight < expectedHeight;
+}
+
+export interface ScreenSpans {
+  readonly visible: VerticalSpan | null;
+  readonly layoutHeight: number;
 }
 
 export interface PlacedElements {
@@ -56,14 +61,14 @@ export interface PlacementBreachFound {
 
 export function listScreenPlacementBreaches(
   placed: PlacedElements,
-  visible: VerticalSpan,
+  { visible, layoutHeight }: ScreenSpans,
 ): PlacementBreachFound[] {
   const { tabBar, focusedField } = placed;
   const breaches: PlacementBreachFound[] = [];
-  if (tabBar !== null && isTabBarOffVisibleBottom(tabBar, visible)) {
-    breaches.push({ breach: 'tab-bar-off-visible-bottom', element: tabBar });
+  if (tabBar !== null && isTabBarOffLayoutBottom(tabBar, layoutHeight)) {
+    breaches.push({ breach: 'tab-bar-off-layout-bottom', element: tabBar });
   }
-  if (focusedField !== null && isFieldOffScreen(focusedField, visible)) {
+  if (focusedField !== null && visible !== null && isFieldOffScreen(focusedField, visible)) {
     breaches.push({ breach: 'focused-field-off-screen', element: focusedField });
   }
   return breaches;

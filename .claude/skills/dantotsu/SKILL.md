@@ -5,28 +5,29 @@ description: Use when the user asks for a Dantotsu, a root-cause analysis (RCA),
 
 # Dantotsu: one defect, understood to its misconception
 
-A dantotsu investigates one defect until the developer understands the belief that made the faulty code feel right, then makes that class of defect unable to return. Read [`standard.md`](./standard.md) first.
+Understand the belief that made the faulty code feel right, then make that class of defect unable to return. Read [`standard.md`](./standard.md) first.
 
 ## Two modes
 
-- **Analysis.** The operator asked to understand a defect, or asked for a dantotsu before choosing a fix. Write the countermeasure and the eradication as proposals, each option with its cost, then stop and ask which one to ship. Change no product code. The entry opens with a one-line status saying so, at level 5 with `fix-commits: none (proposal under review)`.
-- **Fix.** The operator chose the fix, or a post-merge sweep is writing its defects. Ship the countermeasure and the eradication, and record them in the entry.
+- **Analysis.** The operator asked to understand a defect before choosing a fix. Write the countermeasure and the eradication as proposals, each with its cost, then stop and ask which to ship. Change no product code. The entry opens with a one-line status saying so, with `eradication-kind: knowledge`, `fix-commits: none (proposal under review)`, and its table run on today's code.
+- **Fix.** The operator chose the fix, or a post-merge sweep is writing its defects. List the ways first, then ship the countermeasure and the eradication that hold them.
 
 When the request does not say which, it is analysis.
 
 ## Before writing
 
-- Check the stock. `pnpm exec tsx .claude/skills/dantotsu/scripts/list.ts` lists the entries, and you read each one sharing two or more tags with this defect. A defect an entry already covers is a failure of that entry's eradication.
+- Check the stock. `pnpm exec tsx .claude/skills/dantotsu/scripts/list.ts` lists the entries. Read each one sharing two or more tags with this defect. A defect an entry already covers goes in `recurs:`. Its way becomes a row of that entry's table that `passes` and links here, which reopens it.
 - Reproduce the defect.
-- If the feature is no longer used, propose deleting the code.
+- Write the causal chain and the root cause in a file that holds nothing else, and hand it to the `dantotsu-reviewer` agent. It returns a deeper why and the ways that belief can show. Done when each is a row of the *Eradication* table.
+- If the feature is unused, propose deleting it.
 
 ## The entry
 
-Copy [`docs/dantotsus/_template.md`](../../../docs/dantotsus/_template.md) to `docs/dantotsus/<slug>.md`. Its `##` headings are the only sections, in that order. `scripts/quality/check-dantotsu-front-matter.ts` holds them, the front matter and the title. The title is the measured gap, `<app or tool>: <what was measured> instead of <the standard>`, and the slug its short form. A section is done when each of its checkpoints holds.
+Copy its [template](../../../docs/dantotsus/_template.md) to `docs/dantotsus/<slug>.md`. `scripts/quality/check-dantotsu-front-matter.ts` holds its headings, the front matter, the title and the table. The title is the measured gap, `<app or tool>: <what was measured> instead of <the standard>`, and the slug its short form. A section is done when each of its checkpoints holds.
 
 ### User impact
 
-What the user saw against what they should have seen, without the solution, with exact numbers and who measured them.
+What the user saw against what they should have seen, without the solution. Exact numbers, with who measured.
 
 ### Causal chain
 
@@ -42,36 +43,28 @@ The misconception that made the faulty code feel right, in the form *thought ___
 
 - Names the misconception itself, not an element of the context, without "we did not know".
 - Is proven: a demonstration anyone can replay, or the source you read this session, quoted.
-- Passes the test: had the developer known the "actually" part, they would have written correct code first time.
+- Had the developer known the "actually" part, they would have written correct code first time.
 
 ### Detection failure causes
 
-A second question, separate from occurrence: why each layer that could have caught the defect did not, in firing order (typing, linter, local validation, CI, review, QA, monitoring).
-
-- Each cause names the specific reason that layer missed it.
-- "There was no test" is pushed one step further, to why no test covered the path.
+Separate from occurrence: the specific reason each layer that could have caught the defect missed it, in firing order (typing, linter, local validation, CI, review, QA, monitoring). "There was no test" is pushed one step further, to why no test covered the path.
 
 ### Options
 
-Three ways or more to remove the cause, one read where it ships. Each was run on the defect and on harder cases, and its cell holds what was measured.
+Three ways or more to remove the cause, one read where it ships. Each was run on the defect and on harder cases, and its cell holds what was measured. Weigh each by what it removes, not by its size.
 
 ### Countermeasure
 
-The minimal change that restores the behaviour and shows the cause was understood.
-
-- Follows the same rule as the eradication.
-- Removes the misconception, rather than wrapping the failing path in a condition.
+The minimal change that restores the behaviour. It follows the same rule as the eradication, and removes the misconception instead of wrapping the failing path in a condition.
 
 ### Eradication
 
-The mechanism that guarantees this class of defect cannot come back. Keep this heading word, which `scripts/standards/provenance.core.ts` reads.
+The mechanism that guarantees this class of defect cannot come back.
 
-- A mechanism, not a to-do list, at the highest rung reachable of the ladder in [`docs/dantotsus/README.md`](../../../docs/dantotsus/README.md): 1 structural impossibility, 2 DevX check, 3 vendor patch, 4 detection, 5 triggered knowledge entry. An edit to a skill, an agent, CLAUDE.md or a standard is level 5, however it is described.
-- It changes how the thing is made. A change to how it is measured only guards.
-- Weigh each option by what it removes, not by its size.
-- A list kept by hand is not an eradication, because a second copy drifts. Read the fact from the file that already holds it, or remove the need for it.
-- The mechanism has been tried: plant the defect on a scratch copy, run the check, paste its refusal, revert.
-- Similar instances were searched for and listed, with the command that found them.
+- A mechanism of the highest `eradication-kind:` reachable on the ladder in [`docs/dantotsus/README.md`](../../../docs/dantotsus/README.md). An edit to a skill, an agent, CLAUDE.md or a standard is `knowledge`, however it is described.
+- It changes how the thing is made, never only how it is measured.
+- A list kept by hand drifts, so it is no eradication. Read the fact from whatever decides it (the compiler, git, the tool list), or remove the need for it.
+- The table holds the reported defect, each way the reviewer returned and each instance a search found. Run the mechanism on every row, and write `refused` or `passes` beside the file that ran it, a test titled with the way when one can. One `passes` makes the entry open: widen the mechanism, or say so.
 - A vendor patch stops at `patches/<lib>/`, with the upstream pull request's body beside it. The operator decides whether to send it.
 
 ## Front matter

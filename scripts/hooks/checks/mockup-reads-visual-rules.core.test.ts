@@ -101,7 +101,9 @@ describe('mockupReadsVisualRules', () => {
     const calls: RecordedCall[] = [];
     const world = fakeWorld(calls);
 
-    expect(mockupReadsVisualRules.run(artifactCall({ intent: 'design' }), world)).toBe(PASS);
+    expect(
+      mockupReadsVisualRules.run(artifactCall({ action: 'publish', intent: 'design' }), world),
+    ).toBe(PASS);
     expect(
       mockupReadsVisualRules.run(artifactCall({ action: 'quickstart', intent: 'slides' }), world),
     ).toBe(PASS);

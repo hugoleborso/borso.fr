@@ -2,13 +2,17 @@
 import { isAbsolute, join } from 'node:path';
 import {
   type ArtboardSource,
+  countVisibleWords,
   selectWordyArtboards,
   WORDY_ARTBOARD_LIMIT,
   type WordyArtboard,
 } from '../../mockup/mockup-copy.core.ts';
+import { onActions } from '../agent-actions.core.ts';
 import { type Check, type HookInput, type HookWorld, PASS, isRecord } from '../check.core.ts';
 
 const MOCKUP_SUFFIX = '.dc.html';
+const MOCKUP_MARKUP = '<x-dc';
+const ENTRY_PAGE = 'index.html';
 
 interface PublishedSources {
   readonly workingDirectory: string;
@@ -75,6 +79,28 @@ function readArtboards(sources: PublishedSources, world: HookWorld): ArtboardSou
   });
 }
 
+function readSentMarkup(toolInput: Readonly<Record<string, unknown>>): string {
+  const edits = [toolInput['edits']].flat().filter(isRecord);
+  return [toolInput['content'], ...edits.map((edit) => edit['new_text'])]
+    .filter((markup) => typeof markup === 'string')
+    .join('\n');
+}
+
+function listWordySentScreens(input: HookInput): WordyArtboard[] {
+  const toolInput = input.tool_input ?? {};
+  const markup = readSentMarkup(toolInput);
+  const path = String(toolInput['path'] ?? ENTRY_PAGE);
+  const words = countVisibleWords(markup);
+  const isMockup = path.endsWith(MOCKUP_SUFFIX) || markup.includes(MOCKUP_MARKUP);
+  return isMockup && words > WORDY_ARTBOARD_LIMIT ? [{ path, words }] : [];
+}
+
+function listWordyFiles(input: HookInput, world: HookWorld): WordyArtboard[] {
+  const sources = isMockupPublish(input) ? readPublishedSources(input) : null;
+  if (sources === null) return [];
+  return selectWordyArtboards(readArtboards(sources, world), WORDY_ARTBOARD_LIMIT);
+}
+
 export function describeWordyArtboards(wordy: readonly WordyArtboard[]): string {
   const listing = wordy.map((artboard) => `  ${artboard.path}: ${artboard.words} words`).join('\n');
   return `[mockup-copy] These screens carry more than ${WORDY_ARTBOARD_LIMIT} visible words:
@@ -85,12 +111,9 @@ The operator corrected "too much text" on mockups more than once. A word stays o
 
 export const mockupCopy: Check = {
   name: 'mockup-copy',
-  tools: /^(Artifact|mcp__claude-artifacts__publish_files)$/u,
+  ...onActions('publish a page'),
   run: (input, world) => {
-    if (!isMockupPublish(input)) return PASS;
-    const sources = readPublishedSources(input);
-    if (sources === null) return PASS;
-    const wordy = selectWordyArtboards(readArtboards(sources, world), WORDY_ARTBOARD_LIMIT);
+    const wordy = [...listWordyFiles(input, world), ...listWordySentScreens(input)];
     if (wordy.length === 0) return PASS;
     return { kind: 'context', text: describeWordyArtboards(wordy) };
   },

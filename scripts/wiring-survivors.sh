@@ -4,7 +4,7 @@
 # `mutate-changed.sh` grades the pure files. The components and pages that wire
 # them had no gate, so the reviewer removed a prop or a call by hand, found the
 # suite still green, and sent the branch back. See
-# docs/dantotsus/the-reviewer-was-the-first-to-walk-the-spec.md.
+# docs/standards/10-testing.md.
 #
 # In the wires of `site/src/**/*.tsx` that hold a changed line, each handler,
 # flag and call becomes `undefined` in turn, each component inside another

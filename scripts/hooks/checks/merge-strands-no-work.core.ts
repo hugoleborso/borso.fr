@@ -1,6 +1,6 @@
 // @FollowsBlueprint utils-pure-module
 import { type Check, type HookWorld, PASS, refuse, type Verdict } from '../check.core.ts';
-import { PULL_REQUEST_TOOLS, readPullRequestCall } from '../pull-request-call.core.ts';
+import { ON_PULL_REQUEST_CALLS, readPullRequestCall } from '../pull-request-call.core.ts';
 
 const RULE = 'merge-strands-no-work';
 
@@ -19,7 +19,7 @@ function locateCheckout(world: HookWorld, cwd: string | undefined): string | nul
 
 export const mergeStrandsNoWork: Check = {
   name: RULE,
-  tools: PULL_REQUEST_TOOLS,
+  ...ON_PULL_REQUEST_CALLS,
   run(input, world): Verdict {
     if (readPullRequestCall(input, world)?.kind !== 'merge') return PASS;
     const root = locateCheckout(world, input.cwd);

@@ -1,9 +1,8 @@
 // @FollowsBlueprint utils-pure-module
+import { isCallTo, onActions } from '../agent-actions.core.ts';
 import { type Check, type HookWorld, PASS, refuse, type Verdict } from '../check.core.ts';
 
 const RULE = 'kaizen-sweep-is-seeded';
-const DESKTOP_START = 'mcp__ccd_session__start_session';
-const END_OF_TURN_BOXES: ReadonlySet<unknown> = new Set(['mcp__ccd_turn__wrap_up', 'WrapUp']);
 const SWEPT_PULL_REQUEST = /after-task-kaizen[\s\S]*?(?:PR|pull request) #(\d+)/iu;
 
 function hasOperatorMessages(world: HookWorld, pullRequest: string): boolean {
@@ -15,10 +14,9 @@ function hasOperatorMessages(world: HookWorld, pullRequest: string): boolean {
 
 export const kaizenSweepIsSeeded: Check = {
   name: RULE,
-  tools:
-    /^(mcp__claude-code-remote__create_session|mcp__ccd_session__start_session|mcp__ccd_turn__wrap_up|WrapUp)$/u,
+  ...onActions('start a session', 'end the turn'),
   run(input, world): Verdict {
-    if (END_OF_TURN_BOXES.has(input.tool_name)) {
+    if (isCallTo('end the turn', input.tool_name)) {
       const ask = String(input.tool_input?.['ask']);
       if (!/kaizen/iu.test(ask) || /\b(merge|fusionne)\b/iu.test(ask)) return PASS;
       return refuse(RULE, 'asked the operator whether to run a kaizen sweep', [
@@ -26,9 +24,9 @@ export const kaizenSweepIsSeeded: Check = {
         "Decide by /after-task-kaizen's When to invoke. Start the sweep in its own session, then send the box without the question.",
       ]);
     }
-    const prompt = input.tool_input?.['prompt'];
-    if (input.tool_name === DESKTOP_START) {
-      const isCard = input.tool_input?.['initiation'] === 'own_initiative';
+    const { prompt, initiation } = input.tool_input ?? {};
+    if (initiation !== undefined) {
+      const isCard = initiation === 'own_initiative';
       if (!isCard || !String(prompt).includes('after-task-kaizen')) return PASS;
       return refuse(RULE, 'put a kaizen sweep on a card the operator has to click', [
         'refused: own_initiative waits for a click, and the operator ordered on 2026-12-14 that a due sweep starts unasked.',

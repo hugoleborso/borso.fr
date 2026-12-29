@@ -1,9 +1,10 @@
 #!/usr/bin/env tsx
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   DANTOTSUS_DIRECTORY,
+  REPOSITORY_ROOT,
   readDantotsuCorpus,
   readPathsEverTracked,
   readUntrackedPaths,
@@ -56,6 +57,14 @@ function readPathsTheCheckAccepts(isStaged: boolean): ReadonlySet<string> {
   return isStaged ? everTracked : new Set([...everTracked, ...readUntrackedPaths()]);
 }
 
+function readFileOrFolder(path: string): string | null {
+  const place = join(REPOSITORY_ROOT, path);
+  if (!existsSync(place)) return null;
+  return statSync(place).isDirectory()
+    ? readdirSync(place).join('\n')
+    : readFileSync(place, 'utf8');
+}
+
 function main(): void {
   const isStaged = process.argv.includes('--staged');
   const corpus = readDantotsuCorpus();
@@ -65,10 +74,11 @@ function main(): void {
     engagedWeakPoints: readEngagedWeakPoints(readFileSync(ENGAGED_WEAK_POINTS_PATH, 'utf8')),
     verifiedSlugs: isStaged ? readStagedSlugs() : null,
     templateSections: readSectionHeadings(readFileSync(TEMPLATE_PATH, 'utf8')),
+    readFile: readFileOrFolder,
   });
   if (problems.length === 0) {
     process.stdout.write(
-      `[check-dantotsu-front-matter] ${String(corpus.length)} dantotsus carry a complete, resolvable front matter\n`,
+      `[check-dantotsu-front-matter] ${String(corpus.length)} dantotsus carry a complete, resolvable record\n`,
     );
     return;
   }
@@ -76,8 +86,8 @@ function main(): void {
   process.stderr.write(
     '\nA dantotsu is the record of a defect and of the change that removed it. ' +
       'The fields above are what the weak-point map and the recurrence list read, ' +
-      'and a commit that does not resolve on main, a placeholder, or a level the ' +
-      'eradication paths do not support is a record nobody can check. ' +
+      'and a commit that does not resolve on main, a placeholder, a kind the ' +
+      'eradication paths do not support, or a way nobody ran is a record nobody can check. ' +
       'The contract is in .claude/skills/dantotsu/standard.md.\n',
   );
   process.exitCode = 1;

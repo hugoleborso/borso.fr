@@ -1,5 +1,6 @@
 // @FollowsBlueprint utils-pure-module
 import { resolve } from 'node:path';
+import { type AgentAction, isCallTo, onActions } from './agent-actions.core.ts';
 import type { HookInput, HookWorld } from './check.core.ts';
 import { listShellCalls, type ShellCall, type ShellWord } from './shell-command.core.ts';
 
@@ -49,14 +50,17 @@ interface Located {
   readonly world: HookWorld;
 }
 
-export const PULL_REQUEST_TOOLS =
-  /^(Bash|mcp__github__create_pull_request|mcp__github__update_pull_request|mcp__github__merge_pull_request)$/u;
+export const ON_PULL_REQUEST_CALLS = onActions(
+  'open a pull request',
+  'edit a pull request',
+  'merge a pull request',
+);
 
-const MCP_KINDS: ReadonlyMap<string | undefined, CallKind> = new Map([
-  ['mcp__github__create_pull_request', 'create'],
-  ['mcp__github__update_pull_request', 'update'],
-  ['mcp__github__merge_pull_request', 'merge'],
-]);
+const KIND_BY_ACTION: readonly (readonly [AgentAction, CallKind])[] = [
+  ['open a pull request', 'create'],
+  ['edit a pull request', 'update'],
+  ['merge a pull request', 'merge'],
+];
 const PORCELAIN_KINDS: ReadonlyMap<string | undefined, CallKind> = new Map([
   ['create', 'create'],
   ['edit', 'update'],
@@ -310,10 +314,12 @@ export function readPullRequestCall(
   world: HookWorld,
 ): PullRequestCall | null {
   const toolInput = input.tool_input ?? {};
-  const mcpKind = MCP_KINDS.get(input.tool_name);
-  if (mcpKind !== undefined) return readToolCall(mcpKind, toolInput);
+  if (input.tool_name !== 'Bash') {
+    const called = KIND_BY_ACTION.find(([action]) => isCallTo(action, input.tool_name));
+    return called === undefined ? null : readToolCall(called[1], toolInput);
+  }
   const command = toolInput['command'];
-  if (input.tool_name !== 'Bash' || typeof command !== 'string') return null;
+  if (typeof command !== 'string') return null;
   let directory = input.cwd ?? world.projectDirectory;
   const written = new Map<string, string | null>();
   const changed = new Set<string>();

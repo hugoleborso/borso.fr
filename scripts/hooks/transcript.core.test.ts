@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { listToolCalls, NotATranscript, readBlocks, readRows } from './transcript.core.ts';
+import {
+  listToolCalls,
+  NotATranscript,
+  readBlocks,
+  readOfferedTools,
+  readRows,
+} from './transcript.core.ts';
 
 const row = (...content: readonly unknown[]): Record<string, unknown> => ({ message: { content } });
 
@@ -41,5 +47,65 @@ describe('a session transcript', () => {
     ];
 
     expect(listToolCalls(rows).map(({ hasFailed }) => hasFailed)).toEqual([false, true]);
+  });
+});
+
+function list(type: string, fields: object): string {
+  return JSON.stringify({ type: 'attachment', attachment: { type, ...fields } });
+}
+
+function direct(...names: readonly string[]): string {
+  return list('prompt_snapshot', { tools: names.map((name) => ({ name })) });
+}
+
+function added(names: readonly unknown[], fields: object = {}): string {
+  return list('deferred_tools_delta', { addedNames: names, ...fields });
+}
+
+function readConnectionState(...pending: readonly (readonly string[])[]): boolean | undefined {
+  const lists = pending.map((servers) => added([], { pendingMcpServers: servers }));
+  return readOfferedTools([direct('Bash'), ...lists, added([])].join('\n'))?.isStillConnecting;
+}
+
+describe('the tools a transcript says the session was offered', () => {
+  it('joins the tools sent with the prompt, added later and loaded by a search', () => {
+    const transcript = [
+      list('prompt_snapshot', { leadingTools: ['Leading'] }),
+      direct('Bash', 'ToolSearch'),
+      '{"type":"user","message":{"content":"x"}}',
+      added(['WebFetch', 4]),
+      list('deferred_tools_record', { entries: [{ name: 'TaskStop' }, {}] }),
+    ].join('\r\n');
+
+    expect(readOfferedTools(transcript)).toEqual({
+      names: new Set(['Bash', 'ToolSearch', 'WebFetch', 'TaskStop']),
+      isStillConnecting: false,
+    });
+  });
+
+  it('keeps a tool the application took back, because the hook could act while it was there', () => {
+    const transcript = [direct('Bash'), added(['A']), added([], { removedNames: ['A'] })];
+
+    expect(readOfferedTools(transcript.join('\n'))?.names.has('A')).toBe(true);
+  });
+
+  it.each([
+    ['nothing', ''],
+    ['no prompt snapshot', added(['WebFetch'])],
+    ['a snapshot of another shape', list('prompt_snapshot', { tools: { Bash: {} } })],
+    ['a search tool and nothing it could find', direct('Bash', 'ToolSearch')],
+    ['a tool list that is not an attachment', '{"type":"prompt_snapshot","tools":["Bash"]}'],
+    ['a row that is no object', '[{"type":"prompt_snapshot"}]'],
+  ])('reads no list in %s', (_shape, transcript) => {
+    expect(readOfferedTools(transcript)).toBeNull();
+  });
+
+  it('parses no other row, so a long session costs little', () => {
+    expect(readOfferedTools(`${direct('Bash')}\nnot json`)?.names).toEqual(new Set(['Bash']));
+  });
+
+  it('says a server still connects, by the last list that tells', () => {
+    expect(readConnectionState(['Slack'])).toBe(true);
+    expect(readConnectionState(['Slack'], [])).toBe(false);
   });
 });

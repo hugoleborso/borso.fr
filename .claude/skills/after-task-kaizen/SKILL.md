@@ -28,11 +28,11 @@ A decision after the go is always a row, caused in the spec. A cause a log state
 
 ## 2. Causal tree
 
-Draw one indented tree, where each level answers "why?" to its parent, and rows that share a cause meet at it. Number the roots. A defect a user saw or a red check named starts from the causal chain of [`standard.md`](../dantotsu/standard.md): replay it and measure each node.
+Draw one indented tree: each level answers "why?" to its parent, and rows sharing a cause meet at it. Number the roots. A defect a user saw or a red check named starts from the causal chain of [`standard.md`](../dantotsu/standard.md): replay it and measure each node.
 
 « I did not check » is no cause, and a rule to check is tape. Ask what made the wrong line the easiest one to write.
 
-Before any solution, hand the tree to the `dantotsu-reviewer` agent. Done when it finds no deeper why.
+Before any solution, hand the tree, alone in its file, to the `dantotsu-reviewer` agent. Done when it finds no deeper why and lists, per root, the ways that belief can show.
 
 ## 3. Read the structure
 
@@ -41,7 +41,7 @@ For each root, answer with paths:
 - **Where does the rule live?** Every place that states, copies or checks it.
 - **Who should own it?** The one place that makes the others unnecessary.
 - **What has already been stuck on it?** The dantotsus, hooks, knowledge entries and earlier inventories of the same zone.
-- **What does it look like in a year**, and what does that delete?
+- **What does it look like in a year**, and what goes?
 
 ## 4. Compare the options
 
@@ -50,17 +50,17 @@ Never start from an idea of your own.
 - Read, through `web-fetch`, how large products solve it: their engineering blogs, their published code, then the libraries. A search summary is no source.
 - Build theirs, yours and leaving it as it is. Run them all on the defect and on harder cases, within the oldest browsers `browser-floor.config.ts` names.
 
-Done when the *Options* table of the dantotsu shows one that holds on every case, or names the case none holds.
+Done when the dantotsu's *Options* table shows one that holds on every case, or names the case none holds.
 
 ## 5. Change the shape
 
-Decide alone. Write the rule in the one place every application goes through, a theme, a type, a shared module, so that the right line becomes the easiest one. When none can hold it, go down: the structure, a type, a lint, a document, a skill. A root already treated starts one level above the countermeasure that failed.
+Decide alone. Write the rule in the one place every application goes through, a theme, a type, a shared module, so the right line becomes the easiest one. When none can hold it, go down: the structure, a type, a lint, a document, a skill. A root already treated starts one level above the countermeasure that failed.
 
 Change how the thing is made, never only how it is measured. If the application still holds the defect with every check deleted, the change is tape.
 
-- A deep change is a feature: run it through `/route` here, up to an open pull request. Fix every application in that one.
+- A deep change is a feature: run it through `/route` here, up to an open pull request that fixes every application.
 - A real defect gets a dantotsu, a vendor surprise a knowledge entry.
-- Plant the friction again, once per way it showed. A countermeasure and an eradication that follow two rules treat two causes.
+- Run the change on each way listed. A countermeasure and an eradication that follow two rules treat two causes.
 
 **Decision** is one per row: `refactor: <name>`, `dantotsu: <slug>`, `knowledge: <slug>`, `merge into <slug>`, `fixed: <commit>` or `no-op: <reason>`. A cause left in place is never a no-op.
 
@@ -74,6 +74,6 @@ Fill [`template.md`](./template.md) into the body, and title it `docs: lessons f
 
 ## 7. Show him the strategic ones only
 
-The others ship, then archive this session with no message. A kaizen is strategic when it changes a screen, how several applications are organised, or a rule he set, can lose production data, treats a root that came back, or adds a question, a wait or a CI run. Publish that one as a private artifact, as [`page.md`](./page.md) says.
+The others ship, then archive this session with no message. A kaizen is strategic when it changes a screen, how several applications are organised, or a rule he set, can lose production data, treats a root that came back, or adds a question, a wait or a CI run. Publish that one as a private artifact, per [`page.md`](./page.md).
 
 The last message is the link, with no question. Test each objection he makes in the code, then correct both, or show him the evidence. He archives the session.

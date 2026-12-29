@@ -18,7 +18,7 @@ export interface ViewportHost extends EventTarget {
 
 /** @DependsOnExternal browser-scroll */
 // @FollowsBlueprint injected-browser-api
-export function pinBottomBarsToVisualViewport(host: ViewportHost = window): void {
+export function liftSheetsAboveKeyboard(host: ViewportHost = window): void {
   const visualViewport = host.visualViewport;
   if (visualViewport === null) return;
   const writeBottomGap = (): void => {
