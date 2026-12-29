@@ -31,7 +31,7 @@ describe('the steps of a game', () => {
   const steps = listGameSteps(SCHOLAR_MATE_UCI);
 
   it('numbers each move and names it in both languages', () => {
-    expect(steps.map((step) => step.notation.en)).toEqual([
+    expect(listGameSteps(SCHOLAR_MATE_UCI).map((step) => step.notation.en)).toEqual([
       '1.\u00A0e4',
       '1...\u00A0e5',
       '2.\u00A0Bc4',
@@ -170,6 +170,13 @@ describe('describeBookExit', () => {
     const view = describeBookExit({ ply: 5, by: 'reader', moves: ['d8e7'] }, steps, answered);
     expect(selectArrowMoves(answered, view, 5)).toEqual(['g7g6']);
     expect(view?.movesText?.en).toBe('3...\u00A0Qe7');
+  });
+
+  it('keeps the better move of an answered blunder off the other positions', () => {
+    const answered = listViews(ANSWERED);
+    const view = describeBookExit({ ply: 3, by: 'reader', moves: ['g8f6'] }, steps, answered);
+    expect(selectArrowMoves(answered, view, 3)).toEqual(['g8f6']);
+    expect(selectArrowMoves(answered, view, 4)).toEqual([]);
   });
 });
 

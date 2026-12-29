@@ -124,7 +124,7 @@ export function selectRevealedMove(
 }
 
 export function selectHiddenMoves(step: TrainingStep): StepHiddenMoves | null {
-  return step.kind === 'moves' ? null : (step.hiddenMoves ?? null);
+  return step.hiddenMoves ?? null;
 }
 
 export function selectHiddenMovesReplay(

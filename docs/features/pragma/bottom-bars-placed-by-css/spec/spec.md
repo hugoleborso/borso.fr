@@ -47,7 +47,7 @@ A zero proves that no bar left the layout bottom. It does not prove the absence 
 
 ## Before the merge
 
-Plain CSS is what drifted on 2026-11-14, on an iPhone whose version is unknown. The steps "type, close the keyboard, scroll" run on the preview with `scripts/iphone.sh`, on iOS 27.2 and 18. If the bar leaves the bottom there, this spec is refuted and nothing merges.
+Plain CSS is what drifted on 2026-11-14, on an iPhone whose version is unknown. The steps "type, close the keyboard, scroll" run on the preview with `scripts/iphone.sh`, on iOS 27.2 and 18. If the bar leaves the bottom there, this spec is refuted and nothing merges. On 2026-12-29 it held on [iOS 18.6](https://github.com/hugoleborso/borso.fr/actions/runs/52618955455), [26.2](https://github.com/hugoleborso/borso.fr/actions/runs/52619954168) and [27.2](https://github.com/hugoleborso/borso.fr/actions/runs/52621605692), in Safari and as an installed app: at the bottom in five positions, hidden while typing.
 
 iOS 26.0 is a known risk. In September 2025, users of an [Apple forum thread](https://developer.apple.com/forums/thread/800125) wrote that after the keyboard "`bottom: 0` no longer works as expected". One saw it resolved in the 26.1 beta, another still had it on 26.0.1. A run on 26.0 says what a member on that version would see, if a simulator of it exists. Whether any member runs it is unknown.
 
