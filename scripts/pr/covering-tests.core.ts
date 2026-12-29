@@ -1,5 +1,5 @@
 // @FollowsBlueprint utils-pure-module
-const BEHAVIOURS_HEADING = /^#{2,} (?:Behaviours|Use cases)\b/iu;
+const BEHAVIOURS_HEADING = /^#{2,} (?:Behaviou?rs?|Use cases?)\b/iu;
 const NEXT_SECTION = /^## /u;
 const BEHAVIOUR = /^(?:\d+\.|-) /u;
 const RULE_ROW = /^\|[\s|:-]+\|$/u;
@@ -53,14 +53,18 @@ export function checkCoveringTests(spec: string, readFile: ReadFile): readonly s
   const table = readFile(path);
   if (table === null) {
     return [
-      `${RULE}   - the test of each behaviour. ${spec} lists ${String(behaviours)}. Walk them one by one, find the test that goes red when the behaviour is false, and write the ones missing. Then write ${path} as the table | Behaviour | Test file | Test title |. When no test can hold one, its file reads "visual" or "structural" and its title says what does.`,
+      `${RULE}   - the test of each behaviour. ${spec} lists ${String(behaviours)}. Walk them one by one, find the test that goes red when the behaviour is false, and write the ones missing. Then write ${path} as the table | Behaviour | Test file | Test title |, each first cell opening on the rank of the behaviour in the list, 1 to ${String(behaviours)}. When no test can hold one, its file reads "visual" or "structural" and its title says what does.`,
     ];
   }
   const rows = readCoveringTests(table);
+  const named = new Set(rows.map(({ behaviour }) => Number.parseInt(String(behaviour), 10)));
+  const missing = Array.from({ length: behaviours }, (_, index) => index + 1).filter(
+    (rank) => !named.has(rank),
+  );
   return [
-    ...(rows.length < behaviours
+    ...(missing.length > 0
       ? [
-          `${RULE}   - the test of each behaviour. ${spec} lists ${String(behaviours)}, and ${path} has ${String(rows.length)} row(s).`,
+          `${RULE}   - the test of each behaviour. ${spec} lists ${String(behaviours)}, and ${path} has no row for ${missing.join(', ')}.`,
         ]
       : []),
     ...rows

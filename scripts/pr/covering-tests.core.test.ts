@@ -29,6 +29,7 @@ describe('countBehaviours', () => {
     ['- before\n\n## Use cases / edge cases\n\n### Happy path\n\n1. a\n\n### Edge\n\n- b\n', 2],
     ['### Behaviours, each with its evidence\n\n- a\ntext - b\n', 1],
     ['## Behaviours\n\n1. a\n2. b', 2],
+    ['## Behaviour\n\n1. a\n2. b\n', 2],
     ['## Behavioursome\n\n- a\n', 0],
     ['See ## Behaviours\n\n- a\n', 0],
     ['# Behaviours\n\n- a\n', 0],
@@ -45,7 +46,7 @@ describe('checkCoveringTests', () => {
 
   it('asks for the table when the branch has none', () => {
     expect(check({ [SPEC]: TWO_BEHAVIOURS })).toEqual([
-      `[feature-records]   - the test of each behaviour. ${SPEC} lists 2. Walk them one by one, find the test that goes red when the behaviour is false, and write the ones missing. Then write ${TABLE} as the table | Behaviour | Test file | Test title |. When no test can hold one, its file reads "visual" or "structural" and its title says what does.`,
+      `[feature-records]   - the test of each behaviour. ${SPEC} lists 2. Walk them one by one, find the test that goes red when the behaviour is false, and write the ones missing. Then write ${TABLE} as the table | Behaviour | Test file | Test title |, each first cell opening on the rank of the behaviour in the list, 1 to 2. When no test can hold one, its file reads "visual" or "structural" and its title says what does.`,
     ]);
   });
 
@@ -55,14 +56,15 @@ describe('checkCoveringTests', () => {
     expect(checkRows(HELD, `| 2 | ${TEST} | says a \\| b |`)).toEqual([]);
   });
 
-  it('names a table with fewer rows than behaviours', () => {
-    expect(checkRows(HELD)).toEqual([
-      `[feature-records]   - the test of each behaviour. ${SPEC} lists 2, and ${TABLE} has 1 row(s).`,
+  it('names the behaviours no row holds, however many rows there are', () => {
+    expect(checkRows(HELD, HELD)).toEqual([
+      `[feature-records]   - the test of each behaviour. ${SPEC} lists 2, and ${TABLE} has no row for 2.`,
     ]);
+    expect(checkRows('| 3 | visual | seen |').join('\n')).toContain('has no row for 1, 2.');
   });
 
   it('names a row cut short, and reads no sentence as a row', () => {
-    expect(checkRows(HELD, '|', 'The table ends here |')).toEqual([
+    expect(checkRows(HELD, '| 2 | visual | seen |', '|', 'The table ends here |')).toEqual([
       `[feature-records]   - a test that exists. ${TABLE} says "" in  holds "", and that file holds no such title.`,
     ]);
     expect(checkRows(HELD, '| 2').join('\n')).toContain('says "" in  holds "2"');

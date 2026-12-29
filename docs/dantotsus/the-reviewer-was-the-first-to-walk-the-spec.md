@@ -23,11 +23,11 @@ round and a second review.
 
 | | Seen | Expected |
 | --- | --- | --- |
-| Blocking findings in the first technical review of 81 features, the ones that failed out of 103 reviewed in December 2026 | 308 | 0 |
+| Blocking findings in the first technical review of December 2026 of 81 features, the ones that failed out of 104 | 308 | 0 |
 | Of them, a behaviour of the spec that no test holds | 128, the largest group | 0 |
 
-Measured on 2026-12-29 by reading the blocking rows of the oldest report of each
-feature. Later rounds and re-reviews are left out.
+Measured on 2026-12-29 by reading the blocking rows of the oldest December
+report of each feature. Later rounds and re-reviews are left out.
 
 ## Causal chain
 
@@ -75,15 +75,15 @@ the behaviours of the spec.* (Method)
 | Remove a call or a condition | [PIT's `VOID_METHOD_CALLS` and `REMOVE_CONDITIONALS`](https://pitest.org/quickstart/mutators/) | [Stryker lists no equivalent](https://stryker-mutator.io/docs/mutation-testing-elements/supported-mutators/) for a prop or a component, so we add one |
 | Every prop, on whole statements | ours | `last-loop-lepin/screens-fit`, 89 files: 4,042 mutants made, stopped |
 | Every prop, on changed lines | ours, on [Google's rule of grading changed lines only](https://arxiv.org/pdf/2102.11378v1) | same branch: 862 graded in 8 min, 598 lines to read, labels and ids most of them |
-| Handlers, flags, conditions, calls and components, on changed lines | ours, on the same paper's rule of hiding what no test should catch | same branch: 577 graded in 5 min 22 s, 173 lines, one line each |
+| Handlers, flags, conditions, calls and components, on changed lines | ours, on the same paper's rule of hiding what no test should catch | same branch: 579 graded in 5 min 55 s, 173 lines, one line each |
 
 ## Countermeasure
 
 The implementer walks the spec before the reviewer does.
 `scripts/pr/check-feature-records.ts --opening` counts the behaviours of each
 spec the branch carries, and asks for `validation/covering-tests.md`, one row
-per behaviour with the file and the title of its test. It reads each file and
-refuses a title it does not hold.
+per behaviour, by its rank, with the file and the title of its test. It reads
+each file and refuses a title it does not hold.
 
 A title proves a test exists, not that it bites. So the second half cuts wires.
 `scripts/wiring-survivors.sh <base> apps/<app>` removes each wire of the changed
@@ -94,7 +94,7 @@ Replayed on the commits two reviews had refused:
 
 | Review | Untested behaviours it blocked on | Printed by the script |
 | --- | --- | --- |
-| PR #595 | 6 | 4, with 13 lines to read in 3 min 8 s on the two files concerned. A duration and a class name escape it |
+| PR #595 | 6 | 4, with 13 lines to read in 2 min 31 s on the two files concerned. A duration and a class name escape it |
 | `last-loop-lepin/screens-fit` | 4 | 2. The other two sit on lines the branch had not changed |
 
 ## Eradication
@@ -118,7 +118,7 @@ sign-in button the reviewer had disabled by hand.
 **What it lets through:** a row whose test does not hold its behaviour, which
 stays the reviewer's. A tooling branch, because the gate reads the branches that
 change an app and 51 of the 128 rows are under `docs/features/meta/`. A spec
-with no *Behaviours* or *Use cases* heading. For the wires, a behaviour on a line the branch did not change, a
+with no *Behaviour* or *Use cases* heading. For the wires, a behaviour on a line the branch did not change, a
 wrong number or class, a wire in a `.ts` file, a sentence with the wrong words.
 
 **Similar instances:** the API's services have the same hole. 11 of the 120

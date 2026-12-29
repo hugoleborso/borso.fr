@@ -42,6 +42,8 @@ describe('widenToWires', () => {
     ['the first operand of a sum', 7, [7, 8]],
     ['the value of a flag', 12, [11, 13]],
     ['the end of a text', 15, [14, 15]],
+    ['the opening of a handler', 16, [16, 18]],
+    ['the end of a handler', 18, [16, 18]],
   ])('grades the whole wire that holds %s', (_what, line, [first, last]) => {
     expect(widen(line)).toEqual([{ first, last }]);
   });
@@ -67,6 +69,16 @@ describe('widenToWires', () => {
       { first: 5, last: 6 },
       { first: 11, last: 13 },
     ]);
+  });
+
+  it.each([
+    ['a call', 'save({\n  id,\n});', 2, [1, 3]],
+    ['an awaited call', 'await save(\n  id,\n);', 2, [1, 3]],
+    ['a handler with no body', 'const a = <A onClose={() =>\n  save(id)\n} />;', 2, [1, 3]],
+    ['what an effect reads', 'useEffect(() => {\n  a();\n}, [\n  id,\n]);', 4, [1, 5]],
+    ['one call of an effect', 'useEffect(() => {\n  a();\n  b();\n}, []);', 2, [2, 2]],
+  ])('grades %s whole, and never the rest of a body', (_what, source, line, [first, last]) => {
+    expect(widenToWires('a.tsx', source, [{ first: line, last: line }])).toEqual([{ first, last }]);
   });
 
   it('widens to a test written over two lines', () => {
