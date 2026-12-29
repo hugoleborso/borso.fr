@@ -17,7 +17,7 @@ It serves the volunteer who punches two runners arriving together, the organiser
 1. Mois des darons. A proposal is refused, then another title looks like an existing task. The question `Elle existe peut-être déjà` opens with no alert.
 2. Mois des darons. `Proposer quand même` is refused in the question. The alert shows there, because that proposal is the one refused.
 3. Mois des darons. A refused question is closed, and the same title is proposed again. The question opens with no alert.
-4. Talos, the proposals. While one card is being decided, the others stay free. A second card decided meanwhile does not free the first one, which stays held until its own answer. The page of one proposal, left and opened again during its decision, holds its buttons too, and the history holds only the decision being taken back.
+4. Talos, the proposals. While one card is being decided, the others stay free. A second card decided meanwhile does not free the first one, which stays held until its own answer. The page of one proposal, left and opened again during its decision, holds its buttons too, and the history holds only the rows whose decision is being recorded or taken back.
 5. Talos, the learnings. While one learning is being decided, the sheet of another one opens with its buttons free. The sheet of the one being decided is held.
 6. Last Loop Lepin, the punch grid. While a runner is being punched, the tile of another runner can be tapped, and both punches are sent.
 7. Last Loop Lepin, the punch keypad. While a runner is being punched, the bib of another runner can be punched.
@@ -31,7 +31,7 @@ It serves the volunteer who punches two runners arriving together, the organiser
 15. Talos, the memory search. While the results of a new text are read, those of the text before are off the screen.
 16. Last Loop Lepin, the stars of the live page, of the relay list, of the follow sheet and of a runner's page. While one runner is being followed, the stars of the others stay free, and his own is held until his own answer.
 17. Last Loop Lepin, the stars. Two runners followed one after the other are both followed, whichever answer arrives first. A list that was being read meanwhile takes neither off.
-18. Last Loop Lepin, the stars. A follow that failed names its runner, even when another one left after it. Two that failed name both runners. The failure leaves at the next try.
+18. Last Loop Lepin, the stars. A follow that failed names its runner, even when another one left after it. Two that failed name both runners, as far as 40 characters go. Past that, the first is named and the others are counted. The failure leaves at the next try.
 
 ## Success
 
@@ -50,7 +50,9 @@ It serves the volunteer who punches two runners arriving together, the organiser
 - `useMutationState` is called where a mutation is declared, and its hook answers for one subject or for the set of subjects being written. No helper of ours was added.
 - The question of Mois des darons compares the proposal object that was sent, never its title.
 - The answer to a follow changes its own runner in the list on screen. The rest of the list it carries is ignored once a list is known.
-- The failure of a follow keeps its text and does not name the runner. His star stays empty, which shows it.
+- A follow refused after its page was left is not said on the page opened again. His star is empty there, which shows it. Behaviour 3 treats a refused proposal the same way.
+- Each answer to a follow is followed by a new reading of the list, so a runner followed from another tab appears.
+- A decision of Talos being recorded holds its row in the history too, because taking it back could reach the server first.
 - In Last Loop Lepin a mutation that serves several rows returns a `RowSend`, which has no `isPending` and no `error`. `useCorrectPunch` does not, because `PunchTimeField` has one mutation for its one punch.
 - `isAttemptOf` of the entrance form stays. It says when two passwords and emails are the same attempt, which is a rule of that form, and it was already right.
 - The name before a refused registration was added because the rows are free now. Without it, a refusal reads as the row tapped last.

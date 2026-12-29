@@ -372,7 +372,10 @@ describe('« Talos propose », the proposals', () => {
     tree.unmount();
   });
 
-  it('holds in the history the decision being taken back alone', async () => {
+  it.each([
+    ['taken back', proposalKeys.cancellation()],
+    ['recorded', proposalKeys.decision()],
+  ])('holds in the history the decision being %s alone', async (_, mutationKey) => {
     fetchStub = serveBoard({
       proposals: [
         buildProposal('2026-10-03-salle', 'refusee', 'Réserver la salle'),
@@ -381,13 +384,13 @@ describe('« Talos propose », the proposals', () => {
       drafts: [],
     });
     const queryClient = createIsolatedQueryClient();
-    const cancellation = queryClient
+    const write = queryClient
       .getMutationCache()
       .build<unknown, Error, { readonly slug: string }, unknown>(queryClient, {
-        mutationKey: proposalKeys.cancellation(),
+        mutationKey,
         mutationFn: async () => await new Promise(() => undefined),
       });
-    void cancellation.execute({ slug: '2026-10-03-salle' });
+    void write.execute({ slug: '2026-10-03-salle' });
     const tree = mountBoard(queryClient);
     await flushUntil(() => findButton(tree, 'Historique (2)') !== undefined);
     act(() => {

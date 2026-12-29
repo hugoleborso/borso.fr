@@ -74,6 +74,7 @@ export function useToggleFollow(editionSlug: string): RowSend<FollowChange> {
           ? answer
           : { runnerSlugs: applyFollowChange(known.runnerSlugs, variables) },
       );
+      void queryClient.invalidateQueries({ queryKey: followed, exact: true });
     },
   });
 }

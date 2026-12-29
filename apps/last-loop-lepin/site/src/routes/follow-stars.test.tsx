@@ -80,6 +80,7 @@ type Answer = (response: Response) => void;
 
 const heldAnswers = new Map<string, Answer>();
 const held = { isHoldingFollows: false };
+const followedOnTheServer = new Set<string>();
 
 async function hold(name: string): Promise<Response> {
   return new Promise((answer) => {
@@ -91,7 +92,15 @@ async function answerReadsAndHoldFollows(input: string | URL, init?: RequestInit
   const path = new URL(String(input), 'http://test').pathname;
   if ((init?.method ?? 'GET') !== 'GET') return hold(path.slice(FOLLOWS.length + 1));
   if (path !== FOLLOWS) return Response.json(ANSWER_BY_READ[path] ?? {});
-  return held.isHoldingFollows ? hold('read') : Response.json({ runnerSlugs: ['chloe'] });
+  return held.isHoldingFollows ? hold('read') : following(...followedOnTheServer);
+}
+
+async function waitUntilDrawn(): Promise<void> {
+  await act(async () => {
+    await new Promise((resolve) => {
+      setTimeout(resolve, DRAWN_AFTER_MS);
+    });
+  });
 }
 
 async function answer(name: string, response: Response): Promise<void> {
@@ -100,12 +109,11 @@ async function answer(name: string, response: Response): Promise<void> {
     if (found === undefined) throw new Error(`nothing held for ${name}`);
     return found;
   });
-  await act(async () => {
-    answerHeld(response);
-    await new Promise((resolve) => {
-      setTimeout(resolve, DRAWN_AFTER_MS);
-    });
-  });
+  if (name !== 'read' && response.ok && !followedOnTheServer.delete(name)) {
+    followedOnTheServer.add(name);
+  }
+  answerHeld(response);
+  await waitUntilDrawn();
 }
 
 const following = (...runnerSlugs: string[]) => Response.json({ runnerSlugs });
@@ -154,6 +162,7 @@ async function tapStar(name: string): Promise<void> {
 // @FollowsBlueprint test-component-render
 describe('the follow stars of a live race', () => {
   beforeEach(() => {
+    followedOnTheServer.add('chloe');
     vi.stubGlobal('fetch', answerReadsAndHoldFollows);
     HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
       this.open = true;
@@ -168,6 +177,7 @@ describe('the follow stars of a live race', () => {
     vi.unstubAllGlobals();
     localStorage.clear();
     heldAnswers.clear();
+    followedOnTheServer.clear();
     held.isHoldingFollows = false;
   });
 
@@ -226,9 +236,20 @@ describe('the follow stars of a live race', () => {
     held.isHoldingFollows = true;
     void client.invalidateQueries({ queryKey: ['follows', SLUG] });
     await tapStar('Alice');
+    const answerFirstReading = heldAnswers.get('read');
+    held.isHoldingFollows = false;
     await answer('alice', following('alice', 'chloe'));
-    await answer('read', following('chloe'));
+    answerFirstReading?.(following('chloe'));
+    await waitUntilDrawn();
     expect(listFollowed()).toEqual(['Alice', 'Chloe']);
+  });
+
+  it('shows a runner followed from another tab once a follow is answered', async () => {
+    await openRunnerList();
+    followedOnTheServer.add('bruno');
+    await tapStar('Alice');
+    await answer('alice', following('alice', 'bruno', 'chloe'));
+    expect(listFollowed()).toEqual(['Alice', 'Bruno', 'Chloe']);
   });
 
   it('says that a follow failed even when another one left after it, until the next try', async () => {
@@ -252,6 +273,19 @@ describe('the follow stars of a live race', () => {
     await answer('alice', Response.json({ error: 'refused' }, { status: 500 }));
     expect(screen.getByRole('alert').textContent).toBe(
       english.follow.failed.replace('{{name}}', 'Bruno, Alice'),
+    );
+  });
+
+  it('says on the page of a runner that his follow failed', async () => {
+    open(<RunnerProfilePage editionSlug={SLUG} runnerSlug="alice" />);
+    await waitFor(() => {
+      expect(findStars()).toHaveLength(1);
+    });
+    await tapStar('Alice');
+    expect(screen.queryByRole('alert')).toBeNull();
+    await answer('alice', Response.json({ error: 'refused' }, { status: 500 }));
+    expect(screen.getByRole('alert').textContent).toBe(
+      english.follow.failed.replace('{{name}}', 'Alice'),
     );
   });
 
