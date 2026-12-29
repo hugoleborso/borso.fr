@@ -1,6 +1,6 @@
 // @FollowsBlueprint utils-pure-module
 import { type Check, type HookWorld, PASS, refuse, type Verdict } from '../check.core.ts';
-import { ON_PULL_REQUEST_CALLS, readPullRequestCall } from '../pull-request-call.core.ts';
+import { locatePullRequestCall, ON_PULL_REQUEST_CALLS } from '../pull-request-call.core.ts';
 
 const RULE = 'merge-strands-no-work';
 
@@ -11,9 +11,8 @@ function readOutputLines(world: HookWorld, args: readonly string[]): string[] | 
   return output === '' ? [] : output.split('\n');
 }
 
-function locateCheckout(world: HookWorld, cwd: string | undefined): string | null {
-  const directoryArgs = cwd === undefined ? [] : ['-C', cwd];
-  const root = world.run('git', [...directoryArgs, 'rev-parse', '--show-toplevel']);
+function locateCheckout(world: HookWorld, directory: string): string | null {
+  const root = world.run('git', ['-C', directory, 'rev-parse', '--show-toplevel']);
   return root.status === 0 ? root.stdout.replace(/\n+$/u, '') : null;
 }
 
@@ -21,8 +20,9 @@ export const mergeStrandsNoWork: Check = {
   name: RULE,
   ...ON_PULL_REQUEST_CALLS,
   run(input, world): Verdict {
-    if (readPullRequestCall(input, world)?.kind !== 'merge') return PASS;
-    const root = locateCheckout(world, input.cwd);
+    const located = locatePullRequestCall(input, world);
+    if (located?.call.kind !== 'merge') return PASS;
+    const root = locateCheckout(world, located.directory);
     if (root === null) return PASS;
     const tracked = readOutputLines(world, [
       '-C',

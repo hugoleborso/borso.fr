@@ -127,10 +127,25 @@ describe('mergeStrandsNoWork', () => {
     expect(mergeStrandsNoWork.run(MERGE, world).kind).toBe('pass');
   });
 
+  it('refuses a merge from the worktree the command moves to, when that one holds the work', () => {
+    const { world } = createWorld({
+      ...CLEAN,
+      'git -C /worktree rev-parse --show-toplevel': answer('/worktree\n'),
+      'git -C /worktree status --porcelain --untracked-files=no': answer(' M a.ts\n'),
+      'git -C /worktree stash list': answer(''),
+    });
+    const merge: HookInput = {
+      ...MERGE,
+      tool_name: 'Bash',
+      tool_input: { command: 'cd /worktree && gh pr merge 412' },
+    };
+    expect(mergeStrandsNoWork.run(merge, world).kind).toBe('refuse');
+  });
+
   it('reads the checkout the session runs in, or the project one when no cwd is given', () => {
     const { world, calls } = createWorld({});
     expect(mergeStrandsNoWork.run({ ...MERGE, cwd: undefined }, world).kind).toBe('pass');
-    expect(calls).toEqual(['git rev-parse --show-toplevel']);
+    expect(calls).toEqual(['git -C /repository rev-parse --show-toplevel']);
   });
 
   it.each([

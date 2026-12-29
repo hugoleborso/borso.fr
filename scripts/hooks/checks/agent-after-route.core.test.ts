@@ -61,6 +61,28 @@ describe('agentAfterRoute', () => {
     }
   });
 
+  it('reads the checkout the call works in, and not the one it starts in', () => {
+    const start = fakeWorld({ transcript: '{"type":"user"}' });
+    const inWorktree: HookInput = {
+      ...APP_EDIT,
+      tool_input: { command: 'cd /worktree && python3 a.py' },
+    };
+    const readingIn = (worktree: HookWorld): HookWorld => ({
+      ...start,
+      run: (command, args, input) => {
+        if (args.includes('--show-toplevel')) return { status: 0, stdout: '/worktree', stderr: '' };
+        return args[0] === '-C'
+          ? worktree.run(command, args.slice(2), input)
+          : start.run(command, args, input);
+      },
+    });
+    const spec = 'docs/features/a/b/spec/spec.md\n';
+
+    expect(agentAfterRoute.run(inWorktree, readingIn(start)).kind).toBe('refuse');
+    expect(agentAfterRoute.run(inWorktree, readingIn(fakeWorld({ changedApps: '' })))).toBe(PASS);
+    expect(agentAfterRoute.run(inWorktree, readingIn(fakeWorld({ addedSpecs: spec })))).toBe(PASS);
+  });
+
   it('refuses once an app file changed before /route, however it was written', () => {
     expect(agentAfterRoute.run(APP_EDIT, NOT_ROUTED)).toEqual(
       refuse('agent-after-route', 'apps/pragma/a.ts changed before /route ran', [

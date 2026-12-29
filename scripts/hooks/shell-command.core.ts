@@ -1,4 +1,5 @@
 // @FollowsBlueprint utils-pure-module
+import { posix } from 'node:path';
 import { forEachChild, parse } from 'unbash';
 import type { Command, DoubleQuotedChild, HereDoc, SyntaxNode, WordPart } from 'unbash';
 
@@ -12,6 +13,7 @@ export interface ShellCall {
   readonly words: readonly ShellWord[];
   readonly stdin: string | null;
   readonly output: ShellWord | null;
+  readonly directory: string;
 }
 
 interface TextEdit {
@@ -79,11 +81,11 @@ function readOutputFile(node: Command, bindings: Bindings): ShellWord | null {
 const WRAPPERS: ReadonlySet<string> = new Set(['timeout', 'env', 'nice', 'nohup']);
 const WORD_BEFORE_THE_WRAPPED_COMMAND = /^(?:-|[A-Za-z_]\w*=|\d)/u;
 
-function readWrappedCall({ name, words, stdin, output }: ShellCall): ShellCall | null {
+function readWrappedCall({ name, words, ...rest }: ShellCall): ShellCall | null {
   const nameIndex = words.findIndex(({ value }) => !WORD_BEFORE_THE_WRAPPED_COMMAND.test(value));
   const wrapped = words[nameIndex];
   if (!WRAPPERS.has(name) || wrapped === undefined) return null;
-  return { name: wrapped.value, words: words.slice(nameIndex + 1), stdin, output };
+  return { name: wrapped.value, words: words.slice(nameIndex + 1), ...rest };
 }
 
 function withWrappedCalls(call: ShellCall): ShellCall[] {
@@ -91,24 +93,37 @@ function withWrappedCalls(call: ShellCall): ShellCall[] {
   return wrapped === null ? [call] : [call, ...withWrappedCalls(wrapped)];
 }
 
-export function listShellCalls(command: string): ShellCall[] {
+function followDirectoryChange(name: string, words: readonly ShellWord[], from: string): string {
+  const target = words.find(({ value }) => !value.startsWith('-'));
+  return name === 'cd' && target?.isExpanded === false ? posix.resolve(from, target.value) : from;
+}
+
+const RUNS_IN_ITS_OWN_SHELL: ReadonlySet<string> = new Set(['Subshell', 'CommandExpansion']);
+
+export function listShellCalls(command: string, startDirectory = '/'): ShellCall[] {
   const calls: ShellCall[] = [];
   const bindings = new Map<string, string>();
-  visitAll(parse(command), (node) => {
-    if (node.type !== 'Command') return;
-    if (node.name === undefined) {
-      bindAssignments(node, bindings);
-      return;
+  let directory = startDirectory;
+  const visit = (node: SyntaxNode): void => {
+    if (node.type === 'Command' && node.name === undefined) bindAssignments(node, bindings);
+    if (node.type === 'Command' && node.name !== undefined) {
+      const words = node.args.map((argument) => readWord(argument, bindings));
+      directory = followDirectoryChange(node.name.value, words, directory);
+      calls.push(
+        ...withWrappedCalls({
+          name: node.name.value,
+          words,
+          stdin: readHereDocument(node),
+          output: readOutputFile(node, bindings),
+          directory,
+        }),
+      );
     }
-    calls.push(
-      ...withWrappedCalls({
-        name: node.name.value,
-        words: node.args.map((argument) => readWord(argument, bindings)),
-        stdin: readHereDocument(node),
-        output: readOutputFile(node, bindings),
-      }),
-    );
-  });
+    const outside = directory;
+    forEachChild(node, visit);
+    if (RUNS_IN_ITS_OWN_SHELL.has(node.type)) directory = outside;
+  };
+  visit(parse(command));
   return calls;
 }
 

@@ -3,9 +3,10 @@ import { validatePullRequest } from '../../pr/pr-body.core.ts';
 import { type Check, PASS, refuse, type Verdict } from '../check.core.ts';
 import {
   ON_PULL_REQUEST_CALLS,
-  readPullRequestCall,
+  locatePullRequestCall,
   type TextReading,
 } from '../pull-request-call.core.ts';
+import { readGitIn } from '../worked-checkout.core.ts';
 
 const RULE = 'open-pr';
 const CHECKER = 'scripts/pr/check-pr-body.ts';
@@ -37,13 +38,14 @@ export const ghPrCreate: Check = {
   name: 'gh-pr-create',
   ...ON_PULL_REQUEST_CALLS,
   run(input, world) {
-    const call = readPullRequestCall(input, world);
-    if (call === null || call.kind === 'merge') return PASS;
+    const located = locatePullRequestCall(input, world);
+    if (located === null || located.call.kind === 'merge') return PASS;
+    const { call, directory } = located;
     if (call.body === null) return call.kind === 'create' ? refuseOpenPr(NO_BODY) : PASS;
     if ('unreadable' in call.body) return refuseOpenPr(call.body.unreadable);
     const budget = checkBudget(call.title, call.body.text);
     if (budget.kind === 'refuse' || call.kind !== 'create') return budget;
-    const status = world.run('git', ['status', '--porcelain']);
+    const status = readGitIn(directory, input, world).run('git', ['status', '--porcelain']);
     if (status.stdout === '') return PASS;
     return refuse(RULE, 'opened a pull request over uncommitted changes', [
       'A commit pushed after the pull request opens cancels its first CI run and starts another.',

@@ -207,6 +207,16 @@ describe('mergeDeploysProd', () => {
     ]);
   });
 
+  it('compares the HEAD of the worktree the command moves to', () => {
+    const { world, calls } = createWorld({
+      ...HAPPY,
+      'git -C /worktree rev-parse --path-format=absolute --show-toplevel': ok('/worktree\n'),
+      'git -C /worktree rev-parse HEAD': ok('cafe\n'),
+    });
+    mergeDeploysProd.run(bash('cd /worktree && gh pr merge --squash'), world);
+    expect(calls).toContain('git diff --name-only origin/main...cafe');
+  });
+
   it.each(['hub pr merge 5', 'gh x merge 5', 'gh pr view 5'])(
     'lets %s through, because only gh pr merge merges',
     (command) => {

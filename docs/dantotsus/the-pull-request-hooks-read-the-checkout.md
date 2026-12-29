@@ -132,3 +132,7 @@ hand it to every check. Remove the project-folder `run` from checks that read
 git, so no check can type a bare `'HEAD'` and read a checkout the command does
 not touch. The same resolver would serve
 [the-reset-guard-read-the-wrong-checkout](./the-reset-guard-read-the-wrong-checkout.md).
+
+| Way | Run | Result |
+| --- | --- | --- |
+| A new check that reads git and names no folder, in [Claude hooks: a clean pull request refused for 1 file of another checkout instead of 0](./the-cd-the-hooks-did-not-follow.md) | read in `scripts/hooks/check.core.ts`, where `HookWorld.run` takes no folder | passes |

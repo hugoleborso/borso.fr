@@ -89,6 +89,42 @@ function listOutputs(command: string) {
 }
 
 describe('listShellCalls', () => {
+  it('forgets a variable set for one command alone', () => {
+    const calls = listShellCalls('D=/tmp ls; gh $D');
+    expect(calls.at(-1)?.words).toEqual([{ value: '$D', isExpanded: true }]);
+  });
+
+  it('counts from the root when nobody says where the command starts', () => {
+    expect(listShellCalls('ls; cd a && ls').map(({ directory }) => directory)).toEqual([
+      '/',
+      '/a',
+      '/a',
+    ]);
+  });
+
+  it('knows the folder each command runs in', () => {
+    const command =
+      'ls; cd wt && timeout 5 gh pr create; (cd /tmp; pwd); A=$(cd /a && id); cd -P sub; cd; cd $X; cd -; echo';
+
+    expect(
+      listShellCalls(command, '/start').map(({ name, directory }) => `${name} ${directory}`),
+    ).toEqual([
+      'ls /start',
+      'cd /start/wt',
+      'timeout /start/wt',
+      'gh /start/wt',
+      'cd /tmp',
+      'pwd /tmp',
+      'cd /a',
+      'id /a',
+      'cd /start/wt/sub',
+      'cd /start/wt/sub',
+      'cd /start/wt/sub',
+      'cd /start/wt/sub',
+      'echo /start/wt/sub',
+    ]);
+  });
+
   it('marks each word the shell would rewrite before the command sees it', () => {
     const [call] = listShellCalls(
       `gh plain 'single' "double" $'ansi' "a $(b)" $VAR "$(c)" body="x" *.md`,

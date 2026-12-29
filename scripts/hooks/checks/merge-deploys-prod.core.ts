@@ -1,6 +1,7 @@
 // @FollowsBlueprint utils-pure-module
 import { type Check, type HookWorld, PASS, type Verdict } from '../check.core.ts';
-import { ON_PULL_REQUEST_CALLS, readPullRequestCall } from '../pull-request-call.core.ts';
+import { ON_PULL_REQUEST_CALLS, locatePullRequestCall } from '../pull-request-call.core.ts';
+import { readGitIn } from '../worked-checkout.core.ts';
 
 const BASE_BRANCH = 'main';
 const SHARED_SNAPSHOT = 'infra/shared/test/unit/__snapshots__/borso-shared.template.json';
@@ -18,6 +19,7 @@ interface Merge {
   readonly expectedSha: string;
   readonly isNumbered: boolean;
   readonly hasGh: boolean;
+  readonly currentHead: string;
 }
 
 function readOutput(world: HookWorld, command: string, args: readonly string[]): string {
@@ -40,7 +42,7 @@ function readHeadSha(merge: Merge): string {
 }
 
 function readComparedHead(merge: Merge): string {
-  if (!merge.isNumbered || !merge.hasGh) return 'HEAD';
+  if (!merge.isNumbered || !merge.hasGh) return merge.currentHead;
   const { world, pullRequest } = merge;
   const sha = merge.expectedSha === '' ? readHeadSha(merge) : merge.expectedSha;
   if (sha === '') return '';
@@ -241,8 +243,10 @@ export const mergeDeploysProd: Check = {
   name: 'merge-deploys-prod',
   ...ON_PULL_REQUEST_CALLS,
   run(input, world): Verdict {
-    const call = readPullRequestCall(input, world);
-    if (call?.kind !== 'merge') return PASS;
+    const located = locatePullRequestCall(input, world);
+    if (located?.call.kind !== 'merge') return PASS;
+    const { call, directory } = located;
+    const checkout = readGitIn(directory, input, world);
     const pullRequest = call.number === '' ? CURRENT_BRANCH : call.number;
     const merge: Merge = {
       world,
@@ -252,6 +256,7 @@ export const mergeDeploysProd: Check = {
       expectedSha: call.expectedSha,
       isNumbered: call.number !== '',
       hasGh: world.run('sh', ['-c', 'command -v gh']).status === 0,
+      currentHead: checkout === world ? 'HEAD' : readOutput(checkout, 'git', ['rev-parse', 'HEAD']),
     };
     world.run('git', ['fetch', '-q', 'origin', BASE_BRANCH]);
     const comparedHead = readComparedHead(merge);

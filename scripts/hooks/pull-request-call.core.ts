@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { type AgentAction, isCallTo, onActions } from './agent-actions.core.ts';
 import type { HookInput, HookWorld } from './check.core.ts';
 import { listShellCalls, type ShellCall, type ShellWord } from './shell-command.core.ts';
+import { selectStartDirectory } from './worked-checkout.core.ts';
 
 export type TextReading = { readonly text: string } | { readonly unreadable: string };
 
@@ -309,36 +310,46 @@ function readShellCall(
   return readPorcelainCall(kind, call.words, located);
 }
 
-export function readPullRequestCall(
-  input: Pick<HookInput, 'tool_name' | 'tool_input' | 'cwd'>,
+interface LocatedPullRequestCall {
+  readonly call: PullRequestCall;
+  readonly directory: string;
+}
+
+type CallInput = Pick<HookInput, 'tool_name' | 'tool_input' | 'cwd'>;
+
+export function locatePullRequestCall(
+  input: CallInput,
   world: HookWorld,
-): PullRequestCall | null {
+): LocatedPullRequestCall | null {
+  const start = selectStartDirectory(input, world);
   const toolInput = input.tool_input ?? {};
   if (input.tool_name !== 'Bash') {
     const called = KIND_BY_ACTION.find(([action]) => isCallTo(action, input.tool_name));
-    return called === undefined ? null : readToolCall(called[1], toolInput);
+    return called === undefined
+      ? null
+      : { call: readToolCall(called[1], toolInput), directory: start };
   }
   const command = toolInput['command'];
   if (typeof command !== 'string') return null;
-  let directory = input.cwd ?? world.projectDirectory;
   const written = new Map<string, string | null>();
   const changed = new Set<string>();
   const readText = (path: string): string | null =>
     changed.has(path) ? null : (written.get(path) ?? world.readText(path));
-  for (const call of listShellCalls(command)) {
-    const [target] = call.words;
-    if (call.name === 'cd' && target !== undefined && !target.isExpanded) {
-      directory = resolve(directory, target.value);
-    }
+  for (const call of listShellCalls(command, start)) {
+    const { directory } = call;
     if (call.output?.isExpanded === false) {
       const output = resolve(directory, call.output.value);
       written.set(output, call.stdin);
       if (call.stdin === null) changed.add(output);
     }
     const read = readShellCall(call, directory, { ...world, readText });
-    if (read !== null) return read;
+    if (read !== null) return { call: read, directory };
     if (call.words.some((word) => BODY_CHECKER.test(word.value))) continue;
     for (const word of call.words) changed.add(resolve(directory, word.value));
   }
   return null;
+}
+
+export function readPullRequestCall(input: CallInput, world: HookWorld): PullRequestCall | null {
+  return locatePullRequestCall(input, world)?.call ?? null;
 }
