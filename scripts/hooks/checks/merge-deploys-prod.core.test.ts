@@ -427,9 +427,9 @@ describe('mergeDeploysProd', () => {
 These merged since, and no run tested them beside this branch:
     new1 feat: other (#411)
     new2 docs: other (#410)
-No file changed on both sides, so the merge was let through. It has already
-run by the time you read this. Tell the operator once, and read main's
-own CI run, which is the first test of the combination.`,
+No file changed on both sides, so the merge was let through. main's own runs
+test the combination, and a red one is printed when the next session starts.
+Do not follow them here.`,
       ),
     );
   });
@@ -478,9 +478,9 @@ own CI run, which is the first test of the combination.`,
 [merge-on-moved-base] main moved after this pull request's CI started (2026-11-26T10:00:00Z).
 These merged since, and no run tested them beside this branch:
     new1 feat: other (#411)
-No file changed on both sides, so the merge was let through. It has already
-run by the time you read this. Tell the operator once, and read main's
-own CI run, which is the first test of the combination.`,
+No file changed on both sides, so the merge was let through. main's own runs
+test the combination, and a red one is printed when the next session starts.
+Do not follow them here.`,
       ),
     );
   });

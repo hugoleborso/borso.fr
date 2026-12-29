@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query';
 import { act } from '@testing-library/react';
 import { createElement, type JSX, type ReactNode } from 'react';
-import { vi } from 'vitest';
+import { onTestFinished, vi } from 'vitest';
 import { BandProvider } from '@site/lib/band/band-provider.test-utils';
 import { readBand } from '@site/lib/band/band.setup';
 import { deferred } from '@site/lib/queries/queries.test-utils';
@@ -33,6 +33,10 @@ export async function openPhone({ app, cookieHeader, memberId }: AuthenticatedAp
     pending.add(asked);
     return await asked.finally(() => pending.delete(asked));
   };
+  const whenAllAnswered = async (): Promise<void> => {
+    while (pending.size > 0) await Promise.allSettled(pending);
+  };
+  onTestFinished(whenAllAnswered);
   globalThis.fetch = async (input, init) => {
     if (network.isCut) throw new TypeError('Failed to fetch');
     const request =
@@ -57,9 +61,7 @@ export async function openPhone({ app, cookieHeader, memberId }: AuthenticatedAp
     wrapper,
     received,
     answered,
-    whenAllAnswered: async () => {
-      while (pending.size > 0) await Promise.allSettled(pending);
-    },
+    whenAllAnswered,
     holdWrites: () => {
       const held = deferred<undefined>();
       network.hold = held.promise;

@@ -1,5 +1,13 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -55,9 +63,9 @@ function createRepository(filesOnMain: Record<string, string> = {}) {
       writeFileSync(join(directory, path), content);
     }
   };
-  const readShards = (): unknown =>
+  const readShards = (script = MUTATE_CHANGED_SCRIPT): unknown =>
     JSON.parse(
-      execFileSync(MUTATE_CHANGED_SCRIPT, ['--shards', 'main'], {
+      execFileSync(script, ['--shards', 'main'], {
         cwd: directory,
         env: environment,
         encoding: 'utf8',
@@ -276,6 +284,15 @@ describe('mutate-changed.sh on more files than one runner grades in time', () =>
     expect(repository.readShards()).toEqual(['1/1']);
     repository.writeFiles(Object.fromEntries(FILES.map(({ path, content }) => [path, content])));
     expect(repository.readShards()).toHaveLength(8);
+  });
+
+  it('counts them where no package is installed, as its CI job runs', () => {
+    const scripts = mkdtempSync(join(tmpdir(), 'scripts-alone-'));
+    directories.push(scripts);
+    cpSync(import.meta.dirname, scripts, { recursive: true });
+    const repository = createRepository();
+    repository.writeFiles({ 'apps/web/site/src/menu.core.test.ts': 'export {};\n' });
+    expect(repository.readShards(join(scripts, 'mutate-changed.sh'))).toEqual(['1/1']);
   });
 
   it('gives each dry run a shard of its own when a shared Stryker file changes', () => {

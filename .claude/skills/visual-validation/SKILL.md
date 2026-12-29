@@ -40,5 +40,5 @@ When auto mode refuses the dispatch, carry on with what needs no report, and sto
 
 ## Verdict acceptance rules
 
-- **FAIL is never accepted.** No pull request opens while the latest report is FAIL.
+- **FAIL is never accepted.** The records gate refuses the pull request until a run passes.
 - **PASS_EXCEPT_UNVERIFIABLE is mergeable** when every UNVERIFIABLE row is a tool gap catalogued in `docs/knowledge/` or a row another validator owns. "We could not think how" is not a gap. The pull request's *Validation* section carries each one: row number, assertion verbatim, one-line reason, report path.

@@ -9,8 +9,14 @@ import {
   isRecord,
 } from '../check.core.ts';
 import { readPullRequestCall } from '../pull-request-call.core.ts';
-
-type Row = Readonly<Record<string, unknown>>;
+import {
+  listToolCalls,
+  NotATranscript,
+  readBlocks,
+  readMessage,
+  readRows,
+  type Row,
+} from '../transcript.core.ts';
 
 const WORD_START = '(?<![\\p{L}\\p{N}_])';
 const WORD_END = '(?![\\p{L}\\p{N}_])';
@@ -29,7 +35,6 @@ const NOT_A_SCREEN = /\.md$|\.test\.tsx?$/u;
 const PENDING_SCREENSHOT =
   /^[^/.][^/]*\/[^/.][^/]*\/validation\/\.pending-upload\/[^/.][^/]*\/[^/.][^/]*$/u;
 const FEATURES = 'docs/features';
-const LINE_BREAK = /\r\n|\r|\n/u;
 
 export const REASON =
   '[screens-shown] This turn describes how screens compare but shows none of them. ' +
@@ -43,23 +48,6 @@ export const PENDING_REASON =
   '[screens-shown] This turn pushed or opened a pull request while validation screenshots ' +
   'still wait in .pending-upload/. Publish them with scripts/pr/publish-screenshots.sh --pr <number> <folder>, then delete the folder.';
 
-class NotATranscript extends Error {}
-
-function readMessage(row: Row): Row {
-  if (!('message' in row)) return {};
-  const message = row['message'];
-  if (!isRecord(message)) throw new NotATranscript();
-  return message;
-}
-
-function readBlocks(row: Row): readonly unknown[] {
-  const content = readMessage(row)['content'];
-  if (Array.isArray(content)) return content;
-  // Stryker disable next-line ArrayDeclaration: equivalent mutant, because the only caller skips every block that is not a dict, so a placeholder string block changes nothing.
-  if (content === undefined || typeof content === 'string' || isRecord(content)) return [];
-  throw new NotATranscript();
-}
-
 function isToolResult(block: unknown): boolean {
   return isRecord(block) && block['type'] === 'tool_result';
 }
@@ -69,16 +57,6 @@ function isTurnStart(row: Row): boolean {
   const content = readMessage(row)['content'];
   if (typeof content === 'string') return true;
   return Array.isArray(content) && !content.some(isToolResult);
-}
-
-function readRows(transcript: string): Row[] {
-  const rows = transcript
-    .split(LINE_BREAK)
-    .map((line) => line.trim())
-    .filter((line) => line !== '')
-    .map((line): unknown => JSON.parse(line));
-  if (!rows.every(isRecord)) throw new NotATranscript();
-  return rows;
 }
 
 export function readTurn(transcript: string): Row[] {
@@ -134,17 +112,10 @@ function hasPushedAScreenUnshown(branch: string, world: HookWorld): boolean {
 }
 
 function listCreatedHeads(rows: readonly Row[], world: HookWorld): readonly string[] {
-  return rows.flatMap((row) =>
-    readBlocks(row).flatMap((block) => {
-      if (!isRecord(block) || block['type'] !== 'tool_use') return [];
-      const input = isRecord(block['input']) ? block['input'] : {};
-      const call = readPullRequestCall(
-        { tool_name: String(block['name']), tool_input: input },
-        world,
-      );
-      return call?.kind === 'create' ? [call.head.slice(call.head.indexOf(':') + 1)] : [];
-    }),
-  );
+  return listToolCalls(rows).flatMap(({ name, input }) => {
+    const call = readPullRequestCall({ tool_name: name, tool_input: input }, world);
+    return call?.kind === 'create' ? [call.head.slice(call.head.indexOf(':') + 1)] : [];
+  });
 }
 
 function readPullRequestBranch(session: readonly Row[], world: HookWorld): string | null {

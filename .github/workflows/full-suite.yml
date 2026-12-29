@@ -200,7 +200,7 @@ jobs:
   # only on failure, so a green main stays silent.
   # See docs/dantotsus/the-backstop-nobody-was-standing-behind.md.
   report-failure:
-    needs: [app, infra, pull-request-times]
+    needs: [app, tooling, infra, pull-request-times]
     if: failure()
     runs-on: ubuntu-latest
     steps:

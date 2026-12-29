@@ -10,6 +10,14 @@ const MIGRATIONS_FROM_SETUP_FILE = '../api/src/database/migrations';
 const STATEMENT_BREAKPOINT = '--> statement-breakpoint';
 const CLOSE_TIMEOUT_SECONDS = 5;
 const UUID_NODE_LENGTH = 12;
+const FIRST_GROUP = 0;
+const WORKER_DATABASE = /_worker_\d+$/u;
+
+interface DatabaseSuite {
+  readonly name: string;
+  readonly maxWorkers: number;
+  readonly sequence: { readonly groupOrder: number };
+}
 
 function readMigrationStatements(setupFileUrl: string): readonly string[] {
   const migrationsDirectory = fileURLToPath(new URL(MIGRATIONS_FROM_SETUP_FILE, setupFileUrl));
@@ -56,13 +64,28 @@ export function pointAtDatabaseOfWorker(databaseUrl: string, worker: number | st
   return url.href;
 }
 
-export async function copyDatabasePerWorker(app: string, workerCount: number): Promise<void> {
+export function pointWorkerAtItsDatabase(app: string): void {
+  const databaseUrl = requireDatabaseUrl(app);
+  const worker = process.env.VITEST_POOL_ID;
+  if (worker === undefined) throw new Error('VITEST_POOL_ID is not set: run through vitest');
+  if (WORKER_DATABASE.test(new URL(databaseUrl).pathname)) return;
+  process.env.DATABASE_URL = pointAtDatabaseOfWorker(databaseUrl, worker);
+}
+
+export async function copyDatabasePerWorker(
+  app: string,
+  { name: suite, maxWorkers, sequence }: DatabaseSuite,
+): Promise<void> {
+  if (sequence.groupOrder !== FIRST_GROUP)
+    throw new Error(
+      `${suite} must run in group ${FIRST_GROUP}: vitest frees the last worker number of a group once the next group has started, so two workers would share one database`,
+    );
   const databaseUrl = requireDatabaseUrl(app);
   const template = new URL(databaseUrl).pathname.slice(1);
   const maintenanceUrl = new URL(databaseUrl);
   maintenanceUrl.pathname = '/postgres';
   await runOnDatabase(maintenanceUrl.href, async (sql) => {
-    for (let worker = 1; worker <= workerCount; worker += 1) {
+    for (let worker = 1; worker <= maxWorkers; worker += 1) {
       const name = databaseNameOfWorker(databaseUrl, worker);
       await sql.unsafe(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);
       await sql.unsafe(`CREATE DATABASE "${name}" TEMPLATE "${template}"`);
