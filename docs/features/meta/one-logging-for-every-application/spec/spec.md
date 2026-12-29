@@ -37,14 +37,17 @@ interface WideEventReporting {
    Mois des darons does.
 6. A query that fails on Talos writes its statement and the driver's code. None
    of its values reaches the logs or Sentry.
-7. A new application file with a function or a class, identical to one of
-   another application or of `packages/shared`, is refused at the commit and in
+7. A new application file with a function, a class or a table of values,
+   identical to one of another application or of `packages/shared`, is refused at the commit and in
    CI. `--list` prints the copies that exist, read from the files.
 8. A browser error and a page load on Archipel's site reach Sentry with the tag
    `app: archipel`, on a stage that has a Sentry address.
 9. The one-time token of a password reset link never leaves with them.
 10. An application whose site never starts its error reporting is refused at the
     commit and in CI, and so is one whose events carry another name.
+11. Last Loop's site starts the same reporting as Archipel's, before anything
+    else on the page. What it reports and what it hides do not change. Its page
+    loads now carry the application's name too.
 
 ## Evidence
 
