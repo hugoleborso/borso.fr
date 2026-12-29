@@ -7,7 +7,8 @@ import { listToolCalls, readRows, type ToolCall } from '../transcript.core.ts';
 const PRODUCT_PATH = /^(?:apps|packages\/shared|infra)\//u;
 const SPEC_PATH = /^docs\/features\/[^/]+\/[^/]+\/spec\/spec\.md$/u;
 const SUCCESS_QUERY = /^#+ Success(?: figure)?$(?:\n(?!#).*)*\bSELECT\b/imu;
-const NO_FEATURE = /^(?:docs: lessons from PR|(?:build|chore)\(deps(?:-dev)?\))/u;
+const KAIZEN_BRANCH = /^\S+ claude\/lessons-from-pr-\d/u;
+const NO_FEATURE = /^\S+ \S+ (?:docs: lessons from PR|(?:build|chore)\(deps(?:-dev)?\))/u;
 const PULL_REQUEST = /(?:#|pull\/|pr-)(\d+)/gu;
 const SHA_LENGTH = 40;
 const START_SESSION = /^mcp__(?:claude-code-remote__create|ccd_session__start)_session$/u;
@@ -17,11 +18,6 @@ const RENAME_SESSION = 'mcp__claude-code-remote__set_session_title';
 interface Merge {
   readonly number: string;
   readonly later: readonly ToolCall[];
-}
-
-interface MergedPullRequest {
-  readonly title: string;
-  readonly sha: string;
 }
 
 function listMerges(calls: readonly ToolCall[], world: HookWorld): Merge[] {
@@ -35,15 +31,14 @@ function listMerges(calls: readonly ToolCall[], world: HookWorld): Merge[] {
   return [...new Map(merges.map((merge) => [merge.number, merge])).values()];
 }
 
-function readMergedPullRequest(number: string, world: HookWorld): MergedPullRequest | null {
+function readMergedPullRequest(number: string, world: HookWorld): string {
   const { status, stdout } = world.run('gh', [
     'api',
     `repos/{owner}/{repo}/pulls/${number}`,
     '--jq',
-    'select(.merged) | .merge_commit_sha + " " + .title',
+    'select(.merged) | .merge_commit_sha + " " + .head.ref + " " + .title',
   ]);
-  if (status !== 0 || stdout === '') return null;
-  return { sha: stdout.slice(0, SHA_LENGTH), title: stdout.slice(SHA_LENGTH + 1) };
+  return status === 0 ? stdout : '';
 }
 
 function isKaizenStart({ name, input }: ToolCall, number: string): boolean {
@@ -56,12 +51,13 @@ function isKaizenStart({ name, input }: ToolCall, number: string): boolean {
 
 function listMissingSteps({ number, later }: Merge, world: HookWorld): string[] {
   const pullRequest = readMergedPullRequest(number, world);
-  if (pullRequest === null || NO_FEATURE.test(pullRequest.title)) return [];
-  const { sha } = pullRequest;
+  if (pullRequest === '' || NO_FEATURE.test(pullRequest)) return [];
+  const sha = pullRequest.slice(0, SHA_LENGTH);
   world.run('git', ['fetch', '-q', 'origin', 'main']);
   const changed = world.run('git', ['diff', '--name-only', `${sha}^1`, sha]).stdout.split('\n');
   const specs = changed.filter((path) => SPEC_PATH.test(path));
-  const isKaizenDue = changed.some((path) => PRODUCT_PATH.test(path));
+  const isKaizenDue =
+    !KAIZEN_BRANCH.test(pullRequest) && changed.some((path) => PRODUCT_PATH.test(path));
   const isCheckDue = specs.some((path) =>
     SUCCESS_QUERY.test(world.run('git', ['show', `${sha}:${path}`]).stdout),
   );
