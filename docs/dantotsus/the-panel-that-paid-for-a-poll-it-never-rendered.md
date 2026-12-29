@@ -130,7 +130,7 @@ its list of missed checks.
 
 **Proposed:** give *Result* a table, as `### Records` did for tables. The
 spec template gains a `### Result artefacts` table, one row per thing a
-screen shows, and a script beside `scripts/check-spec-records.sh` refuses a
+screen shows, and a script beside `scripts/gates/spec-records.gate.ts` refuses a
 visual-validation report that lacks a row naming each artefact. The
 *Records* gate shows a per-spec table holds in this repository, for new specs
 only, so the old corpus no longer blocks it. A screen covered only by a "can

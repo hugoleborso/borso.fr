@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import {
   copyFileSync,
+  cpSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -12,7 +13,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
-const GATES = ['check-adr-numbers-resolve.sh', 'check-adr-criteria.sh'] as const;
+const GATES = ['adr-numbers-resolve', 'adr-criteria'] as const;
+const COPIED = ['adr.sh', 'typescript-resolve.mjs', 'gates'] as const;
 const RECORD_NAME = /^\d{4}-\d{2}-\d{2}T\d{4}-wide-events\.md$/;
 
 const repositories: string[] = [];
@@ -22,9 +24,12 @@ function makeRepository(): string {
   repositories.push(directory);
   mkdirSync(join(directory, 'scripts'));
   mkdirSync(join(directory, 'docs/adr'), { recursive: true });
-  for (const script of ['adr.sh', ...GATES]) {
-    copyFileSync(resolve(import.meta.dirname, script), join(directory, 'scripts', script));
+  for (const script of COPIED) {
+    cpSync(resolve(import.meta.dirname, script), join(directory, 'scripts', script), {
+      recursive: true,
+    });
   }
+  spawnSync('git', ['init', '-q'], { cwd: directory });
   copyFileSync(
     resolve(import.meta.dirname, '../docs/adr/template.md'),
     join(directory, 'docs/adr/template.md'),
@@ -85,19 +90,24 @@ describe('adr.sh new', () => {
     const directory = makeRepository();
     runAdr(directory, ['new', 'wide-events']);
     const record = join(directory, 'docs/adr', String(listRecords(directory)[0]));
-    const runGate = (gate: string) =>
-      spawnSync(join(directory, 'scripts', gate), { encoding: 'utf8' });
+    const runGates = () =>
+      spawnSync(
+        process.execPath,
+        ['--import', './scripts/typescript-resolve.mjs', 'scripts/gates/run.ts', ...GATES],
+        { cwd: directory, encoding: 'utf8' },
+      );
+    const unfilled = runGates();
 
-    expect(runGate('check-adr-numbers-resolve.sh').status).toBe(0);
-    expect(runGate('check-adr-criteria.sh').stderr.split('\n')[0]).toMatch(/left unfilled$/u);
-    expect(runGate('check-adr-criteria.sh').stderr).not.toMatch(/Criteria section before|Raised/u);
+    expect(unfilled.stdout).toContain('[adr-numbers-resolve] 1 read, 1 hold\n');
+    expect(unfilled.stderr.split('\n')[0]).toMatch(/left unfilled$/u);
+    expect(unfilled.stderr).not.toMatch(/Criteria section before|Raised/u);
 
     const filled = readFileSync(record, 'utf8')
       .replace(/<!--[^]*?-->/gu, '')
       .replace(/\{\{[^]*?\}\}/gu, 'filled');
     writeFileSync(record, filled);
 
-    expect(runGate('check-adr-criteria.sh').status).toBe(0);
+    expect(runGates().status).toBe(0);
   });
 
   it('names each gate it prints a demand of', () => {
@@ -105,7 +115,7 @@ describe('adr.sh new', () => {
 
     const run = runAdr(directory, ['new', 'wide-events']);
 
-    for (const gate of GATES) expect(run.stdout).toContain(`scripts/${gate}`);
+    for (const gate of GATES) expect(run.stdout).toContain(`scripts/gates/${gate}.gate.ts`);
   });
 
   it('refuses a slug another record already carries, and names that record', () => {

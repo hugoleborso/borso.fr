@@ -8,8 +8,8 @@ triggers:
 # Splitting commits when pre-commit reads the whole tree
 
 Several pre-commit checks read the working tree, not only the staged files:
-`check-named-paths-exist.sh` follows paths named in workflows and hooks,
-`check-coupled-lists.sh` compares `docs/knowledge/` against its README, and
+`named-paths-exist.gate.ts` follows paths named in workflows and hooks,
+`coupled-lists.gate.ts` compares `docs/knowledge/` against its README, and
 the link check opens every link in every tracked markdown file. So with work
 for two commits on disk, the first commit can fail on a file that belongs to
 the second: a workflow cites a dantotsu not yet written, or a README links an

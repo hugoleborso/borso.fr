@@ -65,7 +65,7 @@ shows the writer meant one line per dark block and put both in the first
 
 ## Detection failure causes
 
-- **Linter:** `scripts/check-stylesheet-contents.sh` checks which selectors
+- **Linter:** `scripts/gates/stylesheet-contents.gate.ts` checks which selectors
   the stylesheet may hold. It never compares the token sets of two blocks.
 - **Local validation:** screenshots use the system theme. The forced theme is
   a settings toggle away, so no check rendered it.
@@ -110,7 +110,7 @@ theme, but line 64 redefines every colour token a second time inside
 keeps its light value in dark mode. Nothing refuses a twice-written block in
 any app, talos included, so the level above holds for the talos file only.
 
-**Proposed:** teach `scripts/check-stylesheet-contents.sh` to refuse a
+**Proposed:** teach `scripts/gates/stylesheet-contents.gate.ts` to refuse a
 `--color-*` declaration inside a `prefers-color-scheme` or `data-theme` block,
 and move borsouvertures to `light-dark()`. A second copy of a colour then
 cannot be committed in any app.

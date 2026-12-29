@@ -51,7 +51,7 @@ The premise "skills are markdown-only" no longer holds as a rule. `.claude/skill
 - **Typing, linter, knip, CI:** the code was correct TypeScript. knip treats every `*.test.ts` as an entry point, so a module reached only from its test counts as used.
 - **Coverage gate:** it measures a module against its test. A module whose only consumer is that test scores 100%.
 - **`/technical-validation`:** it checked the plan, and the plan asked for `*.utils.ts` at 100% because CLAUDE.md did. It had no question about who imports the module.
-- **The later caller gate:** `scripts/check-pure-modules-have-callers.sh` now refuses a module imported only by its test. It globs only `apps/**` and `infra/**`, so a test-only module under `.claude/` or `scripts/` still passes (measured, the script's `list_working_tree_files` calls).
+- **The later caller gate:** `scripts/gates/pure-modules-have-callers.gate.ts` now refuses a module imported only by its test. It globs only `apps/**` and `infra/**`, so a test-only module under `.claude/` or `scripts/` still passes (measured, the script's `list_working_tree_files` calls).
 
 ## Countermeasure
 
@@ -81,7 +81,7 @@ What holds today is a subtraction and a sentence. `pnpm-workspace.yaml` lists on
 
 Nothing refuses a test-only TypeScript module under `.claude/`. That is why the level is 5 and not 1.
 
-**Proposed:** widen `scripts/check-pure-modules-have-callers.sh` from `apps/**` and `infra/**` to every tracked `*.core.ts` and `*.utils.ts`, `.claude/**` and `scripts/**` included. A pure module whose only importer is its test, as `verdict-parser.utils.ts` was, is then refused at commit. It needs no written rule. Measured feasible: a scratch run of the same question over `.claude/` and `scripts/` found 74 such modules and none without a caller outside its test.
+**Proposed:** widen `scripts/gates/pure-modules-have-callers.gate.ts` from `apps/**` and `infra/**` to every tracked `*.core.ts` and `*.utils.ts`, `.claude/**` and `scripts/**` included. A pure module whose only importer is its test, as `verdict-parser.utils.ts` was, is then refused at commit. It needs no written rule. Measured feasible: a scratch run of the same question over `.claude/` and `scripts/` found 74 such modules and none without a caller outside its test.
 
 **Proof it can fail:** not tried, because the proposal is not built.
 

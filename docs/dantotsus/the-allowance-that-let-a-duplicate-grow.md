@@ -6,10 +6,10 @@ severity: medium
 related-pr: '#108'
 fix-commits: [2d5502de8f]
 eradication-level: 5
-eradication-paths: [apps/pragma/site/src/sw/service-worker.test.ts, apps/pragma/site/src/sw/service-worker.test-utils.ts, scripts/check-pure-modules-have-callers.sh]
+eradication-paths: [apps/pragma/site/src/sw/service-worker.test.ts, apps/pragma/site/src/sw/service-worker.test-utils.ts, scripts/gates/pure-modules-have-callers.gate.ts]
 time-to-detect: months
 tags: [gates, testing, coverage, mutation, pragma, dead-code, process]
-zone: scripts/check-pure-modules-have-callers.sh
+zone: scripts/gates/pure-modules-have-callers.gate.ts
 recurs: [three-green-gates-on-code-that-ran-nowhere]
 ---
 
@@ -36,7 +36,7 @@ One importer, and it is the module's own test (measured at the time of PR #108).
 - PR #108 passed every gate with the tested copy of its fix running nowhere.
   - The predicate was written twice, once in `sw.js` and once in `sw-cache.utils.ts`.
     - `coverage.include` selects files by suffix under `site/src`, which nothing under `public/` matches. A `*.utils.ts` copy was the only way to get a number.
-  - `scripts/check-pure-modules-have-callers.sh` passed `sw-cache.utils.ts` although its only importer was its test.
+  - `scripts/gates/pure-modules-have-callers.gate.ts` passed `sw-cache.utils.ts` although its only importer was its test.
     - The module was listed in the gate's `ALLOWED_TEST_ONLY` map:
 
       ```bash
@@ -81,7 +81,7 @@ The new `service-worker.test.ts` loads `public/sw.js` with a `?raw` import and r
 
 The service worker instance is closed by subtraction. Its second copy is gone, and its tests run the shipping file.
 
-The class is open. `ALLOWED_TEST_ONLY` in `scripts/check-pure-modules-have-callers.sh:41-45` is still unconditional. It still parks two modules imported only by their tests (measured, `grep -rln "runner.core'\|request-position.utils'" apps` finds only the two test files):
+The class is open. `ALLOWED_TEST_ONLY` in `scripts/gates/pure-modules-have-callers.gate.ts:41-45` is still unconditional. It still parks two modules imported only by their tests (measured, `grep -rln "runner.core'\|request-position.utils'" apps` finds only the two test files):
 
 - `apps/last-loop-lepin/api/src/runner/runner.core.ts`, "deliberately dormant ... see PR #46", parked since 2026-08-14.
 - `apps/last-loop-lepin/site/src/lib/request-position.utils.ts`, "never wired".

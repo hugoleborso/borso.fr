@@ -64,21 +64,13 @@ jobs:
       # pre-commit hook so a bypass via `git push --no-verify` still
       # gets caught before merge. Rung-2 eradication (paired with the
       # hook) of docs/dantotsus/dsql-alter-table-only-add-column.md.
-      # AWS's @aws/dsql-lint runs first; the local script holds what it
-      # passes (docs/adr/2026-12-19T1235-aws-dsql-lint-gates-migrations.md).
+      # AWS's @aws/dsql-lint runs first; the gate
+      # migration-sql-dsql-compat below holds what it passes (docs/adr/2026-12-19T1235-aws-dsql-lint-gates-migrations.md).
       - run: pnpm exec tsx scripts/check-migration-sql-dsql-lint.ts
-      - run: ./scripts/check-migration-sql-dsql-compat.sh
-      # And that no number in a numbered sequence — a migrations folder, the
-      # ADRs — is claimed twice. The collision is invisible to git: two
-      # branches add differently named files, so the commit hook never sees
-      # both sides and only the merge does.
-      - run: ./scripts/check-numbered-sequences.sh
-      # And that no ADR heading states a number other than its filename's, which
-      # is what a renumber leaves behind when it moves the file only.
-      - run: ./scripts/check-adr-numbers-resolve.sh
-      # And that no skill, agent or standard tells an agent to run a command
-      # this repository does not install. Prose has no build step.
-      - run: ./scripts/check-instructions-name-installed-tools.sh
+      # The gates of scripts/gates/, on the whole tree. Each one prints how many
+      # things it read, and refuses to pass when it recognised none. Mirrors the
+      # pre-commit hook, so a push made with hooks skipped still gets caught.
+      - run: node --import ./scripts/typescript-resolve.mjs scripts/gates/run.ts
       # And that no skill of our own outgrows the size a session loads whole.
       - run: pnpm exec tsx scripts/docs/check-skill-size.ts
       # And, on a kaizen sweep, that every wall of the working-conditions board
@@ -89,80 +81,19 @@ jobs:
           (startsWith(github.head_ref, 'claude/lessons-from-pr-') ||
           startsWith(github.event.pull_request.title, 'docs: lessons from PR'))
         run: pnpm exec tsx scripts/quality/working-conditions.ts
-      # And that a document a script, hook or workflow cites is there. The
-      # markdown link check does not read them, so their citations went unread.
-      - run: ./scripts/check-named-paths-exist.sh
-      # One stylesheet per application, mirroring the pre-commit hook so a push
-      # made with hooks skipped still gets caught.
-      - run: ./scripts/check-stylesheet-contents.sh
-      # Every directory under apps/ has a path-filters key and a commitlint
-      # scope. Without the first the app never gets a preview deploy and no
-      # workflow reports it; without the second the first commit naming the app
-      # is rejected by a hook talking about an enum.
-      - run: ./scripts/check-app-registration.sh
-      # Every app page declares interactive-widget=resizes-content, so the
-      # keyboard shrinks what fixed, % and dvh measure. Mirrors pre-commit.
-      - run: ./scripts/check-viewport-follows-keyboard.sh
+      # Every hook is the one TypeScript entry, and every tool a check reads reaches it.
+      - run: node scripts/hooks/check-settings.ts
       # One version per dependency, written in pnpm-workspace.yaml. Nothing
       # else here reads a version field, so two workspaces drifting onto
       # different majors passes every other gate.
-      # A NUL byte inside a string literal is legal, invisible in every editor
-      # and diff, and accepted by ESLint, Prettier and tsc. It surfaces much
-      # later as an argument execFileSync refuses or a separator that stops
-      # matching.
-      # Each term in a glossary names the folder that owns it, and each
-      # invariant beside the code names the test that holds it; both get
-      # renamed by changes with no reason to open either file.
-      - run: ./scripts/check-vocabulary-paths.sh
-      - run: ./scripts/check-no-null-bytes.sh
-      # Every hook is the one TypeScript entry, and every tool a check reads reaches it.
-      - run: node scripts/hooks/check-settings.ts
       - run: pnpm exec tsx scripts/dependencies/check-dependency-catalog.ts
       # A package every Lambda bundles resolves to one version in the
       # lockfile. Two resolutions put both copies in each bundle, and pragma's
       # API carried the AWS SDK core twice that way until PR 298.
       - run: pnpm exec tsx scripts/dependencies/check-single-resolutions.ts
-      # Every `VITE_` variable a site reads is set by a workflow or written
-      # down as deliberately unset, mirroring the pre-commit hook so a push
-      # made with hooks skipped still gets caught.
-      - run: ./scripts/check-frontend-env-vars.sh
-      # Every icon a web app manifest names resolves to a file that ships,
-      # mirroring the pre-commit hook so a push made with hooks skipped still
-      # gets caught. A broken icon path installs a grey square and fails
-      # nothing else here.
-      - run: ./scripts/check-pwa-assets.sh
-      # A "this tool does not work" note with no date steers every future agent
-      # away from the tool and fails silently forever, because nobody runs the
-      # command it warned them off. Mirrors the pre-commit hook.
-      - run: ./scripts/check-negative-claims-are-dated.sh
-      # No living document states a moment. Mirrors the pre-commit hook.
-      - run: ./scripts/check-docs-state-no-moment.sh
-      # Every knowledge entry declares the paths, commands or output it applies
-      # to, so a hook can deliver it. Mirrors the pre-commit hook.
-      - run: ./scripts/check-knowledge-triggers.sh
-      # Every ADR, spec and plan main does not hold yet is written in English.
-      # Mirrors the pre-commit hook, so a commit that skipped it still fails.
-      - run: ./scripts/check-docs-are-english.sh
-      # Two lists that have to say the same thing — the generator's trigger
-      # paths, and the suffixes the coverage gate and the sibling-test rule both
-      # name. Each half reads correctly alone; only the pair is wrong.
-      - run: ./scripts/check-coupled-lists.sh
       - run: pnpm exec tsx scripts/docs/check-doc-links.ts
-      # A pure module reached only from its own test passes coverage and
-      # mutation at full marks while running nowhere, and knip cannot see it.
-      - run: ./scripts/check-pure-modules-have-callers.sh
-      # A non-module <script src> tag ships un-bundled and 404s in preview and
-      # production. Mirrors the pre-commit hook, which was the only place it
-      # ran, so `--no-verify` disabled it for good.
-      - run: ./scripts/check-non-module-scripts.sh
-      # A directory walk piped into `head` or `grep -q` is a race, and `pipefail`
-      # turns the losing side into a failing script — which is how this one was
-      # found, green locally and red here on the same commit.
-      - run: ./scripts/check-no-racy-pipelines.sh
-      # The whole-tree runs of the checks the commit hook reads only a slice of.
-      - run: ./scripts/check-no-comments-in-styles-and-markup.sh
+      # Every Tailwind class yields a rule, over every site.
       - run: node --import ./scripts/typescript-resolve.mjs scripts/check-tailwind-classes-generate.ts
-      - run: ./scripts/check-package-scripts-are-commands.sh
       - run: pnpm exec tsx scripts/pr/check-pr-body.ts .claude/skills/open-pr/template.md
       # `deploy`, `destroy`, `install`, `update`, `sync`, `fetch` and `publish`
       # are pnpm built-ins: without `run`, pnpm shadows the package's scripts
@@ -729,22 +660,17 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - if: github.event_name == 'pull_request'
         run: pnpm exec commitlint --from origin/${{ github.base_ref }} --to HEAD --verbose
-      # A dated validation report is true as of the day in
-      # its own file name, so a repository-wide rename reaching into one
-      # destroys the record rather than correcting it. This job rather than
-      # `build`, because it is the one with the whole history and the base ref:
-      # the check reads a range, and `build` checks out at depth 1, where a
-      # `--cached` read would be a gate that always passes.
+      # The gates that judge a change, over every commit of the branch. A dated
+      # record is not edited, because it is true as of the day in its file name.
+      # An image added then deleted still lands, because a merge keeps each
+      # branch commit in main's history. This job rather than `build`, because
+      # the range exists only on a pull request.
       - if: github.event_name == 'pull_request'
-        run: ./scripts/check-dated-records-are-append-only.sh "origin/${{ github.base_ref }}"
+        run: node --import ./scripts/typescript-resolve.mjs scripts/gates/run.ts --since "origin/${{ github.base_ref }}"
       # No interface text the branch adds or edits is longer than the limit.
       # Older long texts pass until someone edits them. Mirrors pre-commit.
       - if: github.event_name == 'pull_request'
         run: pnpm exec tsx scripts/pr/check-copy-length.ts "origin/${{ github.base_ref }}"
-      # Every commit of the range, not the final diff: a merge keeps each branch
-      # commit in main's history, so an image added then deleted still lands.
-      - if: github.event_name == 'pull_request'
-        run: ./scripts/check-no-media-in-docs.sh "origin/${{ github.base_ref }}"
       # A pull request that changes an app's API or site carries the spec and
       # the validation report(s) of that change, and its newest
       # technical report reviewed a commit of this branch. The Claude hook

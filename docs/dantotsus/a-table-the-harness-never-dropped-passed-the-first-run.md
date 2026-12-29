@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#104'
 fix-commits: [60fcd964e8]
 eradication-level: 2
-eradication-paths: [scripts/check-coupled-lists.sh]
+eradication-paths: [scripts/gates/coupled-lists.gate.ts]
 time-to-detect: minutes
 tags: [testing, postgres, dsql, migrations, harness, pragma]
 zone: apps/pragma/test/setup-postgres.ts
@@ -82,7 +82,7 @@ restored the reset.
 **Type:** DevX check (level 2)
 
 **Reference:** commit [`60fcd964e`](https://github.com/hugoleborso/borso.fr/commit/60fcd964e8).
-`scripts/check-coupled-lists.sh` gained a section that reads every
+`scripts/gates/coupled-lists.gate.ts` gained a section that reads every
 `CREATE TABLE` out of each application's migrations and requires the name in
 both harness files. It runs in pre-commit when a migration or a harness file
 changes, and in CI.

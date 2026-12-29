@@ -10,7 +10,7 @@ maintainer inherits two checks that plant the defect themselves.
 | # | Seen | Evidence | Decision |
 | --- | --- | --- | --- |
 | 01 | 128 of 308 blocking findings are a behaviour no test holds | the oldest December technical report of each feature, 81 failed out of 104, read on 2026-12-29 | dantotsu, being rewritten on this branch: its cause did not hold |
-| 02 | 18 of 27 shell gates had no test, and 3 accepted their own defect | `scripts/planted-defects.test.ts`, run before the fixes | dantotsu, being rewritten on this branch: its cause did not hold |
+| 02 | 18 of 27 shell gates had no test, and 3 accepted their own defect | `scripts/planted-defects.test.ts`, run before the fixes | dantotsu: a-gate-that-recognised-nothing-printed-success |
 | 03 | Three hooks read the artifact or end-of-turn tools by a name this session does not have: `kaizen-sweep-is-seeded`, `mockup-reads-visual-rules`, `mockup-copy`. `screens-shown` did not count a page published by the new tools | the tools of the session of 2026-12-29: `WrapUp`, `mcp__claude-artifacts__guide`, `mcp__claude-artifacts__publish_files` | fixed here, both names are read. `mockup-copy` had fired on 2026-12-26 under the old name, so some sessions still have it. Nothing warns of the next renaming |
 | 04 | 8 hooks have no recorded firing | `node scripts/hooks/firings.ts report`, whose record starts on 2026-12-24 | kept. Five days of silence prove nothing. Two of the eight are in row 03, three were written on 2026-12-26 or later, `no-shared-checkout-switch` is silent in a cloud session by design, and `no-hand-drawn-art` and `subagent-no-staging` guard rare acts |
 

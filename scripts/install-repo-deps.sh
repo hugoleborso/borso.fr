@@ -169,7 +169,7 @@ find /tmp -maxdepth 1 -name 'cdk.out*' -type d -exec rm -rf {} + 2>/dev/null || 
 
 # 8. Flag a branch already merged. See
 # docs/dantotsus/designated-branch-was-a-merged-pr-head.md.
-"$REPO_ROOT/scripts/check-branch-context.sh" || true
+node --disable-warning=ExperimentalWarning --import "$REPO_ROOT/scripts/typescript-resolve.mjs" "$REPO_ROOT/scripts/gates/run.ts" branch-context 2>&1 >/dev/null || true
 
 # 8b. A red main, see docs/dantotsus/a-red-main-reported-to-a-page-nobody-opens.md.
 "$REPO_ROOT/scripts/warn-red-main.sh" || true

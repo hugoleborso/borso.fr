@@ -80,4 +80,4 @@ In Borsouvertures the score « 10/10 » was 101 px wide in a column of 88. It fi
 ## Implementation pointers
 
 - Spec: `docs/features/meta/lessons-from-pr-622/spec/spec.md`, behaviour 15
-- Files: `packages/shared/fitted-text/fitted-text.setup.ts`, `packages/shared/fitted-text/fitted-text.core.ts`, `scripts/check-stylesheet-contents.sh`
+- Files: `packages/shared/fitted-text/fitted-text.setup.ts`, `packages/shared/fitted-text/fitted-text.core.ts`, `scripts/gates/stylesheet-contents.gate.ts`

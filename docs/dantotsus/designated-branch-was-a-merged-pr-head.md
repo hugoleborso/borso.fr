@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#24'
 fix-commits: [9199b11e70]
 eradication-level: 5
-eradication-paths: [scripts/check-branch-context.sh]
+eradication-paths: [scripts/gates/branch-context.gate.ts]
 time-to-detect: hours
 tags: [harness, orchestrator, conception, hooks]
 zone: .claude/skills/tech-lead-orchestrator
@@ -64,7 +64,7 @@ with `--force-with-lease`. They merged with PR #24.
 **Type:** knowledge (level 5).
 
 **Reference:** commit [`9199b11e70`](https://github.com/hugoleborso/borso.fr/commit/9199b11e70)
-added `scripts/check-branch-context.sh`. `scripts/install-repo-deps.sh:227`
+added `scripts/gates/branch-context.gate.ts`. `scripts/install-repo-deps.sh:227`
 runs it at session start. It has since changed: it now warns when a
 `claude/*` branch has no commit outside `origin/main` and its tip is not
 `origin/main` itself.
@@ -87,7 +87,7 @@ is:pr is:merged head:<branch>` and refuse when it finds one.
 `one-pull-request-per-session.core.ts` already calls `gh api` from a hook,
 so the pattern exists. No commit could then land on a merged head, whatever
 the merge method and whatever the prompt designates.
-`scripts/check-branch-context.sh` could then be deleted.
+`scripts/gates/branch-context.gate.ts` could then be deleted.
 
 **Similar instances:**
 [`orchestrator-shipped-with-stale-pr-description`](./orchestrator-shipped-with-stale-pr-description.md)

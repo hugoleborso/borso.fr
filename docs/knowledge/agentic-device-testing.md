@@ -105,7 +105,7 @@ By default the keyboard shrinks only the visual viewport. `position: fixed`,
 `%` and `dvh` measure the layout viewport, which keeps its full height, so a
 bar or a field lands under the keyboard or slides off the visible screen.
 Every app page now declares `interactive-widget=resizes-content`, and
-`scripts/check-viewport-follows-keyboard.sh` refuses a page without it. See
+`scripts/gates/viewport-follows-keyboard.gate.ts` refuses a page without it. See
 [`../dantotsus/the-keyboard-shrank-a-screen-css-could-not-see.md`](../dantotsus/the-keyboard-shrank-a-screen-css-could-not-see.md).
 
 Scrolling moves the screen too. Safari's toolbar collapses and expands while

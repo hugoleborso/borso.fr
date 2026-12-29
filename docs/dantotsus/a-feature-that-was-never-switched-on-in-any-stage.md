@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#33'
 fix-commits: [882ab2bf51, 647e2148f, cb33e10d8]
 eradication-level: 4
-eradication-paths: [scripts/check-frontend-env-vars.sh, .github/workflows/deploy.yml]
+eradication-paths: [scripts/gates/frontend-env-vars.gate.ts, .github/workflows/deploy.yml]
 time-to-detect: months
 tags: [vite, observability, ci, github-actions, gates, process]
 zone: .github/workflows/deploy.yml
@@ -66,7 +66,7 @@ Commit `882ab2b` made the module header say reporting is off until `VITE_SENTRY_
 
 **Type:** detection (level 4), on top of a DevX check (level 2) for names.
 
-**Reference:** commit [`647e2148f`](https://github.com/hugoleborso/borso.fr/commit/647e2148f) (PR #46) added `scripts/check-frontend-env-vars.sh`, run in `.husky/pre-commit` and CI. It pairs the `VITE_*` variables the sites read with the ones the workflows set, and fails on a variable read and never set, unless `ALLOWED_UNSET` gives the reason. `ALLOWED_UNSET` is empty today (read this session).
+**Reference:** commit [`647e2148f`](https://github.com/hugoleborso/borso.fr/commit/647e2148f) (PR #46) added `scripts/gates/frontend-env-vars.gate.ts`, run in `.husky/pre-commit` and CI. It pairs the `VITE_*` variables the sites read with the ones the workflows set, and fails on a variable read and never set, unless `ALLOWED_UNSET` gives the reason. `ALLOWED_UNSET` is empty today (read this session).
 
 The name check did not hold the class. [`the-variable-the-workflow-set-to-nothing.md`](./the-variable-the-workflow-set-to-nothing.md) is the same defect with the name set. `vars.PRAGMA_SENTRY_DSN` did not exist, GitHub evaluated it to an empty string, and pragma ran 17 days in prod with Sentry off. Commit [`cb33e10d8`](https://github.com/hugoleborso/borso.fr/commit/cb33e10d8) (PR #263) added a step to `deploy.yml` that fails a prod deploy with an empty DSN:
 

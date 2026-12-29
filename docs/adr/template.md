@@ -6,7 +6,7 @@
 - **Tags:** {{feature-slug}}, {{area: cdk | data | observability | ...}}
 
 <!-- Delete every comment and replace every {{placeholder}} before committing.
-Keep the section names and their order. `scripts/check-adr-criteria.sh` reads
+Keep the section names and their order. `scripts/gates/adr-criteria.gate.ts` reads
 two of them, and every record shares them.
 
 Status goes `proposed` on creation, then `accepted` once merged, stamped by

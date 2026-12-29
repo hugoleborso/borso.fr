@@ -17,6 +17,7 @@
         "scripts/knip/*.ts",
         "scripts/mockup/*.ts",
         "scripts/kaizen/*.ts",
+        "scripts/gates/*.gate.ts",
         "scripts/hooks/hook.ts",
         "scripts/changed-statements.ts",
         "scripts/changed-wires.ts",

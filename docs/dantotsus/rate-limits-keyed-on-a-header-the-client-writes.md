@@ -168,7 +168,7 @@ The exploit still reaches agents. The body of
 "a fresh rate-limit bucket per `X-Forwarded-For`".
 
 **Proposed:** rewrite that summary to name `POST /api/__test/rate-limits/reset`.
-Then have `scripts/check-knowledge-triggers.sh` refuse a knowledge `summary:`
+Then have `scripts/gates/knowledge-triggers.gate.ts` refuse a knowledge `summary:`
 that names a header `no-client-supplied-address-header` bans, reading the list
 from the rule's export rather than a copy. That makes the hook unable to print
 the bypass as a tip again. Neither exists yet.

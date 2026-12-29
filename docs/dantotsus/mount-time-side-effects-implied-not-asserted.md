@@ -121,7 +121,7 @@ still maps only "Every Q.O.D. number and every 'Changes' entry from the spec".
 Add "every numbered happy-path step" to that mapping rule, and delete the
 *Mount-time contract* table (line 21), which covers one kind of step the rule
 would then cover. Hold the rule with a pre-commit check in the shape of
-`scripts/check-spec-records.sh` that refuses a new `plan.md` with no row for a
+`scripts/gates/spec-records.gate.ts` that refuses a new `plan.md` with no row for a
 numbered happy-path step of its spec. A step the spec names could then not be
 dropped by the plan, whatever kind of write it asks for.
 

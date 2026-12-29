@@ -6,7 +6,7 @@ severity: high
 related-pr: '#50'
 fix-commits: [e79224055f, 2e581bcfec, 67bf3a3d6, c54e32da7]
 eradication-level: 2
-eradication-paths: [scripts/check-negative-claims-are-dated.sh, scripts/phone.sh, .husky/pre-commit, .github/workflows/ci.yml]
+eradication-paths: [scripts/gates/negative-claims-are-dated.gate.ts, scripts/phone.sh, .husky/pre-commit, .github/workflows/ci.yml]
 time-to-detect: 14 hours
 tags: [harness, tooling, ux, validation, claude-md, process]
 zone: docs/knowledge/driving-previews-with-agent-browser-and-argent.md
@@ -121,7 +121,7 @@ Two mechanisms hold today.
    claimed: `scripts/browser/touch-tap.ts` still opens its own CDP connection
    to that browser, by design (`phone.sh:65-71`).
 2. **An undated negative claim is refused.**
-   `scripts/check-negative-claims-are-dated.sh` runs in `.husky/pre-commit`
+   `scripts/gates/negative-claims-are-dated.gate.ts` runs in `.husky/pre-commit`
    (line 336) and in `ci.yml` (line 141). A knowledge entry that says
    something does not work must carry `Last verified: YYYY-MM-DD`. Quoted and
    code-spanned text is stripped first. Age prints a warning past 180 days and

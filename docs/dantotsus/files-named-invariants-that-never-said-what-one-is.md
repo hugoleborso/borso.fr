@@ -47,7 +47,7 @@ The session's own answer at 14:29 states the strict sense: "Un invariant est vra
 ## Detection failure causes
 
 - **Typing, linter:** prose.
-- **The gate:** `scripts/check-vocabulary-paths.sh` checks the form of a rule and that its test exists. Whether a rule belongs is a judgement on its meaning.
+- **The gate:** `scripts/gates/vocabulary-paths.gate.ts` checks the form of a rule and that its test exists. Whether a rule belongs is a judgement on its meaning.
 - **Review:** four technical validation rounds read the spec, and the spec never asked the question. The `reviewer` lines of `01-naming.md` check that a rule is true and that its test asserts it, not that it belongs.
 - **The operator:** caught it on the first examples he read in his own words.
 

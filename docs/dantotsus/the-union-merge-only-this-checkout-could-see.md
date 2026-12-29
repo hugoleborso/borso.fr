@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#351'
 fix-commits: [8230bcebe]
 eradication-level: 1
-eradication-paths: [scripts/check-coupled-lists.sh, .husky/pre-push]
+eradication-paths: [scripts/gates/coupled-lists.gate.ts, .husky/pre-push]
 time-to-detect: hours
 tags: [git, gates, ci, github-actions]
 zone: .husky/pre-push
@@ -71,7 +71,7 @@ only had harm left to do, on branches cut before it was removed.
 
 - **pre-push:** it measured a different merge than the one it guards, so it passed.
 - **The session:** it piped the push through `grep -E "pass:|fail"` and told the operator the preview was redeploying without reading a run. The empty-checks hook only speaks when someone reads the checks, which happened at merge time.
-- **ADR index:** `scripts/check-adr-numbers-resolve.sh` checks that rows resolve, and every resurrected row did.
+- **ADR index:** `scripts/gates/adr-numbers-resolve.gate.ts` checks that rows resolve, and every resurrected row did.
 
 ## Countermeasure
 

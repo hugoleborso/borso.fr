@@ -50,7 +50,7 @@ scripts/db-read.sh "…" | tail -2; echo "exit=${PIPESTATUS[0]}"
 The same shape has bitten this repository twice in code rather than at the
 keyboard, both times because a pipeline's status was not the one the author
 meant: the `no-swallowed-push` hook exists because `git push | tail` discards
-the push's failure, and `check-pwa-assets` reported a missing icon because
+the push's failure, and `pwa-assets` reported a missing icon because
 `printf | grep -q` races under `pipefail`. The hook covers git; nothing covers
 a verification you type once.
 

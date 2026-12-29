@@ -16,8 +16,8 @@ Upstream files do not follow this repository's rules, and four gates read every 
 | --- | --- | --- |
 | oxlint | comments and style rules in the skill's browser scripts | `ignorePatterns` in `.oxlintrc.json` |
 | oxfmt | formatting of the same scripts | `ignorePatterns` in `.oxfmtrc.json` |
-| `scripts/check-instructions-name-installed-tools.sh` | `npx impeccable`, which here is the skill's own launcher | the `INSTRUCTION_SURFACES` pathspec |
-| `scripts/check-named-paths-exist.sh` | paths of a project that installs the skill's hook | the `git ls-files` pathspec |
+| `scripts/gates/instructions-name-installed-tools.gate.ts` | `npx impeccable`, which here is the skill's own launcher | its `VENDORED` pattern |
+| `scripts/gates/named-paths-exist.gate.ts` | paths of a project that installs the skill's hook | the `files` pattern of its `.claude/` surface |
 
 Scope all four in the same commit, with the reason written beside each exclusion, and add to `PROVENANCE.md` the command to run where the upstream text names one that does not exist here.
 

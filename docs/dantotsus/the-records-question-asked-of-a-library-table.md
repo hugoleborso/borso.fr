@@ -6,10 +6,10 @@ severity: low
 related-pr: '#334'
 fix-commits: [self]
 eradication-level: 2
-eradication-paths: [scripts/check-spec-records.sh, .claude/skills/specification/SKILL.md]
+eradication-paths: [scripts/gates/spec-records.gate.ts, .claude/skills/specification/SKILL.md]
 time-to-detect: months
 tags: [meta, process, skills, operator]
-zone: scripts/check-spec-records.sh
+zone: scripts/gates/spec-records.gate.ts
 recurs: none (the-operator-redrew-the-feature-on-the-preview is the defect this gate prevents; this is its gate asking too much)
 ---
 
@@ -29,7 +29,7 @@ the shipping session's transcript.
 
 - The operator was asked nine questions he called noise.
   - Why? `/specification` step 3 says to ask both *Records* questions "for every new record".
-    - Why every one? `scripts/check-spec-records.sh` refuses a spec whose Records row for any created table lacks a dated answer.
+    - Why every one? `scripts/gates/spec-records.gate.ts` refuses a spec whose Records row for any created table lacks a dated answer.
       ```bash
       if [ "$cells" -lt 4 ] || ! grep -qE "$DATE_PATTERN" <<<"$answer"; then # ❌ only an operator's date passes
       ```

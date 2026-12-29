@@ -65,7 +65,7 @@ The agent confronted the client, product and designer perspectives with `AskUser
 
 What holds today is that checklist in `.claude/skills/specification/template.md` and step 2 of `SKILL.md`. It is still self-reported. The agent that judges a perspective N/A is the one that ticks its box, so the Method condition is unchanged. The level is 5, not the "DevX check" the first version of this entry claimed.
 
-**Proposed:** extend `scripts/check-spec-records.sh`, which pre-commit already runs on every `docs/features/*/spec/spec.md` (`.husky/pre-commit:343`), or add a sibling beside it. It would require each line under `## Perspectives confronted` of a spec added on the branch to carry the operator's answer dated `YYYY-MM-DD`, the same proof `### Records` rows carry. A spec with an undated tick is then refused at commit. The script already skips specs that exist on `origin/main`, so old specs are not reopened.
+**Proposed:** extend `scripts/gates/spec-records.gate.ts`, which pre-commit already runs on every `docs/features/*/spec/spec.md` (`.husky/pre-commit:343`), or add a sibling beside it. It would require each line under `## Perspectives confronted` of a spec added on the branch to carry the operator's answer dated `YYYY-MM-DD`, the same proof `### Records` rows carry. A spec with an undated tick is then refused at commit. The script already skips specs that exist on `origin/main`, so old specs are not reopened.
 
 **Proof it can fail:** not tried, because the proposal is not built.
 

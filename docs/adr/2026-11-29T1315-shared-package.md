@@ -44,7 +44,7 @@ app, it moves it into the package, and the second import admits it.
 
 - `+` The conflict retry, the storage adapter and the stored value parser
   exist once, with one test each at 100% coverage and mutation.
-- `+` `scripts/check-app-registration.sh` refuses a database client whose
+- `+` `scripts/gates/app-registration.gate.ts` refuses a database client whose
   `drizzle(` call skips `retryingConflictAbortsOf`, so no app ships an
   unretried client again.
 - `-` A change under `packages/shared/**` makes every importing app a deploy

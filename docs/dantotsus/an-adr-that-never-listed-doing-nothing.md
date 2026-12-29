@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#101'
 fix-commits: none (the eradication is a proposed gate in check-adr-criteria.sh, waiting for the operator's choice)
 eradication-level: 5
-eradication-paths: [scripts/check-adr-criteria.sh]
+eradication-paths: [scripts/gates/adr-criteria.gate.ts]
 time-to-detect: days
 tags: [adr, process, secrets, pragma]
 zone: .claude/skills/adr
@@ -111,7 +111,7 @@ The newest, `docs/adr/2026-11-27T1426-qr-code-library-for-visitor-qr.md`,
 lists options A to D, four ways to draw a QR code and none without one. A
 stronger mechanism is possible, so the prose alone does not pass.
 
-**Proposed (the eradication):** extend `scripts/check-adr-criteria.sh`, which
+**Proposed (the eradication):** extend `scripts/gates/adr-criteria.gate.ts`, which
 already refuses an ADR by its section shape from the id `2026-11-03T1438` on
 (`FIRST_CHECKED_ID`). From a new cut-off id, it would also refuse an ADR whose
 `## Alternatives considered` has no `### Option` heading containing "Do

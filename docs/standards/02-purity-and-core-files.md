@@ -283,7 +283,7 @@ CI. **Mutation runs in CI** on the pull request, and once before it opens. See
 - `gate:stryker` fails when a mutant survives in a changed pure file, and its
   shared `stryker-zero-test-guard.js` reporter fails a run in which a covered
   mutant executed no test, because that score was never measured.
-- `script:scripts/check-pure-modules-have-callers.sh` fails a pure module whose
+- `script:scripts/gates/pure-modules-have-callers.gate.ts` fails a pure module whose
   only consumer is its own test, which otherwise scores full marks on both
   gates while running nowhere.
 - `reviewer` checks that a limit or a rule written in a site does not restate

@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#81'
 fix-commits: [8621866aa, 03e16d4d6d]
 eradication-level: 2
-eradication-paths: [lint-rules/no-comments.js, .oxlintrc.json, scripts/check-vocabulary-paths.sh]
+eradication-paths: [lint-rules/no-comments.js, .oxlintrc.json, scripts/gates/vocabulary-paths.gate.ts]
 time-to-detect: months
 tags: [documentation, last-loop-lepin, meta, gates, domain-model, code-quality]
 zone: apps/last-loop-lepin/VOCABULARY.md
@@ -61,7 +61,7 @@ PR #81 removed the header with every other comment. The vocabulary now states th
 
 **Type:** DevX check (level 2). `borso/no-comments` is a lint rule that refuses a comment at commit time.
 
-**Reference:** commit [`8621866aa`](https://github.com/hugoleborso/borso.fr/commit/8621866aa) added `borso/no-comments`, and `.oxlintrc.json` sets it to `error` today. Commit [`03e16d4d6d`](https://github.com/hugoleborso/borso.fr/commit/03e16d4d6d) added the comment-citation check to `scripts/check-vocabulary-paths.sh`.
+**Reference:** commit [`8621866aa`](https://github.com/hugoleborso/borso.fr/commit/8621866aa) added `borso/no-comments`, and `.oxlintrc.json` sets it to `error` today. Commit [`03e16d4d6d`](https://github.com/hugoleborso/borso.fr/commit/03e16d4d6d) added the comment-citation check to `scripts/gates/vocabulary-paths.gate.ts`.
 
 A header cannot be written any more, so it cannot decay and cannot be copied. The vocabulary check also refuses a sentence that cites one:
 

@@ -1,0 +1,546 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync, copyFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import { listRefusalsOf, plantRepository, type Tree } from './in-memory-repository.adapter.ts';
+import { launchGates, listGateNames, loadGate } from './launch-gates.ts';
+import type { Branch } from './repository.types.ts';
+
+interface Defect {
+  readonly tree: Tree;
+  readonly names: string;
+  readonly branch?: Branch;
+}
+
+interface Plant {
+  readonly clean: Tree;
+  readonly defects: Readonly<Record<string, Defect>>;
+}
+
+const FRENCH = 'La décision est de garder la page pour les membres, et nous ne la prenons pas.\n';
+const MIGRATIONS = 'apps/demo/api/src/database/migrations';
+const PIPEFAIL = '#!/usr/bin/env bash\nset -euo pipefail\n';
+const SPEC = 'docs/features/demo/songs/spec/spec.md';
+const SPEC_TABLE = '# Songs\n\nCREATE TABLE "song" ("id" text);\n\n### Records\n\n';
+const RECORD_ROW = '| song | its own record | the song page | yes, 2026-12-01 |\n';
+const PUBLIC = 'apps/demo/site/public';
+const PAGE =
+  '<meta name="viewport" content="width=device-width, interactive-widget=resizes-content" />\n<link rel="manifest" href="/manifest.webmanifest" />\n<link rel="apple-touch-icon" href="/apple.png" />\n';
+const INSTALLABLE: Tree = {
+  'apps/demo/site/index.html': PAGE,
+  [`${PUBLIC}/apple.png`]: 'png',
+  [`${PUBLIC}/icon.png`]: 'png',
+  [`${PUBLIC}/manifest.webmanifest`]: JSON.stringify({
+    icons: [
+      { src: '/icon.png', sizes: '192x192' },
+      { src: '/icon.png', sizes: '512x512', purpose: 'maskable' },
+    ],
+  }),
+};
+const CLONE_ADR = 'docs/adr/2026-08-09T1654-pragma-previews-clone-production.md';
+const NAMING_STANDARD =
+  '## A file name says what the file contains\n\n| `.core.ts` | a decision |\n\n## Next\n';
+const GLOSSARY = '# Vocabulary\n\n## Song\n\nA song.\n\nLives in: `api/src/songs/`\n';
+
+const PLANTED_DEFECTS: Readonly<Record<string, Plant>> = {
+  'adr-criteria': {
+    clean: {
+      'docs/adr/2099-01-01T0000-a.md': '## Criteria\n\n| Criterion | Raised by |\n\n## Decision\n',
+    },
+    defects: {
+      'criteria written after the decision': {
+        tree: { 'docs/adr/2099-01-01T0000-a.md': '## Decision\n\n## Criteria\n' },
+        names: 'no ## Criteria section before ## Decision',
+      },
+    },
+  },
+  'adr-numbers-resolve': {
+    clean: { 'docs/adr/2099-01-01T0000-a.md': '# ADR-2099-01-01T0000: A\n' },
+    defects: {
+      'a heading of another minute': {
+        tree: { 'docs/adr/2099-01-01T0000-a.md': '# ADR-2099-01-01T0001: A\n' },
+        names: 'the heading says 2099-01-01T0001',
+      },
+    },
+  },
+  'app-registration': {
+    clean: {
+      '.github/path-filters.yml': "demo: 'apps/demo/**'\n",
+      'README.md': '# demo\n',
+      'apps/demo/package.json': '{}\n',
+    },
+    defects: {
+      'an app no path filter names': {
+        tree: { 'apps/other/package.json': '{}\n' },
+        names: 'other has no filter',
+      },
+    },
+  },
+  'branch-context': {
+    clean: { 'a.txt': 'a\n' },
+    defects: {
+      'a branch whose work already shipped': {
+        tree: {},
+        branch: { name: 'claude/demo', hasShipped: true },
+        names: 'claude/demo: is fully merged into origin/main',
+      },
+    },
+  },
+  'coupled-lists': {
+    clean: {
+      'apps/pragma/cdk/lib/stack.ts':
+        "const SECRET_TABLES = ['app_config'];\ntableBlocklist: [...SECRET_TABLES],\ntablesToReplace: ['take'],\n",
+      [CLONE_ADR]: '| `tableBlocklist` | `app_config` |\n| `tablesToReplace` | `take` |\n',
+      'scripts/blueprints/blueprint-utils.ts': "  ['.core.ts', 'core'],\n",
+      'docs/standards/01-naming.md': NAMING_STANDARD,
+    },
+    defects: {
+      'a table the decision does not list': {
+        tree: {
+          'apps/pragma/cdk/lib/stack.ts':
+            "const SECRET_TABLES = ['app_config', 'member'];\ntableBlocklist: [...SECRET_TABLES],\ntablesToReplace: ['take'],\n",
+        },
+        names: 'puts [app_config member] in tableBlocklist',
+      },
+      'a suffix the naming standard does not define': {
+        tree: {
+          'scripts/blueprints/blueprint-utils.ts':
+            "  ['.core.ts', 'core'],\n  ['.store.ts', 's'],\n",
+        },
+        names: "knows the '.store.ts' layer",
+      },
+    },
+  },
+  'dated-records-are-append-only': {
+    clean: { 'docs/features/demo/songs/validation/report.md': 'PASS\n' },
+    defects: {
+      'a report edited after its day': {
+        tree: { 'docs/features/demo/songs/validation/report.md': 'FAIL\n' },
+        names: 'docs/features/demo/songs/validation/report.md: a dated record was edited',
+      },
+      'a report deleted': {
+        tree: { 'docs/features/demo/songs/validation/report.md': null },
+        names: 'docs/features/demo/songs/validation/report.md',
+      },
+    },
+  },
+  'docs-are-english': {
+    clean: { 'docs/adr/2099-01-01T0000-a.md': 'We keep the page.\n' },
+    defects: {
+      'a record written in French': {
+        tree: { 'docs/adr/2099-01-01T0000-a.md': FRENCH.repeat(6) },
+        names: 'reads as French',
+      },
+    },
+  },
+  'docs-state-no-moment': {
+    clean: { 'docs/knowledge/a.md': 'The script runs one agent.\n' },
+    defects: {
+      'a sentence true for a day': {
+        tree: { 'docs/knowledge/a.md': 'The script has never run.\n' },
+        names: 'docs/knowledge/a.md:1',
+      },
+    },
+  },
+  'frontend-env-vars': {
+    clean: {
+      'apps/demo/site/src/main.ts': 'import.meta.env.VITE_ONE;\n',
+      'apps/other/site/main.ts': 'export {};\n',
+      '.github/workflows/deploy.yml':
+        "env:\n  VITE_ONE: ${{ vars.ONE }}\n  VITE_TWO: ${{ matrix.app == 'demo' && vars.TWO || '' }}\n",
+    },
+    defects: {
+      'a variable no workflow sets': {
+        tree: { 'apps/demo/site/src/main.ts': 'import.meta.env.VITE_GONE;\n' },
+        names: "VITE_GONE is read by demo's site",
+      },
+      'a variable taken out of the environment by name': {
+        tree: { 'apps/demo/site/src/main.ts': 'const { VITE_NEW } = import.meta.env;\n' },
+        names: "VITE_NEW is read by demo's site",
+      },
+      'a variable read between brackets': {
+        tree: { 'apps/demo/site/src/main.ts': "import.meta.env['VITE_NEW'];\n" },
+        names: "VITE_NEW is read by demo's site",
+      },
+      'a variable whose name is built at run time': {
+        tree: { 'apps/demo/site/src/main.ts': 'import.meta.env[`VITE_${stage}`];\n' },
+        names: 'a VITE_ name built at run time',
+      },
+      'a variable set for another app': {
+        tree: { 'apps/other/site/main.ts': 'import.meta.env.VITE_TWO;\n' },
+        names: "VITE_TWO is read by other's site",
+      },
+    },
+  },
+  'instructions-name-installed-tools': {
+    clean: {
+      'node_modules/.bin/vitest': '',
+      'apps/demo/package.json': '{ "name": "@borso-app/demo" }\n',
+      '.claude/skills/a/SKILL.md':
+        'Run `pnpm exec vitest`, then `pnpm --filter @borso-app/demo test`.\n',
+    },
+    defects: {
+      'a tool that is not installed': {
+        tree: { '.claude/skills/a/SKILL.md': 'Run `pnpm exec biome lint`.\n' },
+        names: 'names `biome`',
+      },
+      'a workspace that does not exist': {
+        tree: { '.claude/skills/a/SKILL.md': 'Run `pnpm --filter @borso/demo2 test`.\n' },
+        names: 'filters on `@borso/demo2`',
+      },
+    },
+  },
+  'migration-sql-dsql-compat': {
+    clean: { [`${MIGRATIONS}/0001_a.sql`]: 'ALTER TABLE "song" ADD COLUMN "key" text;\n' },
+    defects: {
+      'a column drop': {
+        tree: { [`${MIGRATIONS}/0002_b.sql`]: 'ALTER TABLE "song" DROP COLUMN "key";\n' },
+        names: 'DROP COLUMN is rejected by DSQL',
+      },
+      'a column drop in a folder that was renamed': {
+        tree: { 'apps/demo/api/src/database/moves/a/b/0002_b.sql': 'ALTER TABLE a DROP COLUMN b;' },
+        names: 'DROP COLUMN is rejected by DSQL',
+      },
+      'a column drop after two dashes in a text': {
+        tree: { [`${MIGRATIONS}/0002_b.sql`]: "SELECT '--'; ALTER TABLE a DROP COLUMN b;" },
+        names: 'DROP COLUMN is rejected by DSQL',
+      },
+    },
+  },
+  'named-paths-exist': {
+    clean: {
+      'docs/a.md': 'a\n',
+      'scripts/a.sh': '# See docs/a.md.\nscripts/b.sh\n',
+      'scripts/b.sh': 'true\n',
+      'CLAUDE.md': 'Read `docs/a.md`.\n',
+    },
+    defects: {
+      'a script citing a document that is gone': {
+        tree: { 'scripts/a.sh': '# See docs/gone.md.\n' },
+        names: 'scripts/a.sh:1: cites docs/gone.md',
+      },
+      'an instruction naming a path that is gone': {
+        tree: { 'CLAUDE.md': 'Read `docs/gone`.\n' },
+        names: 'CLAUDE.md:1: names docs/gone',
+      },
+      'a script calling one that is gone': {
+        tree: { 'scripts/b.sh': null },
+        names: 'calls scripts/b.sh',
+      },
+    },
+  },
+  'negative-claims-are-dated': {
+    clean: { 'docs/knowledge/a.md': 'The tap does not work.\n\nLast verified: 2026-12-01\n' },
+    defects: {
+      'a tool called broken with no date': {
+        tree: { 'docs/knowledge/a.md': 'The tap does not work.\n' },
+        names: 'docs/knowledge/a.md:1: says something does not work, with no date',
+      },
+    },
+  },
+  'no-comments-in-styles-and-markup': {
+    clean: { 'a.css': 'a { color: red; }\n', 'a.svg': '<svg />\n' },
+    defects: {
+      'a comment in a stylesheet': {
+        tree: { 'a.css': 'a {\n  /* why */\n}\n' },
+        names: 'a.css:2: carries a comment',
+      },
+      'a comment over two lines of a drawing': {
+        tree: { 'a.svg': '<svg>\n<!-- one\ntwo --></svg>\n' },
+        names: 'a.svg:2: carries a comment',
+      },
+    },
+  },
+  'no-media-in-docs': {
+    clean: { 'docs/a.md': 'a\n' },
+    defects: {
+      'a screenshot added under docs': {
+        tree: { 'docs/features/demo/songs/validation/visual/a.png': 'png' },
+        names: 'visual/a.png: an image or a recording',
+      },
+    },
+  },
+  'no-null-bytes': {
+    clean: { 'a.ts': "export const separator = ' ';\n" },
+    defects: {
+      'an invisible byte in a string': {
+        tree: { 'a.ts': "export const separator = '\0';\n" },
+        names: 'a.ts: carries a NUL byte',
+      },
+    },
+  },
+  'no-racy-pipelines': {
+    clean: { 'a.sh': `${PIPEFAIL}find . -name a -print -quit\n` },
+    defects: {
+      'a walk piped into head': {
+        tree: { 'a.sh': `${PIPEFAIL}find . -name a | head -1\n` },
+        names: 'a.sh:3: pipes a directory walk',
+      },
+      'a walk whose head is three lines below': {
+        tree: { 'a.sh': `${PIPEFAIL}find . \\\n  -name a \\\n  | head -1\n` },
+        names: 'a.sh:3: pipes a directory walk',
+      },
+    },
+  },
+  'non-module-scripts': {
+    clean: { 'apps/demo/site/index.html': '<script type="module" src="/main.tsx"></script>\n' },
+    defects: {
+      'a script Vite does not bundle': {
+        tree: { 'apps/demo/site/index.html': '<script src="/main.js"></script>\n' },
+        names: 'apps/demo/site/index.html:1',
+      },
+      'a script tag over two lines': {
+        tree: { 'apps/demo/site/index.html': '<script\n  src="/main.js"\n></script>\n' },
+        names: 'apps/demo/site/index.html',
+      },
+      'a type that belongs to another attribute': {
+        tree: { 'apps/demo/site/index.html': '<script data-type="module" src="/a.js"></script>\n' },
+        names: 'apps/demo/site/index.html:1',
+      },
+      'a bracket inside an attribute before the source': {
+        tree: { 'apps/demo/site/index.html': "<script data-if='a>b' src='/a.js'></script>\n" },
+        names: 'apps/demo/site/index.html:1',
+      },
+      'an apostrophe inside an unquoted attribute': {
+        tree: { 'apps/demo/site/index.html': "<script data-x=it's src=/a.js></script>\n" },
+        names: 'apps/demo/site/index.html:1: the script /a.js lacks type="module"',
+      },
+      'a type written twice, of which a browser keeps the first': {
+        tree: {
+          'apps/demo/site/index.html':
+            '<script type="text/javascript" type="module" src="/a.js"></script>\n',
+        },
+        names: 'the script /a.js lacks type="module"',
+      },
+      'a comment a browser closes at once': {
+        tree: { 'apps/demo/site/index.html': '<!--><script src="/a.js"></script><p>-->\n' },
+        names: 'the script /a.js lacks type="module"',
+      },
+      'a comment opened inside the text of a script': {
+        tree: {
+          'apps/demo/site/index.html':
+            '<script>const a = "<!--"</script><script src="/b.js"></script><!-- x -->\n',
+        },
+        names: 'the script /b.js lacks type="module"',
+      },
+      'a page outside the site folder, with the short extension': {
+        tree: { 'apps/demo/web/old.htm': '<script src="/a.js"></script>\n' },
+        names: 'the script /a.js lacks type="module"',
+      },
+      'a quote its tag never closes': {
+        tree: { 'apps/demo/site/index.html': '<script src="/a.js" data-x="a></script>\n' },
+        names: 'apps/demo/site/index.html:1: a script tag no HTML parser finds here',
+      },
+      'a script tag its page never closes': {
+        tree: { 'apps/demo/site/index.html': '<title>a</title>\n<script src="/a.js"' },
+        names: 'apps/demo/site/index.html:2: a script tag no HTML parser finds here',
+      },
+    },
+  },
+  'numbered-sequences': {
+    clean: { [`${MIGRATIONS}/0001_a.sql`]: '', [`${MIGRATIONS}/0002_b.sql`]: '' },
+    defects: {
+      'a number two migrations claim': {
+        tree: { [`${MIGRATIONS}/0002_c.sql`]: '' },
+        names: '0002 is claimed by more than one migration',
+      },
+      'a minute two records claim': {
+        tree: { 'docs/adr/2099-01-01T0000-a.md': '', 'docs/adr/2099-01-01T0000-b.md': '' },
+        names: '2099-01-01T0000 is claimed by more than one architecture decision record',
+      },
+    },
+  },
+  'package-scripts-are-commands': {
+    clean: { 'package.json': '{ "scripts": { "knip": "knip" } }\n' },
+    defects: {
+      'a version in place of a command': {
+        tree: { 'package.json': '{ "scripts": { "knip": "6.33.0" } }\n' },
+        names: 'knip -> 6.33.0',
+      },
+      'a manifest no parser reads': {
+        tree: { 'package.json': '{ "scripts": ' },
+        names: 'package.json: Unexpected end of JSON input',
+      },
+    },
+  },
+  'pure-modules-have-callers': {
+    clean: {
+      'apps/demo/api/src/a.core.ts': 'export const a = 1;\n',
+      'apps/demo/api/src/a.core.test.ts': "import { a } from './a.core';\n",
+      'apps/demo/api/src/main.ts': "import { a } from './a.core';\n",
+    },
+    defects: {
+      'a module only its test calls': {
+        tree: { 'apps/demo/api/src/main.ts': 'export {};\n' },
+        names: 'a.core.ts: has no caller outside its own test',
+      },
+    },
+  },
+  'pwa-assets': {
+    clean: INSTALLABLE,
+    defects: {
+      'an icon that is not there': {
+        tree: { [`${PUBLIC}/icon.png`]: null },
+        names: 'manifest names /icon.png',
+      },
+      'a home screen icon that is not there': {
+        tree: { [`${PUBLIC}/apple.png`]: null },
+        names: 'apple-touch-icon points at /apple.png',
+      },
+      'a tab icon that is not there, its attributes in the other order': {
+        tree: { 'apps/demo/site/index.html': `${PAGE}<link href="/tab.svg" rel="icon" />\n` },
+        names: 'favicon points at /tab.svg',
+      },
+      'a tab icon that is not there, under its older name': {
+        tree: {
+          'apps/demo/site/index.html': `${PAGE}<link rel="shortcut icon" href="/old.ico" />\n`,
+        },
+        names: 'favicon points at /old.ico',
+      },
+    },
+  },
+  'spec-records': {
+    clean: { [SPEC]: `${SPEC_TABLE}${RECORD_ROW}` },
+    defects: {
+      'a table the operator never answered for': {
+        tree: { [SPEC]: SPEC_TABLE },
+        names: 'the branch creates table song',
+      },
+      'an answer with no date': {
+        tree: { [SPEC]: `${SPEC_TABLE}| song | its own record | the song page | yes |\n` },
+        names: 'the Records row for song needs four cells',
+      },
+    },
+  },
+  'stylesheet-contents': {
+    clean: { 'apps/demo/site/src/app.css': '@theme {\n  --spacing-bar: 1rem;\n}\n' },
+    defects: {
+      'a class rule': {
+        tree: { 'apps/demo/site/src/app.css': '@layer base {\n  .bar,\n  p { margin: 0; }\n}\n' },
+        names: 'apps/demo/site/src/app.css:2: .bar is a class selector',
+      },
+      'an identifier rule': {
+        tree: { 'apps/demo/site/src/app.css': '@layer base {\n  #bar { margin: 0; }\n}\n' },
+        names: '#bar is an id selector',
+      },
+      'an element rule outside a layer': {
+        tree: { 'apps/demo/site/src/app.css': '@media print {\n  p { margin: 0; }\n}\n' },
+        names: 'apps/demo/site/src/app.css:2: p is an unlayered rule',
+      },
+      'a token read per element in a static theme': {
+        tree: { 'apps/demo/site/src/app.css': '@theme {\n  --a: var(--b, 1px);\n}\n' },
+        names: 'app.css:2: var(--b) is a per-element var() in a static @theme',
+      },
+      'a font feature that beats every utility': {
+        tree: { 'apps/demo/site/src/app.css': ":root {\n  font-feature-settings: 'tnum';\n}\n" },
+        names: 'app.css:2: font-feature-settings overrides',
+      },
+      'a stylesheet no parser reads': {
+        tree: { 'apps/demo/site/src/app.css': '@theme {\n' },
+        names: 'Unclosed block',
+      },
+      'a second stylesheet': {
+        tree: { 'apps/demo/site/src/other.css': '@theme {\n  --spacing-b: 1rem;\n}\n' },
+        names: 'apps/demo ships more than one stylesheet',
+      },
+    },
+  },
+  'viewport-follows-keyboard': {
+    clean: { 'apps/demo/site/index.html': PAGE },
+    defects: {
+      'a page the keyboard covers': {
+        tree: {
+          'apps/demo/site/index.html': '<meta name="viewport" content="width=device-width" />\n',
+        },
+        names: 'apps/demo/site/index.html: the viewport meta lacks',
+      },
+      'the same page with its attributes in the other order': {
+        tree: {
+          'apps/demo/site/two.html': '<meta content="width=device-width" name="viewport" />\n',
+        },
+        names: 'apps/demo/site/two.html: the viewport meta lacks',
+      },
+      'a page with no viewport beside a right one': {
+        tree: {
+          'apps/demo/site/bare.html': '<!-- <meta name="viewport" /> -->\n<title>Bare</title>\n',
+        },
+        names: 'apps/demo/site/bare.html: the viewport meta lacks',
+      },
+      'a meta tag its page never closes': {
+        tree: { 'apps/demo/site/cut.html': '<meta name="viewport"' },
+        names: 'apps/demo/site/cut.html: a meta tag no HTML parser finds here',
+      },
+    },
+  },
+  'vocabulary-paths': {
+    clean: { 'apps/demo/VOCABULARY.md': GLOSSARY, 'apps/demo/api/src/songs/a.ts': '' },
+    defects: {
+      'a term whose folder is gone': {
+        tree: { 'apps/demo/VOCABULARY.md': GLOSSARY.replace('songs/', 'gone/') },
+        names: 'points at api/src/gone/',
+      },
+    },
+  },
+};
+
+const RUNS_ANOTHER_PROGRAM = 'knowledge-triggers';
+const ENTRY = 'docs/knowledge/a.md';
+const DELIVERED = "---\nsummary: A trap.\ntriggers:\n  commands:\n    - 'aws s3'\n---\n";
+
+const plantedDefects = Object.entries(PLANTED_DEFECTS).flatMap(([name, { clean, defects }]) =>
+  Object.entries(defects).map(([defect, planted]) => ({ name, defect, clean, ...planted })),
+);
+
+describe('a gate proves it catches its defect', () => {
+  it('has a planted defect for every gate, and none for a gate that is gone', () => {
+    const planted = [...Object.keys(PLANTED_DEFECTS), RUNS_ANOTHER_PROGRAM].toSorted();
+
+    expect(planted).toStrictEqual(listGateNames());
+  });
+
+  it.each(plantedDefects)('$name names $defect', async (planted) => {
+    const { name, clean, tree, branch, names } = planted;
+    const gate = await loadGate(name);
+
+    expect(listRefusalsOf(gate, { tree: clean })).toStrictEqual([]);
+
+    const refusals = listRefusalsOf(gate, { tree: { ...clean, ...tree }, before: clean, branch });
+
+    expect(refusals.join('\n')).toContain(names);
+  });
+
+  it.each(listGateNames().filter((name) => name !== 'branch-context'))(
+    '%s refuses a repository where it recognises nothing',
+    async (name) => {
+      const report = (await loadGate(name)).run(plantRepository({ tree: {} }), { kind: 'all' });
+
+      expect(report.refusals.map(({ kind }) => kind)).toContain('unreadable');
+    },
+  );
+});
+
+describe('the gate that runs another program', () => {
+  const root = mkdtempSync(join(tmpdir(), 'knowledge-triggers-'));
+
+  afterAll(() => rmSync(root, { recursive: true }));
+
+  it('names an entry no hook can deliver', async () => {
+    const reader = 'scripts/knowledge-triggers.py';
+    mkdirSync(dirname(join(root, reader)), { recursive: true });
+    mkdirSync(dirname(join(root, ENTRY)), { recursive: true });
+    copyFileSync(resolve(import.meta.dirname, '../..', reader), join(root, reader));
+    writeFileSync(join(root, ENTRY), DELIVERED);
+    execFileSync('git', ['init', '-q'], { cwd: root });
+    execFileSync('git', ['add', '.'], { cwd: root });
+    const launch = { root, callerFolder: root, words: [RUNS_ANOTHER_PROGRAM] };
+
+    expect((await launchGates(launch)).refusals).toStrictEqual([]);
+
+    writeFileSync(join(root, ENTRY), '---\nsummary: A trap.\n---\n');
+    const { status, refusals } = await launchGates(launch);
+
+    expect(status).toBe(1);
+    expect(refusals.join('\n')).toContain('declares no trigger');
+  });
+});

@@ -73,10 +73,12 @@ Each check in `.husky/pre-commit` names itself, its scope, and its command:
 
 ```sh
 # a whole-tree check, run when a staged path matches the scope
-run_check adr-numbers-resolve '^. docs/adr/' scripts/check-adr-numbers-resolve.sh
+run_check hooks-are-typescript '^. (\.claude/settings\.json|scripts/hooks/)' \
+  node scripts/hooks/check-settings.ts
 
 # a per-file check, handed the staged paths that match
-run_check_on_files no-null-bytes '.' scripts/check-no-null-bytes.sh
+run_check_on_files migration-sql-dsql-lint 'api/src/database/migrations/.*\.sql$' \
+  node --import ./scripts/typescript-resolve.mjs scripts/check-migration-sql-dsql-lint.ts
 
 # a check that also reads what a removal breaks: `^D ` is a deleted path,
 # or the old side of a rename
@@ -87,6 +89,10 @@ run_check doc-links '\.md$|^D ' \
 The scope is matched against one `<status> <path>` line per staged path, with a
 rename split into a removal and an addition. A change to the check's own script
 runs it too, without the scope saying so.
+
+The gates of `scripts/gates/` share one entry and one Node process. Each file
+declares its own `scope`, and `isTouched` when it judges file by file, so the
+runner opens only the gates the commit concerns.
 
 A check that cannot meet its budget even on one file moves, or its tool is
 replaced by a faster one that checks the same thing. ESLint was the largest

@@ -6,10 +6,10 @@ severity: low
 related-pr: '#24'
 fix-commits: [866e0cbb11]
 eradication-level: 5
-eradication-paths: [scripts/check-branch-context.sh]
+eradication-paths: [scripts/gates/branch-context.gate.ts]
 time-to-detect: 3 months
 tags: [harness, gates, meta, git, self-improvement-loop]
-zone: scripts/check-branch-context.sh
+zone: scripts/gates/branch-context.gate.ts
 recurs: [designated-branch-was-a-merged-pr-head]
 ---
 
@@ -44,7 +44,7 @@ right.
   - `git rev-list --count origin/main..HEAD` returned zero on that branch,
     which was created from `main` seconds earlier. The same command returns
     zero on a head whose every commit merged.
-    - `scripts/check-branch-context.sh` warned on that count alone:
+    - `scripts/gates/branch-context.gate.ts` warned on that count alone:
 
       ```bash
       unmerged_count=$(git rev-list --count origin/main..HEAD 2>/dev/null || echo 0)
@@ -117,12 +117,12 @@ instance. Nothing refuses a change that brings the false positive back.
 The root cause is Man: the fresh-branch case was in the agent's context, in
 the header it wrote. Under the agentic 4M rule a document cannot eradicate
 that cause, because the document was already there. So the knowledge entry
-[`the-shell-gates-are-only-ever-run-where-they-pass`](../knowledge/the-shell-gates-are-only-ever-run-where-they-pass.md),
+[`a-gate-is-only-ever-run-where-it-passes`](../knowledge/a-gate-is-only-ever-run-where-it-passes.md),
 whose `triggers:` match `scripts/check-*.sh`, is not this entry's eradication.
 It only reaches the next agent that edits the script.
 
 **Proposed:** add `scripts/check-branch-context.test.ts`, a vitest suite on
-the model of `scripts/check-vocabulary-paths.test.ts`, which exists. It builds
+the model of `scripts/gates/vocabulary-paths.gate.test.ts`, which exists. It builds
 a scratch repository with a remote `main`, then asserts silence on a fresh
 `claude/*` branch and the warning on a merged head. CI then runs both cases on
 every change, so a script that warns on a fresh branch, or stops warning on a

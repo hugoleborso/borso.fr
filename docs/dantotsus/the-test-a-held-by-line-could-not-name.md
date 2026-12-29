@@ -6,10 +6,10 @@ severity: medium
 related-pr: '#478'
 fix-commits: [self]
 eradication-level: 2
-eradication-paths: [scripts/quality/test-titles.ts, scripts/check-vocabulary-paths.sh, scripts/check-vocabulary-paths.test.ts]
+eradication-paths: [scripts/quality/test-titles.ts, scripts/gates/vocabulary-paths.gate.ts, scripts/gates/vocabulary-paths.gate.test.ts]
 time-to-detect: weeks
 tags: [gates, invariants, testing, review, pragma]
-zone: scripts/check-vocabulary-paths.sh
+zone: scripts/gates/vocabulary-paths.gate.ts
 recurs: none (the earlier entries on Held by lines are about a test that is gone, not one the gate cannot read)
 ---
 
@@ -87,4 +87,4 @@ Three patterns were tried first, and the review of this sweep refused each on an
 
 **What stays possible:** a `Held by` line can still name a test that exists and does not fail when the rule is false. Only breaking the rule shows it, which the review does and `a-held-by-test-can-pass-for-a-reason-its-rule-never-names` says.
 
-**Similar instances:** `bash scripts/check-vocabulary-paths.sh` passes on every application, so no other line names a title the reader misses. `grep -rnE "(it|test)\.each\((Object|[A-Z_]+\.)" apps` lists the computed tables whose tests could not be named before. No test of an application uses `skipIf` today.
+**Similar instances:** `bash scripts/gates/vocabulary-paths.gate.ts` passes on every application, so no other line names a title the reader misses. `grep -rnE "(it|test)\.each\((Object|[A-Z_]+\.)" apps` lists the computed tables whose tests could not be named before. No test of an application uses `skipIf` today.

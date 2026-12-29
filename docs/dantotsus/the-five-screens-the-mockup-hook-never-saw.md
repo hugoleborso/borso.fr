@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#544'
 fix-commits: [self]
 eradication-level: 2
-eradication-paths: [scripts/hooks/checks/mockup-before-new-screen.core.ts, scripts/hooks/branch-files.core.ts, scripts/check-spec-records.sh]
+eradication-paths: [scripts/hooks/checks/mockup-before-new-screen.core.ts, scripts/hooks/branch-files.core.ts, scripts/gates/spec-records.gate.ts]
 time-to-detect: 1 day
 tags: [hooks, process, frontend, git, borsouvertures]
 zone: scripts/hooks/checks/mockup-before-new-screen.core.ts
@@ -83,5 +83,5 @@ test drives real git through a deletion on main and an unfinished merge.
 Mutation score 100 %.
 
 **Similar instances:** `grep -rn "diff-filter=A" scripts` found the same
-comparison in `scripts/check-spec-records.sh`, fixed here. `agent-after-route`
+comparison in `scripts/gates/spec-records.gate.ts`, fixed here. `agent-after-route`
 reads the shared function and gets the fix with it.

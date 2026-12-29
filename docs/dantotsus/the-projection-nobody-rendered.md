@@ -75,7 +75,7 @@ it is still written prose.
 ## Detection failure causes
 
 - **Typing:** an unused field of a returned object is not an error.
-- **Linter:** `scripts/check-pure-modules-have-callers.sh` and knip see the
+- **Linter:** `scripts/gates/pure-modules-have-callers.gate.ts` and knip see the
   function's caller, not whether its result reaches the screen.
 - **CI:** no component test rendered a filtered row.
 - **Review:** there was none. `9a945946` went to `main` without a pull

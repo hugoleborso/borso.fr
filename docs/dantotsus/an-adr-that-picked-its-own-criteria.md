@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#249'
 fix-commits: [self]
 eradication-level: 2
-eradication-paths: [scripts/check-adr-criteria.sh, .husky/pre-commit, .claude/skills/adr/template.md]
+eradication-paths: [scripts/gates/adr-criteria.gate.ts, .husky/pre-commit, .claude/skills/adr/template.md]
 time-to-detect: hours
 tags: [adr, harness, gates, pre-commit]
 zone: .claude/skills/adr/template.md
@@ -89,7 +89,7 @@ demos sit beside pragma's own 16 screens in the gallery.
 ```
 
 `.claude/skills/adr/template.md` now opens with `## Criteria` before
-`## Decision`, and each row says who raised it. `scripts/check-adr-criteria.sh`
+`## Decision`, and each row says who raised it. `scripts/gates/adr-criteria.gate.ts`
 runs in `.husky/pre-commit` on any `docs/adr/` change (`run_check adr-criteria`).
 It refuses an ADR from `2026-11-03T1438` on with no criteria section before the
 decision, no *Raised by* column, or no row raised by the operator.
@@ -117,5 +117,5 @@ rule of
 belongs in the same `check-adr-criteria.sh`.
 
 **Similar instances:** `grep -n "Raised by" docs/adr/*.md` lists every ADR the
-gate reads. `scripts/check-adr-criteria.sh` passes on the tree today, so each
+gate reads. `scripts/gates/adr-criteria.gate.ts` passes on the tree today, so each
 names at least one operator row.

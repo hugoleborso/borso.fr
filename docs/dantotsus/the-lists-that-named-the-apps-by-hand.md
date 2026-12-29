@@ -6,7 +6,7 @@ severity: low
 related-pr: '#321'
 fix-commits: [self]
 eradication-level: 2
-eradication-paths: [scripts/check-coupled-lists.sh, CLAUDE.md, docs/standards/01-naming.md]
+eradication-paths: [scripts/gates/coupled-lists.gate.ts, CLAUDE.md, docs/standards/01-naming.md]
 time-to-detect: days
 tags: [drift, gates, agents]
 zone: CLAUDE.md
@@ -140,7 +140,7 @@ With the row restored, it prints `the coupled lists agree` and exits 0.
 
 **Similar instances:** `grep -n "pragma\`, \`last-loop-lepin\`" CLAUDE.md` finds
 nothing now. CLAUDE.md still names apps in three places. The commit scopes are
-checked by `scripts/check-app-registration.sh`. The talos exception for
+checked by `scripts/gates/app-registration.gate.ts`. The talos exception for
 previews and for `db-read.sh` states a rule, not a list. The knowledge entry
 `the-production-database-is-out-of-reach-of-a-hosted-session.md` dropped its
 list too.

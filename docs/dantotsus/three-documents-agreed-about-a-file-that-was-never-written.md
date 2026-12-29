@@ -6,7 +6,7 @@ severity: low
 related-pr: '#105'
 fix-commits: [24eaf9b2d2]
 eradication-level: 2
-eradication-paths: [scripts/check-named-paths-exist.sh]
+eradication-paths: [scripts/gates/named-paths-exist.gate.ts]
 time-to-detect: days
 tags: [meta, claude-md, skills, agents, gates, documentation]
 zone: CLAUDE.md
@@ -92,7 +92,7 @@ from the contract, which is the durable artefact, and no script is committed.
 
 **Reference:** PR #106, commit `24eaf9b2d2`.
 
-`scripts/check-named-paths-exist.sh` refuses a backticked repository path that
+`scripts/gates/named-paths-exist.gate.ts` refuses a backticked repository path that
 does not resolve, in `CLAUDE.md`, `.claude/`, `scripts/`, `.husky/`,
 `.github/` and `apps/*/scripts/`. It runs in `.husky/pre-commit` and in
 `.github/workflows/ci.yml`.

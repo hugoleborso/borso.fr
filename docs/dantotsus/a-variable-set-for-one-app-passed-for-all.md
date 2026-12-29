@@ -6,10 +6,10 @@ severity: medium
 related-pr: '#163'
 fix-commits: [self]
 eradication-level: 2
-eradication-paths: [scripts/check-frontend-env-vars.sh, .github/workflows/deploy.yml]
+eradication-paths: [scripts/gates/frontend-env-vars.gate.ts, .github/workflows/deploy.yml]
 time-to-detect: days
 tags: [ci, gates, github-actions, frontend]
-zone: scripts/check-frontend-env-vars.sh
+zone: scripts/gates/frontend-env-vars.gate.ts
 recurs: [the-variable-the-workflow-set-to-nothing]
 ---
 

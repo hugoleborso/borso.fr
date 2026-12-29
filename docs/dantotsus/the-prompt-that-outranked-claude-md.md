@@ -6,7 +6,7 @@ severity: low
 related-pr: '#350'
 fix-commits: [self]
 eradication-level: 2
-eradication-paths: [scripts/check-docs-are-english.sh, scripts/check-docs-are-english.test.ts, .husky/pre-commit, .github/workflows/ci.yml]
+eradication-paths: [scripts/gates/docs-are-english.gate.ts, scripts/gates/docs-are-english.gate.test.ts, .husky/pre-commit, .github/workflows/ci.yml]
 time-to-detect: minutes
 tags: [gates, pre-commit, agents, harness, process]
 zone: CLAUDE.md
@@ -63,13 +63,13 @@ had loaded, which is a Man cause and needs a gate, not one more document.
 
 ## Detection failure causes
 
-- **Pre-commit and CI:** no gate read the language of a document. `scripts/check-adr-criteria.sh` and `scripts/check-numbered-sequences.sh` read an ADR's structure only, so the French ADR committed and pushed green.
+- **Pre-commit and CI:** no gate read the language of a document. `scripts/gates/adr-criteria.gate.ts` and `scripts/gates/numbered-sequences.gate.ts` read an ADR's structure only, so the French ADR committed and pushed green.
 - **Harness:** the Talos repository holds a second copy of how borso.fr writes, which nothing here can read or check. This sweep was refused access to it.
 - **Commit message:** commitlint checks its form. The false credit is a claim about who asked, which no script here can verify.
 
 ## Countermeasure
 
-`scripts/check-docs-are-english.sh` refuses, at commit, an ADR, a spec or a
+`scripts/gates/docs-are-english.gate.ts` refuses, at commit, an ADR, a spec or a
 plan whose prose reads as French. It strips code, backticks, « guillemets »,
 double-quoted strings, link targets and blockquotes, which is how English
 documents here quote the French product strings, then counts French function
@@ -86,7 +86,7 @@ Earning the run, measured 2026-11-15: the hook's scope matched 46 of the last
 whole-tree run takes 0.46 s. Fifteen French ADRs, specs, plans and transcripts
 reached `main` before it, so it guards a defect that recurs.
 
-`scripts/check-docs-are-english.test.ts` holds the gate. It refuses a French ADR
+`scripts/gates/docs-are-english.gate.test.ts` holds the gate. It refuses a French ADR
 and a nested spec file, passes an English ADR that quotes French labels and a
 French spec already on `main`, and reads the index. Raising the threshold to
 4000 per thousand fails four of its seven tests, and removing the exemption

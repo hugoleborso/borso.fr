@@ -6,10 +6,10 @@ severity: medium
 related-pr: '#327'
 fix-commits: [self]
 eradication-level: 5
-eradication-paths: [docs/knowledge/run-repo-tools-from-the-directory-they-expect.md, scripts/check-vocabulary-paths.sh, scripts/check-app-registration.sh, scripts/check-migration-sql-dsql-compat.sh, scripts/check-no-comments-in-styles-and-markup.sh, scripts/check-no-null-bytes.sh]
+eradication-paths: [docs/knowledge/run-repo-tools-from-the-directory-they-expect.md, scripts/gates/vocabulary-paths.gate.ts, scripts/gates/app-registration.gate.ts, scripts/gates/migration-sql-dsql-compat.gate.ts, scripts/gates/no-comments-in-styles-and-markup.gate.ts, scripts/gates/no-null-bytes.gate.ts]
 time-to-detect: minutes
 tags: [gates, shell, tooling, agents]
-zone: scripts/check-vocabulary-paths.sh
+zone: scripts/gates/vocabulary-paths.gate.ts
 weak-point: gate-measures-nothing
 recurs: none (the first gate that passed because of where it was run)
 ---
@@ -26,7 +26,7 @@ The technical validator of PR #327 ran a gate from the app it was reviewing:
 
 | | Seen | Expected |
 | --- | --- | --- |
-| `cd apps/pragma && ../../scripts/check-vocabulary-paths.sh` | `no application ships a VOCABULARY.md`, exit 0 | the same verdict as from the root |
+| `cd apps/pragma && ../../scripts/gates/vocabulary-paths.gate.ts` | `no application ships a VOCABULARY.md`, exit 0 | the same verdict as from the root |
 
 Four more checks behaved the same way from `apps/pragma` (measured on
 2026-11-14). `check-app-registration.sh` printed a grep error, then
@@ -69,7 +69,7 @@ The root is set by a line each script must copy by hand. Nothing shared sets
 it, and a script without it looks the same as one with it until it is run from
 elsewhere. The class is still open. Measured this session, eight
 `scripts/*.sh` resolve no root, among them
-`scripts/check-viewport-follows-keyboard.sh`, added on 2026-11-15 by
+`scripts/gates/viewport-follows-keyboard.gate.ts`, added on 2026-11-15 by
 `fd4332550`, the day after this entry. Run from `apps/pragma`, it exits 1 with
 `found no viewport meta under apps/, so it checked nothing.` It fails instead of
 passing only because it refuses an empty input.

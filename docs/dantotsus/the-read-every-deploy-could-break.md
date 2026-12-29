@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#193'
 fix-commits: [self]
 eradication-level: 1
-eradication-paths: [packages/shared/persistence/database/conflict-abort.core.ts, scripts/check-app-registration.sh, apps/pragma/api/src/database/client.ts, apps/pragma/api/src/database/client.test.ts, apps/talos/api/src/database/client.test.ts]
+eradication-paths: [packages/shared/persistence/database/conflict-abort.core.ts, scripts/gates/app-registration.gate.ts, apps/pragma/api/src/database/client.ts, apps/pragma/api/src/database/client.test.ts, apps/talos/api/src/database/client.test.ts]
 time-to-detect: days
 tags: [dsql, pragma, deploy, concurrency, sentry]
 zone: apps/pragma/api/src/database/client.ts
@@ -99,10 +99,10 @@ The pragma client is the `database-client` blueprint (`@Blueprint database-clien
 What holds now:
 
 - The retry lives once, in `packages/shared/persistence/database/conflict-abort.core.ts`. Every app on DSQL imports `retryingConflictAbortsOf` from `@borso/shared/persistence/database/conflict-abort`, and each `getDatabase()` writes `drizzle(retryingConflictAbortsOf(client, waitFor), { schema })`.
-- `scripts/check-app-registration.sh` refuses an `apps/*/api/src/database/client.ts` whose `drizzle(` call does not pass through `retryingConflictAbortsOf`. It runs on the commit that touches a client and in CI.
+- `scripts/gates/app-registration.gate.ts` refuses an `apps/*/api/src/database/client.ts` whose `drizzle(` call does not pass through `retryingConflictAbortsOf`. It runs on the commit that touches a client and in CI.
 - Each app's `client.test.ts` holds the wrap with the OC001 probe above.
 
-**Proof it can fail, for every app:** planted on `talos` by writing `drizzle(client, { schema })` back into its client, `scripts/check-app-registration.sh` answers:
+**Proof it can fail, for every app:** planted on `talos` by writing `drizzle(client, { schema })` back into its client, `scripts/gates/app-registration.gate.ts` answers:
 
 ```text
 [check-app-registration] talos's database client hands its connection to Drizzle without retryingConflictAbortsOf.

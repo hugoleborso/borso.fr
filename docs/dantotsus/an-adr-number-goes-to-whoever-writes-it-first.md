@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#89'
 fix-commits: [4154b33a23, c54e32da7, 2d59df1c1]
 eradication-level: 1
-eradication-paths: [scripts/check-adr-numbers-resolve.sh, scripts/check-numbered-sequences.sh, .claude/skills/adr/SKILL.md]
+eradication-paths: [scripts/gates/adr-numbers-resolve.gate.ts, scripts/gates/numbered-sequences.gate.ts, .claude/skills/adr/SKILL.md]
 time-to-detect: days
 tags: [adr, git, gates, pre-commit, ci, meta, documentation]
 zone: docs/adr
@@ -100,7 +100,7 @@ as ADR-2026-09-16T1931 about what the room's search needed.
 
 **Reference:** commit `c54e32da7` (#224, 2026-10-29) named new ADRs by the UTC
 minute they are written. Commit `2d59df1c1` (#290, 2026-11-11) renamed records
-0001 to 0052 to that form. `scripts/check-adr-numbers-resolve.sh` refuses a
+0001 to 0052 to that form. `scripts/gates/adr-numbers-resolve.gate.ts` refuses a
 file that does not start with a minute id:
 
 ```bash
@@ -115,9 +115,9 @@ collide only when both write an ADR in the same UTC minute. That case, and the
 heading that disagrees with its filename, are refused at commit by the two
 gates of commit `4154b33a` (PR #106), which still run:
 
-- `scripts/check-numbered-sequences.sh` refuses two records with one id, in
+- `scripts/gates/numbered-sequences.gate.ts` refuses two records with one id, in
   every folder listed in its `SEQUENCE_GLOBS`.
-- `scripts/check-adr-numbers-resolve.sh` refuses a heading whose id differs
+- `scripts/gates/adr-numbers-resolve.gate.ts` refuses a heading whose id differs
   from the filename, a record with no index row, and an index row whose record
   is gone.
 
@@ -135,7 +135,7 @@ by time, so two branches could no longer take the same migration number, and
 the migrations line of `SEQUENCE_GLOBS` could then go. Existing journals keep
 their names.
 
-**Similar instances:** `grep -n "SEQUENCE_GLOBS" -A4 scripts/check-numbered-sequences.sh`
+**Similar instances:** `grep -n "SEQUENCE_GLOBS" -A4 scripts/gates/numbered-sequences.gate.ts`
 lists the two numbered families, ADRs and migrations. Commit `bdd93b705`
 (2026-10-02, "the second ADR 0021 becomes 0022") shows the number-based scheme
 colliding again after the gate shipped, before the rename to minute ids.

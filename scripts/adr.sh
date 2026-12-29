@@ -61,8 +61,8 @@ sed -e "s/{{id}}/$id/g" -e "s/{{date}}/${id%T*}/g" "$TEMPLATE" >"$record"
 echo "$record"
 cat <<DEMANDS
 [adr] Fill every {{placeholder}} and delete the comments. The gates on a commit that touches $ADR_DIRECTORY/ ask for:
-  - the heading id equal to the filename id (scripts/check-adr-numbers-resolve.sh)
-  - '## Criteria' before '## Decision', with a 'Raised by' column (scripts/check-adr-criteria.sh)
-  - one record per UTC minute. If another branch took $id, rename the file and its heading to the next minute (scripts/check-numbered-sequences.sh)
-  - English text (scripts/check-docs-are-english.sh)
+  - the heading id equal to the filename id (scripts/gates/adr-numbers-resolve.gate.ts)
+  - '## Criteria' before '## Decision', with a 'Raised by' column (scripts/gates/adr-criteria.gate.ts)
+  - one record per UTC minute. If another branch took $id, rename the file and its heading to the next minute (scripts/gates/numbered-sequences.gate.ts)
+  - English text (scripts/gates/docs-are-english.gate.ts)
 DEMANDS

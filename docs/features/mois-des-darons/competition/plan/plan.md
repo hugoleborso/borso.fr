@@ -36,7 +36,7 @@ Governing decisions: [ADR-2026-10-23T0227](../../../../adr/2026-10-23T0227-pragm
 | Visual direction | Tokens once, the starburst as one atom | `site/src/styles/tokens.css`, `site/src/components/atoms/Starburst.tsx` | `/visual-validation` at 375 x 812 |
 | Photos re-encoded | JPEG, 1,600 px at most, orientation applied | `site/src/lib/photo-encoding.adapter.ts`, `photo-size.core.ts` | Size test, and no EXIF block in the encoded bytes checked in the browser pass |
 | Changes → database | All `auth_user` columns in its `CREATE TABLE` | `api/src/accounts/accounts.schema.ts`, slice 3 | `git grep -n "ADD COLUMN" -- apps/mois-des-darons` prints nothing |
-| Changes → repository files | Name of the app | `.github/path-filters.yml`, `commitlint.config.js`, `knip.json`, `docs/VOCABULARY.md` | `scripts/check-app-registration.sh` |
+| Changes → repository files | Name of the app | `.github/path-filters.yml`, `commitlint.config.js`, `knip.json`, `docs/VOCABULARY.md` | `scripts/gates/app-registration.gate.ts` |
 | **Not in the spec's file list** | The registration gate reads the README image text, and Sentry needs one line per app | `README.md`, `docs/assets/readme/hero.jpg`, `.github/workflows/deploy.yml`, `.github/workflows/preview.yml` (`MOIS_DES_DARONS_SENTRY_DSN`) | `git grep -n MOIS_DES_DARONS_SENTRY_DSN -- .github` prints two lines. It prints none today |
 | First-admin command | Create the account first, then write the parameter | `docs/operator-backlog/mois-des-darons-first-admin.md` | The file has `status: open` and a `## Done when` |
 | Product events | Five events, no amount, reason or pseudo in a field | `recordProductEvent` in the service that succeeded | Event tests |
@@ -108,7 +108,7 @@ Reference: commit `1abaecf84`, then the current archipel tree.
 | `api/src/database/migrations.applied.test.ts`, `migrations.audit.test.ts` | `test-back-e2e`, `test-artifact-audit` |
 | `test/setup-postgres.ts`, `test/database-utils.ts`, `test/dev-database.setup.ts` | `test-global-setup`, `test-database-isolation`, none |
 | `site/src/main.tsx`, `site/src/i18n/i18n.setup.ts`, `react-i18next.d.ts`, `site/src/i18n/fr/common.json` | `site-entrypoint`, `i18n-setup`, `i18n-typed-keys`, none |
-| `site/index.html`, `site/public/manifest.webmanifest`, `site/public/icons/*` (192, 512, maskable, apple-touch) | none, held by `scripts/check-pwa-assets.sh` |
+| `site/index.html`, `site/public/manifest.webmanifest`, `site/public/icons/*` (192, 512, maskable, apple-touch) | none, held by `scripts/gates/pwa-assets.gate.ts` |
 | `VOCABULARY.md`, `domain/INVARIANTS.md` | none |
 
 The stack takes `PreviewableApp` with `bucketNameSuffix: 'account'`, `DsqlClusterStack`, pragma's `extraPathPatterns`, `OAUTH_ISSUER`, `OAUTH_CONSENT_ORIGIN`, a private photo bucket shaped as pragma's uploads bucket, and the first-admin setting. `ssm:GetParameter` is granted in production only, on one parameter. No production clone on previews. Also change the repository files named above, with the title added to the README text. The image itself waits for slice 16. `migrations.applied.test.ts` lands in slice 3 with the first migration.

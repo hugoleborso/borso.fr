@@ -6,7 +6,7 @@ severity: low
 related-pr: '#159'
 fix-commits: [4b883dfe4, 458e886c4]
 eradication-level: 2
-eradication-paths: [scripts/hooks/checks/knowledge-triggers.core.ts, scripts/hooks/checks/knowledge-triggers.core.test.ts, scripts/check-numbered-sequences.sh]
+eradication-paths: [scripts/hooks/checks/knowledge-triggers.core.ts, scripts/hooks/checks/knowledge-triggers.core.test.ts, scripts/gates/numbered-sequences.gate.ts]
 time-to-detect: days
 tags: [hooks, harness, dsql, pragma]
 zone: scripts/hooks/checks/knowledge-triggers.core.ts

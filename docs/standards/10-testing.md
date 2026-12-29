@@ -323,7 +323,7 @@ is still measured.
   application a pull request changes, and fails on any defect.
 - `gate:vitest-coverage` fails when a gated file falls below the per-file
   thresholds of `coverageGate()` in `scripts/vitest-coverage-gate.ts`, which
-  every `vitest.config.ts` imports. `scripts/check-app-registration.sh` refuses
+  every `vitest.config.ts` imports. `scripts/gates/app-registration.gate.ts` refuses
   an app config that writes its own block.
 - `gate:stryker` fails when a mutant survives. It is scoped with `--mutate` to
   the changed pure files by the `mutation` job of `ci.yml`, and unscoped in `full-suite.yml`

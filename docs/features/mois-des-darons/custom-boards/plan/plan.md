@@ -97,7 +97,7 @@ CREATE TABLE board_version (id uuid PRIMARY KEY, board_id uuid NOT NULL, content
 
 ## Slices
 
-One agent per slice, in this order. Each one commits only pure modules that a screen or a route already calls, because `scripts/check-pure-modules-have-callers.sh` refuses the others at commit. Tests sit beside the file:
+One agent per slice, in this order. Each one commits only pure modules that a screen or a route already calls, because `scripts/gates/pure-modules-have-callers.gate.ts` refuses the others at commit. Tests sit beside the file:
 
 | File under test | Blueprint of its test |
 |---|---|

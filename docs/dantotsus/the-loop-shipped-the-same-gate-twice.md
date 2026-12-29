@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#105'
 fix-commits: [4154b33a23]
 eradication-level: 5
-eradication-paths: [scripts/check-numbered-sequences.sh]
+eradication-paths: [scripts/gates/numbered-sequences.gate.ts]
 time-to-detect: hours
 tags: [gates, pre-commit, ci, meta, self-improvement-loop, shell]
 zone: .claude/skills/after-task-kaizen
@@ -77,7 +77,7 @@ sweep names the defect after the pull request it swept.
 ## Countermeasure
 
 Commit `4154b33a2` deleted both scripts and replaced them with
-`scripts/check-numbered-sequences.sh`, driven by a list of sequences
+`scripts/gates/numbered-sequences.gate.ts`, driven by a list of sequences
 (`apps/*/api/src/database/migrations` and `docs/adr`), so the next sequence is
 one line, not a third script. Both standards now cite it. The `docs/adr` line
 closed a collision that had no gate, recorded in

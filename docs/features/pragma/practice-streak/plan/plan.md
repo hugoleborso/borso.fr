@@ -142,7 +142,7 @@ interface StreaksInput {
 - `streaks.controller.test.ts`: 401 without a session. Counts today after `POST /api/studies`, and drops today after the undo. Counts every member's day when a session is dated today. Lists each member with their stored colour.
 - `mcp/tool-coverage.test.ts` and `mcp/tool-budget.test.ts` run unchanged and must pass. `get_me` stays within its 2,200-character budget.
 
-**Gates**: `pnpm --filter @borso-app/pragma typecheck`, `pnpm --filter @borso-app/pragma lint`, `pnpm exec oxfmt --check apps/pragma`, `pnpm --filter @borso-app/pragma exec vitest run --project core --coverage`, then `DATABASE_URL=$(scripts/local-postgres.sh start pragma) pnpm --filter @borso-app/pragma exec vitest run --project back-e2e --project back-e2e-assistants api/src/streaks api/src/studies api/src/me api/src/mcp`. After that, `pnpm --filter @borso-app/pragma exec stryker run --mutate api/src/streaks/streaks.core.ts,api/src/studies/study-tool.core.ts,site/src/lib/queries/studies.utils.ts` and `scripts/check-vocabulary-paths.sh`.
+**Gates**: `pnpm --filter @borso-app/pragma typecheck`, `pnpm --filter @borso-app/pragma lint`, `pnpm exec oxfmt --check apps/pragma`, `pnpm --filter @borso-app/pragma exec vitest run --project core --coverage`, then `DATABASE_URL=$(scripts/local-postgres.sh start pragma) pnpm --filter @borso-app/pragma exec vitest run --project back-e2e --project back-e2e-assistants api/src/streaks api/src/studies api/src/me api/src/mcp`. After that, `pnpm --filter @borso-app/pragma exec stryker run --mutate api/src/streaks/streaks.core.ts,api/src/studies/study-tool.core.ts,site/src/lib/queries/studies.utils.ts` and `scripts/gates/vocabulary-paths.gate.ts`.
 
 ### Slice 3: 20:00 reminder job and schedule
 
@@ -243,7 +243,7 @@ The status line is two keys rather than string-building, because of `09-i18n.md`
 - `streaks.queries.test.tsx`: fetches and throws `ApiError` on a non-OK answer. A logged study invalidates `streakKeys.all`.
 - `HomePage.test.tsx`: `stubFetch` answers `/api/streaks`. The chips appear on the title line, a tap opens the sheet, and a 500 shows no chip while the rest of Home still renders.
 
-**Gates**: typecheck, lint, oxfmt and core with coverage as before. Then `pnpm --filter @borso-app/pragma build`, `pnpm --filter @borso-app/pragma exec stryker run --mutate site/src/components/molecules/flame-tone.core.ts,api/src/__test/test-seed-fixture.core.ts` and `scripts/check-vocabulary-paths.sh`.
+**Gates**: typecheck, lint, oxfmt and core with coverage as before. Then `pnpm --filter @borso-app/pragma build`, `pnpm --filter @borso-app/pragma exec stryker run --mutate site/src/components/molecules/flame-tone.core.ts,api/src/__test/test-seed-fixture.core.ts` and `scripts/gates/vocabulary-paths.gate.ts`.
 
 ## How each spec decision becomes code
 
@@ -280,7 +280,7 @@ The status line is two keys rather than string-building, because of `09-i18n.md`
 | Error "one push fails" | `streak_push_failed`, carry on, delete expired | `sendPersonalPush(failureName)` | service test |
 | Error "job runs twice" | One push per member and day | `hasClaimedFirstDispatch('streak:<id>:<day>')` (D4) | service test "claims each group once when run twice" |
 | Changes "Types" | `StreaksView`, `PersonalFlame`, `BandFlame` | `streaks.types.ts`, `practice-flame.core.ts` | typecheck. The site reads the type through `InferResponseType`. |
-| Changes "VOCABULARY" | Streak rewritten, Flame added, Study test renamed | `VOCABULARY.md` | `scripts/check-vocabulary-paths.sh` |
+| Changes "VOCABULARY" | Streak rewritten, Flame added, Study test renamed | `VOCABULARY.md` | `scripts/gates/vocabulary-paths.gate.ts` |
 | Changes "Database" | None, and `streak` is a text value | `NOTIFICATION_CATEGORIES`, `z.enum` in `notifications.schema.ts` follows | `git status apps/pragma/api/src/database/migrations` is clean |
 | Changes "Files" `notifications.core.ts` "two messages" | Three keys, so the singular is right (D7) | `sw.js` | `service-worker.test.ts` |
 | Test strategy "visual" | 375 px, phone tap, colours, link, accent after study | `/visual-validation` | gate 6 |

@@ -6,7 +6,7 @@ severity: low
 related-pr: '#552'
 fix-commits: [4f8a3421d, self]
 eradication-level: 2
-eradication-paths: [scripts/check-stylesheet-contents.sh]
+eradication-paths: [scripts/gates/stylesheet-contents.gate.ts]
 time-to-detect: hours
 tags: [borsouvertures, css, tailwind, design-tokens]
 zone: apps/borsouvertures/site/src/components/atoms/GameProgressBar.tsx
@@ -62,4 +62,4 @@ not read a utility built on a missing token, such as `rounded-progress`. Only
 pragma's `design-tokens.utils.test.ts` does. A name built at run time, such as
 `--color-${tone}`, is skipped, and so is one read with a fallback. The first
 version missed `(length:--name)`, and
-`scripts/check-stylesheet-contents.test.ts` now holds both forms.
+`scripts/gates/stylesheet-contents.gate.test.ts` now holds both forms.

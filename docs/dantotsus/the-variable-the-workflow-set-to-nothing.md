@@ -71,7 +71,7 @@ signal of its own.
 
 - **Typing:** `string | undefined` models absence correctly, so an empty DSN
   is a valid value and raises nothing.
-- **Linter / static analysis:** `scripts/check-frontend-env-vars.sh` compares
+- **Linter / static analysis:** `scripts/gates/frontend-env-vars.gate.ts` compares
   the `VITE_*` names a site reads with the names the workflows mention. A
   workflow that maps the name to an undefined `vars.X` mentions it. A
   variable's value lives in GitHub settings, which no static gate reads.

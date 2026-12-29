@@ -6,7 +6,7 @@ severity: high
 related-pr: '#81'
 fix-commits: [caeb858e41]
 eradication-level: 5
-eradication-paths: [docs/knowledge/the-shell-gates-are-only-ever-run-where-they-pass.md]
+eradication-paths: [docs/knowledge/a-gate-is-only-ever-run-where-it-passes.md]
 time-to-detect: one push, the first docs-only one after the defect shipped
 tags: [shell, hooks, pre-commit, gates, ci, stryker, mutation]
 zone: .husky/pre-push
@@ -83,10 +83,10 @@ exactly what `grep` printed. Verified across the three shapes: no app changed
 
 **Reference:** commit `caeb858e4` replaced the fallback with `|| true` and a `${changed_app_count:-0}` default. Commit `e51cfdd5a` (PR #173) later removed the counter from `.husky/pre-push` entirely, when the mutation runs moved to after every other gate, one at a time.
 
-The instance cannot recur, because the line is gone. The class can. Nothing refuses a printing fallback after a command that prints on failure, such as `grep -c`, `wc -l` on a failed pipeline or `find … | wc -l`. What holds is [`the-shell-gates-are-only-ever-run-where-they-pass.md`](../knowledge/the-shell-gates-are-only-ever-run-where-they-pass.md), a knowledge entry whose `triggers:` fire on `.husky/*` and `scripts/check-*.sh`. It tells the next editor to plant the defect and run the gate on the branch that fails.
+The instance cannot recur, because the line is gone. The class can. Nothing refuses a printing fallback after a command that prints on failure, such as `grep -c`, `wc -l` on a failed pipeline or `find … | wc -l`. What holds is [`a-gate-is-only-ever-run-where-it-passes.md`](../knowledge/a-gate-is-only-ever-run-where-it-passes.md), a knowledge entry whose `triggers:` fire on `.husky/*` and `scripts/check-*.sh`. It tells the next editor to plant the defect and run the gate on the branch that fails.
 
 **Proposed:** move gate logic out of shell into tested TypeScript, as `scripts/hooks/checks/*.core.ts` already does for the Claude Code hooks, each with a sibling `.core.test.ts` at 100% coverage. A count there is a number, so a fallback cannot append to it, and the coverage gate refuses a branch, such as the push with no application, that no test runs. `git ls-files '*.sh' | wc -l` counts 55 tracked shell files on 2026-11-27.
 
-**Similar instances:** `git grep -n -E '\|\| *echo 0' -- '*.sh' .husky` finds one line on 2026-11-27, `scripts/check-branch-context.sh:63`, `git rev-list --count … || echo 0`. `git rev-list` prints nothing on stdout when it fails, so that fallback does not append. `.husky/pre-push` uses `grep -cE … || true` for its remaining count.
+**Similar instances:** `git grep -n -E '\|\| *echo 0' -- '*.sh' .husky` finds one line on 2026-11-27, `scripts/gates/branch-context.gate.ts:63`, `git rev-list --count … || echo 0`. `git rev-list` prints nothing on stdout when it fails, so that fallback does not append. `.husky/pre-push` uses `grep -cE … || true` for its remaining count.
 
 Related: [`a-timeout-under-parallel-gates-is-not-a-regression.md`](../knowledge/a-timeout-under-parallel-gates-is-not-a-regression.md), why `BORSO_MUTATION_RUNS_IN_FLIGHT` existed.

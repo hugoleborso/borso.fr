@@ -211,7 +211,7 @@ If #532 is abandoned or reshaped, A1 stops and the question goes to the operator
 | Architectural choices, Better Auth | Factory from #532 | see *Dependency on pull request #532* | P1 passes |
 | Architectural choices, SES | Domain identity in `infra/shared` | `infra/shared/lib/shared-stack.ts` adds an `EmailIdentity` for the Archipel domain with Easy DKIM, `infra/shared/test/unit/shared-stack.test.ts`, the snapshot | `pnpm --filter @borso/shared-infra exec vitest run` passes at 100% coverage. After merge, the operator dispatches `shared-deploy` |
 | Changes, Files to change, `apps/archipel/` | Copied from the full-stack shape | copy source is `apps/skull-king/` (it already has `domain/`, WebSocket, passkey and `CREDITS.md`), not `apps/pragma/` as `docs/adding-a-fullstack-app.md` says, because pragma has no WebSocket channel and no `domain/` | `pnpm --filter <pkg> run synth` produces `archipel-cluster` and `archipel-pr-<n>` |
-| Changes, registration | `.github/path-filters.yml`, `commitlint.config.js`, `CLAUDE.md` scope list, `knip.json`, `docs/VOCABULARY.md`, README hero | S0 | `scripts/check-app-registration.sh` passes (it failed with three problems on a stub, see *Pre-flight gates*) |
+| Changes, registration | `.github/path-filters.yml`, `commitlint.config.js`, `CLAUDE.md` scope list, `knip.json`, `docs/VOCABULARY.md`, README hero | S0 | `scripts/gates/app-registration.gate.ts` passes (it failed with three problems on a stub, see *Pre-flight gates*) |
 | Changes, Test strategy, concurrency | Two actions on one revision, two rush builds on one spot, repeated advance, a seat claimed twice | `apps/archipel/api/src/play/play.controller.test.ts`, `api/src/games/games.controller.test.ts` | the four tests exist by name and pass in `test:e2e` |
 | Production strategy, analytics | Six events with mode and expansions | fields of the wide event (`api/src/helpers/observability/wide-event.core.ts`, copied) named `game_created` and so on | controller tests assert the event field per route |
 | Production strategy, `IllegalStateError` | Sentry with code and revision | `domain/illegal-state.core.ts` thrown by `reduce.core.ts`, reported by `error-reporting.adapter.ts` with `game_code` and `revision` tags | core test throws it; adapter test reads the tags |
@@ -276,7 +276,7 @@ If #532 is abandoned or reshaped, A1 stops and the question goes to the operator
 - [ ] Every new file in `apps/` carries `// @FollowsBlueprint <id>` from `.claude/skills/blueprint/blueprint-index.md` after `scripts/reports.sh blueprints`.
 - [ ] No `useEffect` (`docs/standards/07-state-and-effects.md`). Clocks through an external store.
 - [ ] Every visible string goes through i18next in `fr` and `en`, and the parity test covers every namespace file.
-- [ ] Every query goes through a `*.repository.ts`, and the client is `drizzle(retryingConflictAbortsOf(client, waitFor), { schema })` (checked by `scripts/check-app-registration.sh`).
+- [ ] Every query goes through a `*.repository.ts`, and the client is `drizzle(retryingConflictAbortsOf(client, waitFor), { schema })` (checked by `scripts/gates/app-registration.gate.ts`).
 - [ ] `apps/archipel/VOCABULARY.md` names game, seat, record, snapshot, view, deadline, waker, takeover, offer, group, and each folder's `INVARIANTS.md` names the test that holds each rule.
 - [ ] Layout is mobile first with `sm:`/`md:`/`lg:` on layout classes, and works at 375 px.
 
@@ -289,7 +289,7 @@ Run, in order, before push:
 1. `pnpm --filter <pkg> build`. Not run, because the package does not exist yet.
 2. `pnpm --filter <pkg> run test:e2e` for the four concurrency tests and the takeover test. Not run, because the package does not exist yet.
 3. `pnpm --filter <pkg> run synth`, expecting `archipel-cluster` and `archipel-pr-<n>` in `cdk.out`. Not run, because the package does not exist yet.
-4. `scripts/check-app-registration.sh`. On the tree as it stands it prints `every app is declared in the workflows and the commit gate`. Run on a scratch copy with a stub `apps/archipel/site/index.html` titled Archipel it reports three problems (no path filter, no commitlint scope, no README hero title) and exits 1. S0 fixes all three.
+4. `scripts/gates/app-registration.gate.ts`. On the tree as it stands it prints `every app is declared in the workflows and the commit gate`. Run on a scratch copy with a stub `apps/archipel/site/index.html` titled Archipel it reports three problems (no path filter, no commitlint scope, no README hero title) and exits 1. S0 fixes all three.
 5. `pnpm --filter @borso/shared-infra exec vitest run --coverage` once the SES identity lands. Run without `--coverage` on the tree as it stands, 2 files and 46 tests passed.
 6. `pnpm --filter @borso/shared exec vitest run --coverage` once A1 extends the factory. Not run, because the factory is not on this branch.
 7. `pnpm exec tsx scripts/pr/deploy-fanout.ts origin/main HEAD`, whose output goes in the pull request. Run with `--candidates-only` on the tree as it stands, it printed `None — no application path changed.`

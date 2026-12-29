@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#131'
 fix-commits: [self]
 eradication-level: 1
-eradication-paths: [scripts/check-viewport-follows-keyboard.sh, apps/pragma/site/index.html, apps/talos/site/index.html, apps/borsouvertures/site/index.html, apps/banana-rush/site/index.html, apps/last-loop-lepin/site/index.html, apps/borso-fr/site/index.html]
+eradication-paths: [scripts/gates/viewport-follows-keyboard.gate.ts, apps/pragma/site/index.html, apps/talos/site/index.html, apps/borsouvertures/site/index.html, apps/banana-rush/site/index.html, apps/last-loop-lepin/site/index.html, apps/borso-fr/site/index.html]
 time-to-detect: days
 tags: [frontend, css, mobile, pragma, talos, borsouvertures]
 zone: apps/pragma/site/index.html
@@ -125,7 +125,7 @@ speaks of the keyboard.
 +      content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
 ```
 
-`scripts/check-viewport-follows-keyboard.sh` reads every tracked HTML file
+`scripts/gates/viewport-follows-keyboard.gate.ts` reads every tracked HTML file
 under `apps/` that declares a viewport, so a new app or page is checked
 without a list. It reads the tag across lines, because oxfmt wraps it, and it
 fails when it finds no viewport at all: its first version matched one line,
@@ -155,5 +155,5 @@ on supporting browsers, not yet on older iPhones.
 
 | Way | Run | Result |
 | --- | --- | --- |
-| A page whose viewport lacks `interactive-widget=resizes-content` | `scripts/check-viewport-follows-keyboard.sh` | refused |
+| A page whose viewport lacks `interactive-widget=resizes-content` | `scripts/gates/viewport-follows-keyboard.gate.ts`, on the page above | refused |
 | A bar moved off the screen by the script that emulates the keyboard, in [Pragma: the tab bar is 252 px above the bottom of the screen instead of 0 px](./the-tab-bar-moved-by-the-script-that-placed-it.md) | `scripts/check-viewport-follows-keyboard.sh` | passes |

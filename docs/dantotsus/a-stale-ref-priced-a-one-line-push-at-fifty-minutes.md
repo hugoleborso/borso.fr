@@ -119,7 +119,7 @@ before and after are the 520 and 1 files of the user impact.
 measurement table had a row for "`origin/main` unavailable" and none for a
 stale one. The fetch sits above both, so that base gets a fresh answer too.
 `grep -rln 'origin/main' scripts .husky` lists the other readers.
-`scripts/check-branch-context.sh` reads `origin/main` to tell whether the
+`scripts/gates/branch-context.gate.ts` reads `origin/main` to tell whether the
 branch is already merged. It runs from SessionStart
 (`scripts/install-repo-deps.sh`), so it reads the ref near the clone, when
 it is freshest (inferred, a resumed session may read it later).

@@ -187,7 +187,7 @@ the instance per-app rather than central.
 - **The blocklist is per-app and already lives next to its schema.** pragma's
   `READER_TABLE_BLOCKLIST` is composed in `apps/pragma/cdk/lib/stack.ts` from
   the same lists the preview-seeding logic reads, and
-  `scripts/check-coupled-lists.sh` gates that agreement. A central function
+  `scripts/gates/coupled-lists.gate.ts` gates that agreement. A central function
   would need those lists shipped to it, re-centralising something that is
   correct precisely because it sits beside the tables it names.
 - **`infra/shared` never deploys automatically.** `shared-deploy.yml` is

@@ -290,7 +290,7 @@ browser then shows a keyboard ring after a tap.
   target, no variant, and a dialog with its own close button, scroll area and
   focus. The two full-screen scene views keep a native `<dialog>` on a
   line-level exception.
-- `script:scripts/check-pwa-assets.sh` fails a manifest naming an icon that does
+- `script:scripts/gates/pwa-assets.gate.ts` fails a manifest naming an icon that does
   not ship, which otherwise installs a grey square while every other gate passes.
 - `reviewer` checks that a route composes organisms and owns no layout
   primitive, because the atomic rules read the bucket out of the path and a

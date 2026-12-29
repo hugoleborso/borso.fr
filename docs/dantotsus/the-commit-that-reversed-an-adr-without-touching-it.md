@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#131'
 fix-commits: [a0cf303c8d, bf93d2d593]
 eradication-level: 2
-eradication-paths: [scripts/check-coupled-lists.sh]
+eradication-paths: [scripts/gates/coupled-lists.gate.ts]
 time-to-detect: weeks
 tags: [pragma, adr, cdk, dsql, gates]
 zone: apps/pragma/cdk/lib/stack.ts
@@ -100,7 +100,7 @@ its table, and the knowledge entry was rewritten.
 
 **Reference:** [PR #131](https://github.com/hugoleborso/borso.fr/pull/131) · commits `a0cf303`, `bf93d2d`
 
-Section 5 of `scripts/check-coupled-lists.sh`, run in pre-commit and in CI,
+Section 5 of `scripts/gates/coupled-lists.gate.ts`, run in pre-commit and in CI,
 requires `tableBlocklist` and `tablesToReplace` in the pragma stack to name
 exactly the tables on the ADR's row of the same name, in both directions. It
 resolves a spread constant such as `...SECRET_TABLES_BLOCKED_ON_PREVIEW`.
@@ -124,7 +124,7 @@ against the stack as it was before `a0cf303`, the check fails on both lists.
 `cloneFromSchema` in `infra/cdk/src/constructs/dsql-schema.ts` into one
 per-table record whose values say what the preview gets, such as
 `{ app_config: 'copyFromSource', member_passkey: 'leaveEmpty' }`, and have
-`scripts/check-coupled-lists.sh` read that single record against the ADR. The
+`scripts/gates/coupled-lists.gate.ts` read that single record against the ADR. The
 misreading of `0dd2f9a8f` becomes inexpressible, and two lists that had to
 agree with each other become one. The same shape is proposed in
 [the-clone-conceded-the-password-to-a-stale-row](./the-clone-conceded-the-password-to-a-stale-row.md),

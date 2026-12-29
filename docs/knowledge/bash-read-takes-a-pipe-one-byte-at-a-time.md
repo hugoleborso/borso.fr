@@ -8,7 +8,7 @@ triggers:
 
 # Bash `read` takes a pipe one byte at a time
 
-`scripts/check-vocabulary-paths.sh` merged with PR #478 at about 0.4 s of CPU,
+The vocabulary gate, then a shell script, merged with PR #478 at about 0.4 s of CPU,
 against the 300 ms budget of one pre-commit check
 (`docs/standards/14-tool-runtime-budgets.md`). Its last technical review had
 marked that blocking. `strace -f -c` on the gate showed where it went

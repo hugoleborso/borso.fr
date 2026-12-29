@@ -65,7 +65,7 @@ Read from `apps/pragma/` on 2026-10-23, not from the spec. Each line is a correc
 | A preview pushes to the band's real phones | high | `push_subscription` in `tableBlocklist`; per-stage key path | `stack.test.ts` asserts the three tables are in `tableBlocklist`; nothing else would catch their removal |
 | A push failure fails a save | high | `notifyBand` catches everything, is called after the repository returns, and the deadline race bounds the wait | back-e2e "adapter throws, write answers 2xx" per caller service |
 | Save latency grows past the 20 s Lambda timeout | medium | per-send socket `timeout` 3 s and overall deadline 5 s, sends run in parallel | back-e2e with a fake that never resolves: the write returns within the deadline |
-| Migration rejected by DSQL after passing on local Postgres | high | one DDL per statement-breakpoint, `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX ASYNC IF NOT EXISTS`, no FK, no `DEFAULT now()`, `UNIQUE` only inside `CREATE TABLE` | `scripts/check-migration-sql-dsql-compat.sh` in pre-commit; `migrations.audit.test.ts`; preview deploy |
+| Migration rejected by DSQL after passing on local Postgres | high | one DDL per statement-breakpoint, `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX ASYNC IF NOT EXISTS`, no FK, no `DEFAULT now()`, `UNIQUE` only inside `CREATE TABLE` | `scripts/gates/migration-sql-dsql-compat.gate.ts` in pre-commit; `migrations.audit.test.ts`; preview deploy |
 | Cascade forgotten on one deletion path | medium | each cascade is one exported service function called inside the existing transaction | back-e2e per deletion path (song, session, member) |
 | Orphan audio when S3 delete fails after commit | low | delete runs after commit, failure reported, never rolls back the song deletion | `TakeObjectDeleteFailed` report; an orphan costs storage only |
 | Content type mismatch between presign and PUT | medium | site normalizes the MediaRecorder type once, signs and PUTs with that same string (`hasSentFileToPresignedUrl` reads `file.type`, so the blob is wrapped in a `File` with the normalized type) | visual: live take on Chromium succeeds; `TakeUploadFailed` with `take.stage = put` |
@@ -91,7 +91,7 @@ Read from `apps/pragma/` on 2026-10-23, not from the spec. Each line is a correc
 - [ ] Every user-facing string in `en.json` and `fr.json`; `i18n-parity.core.test.ts` passes.
 - [ ] Every layout class has a mobile-first base and `sm:`/`lg:` variant; 375 px checked.
 - [ ] No `useEffect` without a stated external system (MediaRecorder, wake lock, `online` listener).
-- [ ] `VOCABULARY.md` terms added with `Lives in:` paths that exist (`scripts/check-vocabulary-paths.sh`).
+- [ ] `VOCABULARY.md` terms added with `Lives in:` paths that exist (`scripts/gates/vocabulary-paths.gate.ts`).
 
 ## Pre-flight gates
 
@@ -100,7 +100,7 @@ Run, in order, before push:
 1. `pnpm install` (lockfile updated by the catalog move).
 2. `pnpm --filter @borso-app/pragma typecheck` and `pnpm --filter @borso-app/talos typecheck`.
 3. `pnpm exec eslint --no-warn-ignored --max-warnings 0` on the changed files.
-4. `scripts/check-migration-sql-dsql-compat.sh` and `scripts/check-vocabulary-paths.sh`.
+4. `scripts/gates/migration-sql-dsql-compat.gate.ts` and `scripts/gates/vocabulary-paths.gate.ts`.
 5. `pnpm --filter @borso-app/pragma run test:core` (coverage + cores at 100%).
 6. `pnpm --filter @borso-app/pragma run test` (back-e2e on the local Postgres).
 7. `pnpm --filter @borso-app/talos run test:core` (the catalog move must not change talos).

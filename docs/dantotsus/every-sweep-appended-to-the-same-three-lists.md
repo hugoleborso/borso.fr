@@ -6,7 +6,7 @@ severity: low
 related-pr: '#347'
 fix-commits: [self]
 eradication-level: 1
-eradication-paths: [scripts/check-coupled-lists.sh, scripts/check-adr-numbers-resolve.sh, .claude/skills/after-task-kaizen/SKILL.md, .claude/skills/adr/SKILL.md]
+eradication-paths: [scripts/gates/coupled-lists.gate.ts, scripts/gates/adr-numbers-resolve.gate.ts, .claude/skills/after-task-kaizen/SKILL.md, .claude/skills/adr/SKILL.md]
 time-to-detect: days
 tags: [agents, git, self-improvement-loop, process]
 zone: docs/quality/feature-cost.md

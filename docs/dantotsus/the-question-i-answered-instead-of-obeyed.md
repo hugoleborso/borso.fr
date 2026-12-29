@@ -98,12 +98,12 @@ Round 5 gains the rule the walk was missing:
 
 **Similar instances:** the same weak point came back as ADR-2026-11-03T1438,
 whose criteria were the author's. That recurrence got a gate,
-`scripts/check-adr-criteria.sh`, run by `.husky/pre-commit:375`.
+`scripts/gates/adr-criteria.gate.ts`, run by `.husky/pre-commit:375`.
 `grep -c "Raised by:\*\* operator" docs/adr/*.md` finds operator-raised
 options in ten records today, so the original reason for level 5, "a gate on a
 corpus of one", no longer holds.
 
-**Proposed:** extend `scripts/check-adr-criteria.sh` to refuse an option
+**Proposed:** extend `scripts/gates/adr-criteria.gate.ts` to refuse an option
 marked `(rejected)` whose block has `Raised by:** operator` and no
 `Operator's answer`. An unratified rejection of the operator's own candidate
 could then not be committed. The template already carries both fields.

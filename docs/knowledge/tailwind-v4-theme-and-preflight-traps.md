@@ -120,7 +120,7 @@ global. _2026-11-05_: PR #278 hit the trap again on pragma's opening screen,
 whose per-key delays all collapsed to 0, and fixed it with `@theme inline`,
 which writes the `var()` into the utility so it resolves on the element. A
 property that no `@theme` or `:root` rule declares can only be meant per
-element, so `scripts/check-stylesheet-contents.sh` now refuses a `var()` of
+element, so `scripts/gates/stylesheet-contents.gate.ts` now refuses a `var()` of
 one inside a static `@theme`
 ([dantotsu](../dantotsus/a-per-key-delay-that-every-key-read-from-root.md)).
 

@@ -309,9 +309,15 @@ importers:
       oxlint-tsgolint:
         specifier: 7.0.2009
         version: 7.0.2009
+      parse5:
+        specifier: 8.1.1
+        version: 8.1.1
       playwright:
         specifier: 'catalog:'
         version: 1.66.1
+      postcss:
+        specifier: 8.5.32
+        version: 8.5.32
       tsx:
         specifier: 'catalog:'
         version: 4.23.16

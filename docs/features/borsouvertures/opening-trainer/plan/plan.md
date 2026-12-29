@@ -87,7 +87,7 @@ Rules for every slice agent. They come from the root `CLAUDE.md`.
 - Before a new file, run `scripts/reports.sh blueprints`, open the blueprint the row names in `.claude/skills/blueprint/blueprint-index.md`, and mark the code `// @FollowsBlueprint <id>`.
 - Read `apps/borsouvertures/VOCABULARY.md` before naming anything. "Engine", "bot", "AI", "quiz", "wrong", "mistake", "repertoire" and "family" stay banned as domain nouns. Identifiers say `stockfish`.
 - Every `*.core.ts`, `*.utils.ts` and `*.adapter.ts` row implies a sibling test at 100% coverage. The test follows `test-pure-unit` unless the row names another test blueprint.
-- A pure module needs a caller that is not its test in the same slice (`scripts/check-pure-modules-have-callers.sh`).
+- A pure module needs a caller that is not its test in the same slice (`scripts/gates/pure-modules-have-callers.gate.ts`).
 - No `useEffect`. No type assertion except `as const` and `as unknown`. No comment a machine does not read.
 
 The gate commands every slice runs before it hands back. Hooks do not run for an agent that never commits, so the agent runs them. Timings are measured on the tree at `9c208e212`, all with exit 0.
@@ -101,7 +101,7 @@ The gate commands every slice runs before it hands back. Hooks do not run for an
 | G5 coverage | `pnpm --filter @borso-app/borsouvertures exec vitest run --coverage` (add `--project core` from slice 6a) | not measured |
 | G6 build | `pnpm --filter @borso-app/borsouvertures build` | 5.4 s |
 | G7 mutation | `scripts/mutate-changed.sh origin/main apps/borsouvertures` | not measured |
-| G8 registration | `scripts/check-app-registration.sh` | 0.04 s |
+| G8 registration | `scripts/gates/app-registration.gate.ts` | 0.04 s |
 
 ## Shared contracts
 
@@ -404,7 +404,7 @@ Where it runs.
 
 | File | Change |
 |---|---|
-| `scripts/check-no-null-bytes.sh` | Add `*.wasm` to the skipped extensions. The gate refuses the engine's `.wasm` today (measured, exit 1). |
+| `scripts/gates/no-null-bytes.gate.ts` | Add `*.wasm` to the skipped extensions. The gate refuses the engine's `.wasm` today (measured, exit 1). |
 | `.oxlintrc.json` | Add `apps/borsouvertures/site/public/stockfish/**` to `ignorePatterns`. |
 | `.oxfmtrc.json` | Add `apps/borsouvertures/site/public/stockfish` and `apps/borsouvertures/site/public/decks.json` to `ignorePatterns`. The engine files must stay byte-identical. |
 | `knip.json` | For `apps/borsouvertures`, add `scripts/build-decks.setup.ts`, `scripts/check-decks.setup.ts`, `domain/**/*.core.test.ts` and `scripts/**/*.test.ts` to `entry`, and `domain/**/*.ts` to `project`. |
@@ -464,7 +464,7 @@ Where it runs.
 - `review-event-store.adapter`. Append and list with `fake-indexeddb`, and the open and write failures.
 - Components by role (`test-component-render`). Today shows the counts and Start. A session recalls a card and shows its idea, and misses a card through *Show the move*. The tab bar switches screens. An Explore drill leaves the due count unchanged.
 
-**Gates.** G1 to G8, then `pnpm --filter @borso-app/borsouvertures run build:decks`, `pnpm --filter @borso-app/borsouvertures run check:decks`, `pnpm run knip`, `scripts/check-no-null-bytes.sh apps/borsouvertures/site/public/stockfish/stockfish-19-lite-single.wasm` (exit 0), and `scripts/check-vocabulary-paths.sh`. Then `pnpm --filter @borso-app/borsouvertures dev` and one `agent-browser` pass at 375 px. Today, a session, Decks, a deck page, Explore and Credits render with no horizontal scroll.
+**Gates.** G1 to G8, then `pnpm --filter @borso-app/borsouvertures run build:decks`, `pnpm --filter @borso-app/borsouvertures run check:decks`, `pnpm run knip`, `scripts/gates/no-null-bytes.gate.ts apps/borsouvertures/site/public/stockfish/stockfish-19-lite-single.wasm` (exit 0), and `scripts/gates/vocabulary-paths.gate.ts`. Then `pnpm --filter @borso-app/borsouvertures dev` and one `agent-browser` pass at 375 px. Today, a session, Decks, a deck page, Explore and Credits render with no horizontal scroll.
 
 **Must not touch.** `infra/`, `bin/app.ts`, any `api/` or `cdk/` path, the other four deck folders, the Stats tab, name and trap cards, the Stockfish worker in the browser.
 
@@ -609,7 +609,7 @@ Copy the app skeleton from `apps/banana-rush` (`api/src/app.ts`, `main.ts`, `mai
 
 The fixture. `test-seed-fixture.core.ts` holds `FIXTURE_OPERATOR_PASSWORD`, a fixture signing key, and about 30 review events over 14 days on Albin cards. Their position keys are constants. A test derives the same keys from `content/decks/albin-countergambit/deck.json` with `chess.js`, so the Lambda bundle carries no chess library and the fixture cannot drift from the deck.
 
-**Updated files.** `domain/review-event.core.ts` only if the API needs a helper it lacks. `review-event-store.adapter.ts` gains `putReviewEvents` (pulled events, and receipts). `TopBar.tsx` shows `AccountLink` per D17. `OpeningTrainerPage.tsx` shows `SyncPausedBanner`. `main.tsx` wraps the page in `QueryClientProvider` and imports `sync.setup`. `app-screen.core.ts` gains `sign-in`. `package.json` gains, from the catalog, `hono`, `@hono/aws-lambda`, `@hono/zod-validator`, `zod`, `drizzle-orm`, `postgres`, `@aws-sdk/dsql-signer`, `@sentry/aws-serverless`, `@tanstack/react-query`, `@tanstack/react-form`, and `hash-wasm` at pragma's version, plus the dev dependencies `@hono/node-server`, `drizzle-kit` and `concurrently`. Its scripts take banana-rush's shape (`dev`, `dev:db`, `dev:api`, `dev:site`, `db:local:*`, `db:generate`, `test:core`, `test:e2e`, `test:full-suite`). `dev:db` must point at `test/dev-database.setup.ts`, which `scripts/check-app-registration.sh` checks, and print the fixture password on its `[dev:db]` line. `vitest.config.ts` becomes two projects, `core` and `back-e2e`. `tsconfig.json`, `vite.config.ts` and `stryker.config.js` gain `@api` and `api/`. `en.json` and `fr.json` gain `account`. `VOCABULARY.md` gains Account and loses "no server and no account". `docs/standards/06-data-fetching.md` gains the sentence of D16.
+**Updated files.** `domain/review-event.core.ts` only if the API needs a helper it lacks. `review-event-store.adapter.ts` gains `putReviewEvents` (pulled events, and receipts). `TopBar.tsx` shows `AccountLink` per D17. `OpeningTrainerPage.tsx` shows `SyncPausedBanner`. `main.tsx` wraps the page in `QueryClientProvider` and imports `sync.setup`. `app-screen.core.ts` gains `sign-in`. `package.json` gains, from the catalog, `hono`, `@hono/aws-lambda`, `@hono/zod-validator`, `zod`, `drizzle-orm`, `postgres`, `@aws-sdk/dsql-signer`, `@sentry/aws-serverless`, `@tanstack/react-query`, `@tanstack/react-form`, and `hash-wasm` at pragma's version, plus the dev dependencies `@hono/node-server`, `drizzle-kit` and `concurrently`. Its scripts take banana-rush's shape (`dev`, `dev:db`, `dev:api`, `dev:site`, `db:local:*`, `db:generate`, `test:core`, `test:e2e`, `test:full-suite`). `dev:db` must point at `test/dev-database.setup.ts`, which `scripts/gates/app-registration.gate.ts` checks, and print the fixture password on its `[dev:db]` line. `vitest.config.ts` becomes two projects, `core` and `back-e2e`. `tsconfig.json`, `vite.config.ts` and `stryker.config.js` gain `@api` and `api/`. `en.json` and `fr.json` gain `account`. `VOCABULARY.md` gains Account and loses "no server and no account". `docs/standards/06-data-fetching.md` gains the sentence of D16.
 
 **Tests.** Back e2e on the local Postgres (`test-back-e2e`). A batch pushed twice stores each event once and returns the same `receivedAt`. A pull returns only events after the cursor, and an event inside the one-minute overlap is returned again. `POST /api/auth/enrol` answers 404. A sign-in before the credential exists answers `auth-not-bootstrapped`. An unsigned push gets 401. The sixth failed sign-in is rate limited. The seed route answers 404 without the flag. Pure tests of `sync.core`, with the 401, 4xx and offline outcomes, and a device clock ahead of the server replayed on the earlier time. Component tests of the sign-in form and of the hidden account link.
 
@@ -636,7 +636,7 @@ The fixture. `test-seed-fixture.core.ts` holds `FIXTURE_OPERATOR_PASSWORD`, a fi
 | `docs/flows.md` | | Lines 23 and 93 to 95 say a preview looks up a cluster the prod stack owns and needs a first prod deploy. Every full-stack entry point builds the cluster stack itself (read in `apps/banana-rush/cdk/bin/cdk.ts` and in `docs/dantotsus/dsql-first-deploy-must-be-prod.md`). Correct the three lines. |
 | `README.md` | | borsouvertures now has `api/`, `cdk/` and `domain/`. The root `CLAUDE.md` says the app has only `site/` and lists three apps for `db-read.sh`. No slice agent edits `CLAUDE.md`. The pull request body proposes the two lines to the operator. |
 
-`.github/path-filters.yml` needs no change. The key `borsouvertures: 'apps/borsouvertures/**'` exists (read) and `scripts/check-app-registration.sh` passes (measured).
+`.github/path-filters.yml` needs no change. The key `borsouvertures: 'apps/borsouvertures/**'` exists (read) and `scripts/gates/app-registration.gate.ts` passes (measured).
 
 **Tests.** `cdk/test/stack.test.ts` asserts four things. The prod template still holds the 17 logical ids listed under "The preview path". `ALLOW_TEST_SEED` is absent from the prod template and present in the preview one (measured so in `logical-ids-full.mjs`). No resource carries a clone-from configuration. The reader blocklist holds the three tables.
 
@@ -729,10 +729,10 @@ Slice 6b adds these to `docs/operator-backlog.md`. The first three are the spec'
 | Q.O.D. Lichess pin | A commit SHA and a dump date | `build-openings.ts`, `content/traps.json` | `grep -n "refs/heads/master" apps/borsouvertures/scripts` finds nothing |
 | Q.O.D. Lichess studies | Not a source | (out of scope) | No importer in `scripts/` |
 | Out of scope | Sign-up, passkeys, synced settings, push reminders, a paid LLM, deck editing, endgames, the next decks | (out of scope) | |
-| Changes, vocabulary | New nouns, counts fixed | `VOCABULARY.md`, each slice its sections | `scripts/check-vocabulary-paths.sh` |
+| Changes, vocabulary | New nouns, counts fixed | `VOCABULARY.md`, each slice its sections | `scripts/gates/vocabulary-paths.gate.ts` |
 | Changes, database | Four tables, no clone | `api/src/**/**.schema.ts`, `cdk/lib/stack.ts` | `migrations.audit.test.ts`, the stack test |
 | Changes, files, `pawn-structure.core` | Cut (D5) | (out of scope) | |
-| Changes, files, `.github/path-filters.yml` | No change needed | (unchanged) | `scripts/check-app-registration.sh` exits 0 |
+| Changes, files, `.github/path-filters.yml` | No change needed | (unchanged) | `scripts/gates/app-registration.gate.ts` exits 0 |
 | Production, zero-defect | Five named errors with tags | `deck.utils.ts`, `review-event-store.adapter.ts`, `sync.adapter.ts`, `stockfish.adapter.ts`, `deck-game-machine.utils.ts` | Each adapter test asserts the report and its tags |
 | Pattern coherence | The app keeps `useSyncExternalStore` stores and machine singletons for local state. TanStack Query enters for the two account calls only (D16). No second store pattern is added. | `review-log.store.ts`, `navigation.store.ts`, `account.queries.ts` | `grep -rn "useQuery\|useMutation" apps/borsouvertures/site/src` matches only `lib/queries/` and the organisms that call it |
 
@@ -768,7 +768,7 @@ Slice 6b adds these to `docs/operator-backlog.md`. The first three are the spec'
 | The IndexedDB adapter cannot reach 100% coverage. | medium | The factory is an option, so open and write failures are driven by a stub. | G5. |
 | Mutation testing leaves survivors in the replay and build cores. | medium | G7 before hand-back. | The `mutation` job of `ci.yml`. |
 | Two parallel slices edit the same file. | medium | The ownership table and the insertion anchors. | A merge conflict, resolved by keeping both in slice order. |
-| A slice adds a pure module with no caller. | low | The rule is in the agent rules above. | `scripts/check-pure-modules-have-callers.sh` in the pre-commit hook. |
+| A slice adds a pure module with no caller. | low | The rule is in the agent rules above. | `scripts/gates/pure-modules-have-callers.gate.ts` in the pre-commit hook. |
 | The preview seed fails and blocks the preview job. | medium | The seed only upserts. Back e2e posts it twice. | The `Auto-seed preview` step prints the status and the body. |
 | The cookie is not sent from the preview site to its API. | medium | Copy pragma's cookie and client settings. | The two-profile check on the preview. A 401 on every push, shown as the sign-in link. |
 | The operator's reviews made before sign-in are lost. | medium | Sign-in pushes every local event whose `receivedAt` is null. | The sync test that starts with local events and an empty server. |
@@ -806,7 +806,7 @@ Run in order before the pull request opens, on the merged branch.
 5. `pnpm --filter @borso-app/borsouvertures run test:e2e`. Needs slice 6a. Postgres 16 is installed here (measured, `/usr/lib/postgresql/16`). The script was not started.
 6. `scripts/mutate-changed.sh origin/main apps/borsouvertures`. Not run. No pure file had changed.
 7. `STAGE=prod CDK_DEFAULT_ACCOUNT=123456789012 pnpm --filter @borso-app/borsouvertures run synth`, then the same with `STAGE=preview PR_NUMBER=1`. Needs slice 6b. Run on a stub, `logical-ids-full.mjs`, which synthesised both stages with a `PreviewableApp` and kept every logical id.
-8. `scripts/check-app-registration.sh`. Run, exit 0.
+8. `scripts/gates/app-registration.gate.ts`. Run, exit 0.
 9. `pnpm run knip`. Not run.
 10. `/technical-validation docs/features/borsouvertures/opening-trainer/spec/spec.md`.
 11. On the preview, `curl -sI https://borsouvertures-pr-<n>.preview.borso.fr/stockfish/stockfish-19-lite-single.wasm` shows `content-type: application/wasm`, and `curl -s -o /dev/null -w '%{http_code}' -X POST https://borsouvertures-pr-<n>-api.preview.borso.fr/api/auth/enrol` prints 404.

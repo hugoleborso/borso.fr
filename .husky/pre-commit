@@ -298,147 +298,27 @@ queue_node_check doc-links '\.md$|^D ' scripts/docs/check-doc-links.ts --staged
 
 launch_node_checks
 
-# DSQL compatibility of staged migration SQL: AWS's @aws/dsql-lint, then the
-# local checks for what it passes. Rung-2 eradication of
+# DSQL compatibility of staged migration SQL, by AWS's @aws/dsql-lint. The gate
+# migration-sql-dsql-compat holds what it passes. Eradication of
 # docs/dantotsus/dsql-alter-table-only-add-column.md; the split is
 # docs/adr/2026-12-19T1235-aws-dsql-lint-gates-migrations.md.
 run_check_on_files migration-sql-dsql-lint 'api/src/database/migrations/.*\.sql$' \
   node --import ./scripts/typescript-resolve.mjs scripts/check-migration-sql-dsql-lint.ts
-run_check_on_files migration-sql 'api/src/database/migrations/.*\.sql$' \
-  scripts/check-migration-sql-dsql-compat.sh
-
-# One stylesheet per application, holding tokens only, with no comment in it or
-# in a page. A second CSS file is how an application drifts back to global class
-# names; `borso/no-comments` is a lint rule and oxlint lints no `.css` and no
-# `.html` here.
-run_check stylesheet-contents '\.(css|tsx?|html)$' scripts/check-stylesheet-contents.sh
-run_check no-comments-in-styles-and-markup '\.(css|html)$' \
-  scripts/check-no-comments-in-styles-and-markup.sh
-
-# Every app page lets the on-screen keyboard shrink its layout viewport. See
-# docs/dantotsus/the-keyboard-shrank-a-screen-css-could-not-see.md.
-run_check viewport-follows-keyboard '^. apps/.*\.html$' scripts/check-viewport-follows-keyboard.sh
 
 # Every class yields a rule. See docs/dantotsus/a-tailwind-variant-that-compiled-to-nothing.md.
 run_check tailwind-classes-generate '^. apps/[^/]+/site/.*\.(tsx?|html|css)$' \
   node --import ./scripts/typescript-resolve.mjs scripts/check-tailwind-classes-generate.ts
-
-# Every directory under apps/ has a path-filters key and a commitlint scope,
-# and every database client retries DSQL conflict aborts.
-# No filter means the app never gets a preview deploy; no scope means the first
-# commit naming the app is rejected by a hook talking about an enum.
-run_check app-registration \
-  '^. (apps/[^/]+/(package\.json|bin/|cdk/|api/src/database/(migrations/|client\.ts$))|\.github/path-filters\.yml$|commitlint\.config\.js$)' \
-  scripts/check-app-registration.sh
-
-# Each term in a glossary names the folder that owns it, and each invariant
-# beside the code names the test that holds it, and those get renamed or
-# removed by changes with no reason to open either file. An edited test matters
-# only when a `Held by` line names it, since the check reads its titles; any
-# other test edit left the check reading files it could not have changed. A
-# `Held by` file name alone sits beside the invariants file, and a path is
-# relative to the application folder, the first two parts of the invariants
-# file's path. A removal anywhere a term of docs/VOCABULARY.md
-# lives can break its `Lives in:` line, so those removals are in scope too.
-held_tests=$(
-  git ls-files -- 'apps/*/INVARIANTS.md' | xargs -r awk '
-    FNR == 1 { split(FILENAME, part, "/"); folder = part[1] "/" part[2] "/"; beside = FILENAME; sub(/[^/]*$/, "", beside) }
-    /^Held by: `/ { cited = $0; sub(/^Held by: `/, "", cited); sub(/`.*/, "", cited)
-      cited = (index(cited, "/") ? folder : beside) cited
-      gsub(/\./, "\\.", cited); print cited }' 2>/dev/null |
-    sort -u | paste -sd '|' -
-)
-run_check vocabulary-paths \
-  "^. (apps/[^/]+/VOCABULARY\\.md|apps/.+/INVARIANTS\\.md|docs/VOCABULARY\\.md)\$|^D (apps|docs|scripts|\\.claude|\\.husky|\\.github)/|^D CLAUDE\\.md\$${held_tests:+|^M (${held_tests})\$}" \
-  scripts/check-vocabulary-paths.sh
-
-# A dated record of a past review is not editable: it is true as of the day in
-# its own file name. Reads the staged edits only.
-run_check dated-records '^. docs/' scripts/check-dated-records-are-append-only.sh
-
-# A screenshot committed on a branch stays in main's history after the merge, so
-# it goes to the branch's orphan screenshots branch instead. Reads the staged
-# additions only.
-run_check no-media-in-docs '^A docs/' scripts/check-no-media-in-docs.sh
 
 # Every hook is the one TypeScript entry, anchored on $CLAUDE_PROJECT_DIR so a cd
 # cannot switch it off, and every tool a check reads reaches it.
 run_check hooks-are-typescript '^. (\.claude/settings\.json|scripts/hooks/)' \
   node scripts/hooks/check-settings.ts
 
-# A NUL byte turns a source file into a binary as far as git is concerned.
-# Every staged file, and nothing else; ci.yml reads the whole tree.
-run_check_on_files no-null-bytes '.' scripts/check-no-null-bytes.sh
-
-# A dependency bump can rewrite a script into a version. The one version per
-# dependency in pnpm-workspace.yaml is checked with the node checks above.
-run_check_on_files package-scripts-are-commands 'package\.json$' \
-  scripts/check-package-scripts-are-commands.sh
-
-# A `VITE_*` variable a site reads and no workflow sets is a feature that never
-# runs. Rung-2 eradication of
-# docs/dantotsus/a-feature-that-was-never-switched-on-in-any-stage.md.
-run_check frontend-env-vars '^. (apps/[^/]+/site/|\.github/workflows/)' \
-  scripts/check-frontend-env-vars.sh
-
-# A manifest naming an icon that is not there installs a grey square. Only the
-# applications whose site the commit touches.
-run_check_on_files pwa-assets '^apps/[^/]+/site/' scripts/check-pwa-assets.sh
-
-# A knowledge entry saying a tool is broken carries a date, and every entry
-# declares the moment a hook delivers it. See
-# docs/adr/2026-10-10T0122-knowledge-is-delivered-by-trigger.md.
-run_check negative-claims-are-dated '^. docs/knowledge/' scripts/check-negative-claims-are-dated.sh
-run_check docs-state-no-moment '^. (CLAUDE\.md$|(docs|apps|\.claude)/.*\.md$)' scripts/check-docs-state-no-moment.sh
-run_check knowledge-triggers '^. docs/knowledge/' scripts/check-knowledge-triggers.sh
-
-# Each table a spec creates carries the operator's dated answer on what the
-# record is and where it is created from. See
-# docs/dantotsus/the-operator-redrew-the-feature-on-the-preview.md.
-run_check_on_files spec-records '^docs/features/.*/spec/spec\.md$|^apps/[^/]+/api/src/database/migrations/[^/]+\.sql$' scripts/check-spec-records.sh
-
-# An ADR, a spec or a plan is written in English, whatever its session's prompt
-# asked. See docs/dantotsus/the-prompt-that-outranked-claude-md.md.
-run_check_on_files docs-are-english '^docs/(adr/|features/[^/]+/[^/]+/(spec|plan)/)' \
-  scripts/check-docs-are-english.sh
-
-# A pure module whose only consumer is its own test scores 100% on coverage and
-# mutation while running nowhere. Rung-2 eradication of
-# docs/dantotsus/three-green-gates-on-code-that-ran-nowhere.md.
-run_check pure-modules-have-callers '^. (apps|infra)/.*\.tsx?$' \
-  scripts/check-pure-modules-have-callers.sh
-
-# A non-module <script src> tag ships un-bundled and 404s. Rung-2 eradication of
-# docs/dantotsus/vite-non-module-script-tags-arent-bundled.md.
-run_check non-module-scripts '^. apps/[^/]+/site/.*\.html$' scripts/check-non-module-scripts.sh
-
-# A directory walk piped into `head` or `grep -q` is a race under pipefail.
-run_check_on_files no-racy-pipelines '(\.sh$|^\.husky/)' scripts/check-no-racy-pipelines.sh
-
-# Two lists that have to say the same thing. Rung-2 eradication of
-# docs/dantotsus/two-copies-that-had-to-agree-and-nothing-made-them.md.
-run_check coupled-lists \
-  '^. (docs/knowledge/|lint-rules/impurity\.js$|apps/[^/]+/vitest\.config\.ts$|apps/[^/]+/api/src/database/migrations/|apps/[^/]+/test/(setup-postgres|database-utils)\.ts$|apps/pragma/cdk/lib/stack\.ts$|docs/adr/2026-08-09T1654-|scripts/check-coupled-lists\.sh$)' \
-  scripts/check-coupled-lists.sh
-
-# Each number in a sequence is claimed once, and an ADR's heading, filename and
-# index row agree. See
-# docs/dantotsus/an-adr-number-goes-to-whoever-writes-it-first.md.
-run_check numbered-sequences '^. (apps/[^/]+/api/src/database/migrations/|docs/adr/)' \
-  scripts/check-numbered-sequences.sh
-run_check adr-numbers-resolve '^. docs/adr/' scripts/check-adr-numbers-resolve.sh
-run_check adr-criteria '^. docs/adr/' scripts/check-adr-criteria.sh
-
-# No instruction surface tells an agent to run a command this repository does
-# not have, and no path one names is missing. Rung-2 eradications of
-# docs/dantotsus/the-skill-that-named-the-linter-the-repository-deleted.md and
-# docs/dantotsus/the-link-checker-skipped-the-folder-it-was-trusted-for.md.
-run_check_on_files instructions-name-installed-tools \
-  '^(\.claude/|docs/standards/|docs/features/[^/]+/[^/]+/(plan|spec)/).*\.(md|sh)$' \
-  scripts/check-instructions-name-installed-tools.sh
-if is_in_scope '^. (scripts/|\.husky/|\.github/|\.claude/|CLAUDE\.md$)|^D '; then
-  run_with_files named-paths-exist '.' scripts/check-named-paths-exist.sh --staged
-fi
+# The gates of scripts/gates/, in one process. Each one lists what it judges and
+# refuses an empty list, so a gate that recognises nothing never passes. The
+# runner reads the staged change and picks the gates it concerns. See
+# docs/dantotsus/a-gate-that-recognised-nothing-printed-success.md.
+launch gates node --import ./scripts/typescript-resolve.mjs scripts/gates/run.ts --staged
 
 # `deploy`, `destroy`, `install`, `update`, `sync`, `fetch` and `publish` are
 # pnpm built-ins; without `run`, pnpm shadows the package's script. Rung-2
@@ -465,9 +345,8 @@ for check in "$results"/*.check; do
   if [ "$status" -ne 0 ]; then
     cat "$slot.out"
     failed="${failed} $(sed -n 1p "$check")"
-    # A refusal with no reason is the gate crashing, not judging: PR #354 lost
-    # a round to check-spec-records.sh, where grep found no CREATE TABLE under
-    # pipefail and every table-free spec was refused in silence.
+    # A refusal with no reason is the check crashing, not judging: PR #354 lost
+    # a round to a grep that found nothing under pipefail.
     if [ ! -s "$slot.out" ]; then
       echo "[pre-commit] $(sed -n 1p "$check") exited $status and printed nothing. That is the check failing, not your change: read the script it runs. A grep that finds nothing under set -o pipefail is the usual cause." >&2
     fi

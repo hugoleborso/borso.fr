@@ -132,7 +132,7 @@ creates X" was considered and rejected: it needs a model of what a route
 lists, which the architecture graph does not carry.
 
 **Proposed:** derive the row from a gated spec field instead of free text.
-`scripts/check-spec-records.sh` now holds every new table to a `### Records`
+`scripts/gates/spec-records.gate.ts` now holds every new table to a `### Records`
 row whose *Created from* cell names where the record is created, with the
 operator's dated answer. Have the visual validator turn each *Created from*
 cell into one checklist row that walks that path from the named screen. A

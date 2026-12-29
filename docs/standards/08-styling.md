@@ -124,7 +124,7 @@ and `lg:` for wider screens. See
 
 ## Enforced by
 
-- `check-stylesheet-contents` rejects a fixed size of 20 px or more, in a class
+- `stylesheet-contents` rejects a fixed size of 20 px or more, in a class
   such as `text-[26px]` and in a `--text-*` token.
 - `gate:screens` names a text wider than its box, on the six sizes, even when it
   touches nothing.
@@ -180,7 +180,7 @@ and `lg:` for wider screens. See
   listed text pair under 4.5:1 in either scheme, and compiles every colour,
   text, radius and shadow utility in any string under `site/src`, a lone class
   outside `className` included.
-- `script:scripts/check-stylesheet-contents.sh` fails an application that ships
+- `script:scripts/gates/stylesheet-contents.gate.ts` fails an application that ships
   more than one `.css` file under its site directory, or whose site reads a
   `--name` nothing declares. It reads that one file and rejects
   a class selector, an id selector other than `#root`, and an element rule

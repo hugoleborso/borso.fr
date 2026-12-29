@@ -101,7 +101,7 @@ level 2. A budget a reviewer measures by hand is level 5.
 **Proof it can fail:** not applicable. The mechanism is a deletion.
 
 **Similar instances:** `grep -rn 'date +%s\|wall_clock\|performance.now' .github/workflows scripts | grep -v test`
-finds one, a date in `scripts/check-negative-claims-are-dated.sh`, which
+finds one, a date in `scripts/gates/negative-claims-are-dated.gate.ts`, which
 times nothing. Standard 14 also keeps the pre-push budget out of any
 gate, because the same fixture measured 55 s once and 323 s a few minutes later
 on the shared sandbox.

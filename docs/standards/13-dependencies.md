@@ -113,6 +113,6 @@ reading that lockfile's diff.
 - `reviewer` checks that a library the diff adds has an ADR that shows each row of
   the threshold, and that hand-written code for a solved problem has an ADR that
   names the libraries read and the need each one fails.
-- `script:scripts/check-package-scripts-are-commands.sh` fails a `scripts`
+- `script:scripts/gates/package-scripts-are-commands.gate.ts` fails a `scripts`
   entry whose whole value is a bare semver, which is the shape a name-keyed
   regex leaves behind and never something a runner is called.

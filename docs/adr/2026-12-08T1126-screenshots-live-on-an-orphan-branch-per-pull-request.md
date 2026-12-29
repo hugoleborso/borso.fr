@@ -26,7 +26,7 @@ every `refs/heads/*`, so a branch keeps its blobs in every clone for as long as 
 | Criterion | Raised by | Weight | Why it matters | How it is measured |
 |---|---|---|---|---|
 | Does it change the app for its users | operator | low | Only agents and reviewers read screenshots. | No app file changes. |
-| Main stops growing with images | operator | high | The operator's ask. | `scripts/check-no-media-in-docs.sh origin/main` on each PR. |
+| Main stops growing with images | operator | high | The operator's ask. | `scripts/gates/run.ts --since origin/main` on each PR. |
 | FAIL evidence stays reachable from its report | author | high | A FAIL report without its screenshot is unrebuttable. | The report's URL answers 200. |
 | Images can leave every clone later | author | medium | Only deleting a ref removes blobs from future clones. | One ref per pull request can be deleted alone. |
 | Works from a session with no extra rights | author | medium | Sessions push branches but S3 writes can be denied. | The probe push of `screenshots/claude/dazzling-planck-j9muvq` succeeded and its raw URL answered 200. |
@@ -38,7 +38,7 @@ committed under `docs/` on a feature branch, outside `docs/assets/`. A screensho
 cites, and every screenshot when the CDN upload is denied, goes to `screenshots/<branch>` through
 `scripts/pr/publish-screenshots.sh`, which builds the commit with a private index and never
 touches the worktree. Reports cite it by its `raw.githubusercontent.com` URL. Passing screenshots
-stay on the previews CDN. `scripts/check-no-media-in-docs.sh` refuses an added image under
+stay on the previews CDN. `scripts/gates/no-media-in-docs.gate.ts` refuses an added image under
 `docs/` in pre-commit, and reads every commit of the range in CI.
 
 ## Consequences
@@ -109,6 +109,6 @@ stay on the previews CDN. `scripts/check-no-media-in-docs.sh` refuses an added i
 
 ## Implementation pointers
 
-- Files: `scripts/pr/publish-screenshots.sh`, `scripts/check-no-media-in-docs.sh`, `.husky/pre-commit`, `.husky/pre-push`, `.github/workflows/ci.yml`, `.claude/skills/visual-validation/SKILL.md` step 7, `.claude/skills/visual-validation/standard.md` *Where evidence lives*.
+- Files: `scripts/pr/publish-screenshots.sh`, `scripts/gates/no-media-in-docs.gate.ts`, `.husky/pre-commit`, `.husky/pre-push`, `.github/workflows/ci.yml`, `.claude/skills/visual-validation/SKILL.md` step 7, `.claude/skills/visual-validation/standard.md` *Where evidence lives*.
 - Commit: stamped by /after-task-kaizen on merge.
 - Related ADRs: ADR-2026-09-21T0819, whose FAIL clause this replaces.

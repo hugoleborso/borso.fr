@@ -48,7 +48,7 @@ and each cost a debugging session to learn:
   files twice.
 - Coverage sits above the projects, not inside one, because a run has a single
   coverage configuration shared by all of them. It is `coverageGate()` from
-  `scripts/vitest-coverage-gate.ts`, and `scripts/check-app-registration.sh`
+  `scripts/vitest-coverage-gate.ts`, and `scripts/gates/app-registration.gate.ts`
   refuses a config that writes its own block.
 
 ## The local database
@@ -93,14 +93,14 @@ Copying the folder gets none of these, and the third column says what is gated.
 
 | Where | What | Gated by |
 | --- | --- | --- |
-| `.github/path-filters.yml` | `<slug>: 'apps/<slug>/**'` | `scripts/check-app-registration.sh` |
-| `infra/cdk/src/internal/cf-host-routing-function.code.js` | `<slug>` in `SINGLE_PAGE_APPS`, then the shared snapshot | `scripts/check-app-registration.sh` |
-| `README.md` | the app's title in the hero's alt text, and its phone in the image | `scripts/check-app-registration.sh`, for the text only |
+| `.github/path-filters.yml` | `<slug>: 'apps/<slug>/**'` | `scripts/gates/app-registration.gate.ts` |
+| `infra/cdk/src/internal/cf-host-routing-function.code.js` | `<slug>` in `SINGLE_PAGE_APPS`, then the shared snapshot | `scripts/gates/app-registration.gate.ts` |
+| `README.md` | the app's title in the hero's alt text, and its phone in the image | `scripts/gates/app-registration.gate.ts`, for the text only |
 | `.github/workflows/deploy.yml` and `preview.yml` | the `<APP>_SENTRY_DSN` line | nothing |
 | `knip.json` | a `workspaces` entry naming the entry points | `pnpm exec knip` |
-| `apps/<slug>/VOCABULARY.md` | the application's nouns, linked from `docs/VOCABULARY.md` | `scripts/check-vocabulary-paths.sh` |
-| `apps/<slug>/**/INVARIANTS.md` | the rules a term holds and the tests that hold them, in the folder the term lives in | `scripts/check-vocabulary-paths.sh` |
-| `scripts/check-pure-modules-have-callers.sh` | an allowlist line, only for a pure module whose one caller really is its test | that script |
+| `apps/<slug>/VOCABULARY.md` | the application's nouns, linked from `docs/VOCABULARY.md` | `scripts/gates/vocabulary-paths.gate.ts` |
+| `apps/<slug>/**/INVARIANTS.md` | the rules a term holds and the tests that hold them, in the folder the term lives in | `scripts/gates/vocabulary-paths.gate.ts` |
+| `scripts/gates/pure-modules-have-callers.gate.ts` | an allowlist line, only for a pure module whose one caller really is its test | that script |
 | `docs/features/<slug>/` | where the feature conversations go | nothing |
 
 The deploy workflows discover applications from the workspace with

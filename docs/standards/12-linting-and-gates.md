@@ -356,26 +356,28 @@ import shows up.
 into a log nobody reads and stop nothing, which makes it advice again.
 
 The pre-commit hook also runs these checks, each guarding a class no linter sees
-because the evidence lives in two files at once:
+because the evidence lives in two files at once. A `.gate.ts` lives in
+`scripts/gates/`, and `node --import ./scripts/typescript-resolve.mjs
+scripts/gates/run.ts <gate>` runs one by its name, or all of them with none:
 
 | Script | Fails when |
 |--------|------------|
-| `check-stylesheet-contents.sh` | an application ships a second `.css` file, or reads a `--name` nothing declares |
+| `stylesheet-contents.gate.ts` | an application ships a second `.css` file, or reads a `--name` nothing declares |
 | `check-migration-sql-dsql-lint.ts` | AWS's `@aws/dsql-lint` finds a migration statement Aurora DSQL rejects, other than the missing `ASYNC` and the `USING` clause the migration runner rewrites |
-| `check-migration-sql-dsql-compat.sh` | a migration uses SQL Aurora DSQL rejects that `@aws/dsql-lint` passes: `jsonb`, `DROP COLUMN`, a changed nullability or default, a partial index, `REFERENCES`, or two DDL statements in one breakpoint chunk |
-| `check-numbered-sequences.sh` | two files in a numbered sequence — a migrations folder, the ADRs — claim the same number, so the order the number was there to carry falls to the rest of the filename |
-| `check-adr-numbers-resolve.sh` | an ADR's heading states a number other than its filename's, or the index is missing a record or links one that is gone |
-| `check-instructions-name-installed-tools.sh` | a skill, agent or standard tells an agent to run a command this repository does not install, or a skill, standard, plan or spec filters on a workspace that does not exist |
-| `check-frontend-env-vars.sh` | a site reads a `VITE_*` variable no workflow sets, so the code behind it never runs |
-| `check-pure-modules-have-callers.sh` | a `*.core.ts` or `*.utils.ts` is reached only from its own test, where coverage and mutation both score it at full marks while it runs nowhere |
-| `check-non-module-scripts.sh` | an application's HTML carries a `<script src>` without `type="module"`, which ships un-bundled and 404s |
-| `check-app-registration.sh` | a new application is missing its path filter or its commitlint scope, so it never deploys and nothing says so; or it owns migrations that `pnpm dev` never applies, so its API answers 500 on every route; or it deploys a prod bucket under a short name another AWS account may own |
-| `check-pwa-assets.sh` | a web app manifest names an icon that does not ship |
-| `check-negative-claims-are-dated.sh` | a knowledge entry says a tool does not work and carries no date |
-| `check-docs-state-no-moment.sh` | a living document, a spec or a plan states a moment, such as `for now` or `as today` |
-| `check-knowledge-triggers.sh` | a knowledge entry declares no `summary:` or no trigger a hook can match, or a trigger pattern that does not compile |
+| `migration-sql-dsql-compat.gate.ts` | a migration uses SQL Aurora DSQL rejects that `@aws/dsql-lint` passes: `jsonb`, `DROP COLUMN`, a changed nullability or default, a partial index, `REFERENCES`, or two DDL statements in one breakpoint chunk |
+| `numbered-sequences.gate.ts` | two files in a numbered sequence — a migrations folder, the ADRs — claim the same number, so the order the number was there to carry falls to the rest of the filename |
+| `adr-numbers-resolve.gate.ts` | an ADR's heading states a number other than its filename's, or the index is missing a record or links one that is gone |
+| `instructions-name-installed-tools.gate.ts` | a skill, agent or standard tells an agent to run a command this repository does not install, or a skill, standard, plan or spec filters on a workspace that does not exist |
+| `frontend-env-vars.gate.ts` | a site reads a `VITE_*` variable no workflow sets, so the code behind it never runs |
+| `pure-modules-have-callers.gate.ts` | a `*.core.ts` or `*.utils.ts` is reached only from its own test, where coverage and mutation both score it at full marks while it runs nowhere |
+| `non-module-scripts.gate.ts` | an application's HTML carries a `<script src>` without `type="module"`, which ships un-bundled and 404s |
+| `app-registration.gate.ts` | a new application is missing its path filter or its commitlint scope, so it never deploys and nothing says so; or it owns migrations that `pnpm dev` never applies, so its API answers 500 on every route; or it deploys a prod bucket under a short name another AWS account may own |
+| `pwa-assets.gate.ts` | a web app manifest names an icon that does not ship |
+| `negative-claims-are-dated.gate.ts` | a knowledge entry says a tool does not work and carries no date |
+| `docs-state-no-moment.gate.ts` | a living document, a spec or a plan states a moment, such as `for now` or `as today` |
+| `knowledge-triggers.gate.ts` | a knowledge entry declares no `summary:` or no trigger a hook can match, or a trigger pattern that does not compile |
 
-`check-frontend-env-vars.sh` and `check-pure-modules-have-callers.sh` each
+`frontend-env-vars.gate.ts` and `pure-modules-have-callers.gate.ts` each
 carry an allowlist keyed by variable or by path, and every entry in one states
 its reason. That is deliberate: both checks describe situations that can be
 legitimate, and writing the reason down is what separates a decision from an
@@ -451,11 +453,20 @@ review.
   disable comment with no reason after the two dashes. The short spelling
   `eslint-comments/require-description` is not the rule's identifier, and this
   document cited it for months.
-- `script:scripts/check-coupled-lists.sh` fails when two copies of one list
+- `script:scripts/gates/run.ts` runs every file of `scripts/gates/` that ends in
+  `.gate.ts`. A gate writes `subjects()`, which lists what must be judged with a
+  wide and simple net, and `judge()`, which answers holds, broken or
+  unreadable. The runner counts them. It refuses an empty list unless the gate
+  writes why it may be empty in `mayBeEmpty`, and it refuses a subject the judge
+  cannot read or crashes on. A gate has no other way to say it found nothing
+  ([dantotsu](../dantotsus/a-gate-that-recognised-nothing-printed-success.md)).
+  `scripts/gates/planted-defects.test.ts` fails for a gate with no planted
+  defect. Copy the smallest gate of the folder to start one.
+- `script:scripts/gates/coupled-lists.gate.ts` fails when two copies of one list
   disagree — among them the gated file suffixes in `lint-rules/impurity.js`
   and in every `vitest.config.ts`. Neither half is wrong on its own, which is
   why a reviewer reads past both.
-- `script:scripts/check-dated-records-are-append-only.sh` fails a change that
+- `script:scripts/gates/dated-records-are-append-only.gate.ts` fails a change that
   edits or deletes a file under `docs/**/validation/`. Those are dated records
   of what a validator saw, and the date is in the file name, so a
   repository-wide rename reaching into one destroys the record rather than
@@ -484,12 +495,12 @@ review.
   line names. A technical one counts for the branch, because each round takes
   up the blocking findings of the report before it. So the last fixes are checked by a
   validator and never by their author alone.
-- `script:scripts/check-no-racy-pipelines.sh` fails a `set -o pipefail` script
+- `script:scripts/gates/no-racy-pipelines.gate.ts` fails a `set -o pipefail` script
   that pipes a directory walk into `head` or `grep -q`. The consumer closes the
   pipe first and the producer's write error fails the script, and whether that
   happens is timing — the instance it was written for passed five consecutive
   local runs and failed on the first CI run of the same commit.
-- `script:scripts/check-knowledge-triggers.sh` fails a knowledge entry with no
+- `script:scripts/gates/knowledge-triggers.gate.ts` fails a knowledge entry with no
   `summary:` or no `triggers:` a hook can match, and a trigger pattern that
   compiles in Python and not in jq, which is what the hook matches with.
   `scripts/hooks/checks/knowledge-triggers.core.ts` prints an entry into the agent's context when a
@@ -497,14 +508,14 @@ review.
   Of 123 entries only the few a hook or a gate printed ever stopped a repeat,
   and nine dantotsus record an entry that existed and was not read
   ([ADR-2026-10-10T0122](../adr/2026-10-10T0122-knowledge-is-delivered-by-trigger.md)).
-- `script:scripts/check-frontend-env-vars.sh` fails a site reading a `VITE_*`
+- `script:scripts/gates/frontend-env-vars.gate.ts` fails a site reading a `VITE_*`
   variable no workflow sets, which Vite substitutes as `undefined` at build
   time while nothing else complains.
 - `script:scripts/check-migration-sql-dsql-lint.ts` runs AWS's `@aws/dsql-lint`
   on every migration and fails on any finding but `index_async` and
   `index_using`, which the migration runner rewrites when it applies the
   statement. No local Postgres run would catch what it refuses.
-- `script:scripts/check-migration-sql-dsql-compat.sh` fails a migration using
+- `script:scripts/gates/migration-sql-dsql-compat.gate.ts` fails a migration using
   SQL that Aurora DSQL rejects and `@aws/dsql-lint` passes. It holds only those
   forms
   ([ADR-2026-12-19T1235](../adr/2026-12-19T1235-aws-dsql-lint-gates-migrations.md)).
@@ -512,7 +523,7 @@ review.
   declaring both gates' verdicts, and the two suites beside the scripts run
   both gates on it. After an `@aws/dsql-lint` upgrade, the suites name each
   local check AWS's linter has caught up with.
-- `script:scripts/check-numbered-sequences.sh` fails two files in a numbered
+- `script:scripts/gates/numbered-sequences.gate.ts` fails two files in a numbered
   sequence sharing a number, in every folder where the number is the order:
   each application's migrations, and `docs/adr`. Two branches open at once each
   read the tree, see the same highest number and take the next one; git merges
@@ -522,7 +533,7 @@ review.
   rename is still free. One script covers every such folder because two
   covering one folder each is what this repository shipped before it, a day
   apart, neither able to see the other.
-- `script:scripts/check-adr-numbers-resolve.sh` fails when an ADR number does
+- `script:scripts/gates/adr-numbers-resolve.gate.ts` fails when an ADR number does
   not resolve the same way in the three places it appears: the filename a
   citation resolves to, the heading a reader sees, and the index row. A
   renumber moves the file and forgets the other two — `0020-qrcode-react-…`
@@ -530,7 +541,7 @@ review.
   twenty records before anything checked it. Only the number is compared, not
   the punctuation: seven records predate the current heading shape and their
   numbers are right.
-- `script:scripts/check-instructions-name-installed-tools.sh` fails a
+- `script:scripts/gates/instructions-name-installed-tools.gate.ts` fails a
   `pnpm exec X`, `npx X` or `node_modules/.bin/X` under `.claude/` or
   `docs/standards/` where `X` is not in `node_modules/.bin`, and a
   workspace filter under those two folders or in a feature's `plan/` or
@@ -548,22 +559,23 @@ review.
   is why this paragraph names the tool and not the command: a document quoting
   a dead invocation is indistinguishable from one prescribing it, and the gate
   refuses both — as it refused an earlier draft of this very sentence. Naming
-  a retired tool in prose is what an ADR and a dantotsu are for. It skips
-  itself, saying so, when `node_modules/.bin` is absent.
+  a retired tool in prose is what an ADR and a dantotsu are for. It
+  refuses to answer while `node_modules/.bin` is absent, because nothing
+  resolves then.
 - `script:scripts/docs/check-skill-size.ts` fails a `.claude/skills/<name>/SKILL.md`
   over the limit `scripts/docs/skill-size.core.ts` holds, on commit and in CI.
   A skill is loaded whole, so every line of it is paid at each use, and a rule
   a script, a hook or a gate can hold belongs there. A vendored skill, whose
   folder holds a `PROVENANCE.md`, is not read.
-- `script:scripts/check-non-module-scripts.sh` fails an application's HTML
+- `script:scripts/gates/non-module-scripts.gate.ts` fails an application's HTML
   carrying a `<script src>` without `type="module"`, which ships un-bundled and
   404s.
-- `script:scripts/check-no-null-bytes.sh` fails a tracked text file carrying a
+- `script:scripts/gates/no-null-bytes.gate.ts` fails a tracked text file carrying a
   NUL byte. A NUL is legal inside a string, renders as nothing in an editor,
   shows as unchanged whitespace in a diff, and passes the linter, the formatter
   and `tsc`; it surfaces much later as an `execFileSync` refusing an argument or a
   separator that silently stopped matching.
-- `script:scripts/check-app-registration.sh` fails a directory under `apps/`
+- `script:scripts/gates/app-registration.gate.ts` fails a directory under `apps/`
   that has no `.github/path-filters.yml` filter or no commitlint scope, and a
   filter naming an application that is not there. Both failures are silent
   otherwise: the application simply never gets a preview deploy, and no

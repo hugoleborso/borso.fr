@@ -17,7 +17,7 @@ first is needed to name something. The words of the repository itself, such
 as kaizen, dantotsu, blueprint, preview and gate, had no glossary at all: they
 were defined in passing in CLAUDE.md, `docs/dantotsus/README.md`,
 `docs/knowledge/README.md`, `scripts/kaizen.sh` and the skills.
-`scripts/check-vocabulary-paths.sh` checks every `Lives in:` folder and every
+`scripts/gates/vocabulary-paths.gate.ts` checks every `Lives in:` folder and every
 `Held by:` test, and every one of those checks has to survive the change.
 
 Matt Pocock's `domain-modeling` skill (read this session at
@@ -109,5 +109,5 @@ keeps the link the single file used to give for free.
 
 - Spec: none; the brief is in the pull request body.
 - Commit: stamped by `/after-task-kaizen` on merge.
-- Files: `scripts/check-vocabulary-paths.sh`, `.husky/pre-commit` (the `vocabulary-paths` check), `docs/VOCABULARY.md`, `docs/standards/01-naming.md` (*The application's own words*).
+- Files: `scripts/gates/vocabulary-paths.gate.ts`, `.husky/pre-commit` (the `vocabulary-paths` check), `docs/VOCABULARY.md`, `docs/standards/01-naming.md` (*The application's own words*).
 - Related ADRs: none.

@@ -138,6 +138,7 @@ as the library named it, because renaming it hides the contract.
 | `<topic>.middleware.ts`  | One Hono middleware                       |
 | `<topic>.environment.ts` | Reads and parses environment variables    |
 | `<topic>.queries.ts`     | TanStack Query keys, queries and writes   |
+| `<topic>.gate.ts`        | One gate of `scripts/gates/`, read by `run.ts` |
 | `<topic>.hook.ts`        | One React hook                            |
 | `<topic>.store.ts`       | A module-level store a hook subscribes to |
 | `<topic>.adapter.ts`     | A wrapper around one outside service      |
@@ -322,7 +323,7 @@ meanings each. None of that is visible from any one file.
   named and the calendar is not. See
   [the dantotsu](../dantotsus/the-rule-that-made-the-repository-name-the-calendar.md). Off in a test file, where a
   fixture literal belongs next to the assertion that gives it meaning.
-- `script:scripts/check-vocabulary-paths.sh` fails a glossary whose term points
+- `script:scripts/gates/vocabulary-paths.gate.ts` fails a glossary whose term points
   at a folder that is not there, an `INVARIANTS.md` whose `Held by:` line names
   a test file or a test title that is not there, a term whose `Invariants:`
   file lacks its section, a section no term points at, and a glossary that

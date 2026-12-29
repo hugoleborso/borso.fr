@@ -19,7 +19,7 @@ first commit credited the French to the operator.
 Whether the procedure file holds these lines or the Talos session improvised
 them is unknown: the sweep of PR #350 was refused access to that repository.
 
-`scripts/check-docs-are-english.sh` now refuses a French ADR, spec or plan at
+`scripts/gates/docs-are-english.gate.ts` now refuses a French ADR, spec or plan at
 commit, whatever a prompt says. The procedure is the second copy of the rules,
 and removing that copy is the change this task asks for.
 

@@ -52,7 +52,7 @@ triggers:
 
 [`knowledge-triggers.core.ts`](../../scripts/hooks/checks/knowledge-triggers.core.ts)
 does the matching and prints the summary and the path, once per entry per
-session. [`check-knowledge-triggers.sh`](../../scripts/check-knowledge-triggers.sh)
+session. [`knowledge-triggers.gate.ts`](../../scripts/gates/knowledge-triggers.gate.ts)
 fails an entry with no summary or no trigger, in pre-commit and in CI. If you
 cannot name a path, a command or an output that recognises the moment an entry
 applies, the entry has no reader: merge it into one that has, or do not write
@@ -76,7 +76,7 @@ extend it, so the hook does not print two entries for one trap.
 
 Every entry needs the `summary:` and `triggers:` front matter described
 under *Every entry has a trigger* above, because
-[`check-knowledge-triggers.sh`](../../scripts/check-knowledge-triggers.sh)
+[`knowledge-triggers.gate.ts`](../../scripts/gates/knowledge-triggers.gate.ts)
 fails an entry without them in pre-commit and in CI. The body below the
 front matter has no fixed structure — write whatever helps the next
 reader. Keep it concrete and short (short enough to re-read every time you
