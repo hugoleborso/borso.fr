@@ -300,6 +300,10 @@ const PUNCH_SCREENS: readonly WalkedScreen[] = [
   }),
 ];
 
+const FOLLOW_REFUSED: Answers = { 'PUT /api/follows/:edition/:runner': () => refuse(500) };
+const FREE_STAR = 'css=main li button[aria-pressed=false] >> nth=0';
+const SHEET_STAR = 'css=dialog li button[aria-pressed=false] >> nth=0';
+
 const LIVE_SCREENS: readonly WalkedScreen[] = [
   live('map', { device: FOLLOWING, sheets: COURSE_SHEETS }),
   screen('live, spectator address', '/spectator', { now: RACING, data: ['usual'] }),
@@ -309,6 +313,12 @@ const LIVE_SCREENS: readonly WalkedScreen[] = [
     device: FOLLOWING,
     steps: [tab('live', 'list')],
     sheets: [dialogOf('follow', button('Suivre un coureur'))],
+  }),
+  live('runners, follow refused', {
+    answers: FOLLOW_REFUSED,
+    steps: [tab('live', 'list'), FREE_STAR],
+    data: PRESENT,
+    sheets: [{ ...dialogOf('follow', button('Suivre un coureur'), SHEET_STAR), data: PRESENT }],
   }),
   live('runners tied, in English', { answers: TIED, steps: [IN_ENGLISH, tab('live', 'list')] }),
   live('relays', {

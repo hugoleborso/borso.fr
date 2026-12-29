@@ -1,5 +1,6 @@
 import { type Mutation, useMutation, useMutationState, useQuery } from '@tanstack/react-query';
 import { api, readApiError } from '../api';
+import type { RowSend } from '../row-send.types';
 
 const POLL_INTERVAL_MS = 2_000;
 
@@ -41,7 +42,7 @@ export function useArchivedEditionPassages(editionSlug: string) {
 }
 
 // @FollowsBlueprint query-uncached-mutation
-export function useRecordPassage() {
+export function useRecordPassage(): RowSend<RecordPassageVariables> {
   return useMutation({
     mutationKey: passageKeys.recording(),
     mutationFn: async (variables: RecordPassageVariables) => {
@@ -62,7 +63,7 @@ export function useRunnersPassing(stationId: string): ReadonlySet<string | undef
 }
 
 // @FollowsBlueprint query-uncached-mutation
-export function useDeletePassage() {
+export function useDeletePassage(): RowSend<DeletePassageVariables> {
   return useMutation({
     mutationFn: async (variables: DeletePassageVariables) => {
       const response = await api.api.admin.passages.$delete({ json: variables });

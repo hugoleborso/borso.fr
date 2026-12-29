@@ -11,6 +11,7 @@ import { keepUnclaimedRequest, type UnclaimedRequestDto } from '../unclaimed-req
 import { api, readApiError } from '../api';
 import { readAgainAfterRefusal } from '../change-conflict.utils';
 import { editionSettingsKeys } from './edition-settings.queries';
+import type { RowSend } from '../row-send.types';
 
 // @FollowsBlueprint query-module
 export const registrationKeys = {
@@ -237,7 +238,10 @@ export function useRequestsBeingActedOn(): ReadonlySet<string | undefined> {
 }
 
 // @FollowsBlueprint query-pessimistic-mutation
-export function useAdminRegistrationAction(editionSlug: string, action: AdminRegistrationAction) {
+export function useAdminRegistrationAction(
+  editionSlug: string,
+  action: AdminRegistrationAction,
+): RowSend<AdminRegistrationActionVariables> {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: registrationKeys.adminAction(),

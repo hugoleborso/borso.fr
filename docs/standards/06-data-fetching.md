@@ -240,6 +240,10 @@ among several reads the sends of that subject from the library's cache.
 - The mutation declares a `mutationKey`. A hook beside it calls
   `useMutationState` with that key and answers for one subject, as
   `useRunnersBeingPunched` does for a list and `useSendOf` for a question.
+- In Last Loop Lepin the mutation of a list returns a `RowSend`, which leaves
+  out `isPending` and `error`, so a read with no subject does not compile.
+- An answer that carries a whole list changes its own subject in the cached
+  one, as `useToggleFollow` does. Two answers can arrive in the other order.
 - A failure is matched on the object that was sent, never on its text. The
   cache keeps a send for minutes after its form has closed, so a match on the
   text shows the refusal of an earlier form.

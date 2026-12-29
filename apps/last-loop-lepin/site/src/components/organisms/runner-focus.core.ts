@@ -48,6 +48,15 @@ export function listFollowedRunners(
   return ranked.filter((entry) => followedSlugs.has(entry.runner.slug));
 }
 
+export function listRunnerNames(
+  ranked: readonly RankedRunnerDto[],
+  runnerSlugs: readonly string[],
+): readonly string[] {
+  return runnerSlugs.map(
+    (slug) => ranked.find(({ runner }) => runner.slug === slug)?.runner.displayName ?? slug,
+  );
+}
+
 export type FocusRankLabel =
   | { readonly key: 'live.focus.rank'; readonly rank: number }
   | { readonly key: 'live.focus.rank-first' }

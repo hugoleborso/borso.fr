@@ -1,3 +1,4 @@
+import './observability/error-reporting.setup';
 import '@fontsource/big-shoulders/600.css';
 import { keepLargeTextInItsBox } from '@borso/shared/fitted-text/fitted-text';
 import '@fontsource/big-shoulders/700.css';
@@ -20,12 +21,9 @@ import 'leaflet/dist/leaflet.css';
 import { App } from './App';
 import './i18n/i18n';
 import { queryClient } from './lib/query-client.setup';
-import { initSentry } from './observability/sentry';
 import './styles/tokens.css';
 
 keepLargeTextInItsBox();
-
-initSentry();
 
 // @FollowsBlueprint site-entrypoint
 const rootElement = document.getElementById('root');

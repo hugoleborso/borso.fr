@@ -25,6 +25,7 @@ const { App } = await import('./App');
 
 const HOUR_MS = 3_600_000;
 const SLUG = 'lepin-2027';
+const NOT_FOLLOWED = french.follow.failed.replace('{{name}}', 'Alice');
 const NO_CONNECTION = french['self-punch']['no-connection'];
 const GENERIC_FAILURE = french.registration.error.generic;
 const START_RACE = french.admin.setup['start-action'];
@@ -844,7 +845,7 @@ describe('a write the network refuses', () => {
     const star = () => sheet.getByRole('button', { name: 'Suivre Alice' });
     await userEvent.click(star());
     await loseNetwork();
-    expect((await sheet.findByRole('alert')).textContent).toBe(french.follow.failed);
+    expect((await sheet.findByRole('alert')).textContent).toBe(NOT_FOLLOWED);
     await userEvent.click(star());
     expect(sheet.queryByRole('alert')).toBeNull();
   });
@@ -854,7 +855,7 @@ describe('a write the network refuses', () => {
     await userEvent.click(await screen.findByRole('tab', { name: 'Coureurs' }));
     await tap('Suivre Alice');
     await loseNetwork();
-    expect(await readAlert()).toBe(french.follow.failed);
+    expect(await readAlert()).toBe(NOT_FOLLOWED);
     await tap(french.follow.sheet.open);
     await screen.findByRole('dialog');
     expect(screen.queryByRole('alert')).toBeNull();
@@ -867,7 +868,7 @@ describe('a write the network refuses', () => {
     await tap(french.follow.sheet.open);
     await loseNetwork();
     const sheet = within(await screen.findByRole('dialog'));
-    expect((await sheet.findByRole('alert')).textContent).toBe(french.follow.failed);
+    expect((await sheet.findByRole('alert')).textContent).toBe(NOT_FOLLOWED);
   });
 
   it.each([
@@ -878,7 +879,7 @@ describe('a write the network refuses', () => {
       reach: async () => openTab('Coureurs'),
       bell: { role: 'button', name: french.push.bell['off-registration'] },
       action: 'Suivre Alice',
-      refusal: french.follow.failed,
+      refusal: NOT_FOLLOWED,
     },
     {
       page: 'the follow sheet',
@@ -890,7 +891,7 @@ describe('a write the network refuses', () => {
       },
       bell: { role: 'switch', name: french.follow.sheet['alert-label'] },
       action: 'Suivre Alice',
-      refusal: french.follow.failed,
+      refusal: NOT_FOLLOWED,
     },
     {
       page: 'the payment page of a waiting runner',
@@ -945,7 +946,7 @@ describe('a write the network refuses', () => {
     const sheet = within(await screen.findByRole('dialog'));
     await userEvent.click(sheet.getByRole('button', { name: 'Suivre Alice' }));
     await loseNetwork();
-    expect((await sheet.findByRole('alert')).textContent).toBe(french.follow.failed);
+    expect((await sheet.findByRole('alert')).textContent).toBe(NOT_FOLLOWED);
     await userEvent.click(sheet.getByRole('switch'));
     await waitFor(() => {
       expect(sheet.getByRole('alert').textContent).toBe(french.push.failed);
@@ -988,10 +989,10 @@ describe('a write the network refuses', () => {
     const [star] = await screen.findAllByRole('button', { name: 'Suivre Alice' });
     await userEvent.click(star ?? document.body);
     await loseNetwork();
-    expect(await readAlert()).toBe(french.follow.failed);
+    expect(await readAlert()).toBe(NOT_FOLLOWED);
     await openPunch();
     await closePunch();
-    expect(listAlerts()).toEqual([french.follow.failed]);
+    expect(listAlerts()).toEqual([NOT_FOLLOWED]);
     await openPunch();
     await tap(french['self-punch']['confirm-action']);
     expect(listAlerts()).toEqual([]);

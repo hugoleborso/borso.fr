@@ -789,7 +789,7 @@
   "follow": {
     "start": "Suivre {{name}}",
     "stop": "Ne plus suivre {{name}}",
-    "failed": "Le suivi n'a pas pu être enregistré. Réessaie.",
+    "failed": "{{name}} · Suivi non enregistré. Réessaie.",
     "sheet": {
       "title": "Suivre",
       "count_one": "{{count}} suivi",

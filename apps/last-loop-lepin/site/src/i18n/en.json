@@ -789,7 +789,7 @@
   "follow": {
     "start": "Follow {{name}}",
     "stop": "Stop following {{name}}",
-    "failed": "Following could not be saved. Try again.",
+    "failed": "{{name}} · Follow not saved. Try again.",
     "sheet": {
       "title": "Follow",
       "count_one": "{{count}} followed",

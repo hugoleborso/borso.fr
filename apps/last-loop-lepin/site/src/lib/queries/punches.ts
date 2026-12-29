@@ -8,6 +8,7 @@ import {
 } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { api, isResponseSuccessful, readApiError } from '../api';
+import type { RowSend } from '../row-send.types';
 
 const PUNCHES_WRITE_SCOPE = { id: 'punches-writes' } as const;
 
@@ -63,7 +64,7 @@ export function useRunnerPunches(editionSlug: string, runnerSlug: string, isEnab
 }
 
 // @FollowsBlueprint query-uncached-mutation
-export function useRegisterPunch() {
+export function useRegisterPunch(): RowSend<RegisterPunchVariables> {
   return useMutation({
     mutationKey: punchKeys.registration(),
     mutationFn: async (variables: RegisterPunchVariables) => {
@@ -100,7 +101,7 @@ export function usePunchesBeingCancelled(): ReadonlySet<string | undefined> {
 }
 
 // @FollowsBlueprint query-optimistic-mutation
-export function useVoidPunch() {
+export function useVoidPunch(): RowSend<VoidPunchVariables> {
   const queryClient = useQueryClient();
   return useMutation({
     scope: PUNCHES_WRITE_SCOPE,
@@ -153,7 +154,7 @@ export function useCorrectPunch() {
 }
 
 // @FollowsBlueprint query-pessimistic-mutation
-export function useCatchupPunch() {
+export function useCatchupPunch(): RowSend<CatchupPunchVariables> {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: punchKeys.standingChange(),
@@ -171,7 +172,7 @@ export function useCatchupPunch() {
 }
 
 // @FollowsBlueprint query-uncached-mutation
-export function useRecordDidNotFinish() {
+export function useRecordDidNotFinish(): RowSend<RecordDidNotFinishVariables> {
   return useMutation({
     mutationKey: punchKeys.standingChange(),
     mutationFn: async (variables: RecordDidNotFinishVariables) => {

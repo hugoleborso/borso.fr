@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#493'
 fix-commits: [self]
 eradication-kind: detection
-eradication-paths: [apps/last-loop-lepin/site/src/lib/queries/punches.ts, apps/last-loop-lepin/site/src/components/organisms/PunchPanel.tsx, apps/last-loop-lepin/site/src/components/organisms/sends-in-flight.test.tsx, apps/mois-des-darons/site/src/components/organisms/TeamPanel.tsx, apps/mois-des-darons/site/src/lib/queries/tasks.queries.ts, apps/mois-des-darons/site/src/routes/TasksPage.test.tsx, apps/talos/site/src/lib/queries/proposals.queries.ts, apps/talos/site/src/components/organisms/ProposalBoard.test.tsx, apps/talos/site/src/components/organisms/LearningList.test.tsx]
+eradication-paths: [apps/last-loop-lepin/site/src/lib/row-send.types.ts, apps/last-loop-lepin/site/src/lib/queries/follows.queries.ts, apps/last-loop-lepin/site/src/components/organisms/follow-stars.hook.ts, apps/last-loop-lepin/site/src/routes/follow-stars.test.tsx, apps/last-loop-lepin/site/src/lib/queries/punches.ts, apps/last-loop-lepin/site/src/components/organisms/PunchPanel.tsx, apps/last-loop-lepin/site/src/components/organisms/sends-in-flight.test.tsx, apps/mois-des-darons/site/src/components/organisms/TeamPanel.tsx, apps/mois-des-darons/site/src/lib/queries/tasks.queries.ts, apps/mois-des-darons/site/src/routes/TasksPage.test.tsx, apps/talos/site/src/lib/queries/proposals.queries.ts, apps/talos/site/src/components/organisms/ProposalBoard.test.tsx, apps/talos/site/src/components/organisms/LearningList.test.tsx]
 time-to-detect: 14 days
 tags: [tanstack-query, mutations, react, last-loop-lepin, mois-des-darons, talos, blueprints]
 zone: apps/last-loop-lepin/site/src/components/organisms/PunchPanel.tsx
@@ -22,6 +22,7 @@ Every row was measured in a test that holds the answer of the first send. No use
 | | Seen | Expected |
 | --- | --- | --- |
 | A volunteer taps Bruno while Alice is being punched | One punch is sent, and Bruno's tile does nothing | Two punches |
+| A spectator follows Bruno while Alice's star is being saved | Every star is greyed, and Bruno is not followed | Both are followed |
 | An organiser cancels a punch, or records a runner out | The buttons of every other row are greyed | Only his own row is |
 | The operator opens a learning in Talos while another is being decided | « Accepter » is greyed | It is free |
 | The operator decides two proposals in Talos, and the list is read again before the first answer | The first card is free again | It is held until its answer |
@@ -74,15 +75,18 @@ Each reader was run on the real library, with the same sends.
 | A shared reader of ours over the last send, with its subject | ours | Wrong with two sends in flight. The first is said to be free while it runs, and its refusal is lost |
 | One component per subject, each with its own mutation | ours, `PunchTimeField` | Right by construction, read and not replayed here. It does not fit the punch keypad, where one button serves every runner |
 | A lint rule refusing a bare `.isPending` or `.error` | ours | Not built. Most reads have one subject, so it would refuse correct code |
+| A row's mutation returns `mutateAsync` alone, through one shared type | ours, `RowSend` | Shipped for the row mutations of Last Loop Lepin. The type has one member and no cast. A bare read no longer compiles, on the line of the defect and on each one below |
 | Leave as is | | The volunteer's second tap is lost, and the review pays a round for each new case |
 
 ## Countermeasure
 
 Each mutation concerned declares a `mutationKey`, and a hook beside it says which subjects are being written. The rows ask it about themselves. A panel opened on one member after another is keyed by the member. The question of Mois des darons asks about the proposal it holds, so the `reset()` that hid the earlier failure is gone. So is `busySlug`, the copy `DidNotFinishPanel` kept by hand.
 
+Each answer to a follow carries the whole list of followed runners. Two answers in the other order would put back the older list, so an answer now changes its own runner alone, and stops a reading of the list that left before it.
+
 ## Eradication
 
-Each behaviour has a test that holds two sends, or changes the subject after one. The blueprint shows the reading, and the section « A screen reads the send of what it shows » of `docs/standards/06-data-fetching.md` gives it to the reviewer. A new screen that reads `isPending` with no subject still passes every gate.
+Each behaviour has a test that holds two sends, or changes the subject after one. The blueprint shows the reading, and the section « A screen reads the send of what it shows » of `docs/standards/06-data-fetching.md` gives it to the reviewer. In Last Loop Lepin a row mutation returns a `RowSend`, which has no `isPending` and no `error`, so the reading of the defect does not compile. A new mutation that does not declare the type, and the other apps, still pass every gate.
 
 **Reference:** the commit adding this file.
 
@@ -98,6 +102,12 @@ The old line planted back in `PunchPanel.tsx`:
 ```
 FAIL punches a second runner tapped while the first is being punched
 AssertionError: expected [ 'Alice' ] to deeply equal [ 'Alice', 'Bruno' ]
+```
+
+The same line under `RowSend`, at `tsc --noEmit`:
+
+```
+error TS2339: Property 'isPending' does not exist on type 'RowSend<...>'
 ```
 
 | Way | Run | Result |
@@ -120,7 +130,12 @@ AssertionError: expected [ 'Alice' ] to deeply equal [ 'Alice', 'Bruno' ]
 | opened again on %s while one is being decided, holds its buttons: %s | `apps/talos/site/src/components/organisms/ProposalView.test.tsx`, planted in `apps/talos/site/src/components/organisms/ProposalView.tsx`. Before, the page of a proposal left and opened again was free during its decision | refused |
 | holds in the history the decision being taken back alone | `apps/talos/site/src/components/organisms/ProposalBoard.test.tsx`, planted in `apps/talos/site/src/components/organisms/ProposalHistorySheet.tsx`. Before, one decision taken back held every row | refused |
 | The evaluation of the position before shows on the new one. `DESIGN.md` of Borsouvertures asks for it | `useStockfishEvaluation`, rendered on two positions with the second search held | passes |
-| One star of the live page being saved holds every star | `grep -n "toggleFollow.isPending" apps/last-loop-lepin/site/src/routes/SpectatorPage.tsx`, read and not replayed | passes |
-| `cd <clean worktree> && gh pr create` is judged on the files of the main checkout | `ghPrCreate.run`, on a world whose main checkout is dirty | passes |
-| A Bash call in a worktree is answered with the uncommitted files of the main checkout | `knowledgeTriggersOnChangedFiles.run`, on the same world | passes |
-| A new screen reads `isPending` for a list | `oxlint --type-aware CorrectionPanel.tsx`, on the file before this change | passes |
+| holds in the $place each star until its own answer, and no other | `apps/last-loop-lepin/site/src/routes/follow-stars.test.tsx`, planted in `apps/last-loop-lepin/site/src/components/organisms/RunnerList.tsx`, then in `apps/last-loop-lepin/site/src/components/organisms/RelayRanking.tsx` and `apps/last-loop-lepin/site/src/components/organisms/FollowSheet.tsx`. Before, one star being saved holds every star | refused |
+| leaves the star of the runner beside the map free while another one is saved | `apps/last-loop-lepin/site/src/routes/follow-stars.test.tsx`, planted in `apps/last-loop-lepin/site/src/components/organisms/RunnerFocusCard.tsx`. Before, the star beside the map waits for the others | refused |
+| holds the star of a runner whose page is opened again while it is saved | `apps/last-loop-lepin/site/src/routes/follow-stars.test.tsx`, planted in `apps/last-loop-lepin/site/src/routes/RunnerProfilePage.tsx`. Before, the star of a page left and opened again is free during its send | refused |
+| keeps both runners when two follows are answered in $order | `apps/last-loop-lepin/site/src/routes/follow-stars.test.tsx`, planted in `apps/last-loop-lepin/site/src/lib/queries/follows.queries.ts`. Before, the older list replaces the newer one | refused |
+| keeps a follow answered before a reading of the list that left first | `apps/last-loop-lepin/site/src/routes/follow-stars.test.tsx`, planted in `apps/last-loop-lepin/site/src/lib/queries/follows.queries.ts`. Before, the older reading takes the follow off the list | refused |
+| says that a follow failed even when another one left after it, until the next try | `apps/last-loop-lepin/site/src/routes/follow-stars.test.tsx`, planted in `apps/last-loop-lepin/site/src/components/organisms/follow-stars.hook.ts`. Before, only the last follow can say that it failed | refused |
+| `registerPunch.isPending \|\| recordPassage.isPending`, the line of the defect, for every tile | `tsc --noEmit` in `apps/last-loop-lepin`, planted in `apps/last-loop-lepin/site/src/components/organisms/PunchPanel.tsx`. TS2339 | refused |
+| A bare `isPending` or `error` of a punch cancelled, a passage deleted, a runner recorded out or caught up, an entry marked paid, a follow | `tsc --noEmit` in `apps/last-loop-lepin`, planted in each panel. TS2339 each time | refused |
+| A new screen reads `isPending` for a list, from a mutation that does not declare `RowSend` | `oxlint --type-aware CorrectionPanel.tsx`, on the file before this change | passes |

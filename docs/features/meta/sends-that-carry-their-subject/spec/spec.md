@@ -29,6 +29,9 @@ It serves the volunteer who punches two runners arriving together, the organiser
 13. Mois des darons, the team. A password given to one member never shows under the name of another.
 14. Mois des darons. A proposal is refused, then its title is edited in the form. The alert leaves.
 15. Talos, the memory search. While the results of a new text are read, those of the text before are off the screen.
+16. Last Loop Lepin, the stars of the live page, of the relay list, of the follow sheet and of a runner's page. While one runner is being followed, the stars of the others stay free, and his own is held until his own answer.
+17. Last Loop Lepin, the stars. Two runners followed one after the other are both followed, whichever answer arrives first. A list that was being read meanwhile takes neither off.
+18. Last Loop Lepin, the stars. A follow that failed names its runner, even when another one left after it. Two that failed name both runners. The failure leaves at the next try.
 
 ## Success
 
@@ -38,8 +41,7 @@ It serves the volunteer who punches two runners arriving together, the organiser
 
 ## Out of scope
 
-- The hooks that ran a command in the wrong folder. They share the cause and have their own change.
-- The stars of the live page of Last Loop Lepin, which are all held during one send. Each answer carries the whole list of followed runners, so two at once could put back an older list.
+- The hooks that read the wrong checkout. Their cause is another one, written in `docs/dantotsus/the-cd-the-hooks-did-not-follow.md`.
 - The evaluation bar of Borsouvertures, which keeps the reading of the position before until the new one lands. `apps/borsouvertures/DESIGN.md` says so, under a section dated by the operator.
 - The forms that write one thing and are held while it is written.
 
@@ -47,6 +49,9 @@ It serves the volunteer who punches two runners arriving together, the organiser
 
 - `useMutationState` is called where a mutation is declared, and its hook answers for one subject or for the set of subjects being written. No helper of ours was added.
 - The question of Mois des darons compares the proposal object that was sent, never its title.
+- The answer to a follow changes its own runner in the list on screen. The rest of the list it carries is ignored once a list is known.
+- The failure of a follow keeps its text and does not name the runner. His star stays empty, which shows it.
+- In Last Loop Lepin a mutation that serves several rows returns a `RowSend`, which has no `isPending` and no `error`. `useCorrectPunch` does not, because `PunchTimeField` has one mutation for its one punch.
 - `isAttemptOf` of the entrance form stays. It says when two passwords and emails are the same attempt, which is a rule of that form, and it was already right.
 - The name before a refused registration was added because the rows are free now. Without it, a refusal reads as the row tapped last.
 - A refused registration joins the walk of `pnpm screens`. With the longest names no row showed whole under the refusal, with or without the name before it. A long email takes the condensed type, and the counts line leaves while a refusal carries a long name.

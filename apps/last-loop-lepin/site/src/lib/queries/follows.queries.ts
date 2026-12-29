@@ -1,8 +1,16 @@
 import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  type Mutation,
+  useMutation,
+  useMutationState,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { api, readApiError } from '../api';
 import { readStoredDeviceId } from '../device-id.utils';
+import { applyFollowChange, type FollowChange } from './followed-runners.core';
 import { readDeviceId } from './push.queries';
+import type { RowSend } from '../row-send.types';
 
 const NO_FOLLOWED_RUNNERS: { readonly runnerSlugs: readonly string[] } = { runnerSlugs: [] };
 
@@ -10,12 +18,8 @@ const NO_FOLLOWED_RUNNERS: { readonly runnerSlugs: readonly string[] } = { runne
 export const followKeys = {
   all: ['follows'] as const,
   forEdition: (editionSlug: string) => [...followKeys.all, editionSlug] as const,
+  change: (editionSlug: string) => [...followKeys.forEdition(editionSlug), 'change'] as const,
 };
-
-export interface ToggleFollowVariables {
-  readonly runnerSlug: string;
-  readonly isFollowing: boolean;
-}
 
 async function fetchFollowedRunners(editionSlug: string) {
   const deviceId = readStoredDeviceId(deviceStorage);
@@ -28,7 +32,7 @@ async function fetchFollowedRunners(editionSlug: string) {
   return response.json();
 }
 
-async function sendFollowChange(editionSlug: string, variables: ToggleFollowVariables) {
+async function sendFollowChange(editionSlug: string, variables: FollowChange) {
   const request = {
     param: { edition: editionSlug, runner: variables.runnerSlug },
     query: { deviceId: readDeviceId() },
@@ -48,14 +52,28 @@ export function useFollowedRunners(editionSlug: string) {
   });
 }
 
+export function useRunnersBeingFollowed(editionSlug: string): ReadonlySet<string | undefined> {
+  const runnerSlugs = useMutationState({
+    filters: { mutationKey: followKeys.change(editionSlug), status: 'pending' },
+    select: ({ state }: Mutation<unknown, Error, FollowChange>) => state.variables?.runnerSlug,
+  });
+  return new Set(runnerSlugs);
+}
+
 // @FollowsBlueprint query-pessimistic-mutation
-export function useToggleFollow(editionSlug: string) {
+export function useToggleFollow(editionSlug: string): RowSend<FollowChange> {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (variables: ToggleFollowVariables) =>
-      sendFollowChange(editionSlug, variables),
-    onSuccess: (answer) => {
-      queryClient.setQueryData(followKeys.forEdition(editionSlug), answer);
+    mutationKey: followKeys.change(editionSlug),
+    mutationFn: async (variables: FollowChange) => sendFollowChange(editionSlug, variables),
+    onSuccess: async (answer, variables) => {
+      const followed = followKeys.forEdition(editionSlug);
+      await queryClient.cancelQueries({ queryKey: followed, exact: true });
+      queryClient.setQueryData(followed, (known: typeof answer | undefined) =>
+        known === undefined
+          ? answer
+          : { runnerSlugs: applyFollowChange(known.runnerSlugs, variables) },
+      );
     },
   });
 }

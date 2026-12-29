@@ -1,21 +1,22 @@
-import type { MutationStatus } from '@tanstack/react-query';
 import clsx from 'clsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { openAsModalDialog } from '../../lib/modal-dialog.adapter';
 import { formatCoveredKilometres } from '../../lib/formatters.utils';
 import { initialsAvatar } from '../../lib/initials.utils';
+import { type NameSize, selectNameSize } from '../../lib/name-size.utils';
 import { listPresent } from '../../lib/optional.utils';
 import type { useApplyPushBell } from '../../lib/queries/push.queries';
 import type { RankedRunnerDto } from '../../lib/race.types';
 import { selectStanding } from '../../routes/runner-profile.core';
 import { Icon } from '../atoms/Icon';
-import { ErrorText } from '../atoms/ErrorText';
 import { ProgressBar } from '../atoms/ProgressBar';
 import { Show } from '../atoms/Show';
 import { formatRank } from '../molecules/leaderboard-chip.utils';
 import { StandingMark } from '../molecules/StandingMark';
+import type { FollowControls } from './follow-controls.types';
 import { FollowAlertSwitch } from './FollowAlertSwitch';
+import { FollowFailure } from './FollowFailure';
 import { FollowStar } from './FollowStar';
 import type { LiveAction } from './live-failure.core';
 import { listFollowedRunners } from './runner-focus.core';
@@ -29,13 +30,17 @@ const DIALOG_CLASS =
 const ROW_TONE = { followed: 'bg-sky', 'not-followed': '' } as const;
 const AVATAR_TONE = { followed: 'bg-rust', 'not-followed': 'bg-forest' } as const;
 
+const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
+  regular: 'text-[15px]',
+  long: 'text-[13px]',
+};
+
 interface FollowSheetProps {
   readonly entries: readonly RankedRunnerDto[];
   readonly progressBySlug: ReadonlyMap<string, number>;
   readonly loopDistanceMetres: number;
-  readonly followedSlugs: ReadonlySet<string>;
-  readonly followStatus: MutationStatus;
-  readonly onToggleFollow: (runnerSlug: string, isFollowing: boolean) => void;
+  readonly follow: FollowControls;
+  readonly namesNotFollowed: readonly string[];
   readonly sheetBell: ReturnType<typeof useApplyPushBell>;
   readonly latestAction: LiveAction;
   readonly onAttempt: (action: LiveAction) => void;
@@ -49,9 +54,8 @@ export function FollowSheet({
   entries,
   progressBySlug,
   loopDistanceMetres,
-  followedSlugs,
-  followStatus,
-  onToggleFollow,
+  follow: { followedSlugs, runnersBeingSaved, onToggle },
+  namesNotFollowed,
   sheetBell,
   latestAction,
   onAttempt,
@@ -154,7 +158,12 @@ export function FollowSheet({
                       {initialsAvatar(entry.runner.displayName).initials}
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
-                      <span className="break-words text-[15px] font-bold leading-tight">
+                      <span
+                        className={clsx(
+                          'break-words font-bold leading-tight',
+                          NAME_CLASS_BY_SIZE[selectNameSize(entry.runner.displayName)],
+                        )}
+                      >
                         {entry.runner.displayName}
                       </span>
                       {listPresent(progress).map((fraction) => (
@@ -181,9 +190,9 @@ export function FollowSheet({
                   <FollowStar
                     runnerName={entry.runner.displayName}
                     isFollowing={isFollowing}
-                    isPending={followStatus === 'pending'}
+                    isPending={runnersBeingSaved.has(entry.runner.slug)}
                     onToggle={() => {
-                      onToggleFollow(entry.runner.slug, isFollowing);
+                      onToggle(entry.runner.slug, isFollowing);
                     }}
                   />
                 </li>
@@ -191,8 +200,8 @@ export function FollowSheet({
             })}
           </ul>
         </Show>
-        <Show when={followStatus === 'error' && isFollowLatest}>
-          <ErrorText>{t('follow.failed')}</ErrorText>
+        <Show when={namesNotFollowed.length > 0 && isFollowLatest}>
+          <FollowFailure names={namesNotFollowed} />
         </Show>
         <FollowAlertSwitch
           applyBell={sheetBell}

@@ -10,13 +10,13 @@ const EDITION_SLUG = 'lepin-2027';
 const RUNNER_SLUG = 'ada';
 const REFUSED_STATUS = 500;
 
-type VoidPunch = ReturnType<typeof useVoidPunch>['mutate'];
+type VoidPunch = ReturnType<typeof useVoidPunch>['mutateAsync'];
 
 function mountRunnerPunches() {
   const published: VoidPunch[] = [];
   const shown: (readonly string[] | undefined)[] = [];
   function Probe(): null {
-    published.push(useVoidPunch().mutate);
+    published.push(useVoidPunch().mutateAsync);
     const { data } = useRunnerPunches(EDITION_SLUG, RUNNER_SLUG);
     shown.push(data?.punches.map(({ id }) => id));
     return null;
@@ -51,7 +51,9 @@ describe('useVoidPunch', () => {
 
     await act(async () => {
       for (const punchId of ['first', 'second']) {
-        published[0]?.({ punchId, editionSlug: EDITION_SLUG, runnerSlug: RUNNER_SLUG });
+        published[0]?.({ punchId, editionSlug: EDITION_SLUG, runnerSlug: RUNNER_SLUG }).catch(
+          () => undefined,
+        );
       }
       await vi.waitFor(() => expect(answer).toHaveBeenCalledTimes(4));
       await vi.waitFor(() => expect(queryClient.isFetching()).toBe(0));

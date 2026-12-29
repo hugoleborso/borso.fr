@@ -1,5 +1,5 @@
 export interface FollowControls {
   readonly followedSlugs: ReadonlySet<string>;
-  readonly isPending: boolean;
+  readonly runnersBeingSaved: ReadonlySet<string | undefined>;
   readonly onToggle: (runnerSlug: string, isFollowing: boolean) => void;
 }
