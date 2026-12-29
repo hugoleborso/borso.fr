@@ -13,6 +13,7 @@ import {
   mountWithClient,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import { proposalKeys } from '../../lib/queries/proposals.queries';
 import { dismissToast } from '../../lib/toast.hook';
 
 // @FollowsBlueprint test-jsdom-gap-stub
@@ -88,9 +89,9 @@ function findButton(tree: MountedTree, text: string): HTMLButtonElement | undefi
   );
 }
 
-function openLink(path: string): MountedTree {
+function openLink(path: string, queryClient = createIsolatedQueryClient()): MountedTree {
   window.history.replaceState(null, '', path);
-  return mountWithClient(createIsolatedQueryClient(), <App />);
+  return mountWithClient(queryClient, <App />);
 }
 
 function readViewer(): string | undefined {
@@ -216,6 +217,25 @@ describe('the direct link to a proposal card', () => {
     expect(findButton(tree, 'Accepter')).toBeUndefined();
     expect(findButton(tree, 'Refuser')).toBeUndefined();
     expect(findButton(tree, 'Revenir sur ma décision')).toBeUndefined();
+    tree.unmount();
+  });
+
+  it.each([
+    [DONE_SLUG, true],
+    [LEARNED_SLUG, false],
+  ])('opened again on %s while one is being decided, holds its buttons: %s', async (slug, held) => {
+    fetchStub = serveApp();
+    const queryClient = createIsolatedQueryClient();
+    const decision = queryClient
+      .getMutationCache()
+      .build<unknown, Error, { readonly slug: string }, unknown>(queryClient, {
+        mutationKey: proposalKeys.decision(),
+        mutationFn: async () => await new Promise(() => undefined),
+      });
+    void decision.execute({ slug: DONE_SLUG });
+    const tree = openLink(`/proposals/${slug}`, queryClient);
+    await flushUntil(() => findButton(tree, 'Accepter') !== undefined);
+    expect(findButton(tree, 'Accepter')?.disabled).toBe(held);
     tree.unmount();
   });
 

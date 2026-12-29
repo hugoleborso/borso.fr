@@ -372,6 +372,34 @@ describe('« Talos propose », the proposals', () => {
     tree.unmount();
   });
 
+  it('holds in the history the decision being taken back alone', async () => {
+    fetchStub = serveBoard({
+      proposals: [
+        buildProposal('2026-10-03-salle', 'refusee', 'Réserver la salle'),
+        buildProposal('2026-10-04-train', 'refusee', 'Prendre le train'),
+      ],
+      drafts: [],
+    });
+    const queryClient = createIsolatedQueryClient();
+    const cancellation = queryClient
+      .getMutationCache()
+      .build<unknown, Error, { readonly slug: string }, unknown>(queryClient, {
+        mutationKey: proposalKeys.cancellation(),
+        mutationFn: async () => await new Promise(() => undefined),
+      });
+    void cancellation.execute({ slug: '2026-10-03-salle' });
+    const tree = mountBoard(queryClient);
+    await flushUntil(() => findButton(tree, 'Historique (2)') !== undefined);
+    act(() => {
+      findButton(tree, 'Historique (2)')?.click();
+    });
+    const heldTitles = [...tree.container.querySelectorAll('dialog li')]
+      .filter((row) => row.querySelector('button:disabled') !== null)
+      .map((row) => row.textContent);
+    expect(heldTitles).toEqual([expect.stringContaining('Réserver la salle')]);
+    tree.unmount();
+  });
+
   it('keeps the drafts count when the proposals cannot be read', async () => {
     fetchStub = serveBoard({
       proposals: [],

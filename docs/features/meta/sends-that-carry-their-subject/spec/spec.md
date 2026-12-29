@@ -17,7 +17,7 @@ It serves the volunteer who punches two runners arriving together, the organiser
 1. Mois des darons. A proposal is refused, then another title looks like an existing task. The question `Elle existe peut-être déjà` opens with no alert.
 2. Mois des darons. `Proposer quand même` is refused in the question. The alert shows there, because that proposal is the one refused.
 3. Mois des darons. A refused question is closed, and the same title is proposed again. The question opens with no alert.
-4. Talos, the proposals. While one card is being decided, the others stay free. A second card decided meanwhile does not free the first one, which stays held until its own answer.
+4. Talos, the proposals. While one card is being decided, the others stay free. A second card decided meanwhile does not free the first one, which stays held until its own answer. The page of one proposal, left and opened again during its decision, holds its buttons too, and the history holds only the decision being taken back.
 5. Talos, the learnings. While one learning is being decided, the sheet of another one opens with its buttons free. The sheet of the one being decided is held.
 6. Last Loop Lepin, the punch grid. While a runner is being punched, the tile of another runner can be tapped, and both punches are sent.
 7. Last Loop Lepin, the punch keypad. While a runner is being punched, the bib of another runner can be punched.

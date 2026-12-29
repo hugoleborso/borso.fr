@@ -5,7 +5,10 @@ import { BottomSheet } from '../atoms/BottomSheet';
 import { ScrollingList } from '../atoms/ScrollingList';
 import { DecidedProposalRow } from '../molecules/DecidedProposalRow';
 import { RevokeDecisionButton } from '../molecules/RevokeDecisionButton';
-import { useCancelProposalDecision } from '../../lib/queries/proposals.queries';
+import {
+  useCancelProposalDecision,
+  useProposalsBeingWritten,
+} from '../../lib/queries/proposals.queries';
 import {
   selectProposalStatus,
   selectStatusLabelKey,
@@ -26,6 +29,7 @@ export function ProposalHistorySheet({
 }: ProposalHistorySheetProps): JSX.Element {
   const { t } = useTranslation();
   const cancelDecision = useCancelProposalDecision();
+  const slugsBeingWritten = useProposalsBeingWritten();
   return (
     <BottomSheet
       title={t('proposals.history', { count: proposals.length })}
@@ -47,7 +51,7 @@ export function ProposalHistorySheet({
                 isRevocable ? (
                   <RevokeDecisionButton
                     label={t('proposals.revoke')}
-                    isDisabled={cancelDecision.isPending}
+                    isDisabled={slugsBeingWritten.has(proposal.slug)}
                     onRevoke={() => {
                       cancelDecision.mutate({ slug: proposal.slug });
                       onClose();

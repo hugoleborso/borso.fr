@@ -97,7 +97,7 @@ The old line planted back in `PunchPanel.tsx`:
 
 ```
 FAIL punches a second runner tapped while the first is being punched
-AssertionError: expected [ Array(1) ] to deeply equal [ StringContaining "Alice", …(1) ]
+AssertionError: expected [ 'Alice' ] to deeply equal [ 'Alice', 'Bruno' ]
 ```
 
 | Way | Run | Result |
@@ -117,6 +117,8 @@ AssertionError: expected [ Array(1) ] to deeply equal [ StringContaining "Alice"
 | holds each card until its own decision is answered, whatever was decided after it | `apps/talos/site/src/components/organisms/ProposalBoard.test.tsx`, planted in `apps/talos/site/src/components/organisms/PendingProposalList.tsx`. Before, only the last decision is known, so the first proposal card is freed early | refused |
 | holds the sheet of the learning being decided, and leaves the sheet of another one free | `apps/talos/site/src/components/organisms/LearningList.test.tsx`, planted in `apps/talos/site/src/components/organisms/LearningEntries.tsx`. Before, any decision holds the sheet of every learning | refused |
 | takes the results of the text before off the screen while the next ones are read | `apps/talos/site/src/components/organisms/BrainSearch.test.tsx`, planted in `apps/talos/site/src/lib/queries/brain.queries.ts`. Before, the results of the text before show under the new one | refused |
+| opened again on %s while one is being decided, holds its buttons: %s | `apps/talos/site/src/components/organisms/ProposalView.test.tsx`, planted in `apps/talos/site/src/components/organisms/ProposalView.tsx`. Before, the page of a proposal left and opened again was free during its decision | refused |
+| holds in the history the decision being taken back alone | `apps/talos/site/src/components/organisms/ProposalBoard.test.tsx`, planted in `apps/talos/site/src/components/organisms/ProposalHistorySheet.tsx`. Before, one decision taken back held every row | refused |
 | The evaluation of the position before shows on the new one. `DESIGN.md` of Borsouvertures asks for it | `useStockfishEvaluation`, rendered on two positions with the second search held | passes |
 | One star of the live page being saved holds every star | `grep -n "toggleFollow.isPending" apps/last-loop-lepin/site/src/routes/SpectatorPage.tsx`, read and not replayed | passes |
 | `cd <clean worktree> && gh pr create` is judged on the files of the main checkout | `ghPrCreate.run`, on a world whose main checkout is dirty | passes |

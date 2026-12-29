@@ -174,7 +174,7 @@ Pragma alone.
 | a short area left from a return to the app | `apps/pragma/browser/bottom-bars.browser.test.ts`, the tab bar of `01d35a63` | refused |
 | a short area left from a return to the app | `apps/pragma/browser/bottom-bars.browser.test.ts`, the strip of page actions | refused |
 | an area taller than the layout | `apps/pragma/browser/bottom-bars.browser.test.ts`, as `160e0e25` | refused |
-| a negative height | `apps/pragma/browser/bottom-bars.browser.test.ts`, as `f382d355` | refused |
+| a negative height | `apps/pragma/browser/bottom-bars.browser.test.ts`, as `f382d355`. The script of today already wrote 0 for it, so only the calculation from before #582 showed it | refused |
 | a pinch zoom to twice the size | `apps/pragma/browser/bottom-bars.browser.test.ts` | refused |
 | follow a rotation before and after the visible area is announced | `apps/pragma/browser/bottom-bars.browser.test.ts` | refused |
 | stay at the bottom after a return to the app that announces no true figure | `apps/pragma/browser/bottom-bars.browser.test.ts` | refused |
