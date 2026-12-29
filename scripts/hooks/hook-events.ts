@@ -33,6 +33,7 @@ import { noWholeBrowserSuite } from './checks/no-whole-browser-suite.core.ts';
 import { npxRunsPnpmExec } from './checks/npx-runs-pnpm-exec.core.ts';
 import { notificationGetsNoReply } from './checks/notification-gets-no-reply.core.ts';
 import { onePullRequestPerSession } from './checks/one-pull-request-per-session.core.ts';
+import { parentWritesFirst } from './checks/parent-writes-first.core.ts';
 import { screenFits } from './checks/screen-fits.core.ts';
 import { screensShown } from './checks/screens-shown.core.ts';
 import { screenshotPageHealth } from './checks/screenshot-page-health.core.ts';
@@ -68,6 +69,7 @@ export const CHECKS_BY_EVENT: Readonly<Record<HookEvent, readonly Check[]>> = {
     worktreeAgentStartsOnBranch,
     specBriefRunsASkill,
     noRelayedMergeClearance,
+    parentWritesFirst,
     sessionTitleIsTheOperators,
     kaizenSweepIsSeeded,
     mockupReadsVisualRules,
