@@ -9,6 +9,7 @@ import {
   type AdminRegistrationAction,
   useAdminRegistrationAction,
   useAdminRegistrations,
+  useRequestsBeingActedOn,
 } from '../../lib/queries/registration.queries';
 import type { AdminRegistrationRowDto, RaceEditionDto } from '../../lib/race.types';
 import { Button } from '../atoms/Button';
@@ -46,7 +47,7 @@ const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
 
 const EMAIL_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
   regular: '',
-  long: 'text-[11px] leading-none',
+  long: 'font-display text-[11px] leading-none',
 };
 
 interface RegistrationsPanelProps {
@@ -71,23 +72,26 @@ export function RegistrationsPanel({
   const [view, setView] = useState<'list' | 'password'>('list');
   const [resettingRequestId, setResettingRequestId] = useState<string | null>(null);
   const [sheetRefusal, setSheetRefusal] = useState<SheetRefusal | null>(null);
+  const requestsBeingActedOn = useRequestsBeingActedOn();
   const mutationByAction = { paid: markPaid, refunded: markRefunded, withdrawn: markWithdrawn };
   const rows = registrations.data?.registrations ?? EMPTY_ROWS;
   const counts = countRegistrations(rows);
+  const isRefusalLong = selectNameSize(failure?.about ?? '') === 'long';
 
   function runAction(action: AdminRegistrationAction, row: AdminRegistrationRowDto): void {
+    const name = selectRowDisplayName(row, t('admin.registrations.unclaimed'));
     const isConfirmed =
       !isActionDestructive(action) ||
       globalThis.confirm(
         t(selectActionConfirmKey(row), {
           action: t(selectActionLabelKey(action)),
-          name: selectRowDisplayName(row, t('admin.registrations.unclaimed')),
+          name,
         }),
       );
     for (const requestId of listWhen(isConfirmed, row.requestId)) {
       onFailureChange(null);
       mutationByAction[action].mutateAsync({ requestId }).catch((error: unknown) => {
-        onFailureChange(selectRegistrationActionError(error));
+        onFailureChange(selectRegistrationActionError(error, name));
       });
     }
   }
@@ -107,11 +111,13 @@ export function RegistrationsPanel({
         <PasswordResetCard place="tab" onFailureChange={onFailureChange} />
       </Show>
       <Show when={view === 'list'}>
-        <p className="m-0 shrink-0 font-mono text-[11px] short:leading-tight uppercase tabular-nums text-ink-3">
-          {registrations.data === undefined
-            ? t('common.loading')
-            : t('admin.registrations.counts', { ...counts })}
-        </p>
+        <Show when={!isRefusalLong}>
+          <p className="m-0 shrink-0 font-mono text-[11px] short:leading-tight uppercase tabular-nums text-ink-3">
+            {registrations.data === undefined
+              ? t('common.loading')
+              : t('admin.registrations.counts', { ...counts })}
+          </p>
+        </Show>
         <Show when={registrations.data !== undefined && rows.length === 0}>
           <p className="m-0 text-ink-3">{t('admin.registrations.empty')}</p>
         </Show>
@@ -229,7 +235,7 @@ export function RegistrationsPanel({
                           key={action}
                           size="small"
                           variant={selectActionVariant(action)}
-                          disabled={mutationByAction[action].isPending}
+                          disabled={requestsBeingActedOn.has(row.requestId)}
                           onClick={() => {
                             runAction(action, row);
                           }}

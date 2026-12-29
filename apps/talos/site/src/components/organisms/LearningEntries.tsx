@@ -6,7 +6,11 @@ import { ScrollingList } from '../atoms/ScrollingList';
 import { LearningRow } from '../molecules/LearningRow';
 import { openActionSheet } from '../../lib/action-sheet.hook';
 import { DISPLAY_LOCALE, formatShortDay } from '../../lib/calendar-day.utils';
-import { useCancelProposalDecision, useDecideProposal } from '../../lib/queries/proposals.queries';
+import {
+  useCancelProposalDecision,
+  useDecideProposal,
+  useProposalsBeingWritten,
+} from '../../lib/queries/proposals.queries';
 import {
   LEARNING_SHEET_ACTIONS,
   selectDestinationLook,
@@ -36,6 +40,7 @@ export function LearningEntries({
   const [openSlug, setOpenSlug] = useState<string | null>(null);
   const decideProposal = useDecideProposal();
   const cancelDecision = useCancelProposalDecision();
+  const slugsBeingWritten = useProposalsBeingWritten();
   const opened = openSlug === null ? null : findProposal(learnings, openSlug);
   const closeSheet = (): void => setOpenSlug(null);
   const decide = (slug: string, decision: ProposalDecision): void => {
@@ -82,7 +87,7 @@ export function LearningEntries({
         <LearningSheet
           learning={opened}
           isUndecided={isProposalPending(opened, today)}
-          isWriting={decideProposal.isPending || cancelDecision.isPending}
+          isWriting={slugsBeingWritten.has(opened.slug)}
           onDecide={(payload) => {
             decideProposal.mutate({ slug: opened.slug, ...payload });
             closeSheet();

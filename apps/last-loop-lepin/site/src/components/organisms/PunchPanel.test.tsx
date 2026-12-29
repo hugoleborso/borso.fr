@@ -16,12 +16,14 @@ const recordPassage = vi.fn();
 const deletePassage = vi.fn();
 const COL_STATION = { id: 'col', name: 'Col de la Crusille', distanceMeters: 2_400 };
 
-vi.mock('../../lib/queries/punches', () => ({
+vi.mock('../../lib/queries/punches', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   useRegisterPunch: () => ({ mutateAsync: registerPunch, isPending: false }),
   useVoidPunch: () => ({ mutateAsync: voidPunch, isPending: false }),
 }));
 
-vi.mock('../../lib/queries/passages.queries', () => ({
+vi.mock('../../lib/queries/passages.queries', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   useEditionPassages: () => ({ data: { passages: [] } }),
   useRecordPassage: () => ({ mutateAsync: recordPassage, isPending: false }),
   useDeletePassage: () => ({ mutateAsync: deletePassage, isPending: false }),

@@ -75,6 +75,7 @@ export type ChangedPartName =
 
 export interface AdminErrorMessage {
   readonly key: AdminErrorKey;
+  readonly about?: string;
   readonly changedParts?: readonly ChangedPartName[];
   readonly isSettingsSave?: true;
   readonly parameters: {
@@ -254,8 +255,14 @@ export function selectPunchError(error: unknown, runnerName: string): AdminError
   return fallbackMessage(error, runnerName);
 }
 
-export function selectRegistrationActionError(error: unknown): AdminErrorMessage {
-  return buildMessage(selectCauseKey(error) ?? selectRegistrationErrorKey(error));
+export function selectRegistrationActionError(
+  error: unknown,
+  runnerName: string,
+): AdminErrorMessage {
+  return {
+    ...buildMessage(selectCauseKey(error) ?? selectRegistrationErrorKey(error)),
+    about: runnerName,
+  };
 }
 
 export interface SheetRefusal {

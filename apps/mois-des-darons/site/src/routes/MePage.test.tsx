@@ -11,7 +11,13 @@ import { MePage } from './MePage';
 const ADMIN = { id: 'm1', pseudo: 'Moustache', goalPoints: 500, isAdmin: true, photoVersion: null };
 const MEMBER = { ...ADMIN, id: 'm2', pseudo: 'Pantoufle', isAdmin: false };
 const FIRST_ADMIN = { ...ADMIN, id: 'm3', pseudo: 'Grand Daron', isFirstAdmin: true };
-const TEAM = [FIRST_ADMIN, { ...ADMIN, isFirstAdmin: false }, { ...MEMBER, isFirstAdmin: false }];
+const OTHER_MEMBER = { ...MEMBER, id: 'm4', pseudo: 'Tondeuse', isFirstAdmin: false };
+const TEAM = [
+  FIRST_ADMIN,
+  { ...ADMIN, isFirstAdmin: false },
+  { ...MEMBER, isFirstAdmin: false },
+  OTHER_MEMBER,
+];
 const MONTH = {
   now: '2027-01-17T11:00:00.000Z',
   startsAt: '2026-12-31T23:00:00.000Z',
@@ -201,7 +207,7 @@ describe('the team', () => {
     visitMe({ view: 'equipe' });
     const list = (await screen.findByText('Premier admin')).closest('ul')!;
     const opened = within(list).getAllByRole('button');
-    expect(opened.map((row) => row.textContent)).toEqual(['PPantoufle']);
+    expect(opened.map((row) => row.textContent)).toEqual(['PPantoufle', 'TTondeuse']);
   });
 
   it('names an admin', async () => {
@@ -219,6 +225,18 @@ describe('the team', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Donner' }));
     expect(await screen.findByText('k7mq2wxp9rtd')).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+    expect(screen.queryByText('k7mq2wxp9rtd')).toBeNull();
+  });
+
+  it('never shows the password given to one member under the name of another', async () => {
+    visitMe({ view: 'equipe' });
+    const other = await screen.findByRole('button', { name: /Tondeuse/u });
+    await userEvent.click(screen.getByRole('button', { name: /Pantoufle/u }));
+    await userEvent.click(screen.getByRole('button', { name: 'Nouveau mot de passe' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Donner' }));
+    expect(await screen.findByText('k7mq2wxp9rtd')).toBeTruthy();
+    await userEvent.click(other);
+    expect(screen.getByRole('dialog', { name: 'Tondeuse' })).toBeTruthy();
     expect(screen.queryByText('k7mq2wxp9rtd')).toBeNull();
   });
 });

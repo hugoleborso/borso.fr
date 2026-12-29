@@ -57,7 +57,8 @@ const BOB: AdminRegistrationRowDto = {
 const listRows = vi.fn((): readonly AdminRegistrationRowDto[] => [ROW]);
 const runAction = vi.fn();
 
-vi.mock('../../lib/queries/registration.queries', () => ({
+vi.mock('../../lib/queries/registration.queries', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   useAdminRegistrations: () => ({ data: { registrations: listRows() }, isSuccess: true }),
   useAdminRegistrationAction: () => ({ mutateAsync: runAction, isPending: false }),
 }));
@@ -123,7 +124,9 @@ describe('RegistrationsPanel', () => {
     render(<OrganiserPage />);
     const refund = screen.getByRole('button', { name: 'Marquer remboursé' });
     await userEvent.click(refund);
-    expect((await screen.findByRole('alert')).textContent).toBe('Pas de connexion. Réessaie.');
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Alice Martin · Pas de connexion. Réessaie.',
+    );
     runAction.mockResolvedValueOnce(undefined);
     await userEvent.click(refund);
     expect(screen.queryByRole('alert')).toBeNull();

@@ -231,6 +231,25 @@ no layer at all.
 `apps/last-loop-lepin/site/src/observability/sentry.ts` is the one module that
 predates the suffix and has not been renamed.
 
+## A screen reads the send of what it shows
+
+`isPending`, `error` and `variables` of a mutation speak of its last send,
+whatever it was about. A row, a card or a question that shows one subject
+among several reads the sends of that subject from the library's cache.
+
+- The mutation declares a `mutationKey`. A hook beside it calls
+  `useMutationState` with that key and answers for one subject, as
+  `useRunnersBeingPunched` does for a list and `useSendOf` for a question.
+- A failure is matched on the object that was sent, never on its text. The
+  cache keeps a send for minutes after its form has closed, so a match on the
+  text shows the refusal of an earlier form.
+- A panel opened on one subject after another is keyed by that subject, as
+  `TeamPanel` keys its sheet, and reads its mutation directly.
+- A form shows a failure while its fields still hold what was sent, as
+  `isProposalTyped` tells.
+- `keepPreviousData` shows the answer to the question before, so a list of
+  results goes without it.
+
 ## Optimistic writes run one at a time
 
 A mutation that writes the cache in `onMutate` declares a `scope: { id }`,
@@ -382,6 +401,9 @@ one test serve every site.
   then invalidates the affected key, because the read that follows can fail.
 - `oxlint:borso/optimistic-mutation-declares-scope` rejects a `useMutation`
   whose options carry `onMutate` and no `scope`.
+- `reviewer` checks that a row, a card or a question whose subject can change
+  while a write is in flight reads the send of that subject, never `isPending`
+  or `error` of the mutation.
 - `reviewer` checks that a form goes through `useForm` rather than a chain of
   `useState`, and that a grid goes through `useReactTable`.
 - `reviewer` checks that a submit button disabled until the form is complete

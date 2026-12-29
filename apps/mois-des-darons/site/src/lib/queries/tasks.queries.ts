@@ -1,7 +1,13 @@
 /** @Feature tasks */
 
 import type { TaskLimit, Vote } from '@domain/competition.types';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  type Mutation,
+  useMutation,
+  useMutationState,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import type { InferRequestType, InferResponseType } from 'hono/client';
 import { api, refuseUnlessAccepted } from '../api.client';
 import { closeMissing } from '../navigation.store';
@@ -19,6 +25,7 @@ export type Task = TasksAnswer['tasks'][number];
 
 export const tasksKeys = {
   all: ['tasks'] as const,
+  proposal: () => [...tasksKeys.all, 'proposal'] as const,
 };
 
 // @FollowsBlueprint query-module
@@ -56,6 +63,7 @@ function useSettleTask() {
 export function useProposeTask() {
   const settleTask = useSettleTask();
   return useMutation({
+    mutationKey: tasksKeys.proposal(),
     mutationFn: async (body: TaskProposalBody) => {
       const response = await proposalRoute({ json: body });
       await refuseUnlessAccepted(response);
@@ -63,6 +71,27 @@ export function useProposeTask() {
     },
     onSuccess: settleTask.onSuccess,
   });
+}
+
+export interface ProposalSend {
+  readonly failure: Error | null;
+  readonly isSending: boolean;
+}
+
+const NEVER_SENT: ProposalSend = { failure: null, isSending: false };
+
+export function useSendOf(proposal: TaskProposalBody | null): ProposalSend {
+  const sends = useMutationState({
+    filters: {
+      mutationKey: tasksKeys.proposal(),
+      predicate: ({ state }) => state.variables === proposal,
+    },
+    select: ({ state }: Mutation<Task, Error, TaskProposalBody>): ProposalSend => ({
+      failure: state.error,
+      isSending: state.status === 'pending',
+    }),
+  });
+  return sends.at(-1) ?? NEVER_SENT;
 }
 
 // @FollowsBlueprint query-pessimistic-mutation

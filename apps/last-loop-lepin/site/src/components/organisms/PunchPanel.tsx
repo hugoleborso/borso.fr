@@ -10,8 +10,9 @@ import {
   useDeletePassage,
   useEditionPassages,
   useRecordPassage,
+  useRunnersPassing,
 } from '../../lib/queries/passages.queries';
-import { useRegisterPunch, useVoidPunch } from '../../lib/queries/punches';
+import { useRegisterPunch, useRunnersBeingPunched, useVoidPunch } from '../../lib/queries/punches';
 import type { RaceEditionDto, RankedRunnerDto, RunnerDto, StationDto } from '../../lib/race.types';
 import { recordAnalyticsEvent } from '../../observability/sentry';
 import { type FilterChip, FilterChips } from '../atoms/FilterChips';
@@ -77,7 +78,7 @@ interface PunchPanelProps {
  * @Blueprint organism-mutation-panel
  * @BlueprintName Organism Mutation Panel
  * @BlueprintUsage Use for a panel whose controls each fire a mutation and have to look applied before the server answers.
- * @BlueprintDescription Each tile's click handler writes an immutable overlay through `withPendingPunch` and then awaits `mutateAsync`, whose refusal puts the overlay back with `withoutPendingPunch` and reaches the page even once the panel is gone, so the optimistic state is a value rather than an effect watching the request. The overlay carries the loop it belongs to, so the next loop simply stops matching it and nothing has to clear it. The tiles themselves come from `listPunchTiles`, a pure projection over the standings, the clock and the overlay.
+ * @BlueprintDescription Each tile's click handler writes an immutable overlay through `withPendingPunch` and then awaits `mutateAsync`, whose refusal puts the overlay back with `withoutPendingPunch` and reaches the page even once the panel is gone, so the optimistic state is a value rather than an effect watching the request. A tile waits for its own write alone, read from the library's cache with `useMutationState`, because `isPending` of a mutation speaks of its last send whatever runner it was about. The overlay carries the loop it belongs to, so the next loop simply stops matching it and nothing has to clear it. The tiles themselves come from `listPunchTiles`, a pure projection over the standings, the clock and the overlay.
  */
 export function PunchPanel({
   edition,
@@ -97,6 +98,8 @@ export function PunchPanel({
   const recordPassage = useRecordPassage();
   const voidPunch = useVoidPunch();
   const deletePassage = useDeletePassage();
+  const runnersBeingPunched = useRunnersBeingPunched();
+  const runnersPassing = useRunnersPassing(punchPlace);
   const settings = usePublicRegistrationSettings(edition.slug);
   const passages = useEditionPassages(edition.slug);
   // eslint-disable-next-line borso/no-default-on-unread-data -- a place not read is not offered, and no sentence says there is none
@@ -116,7 +119,7 @@ export function PunchPanel({
           overlay,
           collectStationPassers(passages.data?.passages ?? EMPTY_PASSAGES, station.id, loopIndex),
         );
-  const isPending = registerPunch.isPending || recordPassage.isPending;
+  const runnersBeingMarked = station === null ? runnersBeingPunched : runnersPassing;
   const punchedCount = countPunchedTiles(tiles);
   const hasReadPassers = station === null || passages.data !== undefined;
   const unread = t('common.empty-value');
@@ -281,7 +284,7 @@ export function PunchPanel({
                   onClick={() => {
                     markRunner(runner);
                   }}
-                  disabled={isPending}
+                  disabled={runnersBeingMarked.has(runner.slug)}
                 >
                   <span className="font-display type-24 leading-none tabular-nums">
                     {selectRunnerBibText(runner.bib)}
@@ -298,7 +301,7 @@ export function PunchPanel({
       <Show when={mode === 'keypad'}>
         <BibKeypad
           tiles={tiles}
-          isPending={isPending}
+          runnersBeingMarked={runnersBeingMarked}
           isTight={isFailureShown}
           onPunch={markRunner}
           lastMark={lastMarkBar}

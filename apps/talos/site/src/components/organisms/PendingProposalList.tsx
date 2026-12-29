@@ -8,7 +8,12 @@ import { ProposalSwipeCard } from '../molecules/ProposalSwipeCard';
 import { QueryState } from '../molecules/QueryState';
 import { openActionSheet } from '../../lib/action-sheet.hook';
 import { toIsoDay } from '../../lib/calendar-day.utils';
-import { useDecideProposal, useProposals } from '../../lib/queries/proposals.queries';
+import {
+  proposalKeys,
+  useDecideProposal,
+  useProposals,
+  useProposalsBeingWritten,
+} from '../../lib/queries/proposals.queries';
 import {
   partitionProposals,
   PROPOSAL_SHEET_ACTION,
@@ -26,13 +31,12 @@ export function PendingProposalList(): JSX.Element {
   const navigate = useNavigate();
   const proposals = useProposals();
   const decideProposal = useDecideProposal();
+  const slugsBeingDecided = useProposalsBeingWritten(proposalKeys.decision());
   const [today] = useState(() => toIsoDay(new Date()));
   if (proposals.data === undefined) {
     return <QueryState isPending={proposals.isPending} onRetry={() => void proposals.refetch()} />;
   }
   const { pending } = partitionProposals(proposals.data, today);
-  const isDecisionWriting = (slug: string): boolean =>
-    decideProposal.isPending && decideProposal.variables.slug === slug;
   const openProposal = (slug: string): void => {
     void navigate(`${PROPOSALS_PATH}/${slug}`);
   };
@@ -65,7 +69,7 @@ export function PendingProposalList(): JSX.Element {
                   hasChoices={hasChoices}
                   accessibleName={t(nameKey, { title: proposal.title })}
                   refuseLabel={t('proposals.refuse')}
-                  isWriting={isDecisionWriting(proposal.slug)}
+                  isWriting={slugsBeingDecided.has(proposal.slug)}
                   onTap={() => {
                     if (hasChoices) openProposal(proposal.slug);
                     else decide(proposal.slug, 'acceptee');

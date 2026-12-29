@@ -47,14 +47,20 @@ const KEYPAD_KEYS: readonly KeypadKeyView[] = [...DIGIT_KEYS, ...BOTTOM_ROW_KEYS
 
 interface BibKeypadProps {
   readonly tiles: readonly PunchTile[];
-  readonly isPending: boolean;
+  readonly runnersBeingMarked: ReadonlySet<string | undefined>;
   readonly isTight: boolean;
   readonly onPunch: (runner: RunnerDto) => void;
   readonly lastMark: ReactNode;
 }
 
 // @FollowsBlueprint organism-state-machine
-export function BibKeypad({ tiles, isPending, isTight, onPunch, lastMark }: BibKeypadProps) {
+export function BibKeypad({
+  tiles,
+  runnersBeingMarked,
+  isTight,
+  onPunch,
+  lastMark,
+}: BibKeypadProps) {
   const { t } = useTranslation();
   const [keypad, setKeypad] = useState<BibKeypadState>(EMPTY_BIB_KEYPAD);
   const match = findByBib(
@@ -64,7 +70,10 @@ export function BibKeypad({ tiles, isPending, isTight, onPunch, lastMark }: BibK
   const isPacked = isTight || tiles.length === 0;
   const typed = formatTypedBib(keypad);
   const shownName = match?.tile.entry.runner.displayName ?? t('common.empty-value');
-  const canPunch = match !== null && !match.tile.isPunched && !isPending;
+  const canPunch =
+    match !== null &&
+    !match.tile.isPunched &&
+    !runnersBeingMarked.has(match.tile.entry.runner.slug);
 
   function press(key: BibKeypadKey): void {
     setKeypad((current) => pressBibKey(current, key));

@@ -698,6 +698,17 @@ const ADMIN_SCREENS: readonly WalkedScreen[] = [
   admin('corrections', [adminTab('Corrections')]),
   admin('correction open', [adminTab('Corrections'), CORRECTION_TOGGLE], { data: WITH_ROWS }),
   admin('registrations', [adminTab('Inscrits')]),
+  admin(
+    'registrations refused',
+    [adminTab('Inscrits'), 'css=main li button:text-is("Payé") >> nth=0'],
+    {
+      answers: {
+        ...RACING_ORGANISER,
+        'POST /api/admin/registrations/:id/paid': () => refuse(409, { error: 'price-unset' }),
+      },
+      data: PRESENT,
+    },
+  ),
   admin('registrations password', [adminTab('Inscrits'), button('Mot de passe')], {
     data: ['usual'],
   }),

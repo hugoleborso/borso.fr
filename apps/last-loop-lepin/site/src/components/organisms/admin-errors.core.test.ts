@@ -204,15 +204,21 @@ const LOST_ACCESS: readonly (readonly [string, Error, string])[] = [
 describe('selectRegistrationActionError', () => {
   it('reads the refusal of the server', () => {
     const refusal = new ApiError(409, { error: 'edition-not-found' });
-    expect(selectRegistrationActionError(refusal).key).toBe('registration.error.edition-not-found');
+    expect(selectRegistrationActionError(refusal, 'Alice').key).toBe(
+      'registration.error.edition-not-found',
+    );
   });
 
   it.each(LOST_ACCESS)('names %s', (_cause, error, key) => {
-    expect(selectRegistrationActionError(error).key).toBe(key);
+    expect(selectRegistrationActionError(error, 'Alice').key).toBe(key);
+  });
+
+  it('names the runner whose entry was refused', () => {
+    expect(selectRegistrationActionError(new ApiError(500, null), 'Alice').about).toBe('Alice');
   });
 
   it('says a generic sentence for a refusal it does not know', () => {
-    expect(selectRegistrationActionError(new ApiError(500, null)).key).toBe(
+    expect(selectRegistrationActionError(new ApiError(500, null), 'Alice').key).toBe(
       'registration.error.generic',
     );
   });
@@ -226,7 +232,7 @@ describe('selectSheetFailure', () => {
   });
 
   it('keeps out what another sheet, or another action, did', () => {
-    const later = selectRegistrationActionError(new Error('offline'));
+    const later = selectRegistrationActionError(new Error('offline'), 'Bruno');
     expect(selectSheetFailure({ requestId: 'alice', failure }, 'bob', failure)).toBeNull();
     expect(selectSheetFailure({ requestId: 'alice', failure }, 'alice', later)).toBeNull();
     expect(selectSheetFailure(null, 'alice', later)).toBeNull();
@@ -310,7 +316,7 @@ describe('selectSettingsSaveError', () => {
 describe('forgetSettingsSaveFailure', () => {
   it('forgets the refusal of a save, and nothing else', () => {
     const offline = new TypeError('Failed to fetch');
-    const elsewhere = selectRegistrationActionError(offline);
+    const elsewhere = selectRegistrationActionError(offline, 'Alice');
     expect(forgetSettingsSaveFailure(selectSettingsSaveError(offline))).toBeNull();
     expect(forgetSettingsSaveFailure(elsewhere)).toBe(elsewhere);
     expect(forgetSettingsSaveFailure(selectSettingsSaveError(buildRefusal('col')))).toBeNull();

@@ -4,7 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { formatHourMinute } from '../../lib/formatters.utils';
 import { selectLabel } from '../../lib/label.utils';
 import { listPresent } from '../../lib/optional.utils';
-import { useCorrectPunch, useRunnerPunches, useVoidPunch } from '../../lib/queries/punches';
+import {
+  useCorrectPunch,
+  usePunchesBeingCancelled,
+  useRunnerPunches,
+  useVoidPunch,
+} from '../../lib/queries/punches';
 import { useRunnerRoster } from '../../lib/queries/runners';
 import { useLiveEvents } from '../../lib/queries/standings';
 import type { RaceEditionDto, RunnerDto } from '../../lib/race.types';
@@ -110,6 +115,7 @@ function RunnerPunches({
   const { t } = useTranslation();
   const punches = useRunnerPunches(editionSlug, runner.slug, isOpen);
   const voidPunch = useVoidPunch();
+  const punchesBeingCancelled = usePunchesBeingCancelled();
   const rows = punches.data?.punches ?? [];
 
   function cancelPunch(punchId: string): void {
@@ -183,7 +189,7 @@ function RunnerPunches({
                   onClick={() => {
                     cancelPunch(punch.id);
                   }}
-                  disabled={voidPunch.isPending}
+                  disabled={punchesBeingCancelled.has(punch.id)}
                 >
                   {t('admin.corrections.void-action')}
                 </Button>

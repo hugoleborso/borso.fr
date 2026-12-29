@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { type Mutation, useMutation, useMutationState, useQuery } from '@tanstack/react-query';
 import { api, readApiError } from '../api';
 
 const POLL_INTERVAL_MS = 2_000;
@@ -7,6 +7,7 @@ const POLL_INTERVAL_MS = 2_000;
 export const passageKeys = {
   all: ['passages'] as const,
   forEdition: (editionSlug: string) => [...passageKeys.all, editionSlug] as const,
+  recording: () => [...passageKeys.all, 'recording'] as const,
 };
 
 export type RecordPassageVariables = Parameters<typeof api.api.admin.passages.$post>[0]['json'];
@@ -42,12 +43,22 @@ export function useArchivedEditionPassages(editionSlug: string) {
 // @FollowsBlueprint query-uncached-mutation
 export function useRecordPassage() {
   return useMutation({
+    mutationKey: passageKeys.recording(),
     mutationFn: async (variables: RecordPassageVariables) => {
       const response = await api.api.admin.passages.$post({ json: variables });
       if (!response.ok) throw await readApiError(response);
       return response.json();
     },
   });
+}
+
+export function useRunnersPassing(stationId: string): ReadonlySet<string | undefined> {
+  const passages = useMutationState({
+    filters: { mutationKey: passageKeys.recording(), status: 'pending' },
+    select: ({ state }: Mutation<unknown, Error, RecordPassageVariables>) => state.variables,
+  });
+  const here = passages.filter((passage) => passage?.stationId === stationId);
+  return new Set(here.map((passage) => passage?.runnerSlug));
 }
 
 // @FollowsBlueprint query-uncached-mutation

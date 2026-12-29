@@ -1,0 +1,54 @@
+# A screen shows the failure and the wait of the send it is about
+
+## Goal
+
+A form or a row never shows the failure or the wait of a send that was about something else. On 2026-12-27 the review of the similar-task question of Mois des darons found « Ça n'a pas marché. Réessaie. » above a proposal nobody had sent. The alert belonged to the proposal before it. The same defect came back under other shapes in Talos and Last Loop Lepin, and each was repaired by hand on its own line.
+
+It serves the volunteer who punches two runners arriving together, the organiser who corrects a race, and the operator who sorts his learnings one after the other. The next maintainer inherits one way to read a send, taken from the library.
+
+## Evidence
+
+- `useMutation` keeps the state of its last send and nothing of the ones before. Read in `mutationObserver.ts` of `@tanstack/query-core` 5.108.7.
+- Two readers were compared on the real library, with two sends in flight. The reader over the last send says that the first one is over while it still runs, and loses its refusal. `useMutationState`, the library's own hook, was right on every case.
+- One case needs care with the library's hook. It remembers a send after its form has closed. A question that compares the title would show the refusal of the form opened before, so the question compares the proposal itself.
+
+## Behaviours
+
+1. Mois des darons. A proposal is refused, then another title looks like an existing task. The question `Elle existe peut-être déjà` opens with no alert.
+2. Mois des darons. `Proposer quand même` is refused in the question. The alert shows there, because that proposal is the one refused.
+3. Mois des darons. A refused question is closed, and the same title is proposed again. The question opens with no alert.
+4. Talos, the proposals. While one card is being decided, the others stay free. A second card decided meanwhile does not free the first one, which stays held until its own answer.
+5. Talos, the learnings. While one learning is being decided, the sheet of another one opens with its buttons free. The sheet of the one being decided is held.
+6. Last Loop Lepin, the punch grid. While a runner is being punched, the tile of another runner can be tapped, and both punches are sent.
+7. Last Loop Lepin, the punch keypad. While a runner is being punched, the bib of another runner can be punched.
+8. Last Loop Lepin, the punch grid. The runner being punched stays held until his own answer, even once another runner was punched after him.
+9. Last Loop Lepin, the punch grid. The passage of a runner being recorded at one station holds his tile at that station alone.
+10. Last Loop Lepin, the corrections. While one punch is being cancelled, the other punches of the runner can be cancelled.
+11. Last Loop Lepin, the withdrawals. While one runner is being recorded out or reinstated, the buttons of the other runners stay free, and his own are held.
+12. Last Loop Lepin, the registrations. While one entry is being marked paid, refunded or withdrawn, the buttons of the others stay free, and its own are held. A refusal opens on the name of its runner, as `Alice Martin · No connection. Try again.`
+13. Mois des darons, the team. A password given to one member never shows under the name of another.
+14. Mois des darons. A proposal is refused, then its title is edited in the form. The alert leaves.
+15. Talos, the memory search. While the results of a new text are read, those of the text before are off the screen.
+
+## Success
+
+| What people do | Query | Baseline | Threshold | Checked |
+| --- | --- | --- | --- | --- |
+| None in production. The defects reviewed were stopped before it | None. The figure is the review findings that name a send read without its subject | 4 of 120 findings (rows 69, 70, 92 and 118, December 2026, one reader) | 0 | At the next reading of the findings |
+
+## Out of scope
+
+- The hooks that ran a command in the wrong folder. They share the cause and have their own change.
+- The stars of the live page of Last Loop Lepin, which are all held during one send. Each answer carries the whole list of followed runners, so two at once could put back an older list.
+- The evaluation bar of Borsouvertures, which keeps the reading of the position before until the new one lands. `apps/borsouvertures/DESIGN.md` says so, under a section dated by the operator.
+- The forms that write one thing and are held while it is written.
+
+## Decided while building
+
+- `useMutationState` is called where a mutation is declared, and its hook answers for one subject or for the set of subjects being written. No helper of ours was added.
+- The question of Mois des darons compares the proposal object that was sent, never its title.
+- `isAttemptOf` of the entrance form stays. It says when two passwords and emails are the same attempt, which is a rule of that form, and it was already right.
+- The name before a refused registration was added because the rows are free now. Without it, a refusal reads as the row tapped last.
+- A refused registration joins the walk of `pnpm screens`. With the longest names no row showed whole under the refusal, with or without the name before it. A long email takes the condensed type, and the counts line leaves while a refusal carries a long name.
+- The memory search shows its spinner at each new text. It loses the steady list `keepPreviousData` gave it.
+- A cancelled decision of Talos holds the learning it is about. It leaves the proposal card free, as before.

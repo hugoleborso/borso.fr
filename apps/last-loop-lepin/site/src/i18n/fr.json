@@ -197,6 +197,7 @@
     "sign-in-action": "Se connecter"
   },
   "admin": {
+    "failure-about": "{{name}} · {{reason}}",
     "title": "Admin",
     "no-active-edition": "Aucune édition active",
     "tab": {

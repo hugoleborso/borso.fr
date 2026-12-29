@@ -500,6 +500,25 @@ describe('TasksPage', () => {
     expect(sheet.getByRole('button', { name: 'Proposer quand même' })).toBeTruthy();
   });
 
+  it('leaves the failure of a proposal off the form once another title is typed', async () => {
+    visitTasks({ answers: { 'POST /api/tasks': [500, {}] } });
+    const sheet = await proposeTitle('Appeler la mutuelle');
+    expect(await sheet.findByRole('alert')).toBeTruthy();
+    await userEvent.type(sheet.getByLabelText('Titre'), ' demain');
+    expect(sheet.queryByRole('alert')).toBeNull();
+  });
+
+  it('leaves the refusal of a closed question out of the next one, even for the same title', async () => {
+    visitTasks({ answers: { 'POST /api/tasks': [500, {}] } });
+    const closed = await proposeTitle('Tri des papiers');
+    await userEvent.click(closed.getByRole('button', { name: 'Proposer quand même' }));
+    expect(await closed.findByRole('alert')).toBeTruthy();
+    await userEvent.click(closed.getByRole('button', { name: 'Ne pas proposer' }));
+    const sheet = await proposeTitle('Tri des papiers');
+    expect(sheet.getByRole('status').textContent).toBe('Elle existe peut-être déjà');
+    expect(sheet.queryByRole('alert')).toBeNull();
+  });
+
   it('keeps the form filled when the proposal does not go through', async () => {
     visitTasks({ answers: { 'POST /api/tasks': [500, {}] } });
     await userEvent.click(screen.getAllByRole('button', { name: 'Proposer une tâche' })[0]!);

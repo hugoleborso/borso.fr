@@ -21,7 +21,6 @@ export function useBrainSearch(query: string, isEnabled: boolean) {
       return await response.json();
     },
     enabled: isEnabled,
-    placeholderData: keepPreviousData,
   });
 }
 

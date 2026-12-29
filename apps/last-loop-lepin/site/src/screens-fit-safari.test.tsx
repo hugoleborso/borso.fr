@@ -290,7 +290,13 @@ describe('screens-fit-safari', () => {
     });
     expect(smaller).toEqual([]);
     show(
-      <BibKeypad isTight={false} tiles={[]} isPending={false} onPunch={vi.fn()} lastMark={null} />,
+      <BibKeypad
+        isTight={false}
+        tiles={[]}
+        runnersBeingMarked={new Set()}
+        onPunch={vi.fn()}
+        lastMark={null}
+      />,
     );
     expect(screen.getByRole('button', { name: 'Chiffre 1' }).className).toContain('min-h-11');
     expect(screen.getByRole('button', { name: 'Pointer' }).className).toContain('min-h-12');

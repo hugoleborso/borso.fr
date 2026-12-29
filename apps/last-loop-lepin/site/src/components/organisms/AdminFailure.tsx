@@ -19,13 +19,14 @@ export function AdminFailure({ failure }: AdminFailureProps) {
   if (failure === null) return null;
   const name = selectShownNames(
     failure.changedParts?.map((part) => ('name' in part ? part.name : t(part.labelKey))) ?? [
-      failure.parameters.name,
+      failure.about ?? failure.parameters.name,
     ],
   );
   const nameSize = failure.changedParts === undefined ? selectNameSize(name) : 'long';
+  const reason = t(failure.key, { ...failure.parameters, name });
   return (
     <ErrorText className={TEXT_CLASS_BY_NAME_SIZE[nameSize]}>
-      {t(failure.key, { ...failure.parameters, name })}
+      {failure.about === undefined ? reason : t('admin.failure-about', { name, reason })}
     </ErrorText>
   );
 }

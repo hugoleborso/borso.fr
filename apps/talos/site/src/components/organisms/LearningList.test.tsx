@@ -14,6 +14,7 @@ import {
   mountWithClient,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import { proposalKeys } from '../../lib/queries/proposals.queries';
 import { dismissToast } from '../../lib/toast.hook';
 import { ActionSheet } from './ActionSheet';
 import { PendingLearningsLink } from './PendingLearningsLink';
@@ -100,9 +101,9 @@ function serveLearnings(learnings: StoredLearning[], held?: Promise<unknown>): F
   });
 }
 
-function mountBoard(): MountedTree {
+function mountBoard(queryClient = createIsolatedQueryClient()): MountedTree {
   return mountWithClient(
-    createIsolatedQueryClient(),
+    queryClient,
     <MemoryRouter initialEntries={['/learnings']}>
       <PendingLearningsLink />
       <ProposalBoard initialView="learnings" />
@@ -248,6 +249,40 @@ describe('« Apprentissages »', () => {
     click(findButton(document, 'Refuser'));
     await flushUntil(() => sentDecisions.length === 1);
     expect(sentDecisions).toEqual([{ slug: '2026-12-13-appris-reprise', decision: 'refusee' }]);
+    tree.unmount();
+  });
+
+  it('holds the sheet of the learning being decided, and leaves the sheet of another one free', async () => {
+    const releasers: ((value: undefined) => void)[] = [];
+    const held = new Promise((resolve) => {
+      releasers.push(resolve);
+    });
+    fetchStub = serveLearnings(
+      [
+        buildLearning('2026-12-13-appris-reprise', 'proposee', 'Le scan calcule la reprise'),
+        buildLearning('2026-12-12-appris-lieu', 'proposee', 'Lire le lieu'),
+      ],
+      held,
+    );
+    const queryClient = createIsolatedQueryClient();
+    const tree = mountBoard(queryClient);
+    const openSheetOf = (title: string): HTMLDialogElement | null => {
+      click(findButton(tree.container, `Ouvrir l'apprentissage : ${title}`));
+      return openedSheet();
+    };
+    await flushUntil(() => tree.container.textContent.includes('Apprentissages\n2'));
+    click(findButton(openSheetOf('Le scan calcule la reprise') ?? document, 'Accepter'));
+    await flushUntil(() => tree.container.textContent.includes('Apprentissages\n1'));
+    const isAcceptHeld = (title: string) =>
+      findButton(openSheetOf(title) ?? document, 'Accepter')?.disabled;
+    expect(isAcceptHeld('Lire le lieu')).toBe(false);
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: proposalKeys.list() });
+    });
+    await flushUntil(() => tree.container.textContent.includes('Apprentissages\n2'));
+    expect(isAcceptHeld('Le scan calcule la reprise')).toBe(true);
+    for (const release of releasers) release(undefined);
+    await flushUntil(() => sentDecisions.length === 1);
     tree.unmount();
   });
 

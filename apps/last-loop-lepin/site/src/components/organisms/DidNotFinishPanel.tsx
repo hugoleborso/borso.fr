@@ -1,7 +1,11 @@
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { listWhen } from '../../lib/optional.utils';
-import { useCatchupPunch, useRecordDidNotFinish } from '../../lib/queries/punches';
+import {
+  useCatchupPunch,
+  useRecordDidNotFinish,
+  useRunnersChangingStanding,
+} from '../../lib/queries/punches';
 import type { RaceEditionDto, RankedRunnerDto } from '../../lib/race.types';
 import { recordAnalyticsEvent } from '../../observability/sentry';
 import { Button } from '../atoms/Button';
@@ -48,18 +52,12 @@ export function DidNotFinishPanel({
 }: DidNotFinishPanelProps) {
   const { t } = useTranslation();
   const [view, setView] = useState<DidNotFinishView>('pending');
-  const [busySlug, setBusySlug] = useState<string | null>(null);
   const recordDidNotFinish = useRecordDidNotFinish();
   const catchupPunch = useCatchupPunch();
+  const runnersChangingStanding = useRunnersChangingStanding();
   const lists = splitByDidNotFinish(ranked);
 
-  function reportFailure(error: unknown, runnerName: string): void {
-    setBusySlug(null);
-    onFailureChange(selectPunchError(error, runnerName));
-  }
-
   function confirmOut(entry: RankedRunnerDto): void {
-    setBusySlug(entry.runner.slug);
     onFailureChange(null);
     void recordDidNotFinish
       .mutateAsync({
@@ -70,14 +68,13 @@ export function DidNotFinishPanel({
       })
       .then(
         () => {
-          setBusySlug(null);
           recordAnalyticsEvent('dnf_validated', {
             editionSlug: edition.slug,
             runnerSlug: entry.runner.slug,
           });
         },
         (error: unknown) => {
-          reportFailure(error, entry.runner.displayName);
+          onFailureChange(selectPunchError(error, entry.runner.displayName));
         },
       );
   }
@@ -103,20 +100,18 @@ export function DidNotFinishPanel({
       }),
     );
     for (const confirmed of listWhen(isConfirmed, entry)) {
-      setBusySlug(confirmed.runner.slug);
       onFailureChange(null);
       void catchupPunch
         .mutateAsync({ editionSlug: edition.slug, runnerSlug: confirmed.runner.slug, loopIndex })
         .then(
           () => {
-            setBusySlug(null);
             recordAnalyticsEvent('correction_applied', {
               editionSlug: edition.slug,
               runnerSlug: confirmed.runner.slug,
             });
           },
           (error: unknown) => {
-            reportFailure(error, confirmed.runner.displayName);
+            onFailureChange(selectPunchError(error, confirmed.runner.displayName));
           },
         );
     }
@@ -127,14 +122,13 @@ export function DidNotFinishPanel({
     out: lists.allOut,
     'in-race': lists.stillRunning,
   };
-  const isBusy = busySlug !== null;
   const reinstateButton = (entry: RankedRunnerDto) => (
     <Button
       size="small"
       onClick={() => {
         reinstate(entry);
       }}
-      disabled={isBusy}
+      disabled={runnersChangingStanding.has(entry.runner.slug)}
     >
       {t('admin.did-not-finish.catch-up')}
     </Button>
@@ -155,7 +149,7 @@ export function DidNotFinishPanel({
               onClick={() => {
                 confirmOut(entry);
               }}
-              disabled={isBusy}
+              disabled={runnersChangingStanding.has(entry.runner.slug)}
             >
               {t('admin.did-not-finish.confirm-action')}
             </Button>
@@ -188,7 +182,7 @@ export function DidNotFinishPanel({
             onClick={() => {
               withdraw(entry);
             }}
-            disabled={isBusy}
+            disabled={runnersChangingStanding.has(entry.runner.slug)}
           >
             {t('admin.did-not-finish.withdraw-action')}
           </Button>
