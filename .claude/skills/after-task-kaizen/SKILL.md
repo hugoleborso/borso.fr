@@ -20,11 +20,11 @@ Stop if `gh api repos/hugoleborso/borso.fr/pulls/<N>` does not say `merged: true
 
 ## 1. Inventory
 
-Write one row per friction in `docs/features/meta/lessons-from-pr-<N>/inventory.md`. Columns: #, When, Friction, Sources / evidence, Cause, Elsewhere, Decision.
+Write one row per defect a person met, then one per cause of friction, in `docs/features/meta/lessons-from-pr-<N>/inventory.md`. Columns: #, When, Friction, Sources / evidence, Cause, Elsewhere, Decision.
 
-Read whole: the friction log (`git diff <merge-sha>^ <merge-sha> -- docs/kaizen`), `operator-messages.md`, the spec's *Decided after the go*, the pull request, its red CI runs, the validation reports and the open pull requests.
+Read whole: the open Sentry issues of the applications, the friction log (`git diff <merge-sha>^ <merge-sha> -- docs/kaizen`), `operator-messages.md`, the spec's *Decided after the go*, the pull request, its red CI runs, and the validation reports.
 
-A decision after the go is always a row, caused in the spec. A cause in a log is a hypothesis.
+A decision after the go is a row, caused in the spec. A cause in a log is a hypothesis.
 
 ## 2. Causal tree
 
@@ -32,7 +32,7 @@ Draw one indented tree: each level answers "why?" to its parent, and rows sharin
 
 « I did not check » is no cause, and a rule to check is tape. Ask what made the wrong line the easiest. A root that explains one row is too low.
 
-Before any solution, hand the tree, alone in a file, to the `dantotsu-reviewer` agent. Done when it finds no deeper why and lists, per root, the ways that belief can show.
+Before any solution, hand the tree, alone in a file, to the `dantotsu-reviewer` agent. Done when it finds no deeper why and lists the ways each belief can show.
 
 ## 3. Read the structure
 
@@ -54,19 +54,19 @@ Done when the dantotsu's *Options* table shows one that holds on every case, or 
 
 ## 5. Change the shape
 
-Decide alone. Write the rule in the one place every application goes through, a theme, a type, a shared module, so the right line becomes the easiest one. When none can hold it, go down: the structure, a type, a lint, a document, a skill. A root already treated starts one level above the countermeasure that failed.
+Decide alone. Delete what let the defect in. Else write the rule in the one place every application goes through, a theme, a type, a shared module. When none holds it, go down: a lint, a document. A root already treated starts one level above the countermeasure that failed.
 
 Change how the thing is made, never only how it is measured. If the application still holds the defect with every check deleted, the change is tape.
 
-- A deep change is a feature: run it through `/route` here, up to an open pull request that fixes every application.
+- A deep change is a feature: run it through `/route` here, for every application.
 - A real defect gets a dantotsu, a vendor surprise a knowledge entry.
 - Run the change on each way listed. A countermeasure and an eradication that follow two rules treat two causes.
 
-**Decision** is one per row: `refactor: <name>`, `dantotsu: <slug>`, `knowledge: <slug>`, `merge into <slug>`, `fixed: <commit>` or `no-op: <reason>`. A cause left in place is never a no-op.
+**Decision** is one per row: `refactor: <name>`, `dantotsu: <slug>`, `knowledge: <slug>`, `merge into <slug>`, `fixed: <commit>` or `no-op: <reason>`. A cause left in place is never a no-op, and a case that stopped showing is not a cause gone.
 
 ## 6. Ship
 
-Write the cost row `docs/quality/feature-cost.md` asks for, and set to `accepted` each ADR the merge added. Subtract before adding:
+Write the cost row `docs/quality/feature-cost.md` asks for, and set to `accepted` each ADR the merge added.:
 
 !`${CLAUDE_PROJECT_DIR}/scripts/kaizen.sh help`
 

@@ -6,7 +6,8 @@ dashboard, the private claude.ai page a session refreshes with
 A person writes it; no generator rewrites it. `scripts/quality/quality-dashboard.ts`
 reads one row per target and marks the indicator ok when the rolling seven-day
 value is at or under its ceiling and ko when it is over. An indicator with no
-row is neither, and does not count in its section's score.
+row is neither, and does not count in its section's score. A row for `every app`
+also holds the applications created after it; a row naming one wins over it.
 
 | Indicator | App | Ceiling |
 | --- | --- | --- |
@@ -15,37 +16,13 @@ row is neither, and does not count in its section's score.
 | `dependabot-critical-high` | repository | 0 |
 | `dependabot-other` | repository | 30 |
 | `secret-scanning-open` | repository | 0 |
-| `errors-preview` | pragma | 0 |
-| `errors-preview` | last-loop-lepin | 0 |
-| `errors-preview` | banana-rush | 0 |
-| `errors-preview` | talos | 0 |
-| `errors-prod` | pragma | 0 |
-| `errors-prod` | last-loop-lepin | 0 |
-| `errors-prod` | banana-rush | 0 |
-| `errors-prod` | talos | 0 |
-| `throttles-prod` | pragma | 0 |
-| `throttles-prod` | last-loop-lepin | 0 |
-| `throttles-prod` | banana-rush | 0 |
-| `throttles-prod` | talos | 0 |
-| `sentry-errors-preview` | pragma | 10 |
-| `sentry-errors-preview` | last-loop-lepin | 10 |
-| `sentry-errors-preview` | banana-rush | 10 |
-| `sentry-errors-preview` | talos | 10 |
-| `sentry-errors-preview` | borso-fr | 10 |
-| `sentry-errors-preview` | borsouvertures | 10 |
-| `sentry-errors-prod` | pragma | 0 |
-| `sentry-errors-prod` | last-loop-lepin | 0 |
-| `sentry-errors-prod` | banana-rush | 0 |
-| `sentry-errors-prod` | talos | 0 |
-| `sentry-errors-prod` | borso-fr | 0 |
-| `sentry-errors-prod` | borsouvertures | 0 |
+| `errors-preview` | every app | 0 |
+| `errors-prod` | every app | 0 |
+| `throttles-prod` | every app | 0 |
+| `sentry-errors-preview` | every app | 10 |
+| `sentry-errors-prod` | every app | 0 |
 | `user-bug-reports-open` | pragma | 0 |
-| `sentry-issues-open` | pragma | 0 |
-| `sentry-issues-open` | last-loop-lepin | 0 |
-| `sentry-issues-open` | banana-rush | 0 |
-| `sentry-issues-open` | talos | 0 |
-| `sentry-issues-open` | borso-fr | 0 |
-| `sentry-issues-open` | borsouvertures | 0 |
+| `sentry-issues-open` | every app | 0 |
 | `latency-p50` | pragma | 150 |
 | `latency-p50` | last-loop-lepin | 150 |
 | `latency-p50` | banana-rush | 150 |

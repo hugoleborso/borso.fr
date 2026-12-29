@@ -1,4 +1,9 @@
-import { judgeAgainstTarget, type Indicator, type Target } from './quality-dashboard.core';
+import {
+  findTarget,
+  judgeAgainstTarget,
+  type Indicator,
+  type Target,
+} from './quality-dashboard.core';
 import type { PlacedDot } from './weak-points-page.core';
 import {
   countCurrentWeek,
@@ -79,10 +84,7 @@ export function judgeCount(count: number | null, ceiling: number): Verdict {
 }
 
 export function findCeiling(indicator: Indicator, targets: readonly Target[]): number | null {
-  const target = targets.find(
-    (candidate) => candidate.indicatorId === indicator.id && candidate.app === indicator.app,
-  );
-  return target === undefined ? null : target.ceiling;
+  return findTarget(indicator, targets)?.ceiling ?? null;
 }
 
 function describeMissingValue(indicator: Indicator): string | null {

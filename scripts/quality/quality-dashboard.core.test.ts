@@ -6,7 +6,6 @@ import {
   FRONT_END_APPS,
   FULL_STACK_APPS,
   RANGES,
-  SENTRY_APPS,
   SECONDS_PER_WEEK,
   bucketOf,
   buildBugReportIndicators,
@@ -125,9 +124,8 @@ describe('the apps the board lists', () => {
     expect(FULL_STACK_APPS.toSorted()).toEqual(withApi.toSorted());
   });
 
-  it('shows every app of the repository, Sentry included', () => {
+  it('shows every app of the repository', () => {
     expect([...FULL_STACK_APPS, ...FRONT_END_APPS].toSorted()).toEqual(folders.toSorted());
-    expect(SENTRY_APPS.toSorted()).toEqual(folders.toSorted());
   });
 });
 
@@ -692,16 +690,6 @@ describe('Sentry', () => {
       label: 'Sentry errors, previews',
       current: 4,
     });
-    expect(find(indicators, 'sentry-errors-preview', 'other-app')).toEqual({
-      id: 'sentry-errors-preview',
-      pillar: 'stability',
-      label: 'Sentry errors, previews',
-      unit: 'count',
-      app: 'other-app',
-      current: null,
-      points: EMPTY_WEEKS,
-      status: { kind: 'not-applicable', reason: 'no Sentry' },
-    });
   });
 
   it('passes an unavailable source through', () => {
@@ -718,7 +706,7 @@ const REPORTS = [
 ];
 
 describe('Sentry issues', () => {
-  it('counts the open issues of each application, and skips an app with no Sentry', () => {
+  it('counts the open issues of each application', () => {
     const indicators = buildSentryIssueIndicators(
       {
         kind: 'ok',
@@ -728,7 +716,7 @@ describe('Sentry issues', () => {
           { app: 'talos', count: 0 },
         ],
       },
-      ['pragma', 'talos', 'nowhere'],
+      ['pragma', 'talos'],
     );
     expect(find(indicators, 'sentry-issues-open', 'pragma')).toEqual({
       id: 'sentry-issues-open',
@@ -743,10 +731,6 @@ describe('Sentry issues', () => {
     expect(find(indicators, 'sentry-issues-open', 'talos')).toMatchObject({
       current: 0,
       status: { kind: 'ok' },
-    });
-    expect(find(indicators, 'sentry-issues-open', 'nowhere')).toMatchObject({
-      current: null,
-      status: { kind: 'not-applicable', reason: 'no Sentry' },
     });
   });
 
@@ -1055,6 +1039,18 @@ describe('targets', () => {
     expect(judgeAgainstTarget(speedIndicator('latency-p95', 'talos', 9000), targets)).toBe('none');
     expect(judgeAgainstTarget(speedIndicator('errors-prod', 'pragma', 9), targets)).toBe('none');
     expect(judgeAgainstTarget(speedIndicator('errors-prod', 'talos', null), targets)).toBe('none');
+  });
+
+  it('holds an application created after a row for every app, unless a row names it', () => {
+    const targets = readTargets(
+      ['| `sentry-issues-open` | every app | 0 |', '| `sentry-issues-open` | talos | 3 |'].join(
+        '\n',
+      ),
+    );
+    const judgeOpen = (app: string, count: number): string =>
+      judgeAgainstTarget(speedIndicator('sentry-issues-open', app, count), targets);
+    expect(judgeOpen('skull-king', 1)).toBe('over');
+    expect(judgeOpen('talos', 3)).toBe('within');
   });
 });
 

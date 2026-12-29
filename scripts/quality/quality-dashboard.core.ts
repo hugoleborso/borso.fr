@@ -126,19 +126,9 @@ export const FULL_STACK_APPS: readonly string[] = [
   'mois-des-darons',
 ];
 export const FRONT_END_APPS: readonly string[] = ['borso-fr'];
-export const SENTRY_APPS: readonly string[] = [
-  'pragma',
-  'last-loop-lepin',
-  'banana-rush',
-  'skull-king',
-  'talos',
-  'borso-fr',
-  'borsouvertures',
-  'archipel',
-  'mois-des-darons',
-];
 export const BUG_REPORT_APP = 'pragma';
 export const REPOSITORY_ROW = 'repository';
+export const EVERY_APP = 'every app';
 export const WEEKS_SHOWN = 8;
 export const SECONDS_PER_WEEK = 604_800;
 export const SECONDS_PER_HOUR = 3_600;
@@ -184,11 +174,11 @@ const CLOSED_IMPROVEMENT_STATUSES: ReadonlySet<string> = new Set(['shipped', 'de
 const BUG_REPORT_ZONE = 'apps/pragma';
 const BUG_KIND = 'bug';
 const BUG_REPORT_LINK = 'https://pragma-music.fr/improvements';
-const TARGET_ROW_PATTERN = /^\|\s*`([a-z0-9-]+)`\s*\|\s*([a-z0-9-]+)\s*\|\s*([0-9.]+)\s*\|/;
+const TARGET_ROW_PATTERN =
+  /^\|\s*`([a-z0-9-]+)`\s*\|\s*(every app|[a-z0-9-]+)\s*\|\s*([0-9.]+)\s*\|/;
 const NO_API_REASON = 'no API';
 const NO_PREVIEW_REASON = 'no preview deployed';
 const NO_PRODUCTION_API_REASON = 'no production API deployed';
-const NO_SENTRY_REASON = 'no Sentry';
 const NO_BUG_REPORTS_REASON = 'pragma only';
 const NO_ISSUE_ROW_REASON = 'no issue count collected for this app';
 const PULL_REQUEST_EVENT = 'pull_request';
@@ -474,8 +464,6 @@ export function buildSentryIndicators(
         current: null,
         points: buckets.map((label) => ({ label, value: null })),
       };
-      if (!SENTRY_APPS.includes(app))
-        return { ...empty, status: { kind: 'not-applicable', reason: NO_SENTRY_REASON } };
       if (reading.kind === 'unavailable') return { ...empty, status: reading };
       return {
         ...base,
@@ -506,12 +494,6 @@ export function buildSentryIssueIndicators(
       app,
       points: [],
     };
-    if (!SENTRY_APPS.includes(app))
-      return {
-        ...base,
-        current: null,
-        status: { kind: 'not-applicable', reason: NO_SENTRY_REASON },
-      };
     if (reading.kind === 'unavailable') return { ...base, current: null, status: reading };
     const own = reading.value.filter((count) => count.app === app);
     if (own.length === 0)
@@ -786,13 +768,19 @@ export function readTargets(markdown: string): readonly Target[] {
 
 export type TargetVerdict = 'within' | 'over' | 'none';
 
+export function findTarget(indicator: Indicator, targets: readonly Target[]): Target | undefined {
+  const own = targets.filter((target) => target.indicatorId === indicator.id);
+  return (
+    own.find((target) => target.app === indicator.app) ??
+    own.find((target) => target.app === EVERY_APP)
+  );
+}
+
 export function judgeAgainstTarget(
   indicator: Indicator,
   targets: readonly Target[],
 ): TargetVerdict {
-  const target = targets.find(
-    (candidate) => candidate.indicatorId === indicator.id && candidate.app === indicator.app,
-  );
+  const target = findTarget(indicator, targets);
   if (target === undefined || indicator.current === null) return 'none';
   return indicator.current <= target.ceiling ? 'within' : 'over';
 }
