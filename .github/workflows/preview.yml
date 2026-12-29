@@ -404,7 +404,7 @@ jobs:
             note="$note · Sentry off, so no error or trace from this preview reaches Sentry"
           fi
           echo "note=$note · <a href=\"$RUN_URL\">build log</a>" >> "$GITHUB_OUTPUT"
-      - uses: marocchino/sticky-pull-request-comment@v3
+      - uses: marocchino/sticky-pull-request-comment@v4
         with:
           header: preview-${{ matrix.app }}
           message: |

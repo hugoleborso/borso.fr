@@ -102,7 +102,7 @@ jobs:
       # any agent session subscribed to the pull request.
       - name: Post or update the Screenshots comment
         if: steps.listing.outputs.count != '0'
-        uses: marocchino/sticky-pull-request-comment@v3
+        uses: marocchino/sticky-pull-request-comment@v4
         with:
           header: screenshots
           number_force: ${{ env.PR_NUMBER }}
