@@ -6,7 +6,7 @@ severity: low
 related-pr: '#628'
 fix-commits: [self]
 eradication-kind: check
-eradication-paths: [.claude/settings.json]
+eradication-paths: [scripts/hooks/checks/parent-writes-first.core.ts]
 time-to-detect: days
 tags: [agents, harness, process]
 zone: .claude/skills/check-feature-success/SKILL.md
@@ -61,8 +61,9 @@ Judged on the four messages of this session: two to refuse, two to let through.
 | The sentence in the prompt | ours, PR #628 | Refused neither. Observed |
 | `deny` on the tool | [Claude Code](https://code.claude.com/docs/en/permissions) | Refuses the four, the two useful ones included. Inferred from the page |
 | A hook that asks for a written reason | the operator's idea | Lets through any session that writes one, and this one had a reason ready. Inferred |
-| A hook that refuses a session which never wrote first | the reviewer's idea | Refuses the two and lets the answer through, for a check and its test. Not built |
-| `deny` on the argument `@parent` | [Claude Code, 2.1.352 and up](https://code.claude.com/docs/en/permissions) | Refuses `@parent`, and a call with an id passes. Run in this session. **Chosen**, one line and no code |
+| `deny` on the argument `@parent` | [Claude Code, 2.1.352 and up](https://code.claude.com/docs/en/permissions) | Refuses the two, and an unasked message to the exact id passes. Shipped by #630, then replaced |
+| A hook: that session wrote first | the operator's pick | Refuses 1 of the two. It had written on 27 December, so the message of the 29th passes |
+| The same hook, within the last hour | ours | Right on the four, replayed from the transcript. **Chosen** |
 
 ## Countermeasure
 
@@ -70,25 +71,28 @@ The sentence is gone from `check-feature-success`. The rule needs no copy.
 
 ## Eradication
 
-A permission rule refuses the call when it is made. An answer sent to `@parent` is refused too, and the session sends it again to the id the question carried.
+A hook refuses the call when it is made, for `@parent` and for the exact id. A useful warning nobody asked for is refused too, and the session tells the operator instead.
 
-**Reference:** the commit adding this file.
+**Reference:** the commit adding this line, `scripts/hooks/checks/parent-writes-first.core.ts`.
 
-```diff
- "deny": [
-   "Bash(agent-browser install*)",
-+  "mcp__claude-code-remote__send_message(session_id:@parent)"
- ]
+```ts
+if (parent === undefined || !['@parent', parent].includes(target)) return PASS;
+if (hasJustWritten(parent, rows)) return PASS;
+return refuse(RULE, 'wrote unasked to the session that started this one', [ … ]);
 ```
 
-The same call, in the running session, before and after the line.
+A session that does not know which one started it is told to call `get_session` first.
+
+The four real messages, replayed on the transcript as it stood.
 
 ```text
-before  Cannot send events to inactive session: session_01K69KnC8vVm76LQaUPJCVWK
-after   Permission to use mcp__claude-code-remote__send_message with session_id:@parent has been denied.
+2026-12-27 19:53  @parent            refuse   « the pull request is open »
+2026-12-27 22:09  session_01K69KnC…  pass     the answer to its question
+2026-12-27 22:10  session_01K69KnC…  pass     « Please do not merge PR #627 »
+2026-12-29 01:33  @parent            refuse   « the pull request is merged »
 ```
 
 | Way | Run | Result |
 | --- | --- | --- |
-| A message sent to `@parent` | `mcp__claude-code-remote__send_message(session_id: "@parent")`, in the running session | refused |
-| An unasked message sent to the session's id, where the server answered « session_id is not a valid session id » to a false one | `mcp__claude-code-remote__send_message(session_id: "<id>")`, in the running session | passes |
+| An unasked message to `@parent`, on 27 and 29 December | `scripts/hooks/checks/parent-writes-first.core.ts` on the transcript of that session | refused |
+| An unasked message in the hour after that session wrote | `scripts/hooks/checks/parent-writes-first.core.ts`, whose `hasJustWritten` answers yes | passes |

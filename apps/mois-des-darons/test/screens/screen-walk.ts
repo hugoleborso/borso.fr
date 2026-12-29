@@ -613,24 +613,13 @@ const FRESH_ONLY: Answers = {
 };
 const FIRST_FREE = `${button('Ajouter un composant')} >> nth=0`;
 
-interface BoardOpening {
-  readonly name: string;
-  readonly address: string;
-  readonly shows?: string;
-  readonly phase?: CompetitionPhase;
-  readonly steps?: readonly WalkStep[];
-  readonly answers?: Answers;
-  readonly sheets?: readonly WalkedSheet[];
-}
-
-function onBoard({ name, shows = 'main', ...opening }: BoardOpening): WalkedScreen {
-  return screen({
-    ...opening,
-    name: `board, ${name}`,
-    shows,
-    keptFull: BOARD_KEPT,
-  });
-}
+const onBoard = (
+  name: string,
+  address: string,
+  shows = 'main',
+  rest: Partial<Opening> = {},
+): WalkedScreen =>
+  screen({ name: `board, ${name}`, address, shows, keptFull: BOARD_KEPT, ...rest });
 
 const ENLARGED = [
   { board: SMALL_ID, components: ['text', 'number', 'light', 'shares', 'bars', 'line'] },
@@ -672,58 +661,34 @@ const BOARD_SCREENS: readonly WalkedScreen[] = [
     data: EMPTY_ONLY,
   }),
   unreadable('boards, unreadable', BOARD_LIST, '/api/boards'),
-  ...[SMALL_ID, CHARTS_ID, CROSSED_ID].map((id) =>
-    onBoard({ name: id, address: board(id), shows: 'main section >> nth=0' }),
-  ),
-  onBoard({ name: 'before the month', address: board(CHARTS_ID), phase: 'before' }),
-  onBoard({
-    name: 'successes unreadable',
-    address: board(SMALL_ID),
-    shows: LOAD_FAILED,
+  ...[SMALL_ID, CHARTS_ID, CROSSED_ID].map((id) => onBoard(id, board(id), 'main section >> nth=0')),
+  onBoard('before the month', board(CHARTS_ID), 'main', { phase: 'before' }),
+  onBoard('successes unreadable', board(SMALL_ID), LOAD_FAILED, {
     answers: refusedRead('/api/successes'),
   }),
   ...ENLARGED.flatMap(({ board: id, components }) =>
     components.map((component) =>
-      onBoard({
-        name: `${id} enlarged ${component}`,
-        address: `${board(id)}&composant=${component}`,
-        shows: DIALOG,
-      }),
+      onBoard(`${id} enlarged ${component}`, `${board(id)}&composant=${component}`, DIALOG),
     ),
   ),
-  onBoard({
-    name: 'enlarged bars, one series opened',
-    address: `${board(SMALL_ID)}&composant=bars`,
-    shows: DIALOG,
+  onBoard('enlarged bars, one series opened', `${board(SMALL_ID)}&composant=bars`, DIALOG, {
     steps: ['dialog tbody button >> nth=0'],
   }),
-  onBoard({
-    name: 'to decide',
-    address: `${board(WAITING_ID)}&version=attente`,
-    shows: button('Accepter'),
-  }),
-  onBoard({
-    name: 'decision refused',
-    address: `${board(WAITING_ID)}&version=attente`,
-    shows: 'role=alert',
+  onBoard('to decide', `${board(WAITING_ID)}&version=attente`, button('Accepter')),
+  onBoard('decision refused', `${board(WAITING_ID)}&version=attente`, 'role=alert', {
     steps: [button('Accepter')],
     answers: {
       'POST /api/board-versions/:id/decision': () =>
         refuse(409, { error: 'board-version-decided' }),
     },
   }),
-  onBoard({ name: 'own published', address: `${board(OWN_ID)}&version=publie` }),
-  onBoard({
-    name: 'draft',
-    address: DRAFT,
-    shows: button('Proposer'),
+  onBoard('own published', `${board(OWN_ID)}&version=publie`),
+  onBoard('draft', DRAFT, button('Proposer'), {
     sheets: [sheet('propose refused', [button('Proposer')], { shows: 'role=alert' })].map(
       (one) => ({ ...one, answers: { 'POST /api/boards/:id/versions': () => refuse(500) } }),
     ),
   }),
-  onBoard({
-    name: 'draft, only version',
-    address: DRAFT,
+  onBoard('draft, only version', DRAFT, 'main', {
     answers: OWN_ONLY,
     sheets: [
       sheet('deletion', [button('Supprimer ce tableau')]),
@@ -736,68 +701,53 @@ const BOARD_SCREENS: readonly WalkedScreen[] = [
       ),
     ],
   }),
-  onBoard({
-    name: 'draft, save refused',
-    address: DRAFT,
-    shows: 'role=alert',
+  onBoard('draft, save refused', DRAFT, 'role=alert', {
     steps: [
       type('input[aria-label=Nom]', 'W'.repeat(INPUT_BOUNDS.boardNameLength.maximum)),
       AFTER_RETRY,
     ],
     answers: { 'PUT /api/boards/:id': () => refuse(500) },
   }),
-  onBoard({
-    name: 'empty draft',
-    address: DRAFT,
+  onBoard('empty draft', DRAFT, 'main', {
     answers: FRESH_ONLY,
     sheets: [sheet('component kinds', [FIRST_FREE])],
   }),
   ...EDITED.flatMap((component) => {
     const tabs = component === 'text' ? ['Type'] : ['Type', 'Filtres', 'Curseur'];
     return [
-      onBoard({
-        name: `editor of ${component}`,
-        address: editor(component),
-        shows: button('Supprimer ce composant'),
+      onBoard(`editor of ${component}`, editor(component), button('Supprimer ce composant'), {
         sheets: [sheet('removal', [button('Supprimer ce composant')])],
       }),
       ...tabs.map((name) =>
-        onBoard({
-          name: `editor of ${component}, ${name}`,
-          address: editor(component),
-          shows: button('Supprimer ce composant'),
-          steps: [radio(name)],
-        }),
+        onBoard(
+          `editor of ${component}, ${name}`,
+          editor(component),
+          button('Supprimer ce composant'),
+          { steps: [radio(name)] },
+        ),
       ),
     ];
   }),
   ...['bubbles', 'heat', 'relief'].flatMap((component) =>
     ['Type', 'Données', 'Filtres', 'Curseur'].map((name) =>
-      onBoard({
-        name: `editor of ${component}, ${name}`,
-        address: editor(component),
-        shows: button('Supprimer ce composant'),
-        steps: [radio(name)],
-        answers: { 'GET /api/boards': () => ({ boards: [WIDE_BOARD], members: BOARDS.members }) },
-      }),
+      onBoard(
+        `editor of ${component}, ${name}`,
+        editor(component),
+        button('Supprimer ce composant'),
+        {
+          steps: [radio(name)],
+          answers: { 'GET /api/boards': () => ({ boards: [WIDE_BOARD], members: BOARDS.members }) },
+        },
+      ),
     ),
   ),
-  onBoard({
-    name: 'editor, filtered by member',
-    address: editor('number'),
-    shows: 'main li >> nth=0',
+  onBoard('editor, filtered by member', editor('number'), 'main li >> nth=0', {
     steps: [radio('Filtres'), { select: 'select', option: 'member' }],
   }),
-  onBoard({
-    name: 'editor, slider on',
-    address: editor('line'),
-    shows: button('Supprimer ce composant'),
+  onBoard('editor, slider on', editor('line'), button('Supprimer ce composant'), {
     steps: [radio('Curseur')],
   }),
-  onBoard({
-    name: 'editor, save refused',
-    address: editor('light'),
-    shows: 'role=alert',
+  onBoard('editor, save refused', editor('light'), 'role=alert', {
     steps: [type('input[aria-label=Allumé]', 'Au travail tout le monde'), AFTER_RETRY],
     answers: { 'PUT /api/boards/:id': () => refuse(500) },
   }),

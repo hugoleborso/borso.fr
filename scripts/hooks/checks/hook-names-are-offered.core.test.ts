@@ -99,7 +99,10 @@ describe('listBlindChecks', () => {
     ['mcp__claude-artifacts__publish_files', ['mockup-copy', 'screens-shown']],
     ['mcp__claude-artifacts__guide', ['mockup-reads-visual-rules']],
     ['mcp__claude-code-remote__create_session', ['kaizen-sweep-is-seeded', 'feature-is-finished']],
-    ['mcp__claude-code-remote__send_message', ['no-relayed-merge-clearance']],
+    [
+      'mcp__claude-code-remote__send_message',
+      ['no-relayed-merge-clearance', 'parent-writes-first'],
+    ],
     [
       'mcp__claude-code-remote__set_session_title',
       ['session-title-is-the-operators', 'feature-is-finished'],

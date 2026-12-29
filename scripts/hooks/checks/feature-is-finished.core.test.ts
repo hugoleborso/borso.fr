@@ -49,7 +49,7 @@ function judge(rows: readonly object[] | string | null, merged: Merged = {}, ext
       calls.push([command, ...args].join(' '));
       if (args[1]?.endsWith(`/${merged.refused}`)) return answer('');
       if (command === 'gh')
-        return answer(merged.answer ?? `${SHA} feat(pragma): x\n`, merged.status);
+        return answer(merged.answer ?? `${SHA} claude/x feat(pragma): x\n`, merged.status);
       if (args[0] === 'diff') {
         return answer((merged.changed ?? ['apps/pragma/a.ts', SPEC]).join('\n'));
       }
@@ -89,7 +89,7 @@ describe('featureIsFinished', () => {
 
     expect(verdict).toEqual(block(NO_KAIZEN, NO_CHECK, NO_TITLE));
     expect(calls).toEqual([
-      'gh api repos/{owner}/{repo}/pulls/7 --jq select(.merged) | .merge_commit_sha + " " + .title',
+      'gh api repos/{owner}/{repo}/pulls/7 --jq select(.merged) | .merge_commit_sha + " " + .head.ref + " " + .title',
       'git fetch -q origin main',
       `git diff --name-only ${SHA}^1 ${SHA}`,
       `git show ${SHA}:${SPEC}`,
@@ -190,11 +190,28 @@ describe('featureIsFinished', () => {
     'chore(deps-dev): bump a',
     'build(deps): bump a',
   ])('owes nothing after « %s »', (title) => {
-    expect(judge([merge(7)], { answer: `${SHA} ${title}\n` }).verdict).toBe(PASS);
+    expect(judge([merge(7)], { answer: `${SHA} claude/x ${title}\n` }).verdict).toBe(PASS);
+  });
+
+  it('owes no kaizen for a pull request a kaizen opened, whatever its title', () => {
+    const fromKaizen = `${SHA} claude/lessons-from-pr-6 fix(meta): x\n`;
+
+    expect(judge([merge(7)], { answer: fromKaizen, changed: ['apps/a.ts'] }).verdict).toBe(PASS);
+    expect(judge([merge(7)], { answer: fromKaizen }).verdict).toEqual(block(NO_CHECK, NO_TITLE));
+  });
+
+  it.each([
+    'claude/x fix: claude/lessons-from-pr-6',
+    'claude/claude/lessons-from-pr-6 fix: x',
+    'claude/lessons-from-pr-review fix: x',
+  ])('owes a kaizen for « %s », which no kaizen opened', (line) => {
+    const { verdict } = judge([merge(7), CHECK, RENAME], { answer: `${SHA} ${line}\n` });
+
+    expect(verdict).toEqual(block(NO_KAIZEN));
   });
 
   it('owes every step after a title that only quotes an exempt one', () => {
-    const quoting = `${SHA} fix: read docs: lessons from PR #6\n`;
+    const quoting = `${SHA} claude/x fix: read docs: lessons from PR #6\n`;
 
     expect(judge([merge(7)], { answer: quoting }).verdict).toEqual(
       block(NO_KAIZEN, NO_CHECK, NO_TITLE),

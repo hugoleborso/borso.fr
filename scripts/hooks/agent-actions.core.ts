@@ -31,6 +31,10 @@ export const AGENT_ACTIONS = {
     ],
     isInEverySession: true,
   },
+  'write to a cloud session': {
+    names: ['mcp__claude-code-remote__send_message'],
+    isInEverySession: false,
+  },
   'send a file': { names: ['SendUserFile'], isInEverySession: false },
   'end the turn': { names: ['mcp__ccd_turn__wrap_up', 'WrapUp'], isInEverySession: false },
   'rename a session': {

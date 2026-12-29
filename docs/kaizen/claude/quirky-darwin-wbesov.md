@@ -32,3 +32,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-29 18:47] `b4-gates` importing the gates made Stryker run it in a sandbox without docs/, and the initial run failed with ENOENT on docs/adr/template.md (where: scripts/adr.test.ts)
 - [2026-12-29 18:47] `b4-gates` the scope lacked blueprint-utils.ts and 01-naming.md, two files the check reads (where: .husky/pre-commit coupled-lists scope)
 - [2026-12-29 18:47] `b4-gates` type-aware oxlint exited 1 with 'stderr: null' while the kernel killed processes for memory, and passed when run again alone (where: scripts/lint-repository.sh)
+- [2026-12-29 18:55] `hook:pre-push-conflict` pre-push refused a branch that conflicts with origin/main (where: .husky/pre-push)
