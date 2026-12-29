@@ -238,8 +238,8 @@ edits. A changed constant that only another function reads can leave a survivor
 there, which the unscoped run on `main` reports after the merge.
 
 It grades no component either. [`scripts/wiring-survivors.sh`](../../scripts/wiring-survivors.sh)
-names the handlers, flags, conditions, calls and components of the changed lines
-that no test would miss. It runs once on the finished branch, before the first
+names the handlers, flags, conditions, calls and components on the changed
+lines that no test would miss. It runs once on the finished branch, before the first
 review, and its lines are a list to judge, not a score. Its site tests leave out
 the ones that open every screen or read a source as text.
 

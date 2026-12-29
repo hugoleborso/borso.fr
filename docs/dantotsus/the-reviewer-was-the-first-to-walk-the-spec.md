@@ -23,10 +23,11 @@ round and a second review.
 
 | | Seen | Expected |
 | --- | --- | --- |
-| Blocking findings in the 81 failed technical reports read, December 2026 | 308 | 0 |
+| Blocking findings in the first technical review of 81 features, the ones that failed out of 103 reviewed in December 2026 | 308 | 0 |
 | Of them, a behaviour of the spec that no test holds | 128, the largest group | 0 |
 
-Measured on 2026-12-29 by reading the blocking rows of each report.
+Measured on 2026-12-29 by reading the blocking rows of the oldest report of each
+feature. Later rounds and re-reviews are left out.
 
 ## Causal chain
 

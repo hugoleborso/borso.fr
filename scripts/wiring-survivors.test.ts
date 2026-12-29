@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -37,13 +37,12 @@ function createBranch(onMain: Record<string, string>, onBranch: Record<string, s
   };
   writeFiles({ '.fake-bin/pnpm': '#!/usr/bin/env bash\necho "$*"\n', ...onMain });
   chmodSync(join(directory, '.fake-bin/pnpm'), 0o755);
-  cpSync(join(ROOT, 'scripts/wiring-survivors.sh'), join(directory, 'scripts/wiring-survivors.sh'));
   runGit('init', '-q', '-b', 'main');
   runGit('add', '-A');
   runGit('commit', '-qm', 'main');
   writeFiles(onBranch);
   return (app = 'apps/web') =>
-    spawnSync(join(directory, 'scripts/wiring-survivors.sh'), ['main', app], {
+    spawnSync(join(ROOT, 'scripts/wiring-survivors.sh'), ['main', app], {
       cwd: directory,
       env: environment,
       encoding: 'utf8',
@@ -63,11 +62,19 @@ describe('wiring-survivors.sh', () => {
     );
   });
 
-  it('runs nothing for a removed line, a test, a hook or a plain module', () => {
+  it('grades a condition whole when one of its lines changed', () => {
+    const run = createBranch(
+      { [PAGE]: 'const a = b ||\n  c;\n' },
+      { [PAGE]: 'const a = b ||\n  d;\n' },
+    );
+
+    expect(run().stdout).toContain('--mutate site/src/Page.tsx:1-2\n');
+  });
+
+  it('runs nothing for a test, a hook or a plain module', () => {
     const run = createBranch(
       { [PAGE]: 'a\nb\n' },
       {
-        [PAGE]: 'a\n',
         'apps/web/site/src/Page.test.tsx': 'x\n',
         'apps/web/site/src/copy.hook.tsx': 'x\n',
         'apps/web/site/src/menu.core.ts': 'x\n',
@@ -76,7 +83,7 @@ describe('wiring-survivors.sh', () => {
 
     expect(run()).toMatchObject({
       status: 0,
-      stdout: '[wiring-survivors] apps/web: no line of a component or page changed since main\n',
+      stdout: '[wiring-survivors] apps/web: no component or page changed since main\n',
     });
   });
 
@@ -90,11 +97,17 @@ describe('wiring-survivors.sh', () => {
 
 const SCREEN = `export function Screen({ isOpen, close, label }) {
   track(label);
+  void track(label);
+  const save = async () => {
+    await track(label);
+    return void track(label);
+  };
   return (
     <main className={label} key={label}>
       <Icon name={label} />
       <Sheet isOpen={isOpen} onClose={close} label={label} />
       {label === null ? null : <p>{label}</p>}
+      {isOpen ? <Sheet isCompact inert label="x" /> : null}
     </main>
   );
 }`;
@@ -127,11 +140,22 @@ describe('stryker.wiring.config.js', () => {
   it('cuts a call, a component, a handler and a condition, and no drawing or label', async () => {
     expect(await listMutants(SCREEN)).toEqual([
       '2 undefined',
-      '6 {null}',
-      '6 undefined',
-      '6 undefined',
-      '7 true',
-      '7 false',
+      '3 undefined',
+      '5 undefined',
+      '11 {null}',
+      '11 undefined',
+      '11 undefined',
+      '12 true',
+      '12 false',
+      '13 true',
+      '13 false',
+      '13 isCompact={undefined}',
     ]);
+  });
+
+  it('fails the run on one unnoticed wire', async () => {
+    const { default: config } = await import('../stryker.wiring.config.js');
+
+    expect(config.thresholds.break).toBe(100);
   });
 });

@@ -10,7 +10,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
 
-matches=$(git ls-files -z 'apps/*/site/*.html' | xargs -0 --no-run-if-empty scripts/html-tags.pl script |
+matches=$(git ls-files -z 'apps/*/site/*.html' | xargs -0 scripts/html-tags.pl script |
   { grep -F ' src="' || true; } | { grep -vF ' type="module"' || true; })
 
 if [ -n "$matches" ]; then

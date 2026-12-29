@@ -27,10 +27,29 @@ function isDroppableProp(path) {
   return PROP_A_TEST_CAN_MISS.test(readAttributeName(path) ?? '');
 }
 
-function isBareCall(path) {
+function isShorthandFlag(path) {
   return (
-    path.parentPath?.isExpressionStatement() &&
+    path.isJSXAttribute() && !path.node.value && PROP_A_TEST_CAN_MISS.test(path.node.name.name)
+  );
+}
+
+function isBareCall(path) {
+  const { parentPath } = path;
+  const isUnread =
+    parentPath?.isUnaryExpression({ operator: 'void' }) || parentPath?.isAwaitExpression();
+  return (
+    (isUnread ? parentPath.parentPath : parentPath)?.isExpressionStatement() &&
     (path.isCallExpression() || path.isOptionalCallExpression())
+  );
+}
+
+function isTestStrykerLeaves(path) {
+  const { parentPath } = path;
+  return (
+    parentPath?.isConditionalExpression() &&
+    parentPath.node.test === path.node &&
+    !path.isBinaryExpression() &&
+    !path.isLogicalExpression()
   );
 }
 
@@ -48,6 +67,16 @@ const wiringMutator = {
     if (isDroppableComponent(path)) yield types.jsxExpressionContainer(types.nullLiteral());
     if (path.isExpression() && (isDroppableProp(path) || isBareCall(path))) {
       yield types.identifier('undefined');
+    }
+    if (isShorthandFlag(path)) {
+      yield types.jsxAttribute(
+        types.jsxIdentifier(path.node.name.name),
+        types.jsxExpressionContainer(types.identifier('undefined')),
+      );
+    }
+    if (isTestStrykerLeaves(path)) {
+      yield types.booleanLiteral(true);
+      yield types.booleanLiteral(false);
     }
   },
 };

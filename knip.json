@@ -19,6 +19,7 @@
         "scripts/kaizen/*.ts",
         "scripts/hooks/hook.ts",
         "scripts/changed-statements.ts",
+        "scripts/changed-wires.ts",
         "scripts/paths-to-grade.ts",
         "scripts/test-file-share.setup.ts",
         "scripts/**/*.test.ts",

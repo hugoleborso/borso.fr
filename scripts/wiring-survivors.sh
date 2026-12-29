@@ -6,11 +6,12 @@
 # suite still green, and sent the branch back. See
 # docs/dantotsus/the-reviewer-was-the-first-to-walk-the-spec.md.
 #
-# On the lines of `site/src/**/*.tsx` the branch changed, each prop and each bare
-# call becomes `undefined` in turn, each component inside another disappears, and
-# each condition turns true then false, while the site tests run
-# (stryker.wiring.config.js). It exits 1 and prints each one that left the suite
-# green.
+# In the wires of `site/src/**/*.tsx` that hold a changed line, each handler,
+# flag and call becomes `undefined` in turn, each component inside another
+# disappears, and each condition turns true then false, while the site tests run.
+# `stryker.wiring.config.js` lists the props it cuts. A wire written over several
+# lines is graded whole (`changed-wires.ts`), because Stryker drops a mutant that
+# leaves the range. It exits 1 and prints each one that left the suite green.
 #
 # Usage: scripts/wiring-survivors.sh <base-ref> apps/<app>
 
@@ -19,28 +20,23 @@ set -euo pipefail
 base="${1:?usage: scripts/wiring-survivors.sh <base-ref> apps/<app>}"
 app="${2:?usage: scripts/wiring-survivors.sh <base-ref> apps/<app>}"
 app="${app%/}"
-cd "$(dirname "$0")/.."
+scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 [ -d "$app/site/src" ] || { echo "[wiring-survivors] no site in $app" >&2; exit 2; }
 
 merge_base=$(git merge-base "$base" HEAD)
 is_screen='\.tsx$'
 is_graded_elsewhere='\.(test|hook)\.tsx$'
-# One `<file>:<first>-<last>` a hunk, so a line nobody touched is not graded.
-changed=$(
-  git diff --unified=0 --no-renames --diff-filter=d "$merge_base" -- "$app/site/src" |
-    sed -nE "s|^\+\+\+ b/$app/||p; s/^@@ -[^ ]+ \+([0-9]+)(,([0-9]+))? @@.*/@ \1 \3/p" |
-    awk '/^@ / { count = $3 == "" ? 1 : $3; if (count > 0) print file ":" $2 "-" $2 + count - 1; next } { file = $0 }'
-  git ls-files --others --exclude-standard -- "$app/site/src" | sed "s|^$app/||"
+files=$(
+  {
+    git diff --name-only --relative="$app" --no-renames --diff-filter=d "$merge_base" -- "$app/site/src"
+    git ls-files --others --exclude-standard -- "$app/site/src" | sed "s|^$app/||"
+  } | { grep -E "$is_screen" || true; } | { grep -vE "$is_graded_elsewhere" || true; }
 )
-patterns=$(
-  while read -r pattern; do
-    file="${pattern%:*}"
-    if [[ $file =~ $is_screen && ! $file =~ $is_graded_elsewhere ]]; then echo "$pattern"; fi
-  done <<< "$changed" | paste -sd, -
-)
-if [ -z "$patterns" ]; then
-  echo "[wiring-survivors] $app: no line of a component or page changed since $base"
+if [ -z "$files" ]; then
+  echo "[wiring-survivors] $app: no component or page changed since $base"
   exit 0
 fi
+# shellcheck disable=SC2086 # one argument a file, and no file name holds a space
+patterns=$(node "$scripts/changed-wires.ts" "$merge_base" "$app" $files)
 cd "$app"
 exec pnpm exec stryker run ../../stryker.wiring.config.js --mutate "$patterns"
