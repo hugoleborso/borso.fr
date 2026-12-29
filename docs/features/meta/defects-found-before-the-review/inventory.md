@@ -21,23 +21,28 @@ maintainer inherits checks that were tried on the defects they refuse.
 | 09 | 8 of 120 findings of code that contradicts its spec show a send under a subject it was not about | the same December reports as row 01 | dantotsu: the-send-read-without-its-subject. Spec: `../sends-that-carry-their-subject/` |
 | 10 | 18 of the 21 screen alarms of Pragma come from the script that places the tab bar: 6 real losses, 9 false alarms, 3 undecidable | each event of 2026-11-30 to 12-26 read in Sentry | dantotsu: the-tab-bar-moved-by-the-script-that-placed-it. Spec: `../../pragma/bottom-bars-placed-by-css/` |
 | 11 | `main` takes a push no check has passed | ruleset 24956487 targets no branch | `docs/operator-backlog/main-ruleset-requires-ci-and-an-up-to-date-branch.md`, a setting of the operator |
+| 12 | Six hooks judged the folder a command starts in, and not the one its `cd` reaches | a clean pull request refused in this session, for the uncommitted files of another checkout | dantotsu: the-cd-the-hooks-did-not-follow |
 
 ## Behaviours
 
 1. A new `scripts/gates/*.gate.ts` with no planted defect fails `scripts/gates/planted-defects.test.ts`, and so does a new `scripts/check-*.sh`.
 2. Each gate is silent on its clean case and names its planted defect.
-3. `scripts/wiring-survivors.sh <base> [<path>...]` cuts each statement, property, attribute, nested element, chained call, list item, value and condition on a changed line of every TypeScript file, whatever it is called. The implementer runs it on each slice.
+3. `scripts/wiring-survivors.sh <base> [<path>...]` cuts each statement, property, attribute, nested element, chained call, list item, value and condition, and each list a loop reads, on a changed line of every TypeScript file, whatever it is called. The implementer runs it on each slice.
    - Case: the file is under `apps/<app>/api/`. Its tests run against the app's local Postgres, one cut at a time.
    - Case: the changed line sits in the middle of a longer statement. The smallest piece that holds it is cut.
    - Case: a test fails once and passes the second time. The cut does not count as noticed.
 4. It prints one line per cut no test would miss, the outermost one when they nest, and exits 1 when there is one.
    - Case: a changed file is not TypeScript, has nothing to cut, or its run stopped, or belongs to no tested workspace. It is named as not graded.
    - Case: a cut times out. Its line is named as not graded.
+   - Case: no cut removes a changed line, such as the head of a `switch`. The line is printed, and the exit code stays the same.
 5. The question step of `/specification` writes each settled situation as a `- Case:` line under its behaviour, and both validators give it a row. No tool reads the line.
 6. The four hooks of row 03 answer to the old and the new tool names. A hook whose tools the session does not have is named at the end of a turn.
 7. A gate that finds nothing to judge, or that cannot read what it judges, is refused unless it says why that is normal.
 8. A dantotsu whose table of ways holds a `passes` row is open. A `refused` row names a mechanism that exists.
-9. A file added to an application and identical to one of another application is refused at the commit and in CI.
+9. A TypeScript or JavaScript file added to an application, with a function, a class or a table of values, and identical to one of another application, is refused at the commit and in CI.
+   - Case: a configuration at the root of an application, a stylesheet, or a table that imports from its application. It is accepted.
+10. A hook judges a command in the checkout its `cd` reaches. A move it cannot read, as `cd ~/x`, leaves it on the folder the call starts in.
+   - Case: a merge. The checkout the call starts in is judged too, because the merge ends the container that holds both.
 
 ## Success
 

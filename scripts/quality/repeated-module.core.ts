@@ -13,7 +13,7 @@ const INDEX_LINE = /\d+ ([\da-f]+) \d+\t([^\0]+\.(?:ts|tsx|js|jsx))(?=\0|$)/gu;
 const FILE_IN_A_FOLDER_OF_AN_APP = /^apps\/[^/]+\/[^/]+\//u;
 const DECLARES_BEHAVIOUR = /\bfunction\b|\bclass\b|=>/u;
 const DECLARES_DATA = /^export const /mu;
-const IMPORTS_ITS_APPLICATION = /^import /mu;
+const IMPORTS_ITS_APPLICATION = /(?:^import|\bfrom) ['"](?:\.|@domain\/)/mu;
 
 export function readTrackedFiles(index: string): readonly TrackedFile[] {
   return [...index.matchAll(INDEX_LINE)].map(([, contentId, path]) => ({

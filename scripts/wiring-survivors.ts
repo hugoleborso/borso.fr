@@ -10,7 +10,7 @@ import {
   type OwnStarts,
 } from './changed-wires.core.ts';
 import {
-  listRunOptions,
+  composeStrykerCommand,
   planWiringRuns,
   type UngradedFile,
   type WiringRun,
@@ -88,14 +88,13 @@ function buildEnvironment(
 }
 
 function cutWires(run: WiringRun, keys: string): number | null {
-  const mutate = run.files.map((path) => relative(run.directory, path)).join(',');
   const config = join(REPOSITORY, 'stryker.wiring.config.js');
   try {
-    return spawnSync(
-      'pnpm',
-      ['exec', 'stryker', 'run', config, ...listRunOptions(run), '--mutate', mutate],
-      { cwd: run.directory, stdio: 'inherit', env: buildEnvironment(run, keys) },
-    ).status;
+    return spawnSync('pnpm', composeStrykerCommand(run, config), {
+      cwd: run.directory,
+      stdio: 'inherit',
+      env: buildEnvironment(run, keys),
+    }).status;
   } catch {
     return null;
   }

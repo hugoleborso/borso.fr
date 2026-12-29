@@ -1,6 +1,7 @@
 // @FollowsBlueprint utils-pure-module
 import { type Check, type HookWorld, PASS, refuse, type Verdict } from '../check.core.ts';
 import { locatePullRequestCall, ON_PULL_REQUEST_CALLS } from '../pull-request-call.core.ts';
+import { selectStartDirectory } from '../worked-checkout.core.ts';
 
 const RULE = 'merge-strands-no-work';
 
@@ -16,28 +17,37 @@ function locateCheckout(world: HookWorld, directory: string): string | null {
   return root.status === 0 ? root.stdout.replace(/\n+$/u, '') : null;
 }
 
+function listStrandedWork(world: HookWorld, root: string): string[] {
+  const tracked = readOutputLines(world, [
+    '-C',
+    root,
+    'status',
+    '--porcelain',
+    '--untracked-files=no',
+  ]);
+  const stashed = readOutputLines(world, ['-C', root, 'stash', 'list']);
+  if (tracked === null || stashed === null) return [];
+  return [
+    ...tracked.map((line) => `  changed: ${line}`),
+    ...stashed.map((line) => `  stashed: ${line}`),
+  ];
+}
+
 export const mergeStrandsNoWork: Check = {
   name: RULE,
   ...ON_PULL_REQUEST_CALLS,
   run(input, world): Verdict {
     const located = locatePullRequestCall(input, world);
     if (located?.call.kind !== 'merge') return PASS;
-    const root = locateCheckout(world, located.directory);
-    if (root === null) return PASS;
-    const tracked = readOutputLines(world, [
-      '-C',
-      root,
-      'status',
-      '--porcelain',
-      '--untracked-files=no',
-    ]);
-    const stashed = readOutputLines(world, ['-C', root, 'stash', 'list']);
-    if (tracked === null || stashed === null) return PASS;
-    if (tracked.length === 0 && stashed.length === 0) return PASS;
+    const folders = [selectStartDirectory(input, world), located.directory];
+    const roots = [...new Set(folders)].map((folder) => locateCheckout(world, folder));
+    const stranded = [...new Set(roots)].flatMap((root) =>
+      root === null ? [] : listStrandedWork(world, root),
+    );
+    if (stranded.length === 0) return PASS;
     return refuse(RULE, 'merged with uncommitted or stashed work in the container', [
       'this container holds work no branch has, and it is reclaimed after the merge:',
-      ...tracked.map((line) => `  changed: ${line}`),
-      ...stashed.map((line) => `  stashed: ${line}`),
+      ...new Set(stranded),
       "If it belongs to this pull request, commit it and push it to the pull request's branch.",
       'If it is for later, push it to a branch of its own, for example:',
       "  git stash branch claude/<slug>-wip && git commit -am 'wip' && git push -u origin claude/<slug>-wip",

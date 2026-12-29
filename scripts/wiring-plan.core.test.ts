@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { listRunOptions, planWiringRuns } from './wiring-plan.core.ts';
+import { composeStrykerCommand, planWiringRuns } from './wiring-plan.core.ts';
 
-describe('listRunOptions', () => {
+describe('composeStrykerCommand', () => {
   it('cuts one line at a time where the cuts share a database, and nowhere else', () => {
-    const run = { directory: 'apps/talos', files: [] };
+    const run = { directory: 'apps/talos', files: ['apps/talos/api/a.ts', 'apps/talos/api/b.ts'] };
+    const compose = (hasDatabase: boolean) =>
+      composeStrykerCommand({ ...run, needsDatabase: hasDatabase }, 'wiring.js').join(' ');
 
-    expect(listRunOptions({ ...run, needsDatabase: true })).toEqual(['--concurrency', '1']);
-    expect(listRunOptions({ ...run, needsDatabase: false })).toEqual([]);
+    expect(compose(true)).toBe(
+      'exec stryker run wiring.js --concurrency 1 --mutate api/a.ts,api/b.ts',
+    );
+    expect(compose(false)).toBe('exec stryker run wiring.js --mutate api/a.ts,api/b.ts');
   });
 });
 

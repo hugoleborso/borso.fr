@@ -95,10 +95,21 @@ function withWrappedCalls(call: ShellCall): ShellCall[] {
 
 function followDirectoryChange(name: string, words: readonly ShellWord[], from: string): string {
   const target = words.find(({ value }) => !value.startsWith('-'));
-  return name === 'cd' && target?.isExpanded === false ? posix.resolve(from, target.value) : from;
+  if (name !== 'cd' || target === undefined) return from;
+  const isReadable = !target.isExpanded && !target.value.startsWith('~');
+  return isReadable ? posix.resolve(from, target.value) : from;
 }
 
-const RUNS_IN_ITS_OWN_SHELL: ReadonlySet<string> = new Set(['Subshell', 'CommandExpansion']);
+const OWN_SHELL_NODES: ReadonlySet<string> = new Set([
+  'Subshell',
+  'CommandExpansion',
+  'ProcessSubstitution',
+  'Pipeline',
+]);
+
+function isRunInItsOwnShell(node: SyntaxNode): boolean {
+  return OWN_SHELL_NODES.has(node.type) || ('background' in node && node.background === true);
+}
 
 export function listShellCalls(command: string, startDirectory = '/'): ShellCall[] {
   const calls: ShellCall[] = [];
@@ -121,7 +132,7 @@ export function listShellCalls(command: string, startDirectory = '/'): ShellCall
     }
     const outside = directory;
     forEachChild(node, visit);
-    if (RUNS_IN_ITS_OWN_SHELL.has(node.type)) directory = outside;
+    if (isRunInItsOwnShell(node)) directory = outside;
   };
   visit(parse(command));
   return calls;

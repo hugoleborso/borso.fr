@@ -15,7 +15,8 @@
 # It prints each cut that left the tests green, then what it did not grade: a
 # cut that timed out, a file that is not TypeScript, a file no test imports, and
 # each changed line no cut removes, such as the head of a `switch`. It
-# exits 1 when a cut went unnoticed or could not be graded.
+# exits 1 when a cut went unnoticed or could not be graded. A line no cut removes
+# leaves the exit code alone.
 #
 # Usage: scripts/wiring-survivors.sh <base-ref> [<path>...]
 

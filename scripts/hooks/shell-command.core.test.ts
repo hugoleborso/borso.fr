@@ -125,6 +125,18 @@ describe('listShellCalls', () => {
     ]);
   });
 
+  it.each([
+    ['a pipe', 'cd /wt | cat; pwd'],
+    ['a command left running', 'cd /wt & pwd'],
+    ['a process substitution', 'cat <(cd /wt; ls); pwd'],
+    ['a folder of the home, which it cannot read', 'cd ~/wt && pwd'],
+  ])('stays where it was after a move in %s', (_, command) => {
+    expect(listShellCalls(command, '/start').at(-1)).toMatchObject({
+      name: 'pwd',
+      directory: '/start',
+    });
+  });
+
   it('marks each word the shell would rewrite before the command sees it', () => {
     const [call] = listShellCalls(
       `gh plain 'single' "double" $'ansi' "a $(b)" $VAR "$(c)" body="x" *.md`,

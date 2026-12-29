@@ -56,7 +56,7 @@ describe('listRepeatedModules', () => {
     );
   });
 
-  it('A file copied from the API of an application to its site', () => {
+  it('refuses a file copied from the API of an application to its site', () => {
     const site = 'apps/ninth/site/src/logging.adapter.ts';
 
     expect(listRepeatedModules([site], [held(site), held(COPY)], readBehaviour)).toEqual([
@@ -85,6 +85,13 @@ describe('listRepeatedModules', () => {
     ['refuses', 'class Log {}', 1],
     ['refuses', 'export const log = () => 1;', 1],
     ['refuses, though it is a table of data,', '// Limits.\nexport const LIMITS = { a: 1 };', 1],
+    [
+      'refuses, though it is a table that imports from a package,',
+      "import type { ParseKeys } from 'i18next';\nexport const WORDS = { a: 'b' };",
+      1,
+    ],
+    ['passes', "import {\n  A,\n} from '../a';\nexport const WORDS = { a: A };", 0],
+    ['passes', "import { A } from '@domain/a.core';\nexport const WORDS = { a: A };", 0],
     ['passes', "import { app } from './app';\nexport const handler = handle(app);", 0],
     ['passes', "import './start';\nstart({ app: 'x' });", 0],
     ['passes', 'type Subclass = Functional;', 0],

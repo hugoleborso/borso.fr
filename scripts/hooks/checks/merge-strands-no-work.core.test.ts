@@ -142,6 +142,32 @@ describe('mergeStrandsNoWork', () => {
     expect(mergeStrandsNoWork.run(merge, world).kind).toBe('refuse');
   });
 
+  it.each(['/clean', '/tmp', '~/borso.fr', '$HOME/borso.fr'])(
+    'refuses a merge launched after cd %s, when the checkout the session runs in holds the work',
+    (folder) => {
+      const { world } = createWorld({
+        ...CLEAN,
+        'git -C /checkout status --porcelain --untracked-files=no': answer(' M a.ts\n'),
+        'git -C /checkout stash list': answer('stash@{0}: On main: probe\n'),
+        'git -C /clean rev-parse --show-toplevel': answer('/clean\n'),
+        'git -C /clean status --porcelain --untracked-files=no': answer(''),
+        'git -C /clean stash list': answer('stash@{0}: On main: probe\n'),
+      });
+      const merge: HookInput = {
+        ...MERGE,
+        tool_name: 'Bash',
+        tool_input: { command: `cd ${folder} && gh pr merge 412` },
+      };
+      const verdict = mergeStrandsNoWork.run(merge, world);
+
+      expect(verdict.kind === 'refuse' && verdict.lines.slice(1, 4)).toEqual([
+        '[merge-strands-no-work]   changed:  M a.ts',
+        '[merge-strands-no-work]   stashed: stash@{0}: On main: probe',
+        "[merge-strands-no-work] If it belongs to this pull request, commit it and push it to the pull request's branch.",
+      ]);
+    },
+  );
+
   it('reads the checkout the session runs in, or the project one when no cwd is given', () => {
     const { world, calls } = createWorld({});
     expect(mergeStrandsNoWork.run({ ...MERGE, cwd: undefined }, world).kind).toBe('pass');

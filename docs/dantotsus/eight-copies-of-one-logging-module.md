@@ -111,8 +111,9 @@ The gate, on the request tracing copied into Talos again:
 | `service-worker.setup.ts` copied into one more application | `scripts/quality/check-repeated-modules.ts`, planted in a ninth application | refused |
 | an API that kept the name of the app it was copied from | `scripts/gates/planted-defects.test.ts` | refused |
 | refuses a copy when the same change deletes a file that looks like it | `scripts/quality/check-repeated-modules.test.ts`, found by the review, because git called the copy a rename | refused |
-| A file copied from the API of an application to its site | `scripts/quality/repeated-module.core.test.ts` | refused |
+| refuses a file copied from the API of an application to its site | `scripts/quality/repeated-module.core.test.ts` | refused |
 | though it is a table of data | `scripts/quality/repeated-module.core.test.ts`, `export const LIMITS = { a: 1 }` | refused |
+| though it is a table that imports from a package | `scripts/quality/repeated-module.core.test.ts`, planted in `scripts/quality/repeated-module.core.ts`. The first version let through any table with an import, and the review found it | refused |
 | A copied table that imports from its application, such as `error-codes.core.ts` | `scripts/quality/repeated-module.core.test.ts`. The same words name another file there, as in the entry of each API | passes |
 | A copy with one line changed | `scripts/quality/check-repeated-modules.ts`, a comment added above the copied wide event | passes |
 | A correction typed in one of the copies that exist, such as `modal-dialog.adapter.ts` | `scripts/quality/check-repeated-modules.ts`, one copy edited | passes |

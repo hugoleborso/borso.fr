@@ -189,10 +189,13 @@ const SCREEN = `export function Screen({ isOpen, close, label }) {
       <p className={label}>{untouched}</p>
     </main>
   );
-}`;
+}
+for (const label of labels) print(label);
+`;
 const CHANGED_LINES = [
   { first: 1, last: 2 },
   { first: 4, last: 11 },
+  { first: 16, last: 16 },
 ];
 
 const keysFolder = mkdtempSync(join(tmpdir(), 'wiring-config-'));
@@ -249,6 +252,8 @@ describe('stryker.wiring.config.js', () => {
       '10 {...{}}',
       '10 {...{}}',
       '11 {null}',
+      '16 []',
+      '16 ;',
     ]);
   });
 

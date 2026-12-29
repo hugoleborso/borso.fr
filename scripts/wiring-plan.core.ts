@@ -1,3 +1,4 @@
+import { posix } from 'node:path';
 import { isTestFile } from './test-file.core.ts';
 
 export interface WiringRun {
@@ -39,8 +40,10 @@ function findReasonNotToGrade(path: string): string | null {
   return findWorkspace(path) === undefined ? 'in no workspace with tests' : null;
 }
 
-export function listRunOptions({ needsDatabase }: WiringRun): readonly string[] {
-  return needsDatabase ? ['--concurrency', '1'] : [];
+export function composeStrykerCommand(run: WiringRun, config: string): readonly string[] {
+  const oneCutAtATime = run.needsDatabase ? ['--concurrency', '1'] : [];
+  const mutate = run.files.map((path) => posix.relative(run.directory, path)).join(',');
+  return ['exec', 'stryker', 'run', config, ...oneCutAtATime, '--mutate', mutate];
 }
 
 // @FollowsBlueprint core-decision
