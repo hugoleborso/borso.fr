@@ -64,6 +64,23 @@ function open(rows: readonly string[], shown: Readonly<Record<string, string>>):
 }
 
 // @FollowsBlueprint test-pure-unit
+describe('the test of each behaviour', () => {
+  const shown = { [`HEAD:${SPEC}`]: '## Behaviours\n\n1. A code opens.\n' };
+
+  it('is asked of a feature spec when the pull request opens, and never after', () => {
+    expect(open(added([ROUTE, ...WHOLE_CHAIN]), shown).join('\n')).toContain(
+      `- the test of each behaviour. ${SPEC} lists 1.`,
+    );
+    expect(check({ rows: added([ROUTE, ...WHOLE_CHAIN]), shown })).toEqual([]);
+  });
+
+  it('is not asked of the report beside the spec', () => {
+    const report = { [`HEAD:${TECHNICAL}`]: `${REPORT_BODY}\n## Behaviours\n\n- a\n` };
+
+    expect(open(added([ROUTE, ...WHOLE_CHAIN]), report).join('\n')).not.toContain('behaviour');
+  });
+});
+
 describe('the report patterns', () => {
   it.each([
     [TECHNICAL, true],

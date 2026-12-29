@@ -367,6 +367,7 @@ describe('the feature-pipeline workflow script', () => {
     expect(find(run, 'implementation-03').prompt).toContain(
       'scripts/wiring-survivors.sh origin/main apps/<app>',
     );
+    expect(find(run, 'implementation-03').prompt).toContain('check-feature-records.ts --opening');
     expect(find(run, 'implementation-03').prompt).toContain('"stage":"technical"');
     expect(find(run, 'implementation-04').prompt).toContain(
       'scripts/mutate-changed.sh after-round-1.md',

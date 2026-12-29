@@ -7,3 +7,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-29 02:53] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash cd /home/user/borso.fr; git checkout -q HEAD -- apps/pragma/site/src/refused-forms.test.tsx apps/pra …  | tail -8; git status --short; grep tested /tmp/claude-0/s/627489111054/scratchpad/p5.txt | tail -1)
 - [2026-12-29 03:19] `hook:agent-runs-in-worktree` a subagent call has no worktree isolation (where: Agent)
 - [2026-12-29 03:19] `hook:no-swallowed-push` piped git push or git commit without pipefail (where: Bash cd /home/user/borso.fr; python3 - <<'E' p='docs/standards/10-testing.md';s=open(p).read() s=s.replac … -format=%h; git status --short; grep tested /tmp/claude-0/s/627489111054/scratchpad/p6.txt | tail -1)
+- [2026-12-29 03:21] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)

@@ -285,7 +285,8 @@ async function implement(task, previousReport, patch, gradedFrom) {
       ...(gradedFrom
         ? [
             `- kill each survivor of \`scripts/mutate-changed.sh ${gradedFrom}\`, run with run_in_background;`,
-            `- run \`scripts/wiring-survivors.sh ${gradedFrom} apps/<app>\` the same way for each app whose components changed. Each line it prints is a prop, a call or a component the suite does not miss. Write the test of each one a behaviour of the spec needs.`,
+            `- run \`scripts/wiring-survivors.sh ${gradedFrom} apps/<app>\` the same way for each app whose components changed. Each line it prints is a prop, a call or a component the suite does not miss. Write the test of each one a behaviour of the spec needs;`,
+            '- commit, run `pnpm exec tsx scripts/pr/check-feature-records.ts --opening`, and write the table of covering tests it asks for. The reviewer walks the same behaviours after you, so each one you find without a test saves a round.',
           ]
         : []),
       '',

@@ -33,7 +33,7 @@ found by planting it, on 2026-12-29.
   - The gate finds no tag to judge, and a gate with nothing to judge exits 0
     - Its pattern asks for the attributes in one order, or for the whole tag on one line
       - Its author wrote the pattern from the page in front of them, and ran the gate on a tree where it passes
-        - 18 of the 27 `scripts/check-*.sh` had no test naming them, and nothing asked for one (measured, `grep` over `*.test.ts`)
+        - Each gate reads HTML with a pattern of its own, and HTML allows many spellings of one tag
 
 The faulty line of the first one:
 
@@ -44,7 +44,7 @@ matches=$(/usr/bin/grep -rEn '<script[^>]+src=' apps/*/site
 ## Root cause of occurrence
 
 *Thought a gate that is green on every page has read every page, actually it is
-green the same way when it recognised no tag at all.*
+green the same way when it recognised no tag at all.* (Machine)
 
 `docs/knowledge/the-shell-gates-are-only-ever-run-where-they-pass.md` had said
 it since before this entry: « the failure path is exercised never ». It asked
@@ -52,6 +52,7 @@ each author to plant the defect by hand, and nothing ran that again.
 
 ## Detection failure causes
 
+- **Tests:** 18 of the 27 `scripts/check-*.sh` had no test naming them (measured, `grep` over `*.test.ts`), and nothing asked for one.
 - **Pre-commit and CI:** both run each gate on a tree where it is expected to pass.
 - **Review:** a reviewer reads the pattern beside the page it was written from, where it matches.
 - **The knowledge entry:** it named the class and called a harness « a bigger change than any single gate », so each sweep fixed one gate.
@@ -63,11 +64,17 @@ each author to plant the defect by hand, and nothing ran that again.
 | Leave it: run every gate and expect exit 0 | ours, what CI does | finds none of the three |
 | One test file per gate, by convention | ours, the 9 gates that had one | a new gate without one passes, which is how 18 had none |
 | One table of planted defects, and a test that reads the folder | [ESLint's `RuleTester`](https://eslint.org/docs/latest/integrate/nodejs-api), where a rule's test takes `valid` and `invalid` code | finds the three, and refuses a gate with no row |
+| `parse5` for the reading | ours, already in the lockfile through `jsdom` | refused: a Node start for each gate, for tags alone |
 
 ## Countermeasure
 
-The three gates now read whole tags, whatever the lines and the order of the
-attributes. All three stay green on the real tree.
+`scripts/html-tags.pl` reads the tags of a page, whatever their lines, order and
+quotes, and the three gates read them through it. A page with no viewport now
+fails, where it was skipped. The three stay green on the real tree.
+
+The review of this entry planted four more, and the first fix let each through:
+a page with no viewport, a `rel="shortcut icon"` whose file is missing, a
+`data-type="module"`, and a `>` inside an attribute. Each has its row now.
 
 ## Eradication
 
@@ -82,10 +89,11 @@ gate to name it. It runs with the scripts' own tests, in CI, in about 10 s.
 
 ```diff
 -  viewport=$(tr '\n' ' ' <"$page" | grep -oE '<meta[[:space:]]+name="viewport"[[:space:]]+content="[^"]*"' || true)
-+  viewport=$(tr '\n' ' ' <"$page" | grep -oE '<meta[^>]*>' | grep -F 'name="viewport"' || true)
+-  [ -z "$viewport" ] && continue
++  viewport=$("$(dirname "${BASH_SOURCE[0]}")/html-tags.pl" meta "$page" | { grep -F ' name="viewport"' || true; })
 ```
 
-**Proof it can fail:** before the three fixes, 39 of its 42 tests passed and
+**Proof it can fail:** before the three fixes, 39 of its first 42 tests passed and
 these three failed. A gate it does not know fails it too.
 
 **What it lets through:** a way of writing the defect that no row plants. A row

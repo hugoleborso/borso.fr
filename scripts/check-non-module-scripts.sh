@@ -10,15 +10,8 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
 
-# A tag is read whole, because one written over several lines has its src on
-# another line than its name.
-matches=$(git ls-files 'apps/*/site/*.html' | tr '\n' '\0' | xargs -0 --no-run-if-empty perl -0777 -ne '
-  while (/<script\b[^>]*\bsrc=[^>]*>/gi) {
-    my ($tag, $start) = ($&, $-[0]);
-    next if $tag =~ /type="module"/;
-    $tag =~ s/\s+/ /g;
-    print "$ARGV:", 1 + (substr($_, 0, $start) =~ tr/\n//), ":$tag\n";
-  }')
+matches=$(git ls-files -z 'apps/*/site/*.html' | xargs -0 --no-run-if-empty scripts/html-tags.pl script |
+  { grep -F ' src="' || true; } | { grep -vF ' type="module"' || true; })
 
 if [ -n "$matches" ]; then
   printf '\033[31m[non-module-scripts] FAIL\033[0m one or more <script src> tags lack type="module".\n'

@@ -5,8 +5,8 @@
 # the full screen and a bar or a field ends up under the keyboard. See
 # docs/dantotsus/the-keyboard-shrank-a-screen-css-could-not-see.md.
 #
-# It reads every tracked HTML file under apps/ that declares a viewport, so a
-# new app or a new page is checked without being listed anywhere.
+# It reads every tracked HTML file under apps/, so a new app or a new page is
+# checked without being listed anywhere. A page with no viewport at all fails.
 
 set -euo pipefail
 
@@ -15,8 +15,7 @@ missing=0
 checked=0
 
 while IFS= read -r page; do
-  viewport=$(tr '\n' ' ' <"$page" | grep -oE '<meta[^>]*>' | grep -F 'name="viewport"' || true)
-  [ -z "$viewport" ] && continue
+  viewport=$("$(dirname "${BASH_SOURCE[0]}")/html-tags.pl" meta "$page" | { grep -F ' name="viewport"' || true; })
   checked=$((checked + 1))
   case "$viewport" in
     *"$REQUIRED"*) ;;
@@ -32,7 +31,7 @@ if [ "$missing" -gt 0 ]; then
   exit 1
 fi
 if [ "$checked" -eq 0 ]; then
-  echo "[check-viewport-follows-keyboard] found no viewport meta under apps/, so it checked nothing." >&2
+  echo "[check-viewport-follows-keyboard] found no HTML page under apps/, so it checked nothing." >&2
   exit 1
 fi
 echo "[check-viewport-follows-keyboard] all $checked app pages let the keyboard shrink their layout viewport"

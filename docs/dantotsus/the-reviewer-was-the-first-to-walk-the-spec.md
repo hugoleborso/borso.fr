@@ -3,15 +3,15 @@ date: 2026-12-29
 introduced-at: self-validation
 detected-at: review
 severity: high
-related-pr: none (the mutation gate has graded pure files only since commit 14fc404a6 of 2026-08-08)
+related-pr: none (the implementation brief never asked for the walk)
 fix-commits: [self]
-eradication-level: 4
-eradication-paths: [scripts/wiring-survivors.sh, stryker.wiring.config.js, .claude/workflows/feature-pipeline.js]
+eradication-level: 2
+eradication-paths: [scripts/pr/covering-tests.core.ts, scripts/wiring-survivors.sh, stryker.wiring.config.js, .claude/workflows/feature-pipeline.js]
 time-to-detect: one review round
 tags: [testing, mutation, review, process]
-zone: scripts/mutate-changed.sh
+zone: scripts/pr
 weak-point: gate-measures-nothing
-recurs: none (the earlier entries are gates that failed to run, this one is code no gate covered)
+recurs: none (the earlier entries are gates that failed to run, this one is a walk no station made)
 ---
 
 # Technical review: 128 blocking findings are a behaviour with no test, instead of 0
@@ -30,31 +30,30 @@ Measured on 2026-12-29 by reading the blocking rows of each report.
 
 ## Causal chain
 
-- The reviewer sends the branch back: « probed, suite green »
-  - They removed a prop, a call or a component by hand, and every test still passed
-    - The implementer had graded the branch, with 100 % of the mutants killed
-      - `mutate-changed.sh` grades `.core`, `.utils`, `.adapter` and `.hook` files, and no page or component
-        - Of the 128 rows, 1 names a graded file first, and 41 name a `.tsx` source or test first (measured). 44 name no file
+- The reviewer sends the branch back: « (none found) »
+  - 102 of the 128 rows say no test at all, the 26 others a test that does not hold the behaviour (measured by text match)
+    - The implementer had a green suite and a 100 % mutation score on the branch's pure files
+      - Both start from the code. `mutate-changed.sh` grades the files it finds, so a behaviour with no test, or with no code, is not in its list
+        - The reviewer is the first to start from the spec: `.claude/agents/technical-validator.md`, category D, « Walk that section bullet by bullet »
+          - The brief of the implementer asks to kill mutants. Only `/route` asks for a test per behaviour, and only at Tier 1
 
-The line of defect, in `scripts/mutate-changed.sh`:
+The line of defect, in `.claude/workflows/feature-pipeline.js`, was the last
+proof the implementer had to give:
 
-```bash
-mutate_changed_in "$app" "apps/$app" '\.(core|utils|adapter|hook)\.tsx?$' …
+```js
+`- kill each survivor of \`scripts/mutate-changed.sh ${gradedFrom}\`, run with run_in_background;`,
 ```
 
-On PR #595, `headerFold.unfold()`, `isFolded`, `isHiddenOnPhone` and
-`isBackBesideCover` could each be removed from its page with the suite green.
-The reviewer found the four by hand.
+A second hole sits beside it. The mutation gate reads `.core`, `.utils`,
+`.adapter` and `.hook` files, and no component. On PR #595,
+`headerFold.unfold()`, `isFolded`, `isHiddenOnPhone` and `isBackBesideCover`
+could each be removed from its page with the suite green.
 
 ## Root cause of occurrence
 
-*Thought a component holds no decision once its logic sits in a pure file, so a
-100 % mutation score covers the branch, actually the wire between the two is a
-decision too, and it was the one no gate removed.*
-
-`docs/standards/10-testing.md` says the gate runs « scoped […] to the statements
-the branch changed in its pure files ». The score reads 100 % and says nothing
-of the rest.
+*Thought a 100 % mutation score and a green suite say the spec is tested,
+actually both start from the code, and nobody before the reviewer started from
+the behaviours of the spec.* (Method)
 
 ## Detection failure causes
 
@@ -69,7 +68,8 @@ of the rest.
 | Option | Seen at | Result |
 | --- | --- | --- |
 | Leave it to the reviewer | ours, today | 128 blocking rows in December |
-| Ask the implementer in the brief for a test per behaviour | ours | already written in `/route` and in the brief of each slice, and the 128 rows came after it. Not run again |
+| Ask for a test per behaviour in words | ours, `/route` step 3 | asked at Tier 1 only, and nothing reads the answer |
+| A table from behaviour to test, read by the gate that already guards the pull request | ours, on the reviewer's own category D | chosen. Asked on the commit `8311f3d81`, it names the specs with no table |
 | Full Stryker on the changed components | ours | PR #595, two files: 202 mutants, not finished in 9 min 50 s |
 | Remove a call or a condition | [PIT's `VOID_METHOD_CALLS` and `REMOVE_CONDITIONALS`](https://pitest.org/quickstart/mutators/) | [Stryker lists no equivalent](https://stryker-mutator.io/docs/mutation-testing-elements/supported-mutators/) for a prop or a component, so we add one |
 | Every prop, on whole statements | ours | `last-loop-lepin/screens-fit`, 89 files: 4,042 mutants made, stopped |
@@ -78,6 +78,13 @@ of the rest.
 
 ## Countermeasure
 
+The implementer walks the spec before the reviewer does.
+`scripts/pr/check-feature-records.ts --opening` counts the behaviours of each
+spec the branch carries, and asks for `validation/covering-tests.md`, one row
+per behaviour with the file and the title of its test. It reads each file and
+refuses a title it does not hold.
+
+A title proves a test exists, not that it bites. So the second half cuts wires.
 `scripts/wiring-survivors.sh <base> apps/<app>` removes each wire of the changed
 lines in turn and prints the ones the suite does not miss. The implementer runs
 it after the last slice, before any review.
@@ -91,12 +98,15 @@ Replayed on the commits two reviews had refused:
 
 ## Eradication
 
-**Type:** detection (level 4). `/technical-validation` and the pipeline's brief
-ask for the run. No hook refuses a branch that skipped it.
+**Type:** DevX check (level 2) for the table: the hook on the opening of a pull
+request refuses a branch without it. Detection (level 4) for the wires:
+`/technical-validation` and the pipeline's brief ask for the run, and no hook
+refuses a branch that skipped it, because its list has to be judged.
 
 **Reference:** the commit adding this file.
 
 ```diff
++            '- commit, run `pnpm exec tsx scripts/pr/check-feature-records.ts --opening`, and write the table of covering tests it asks for. […]',
 +            `- run \`scripts/wiring-survivors.sh ${gradedFrom} apps/<app>\` the same way for each app whose components changed. […]`,
 ```
 
@@ -104,7 +114,10 @@ ask for the run. No hook refuses a branch that skipped it.
 it exits 1 and prints `site/src/routes/TeamJoinPage.tsx:69  <Button`, the
 sign-in button the reviewer had disabled by hand.
 
-**What it lets through:** a behaviour on a line the branch did not change, a
+**What it lets through:** a row whose test does not hold its behaviour, which
+stays the reviewer's. A tooling branch, because the gate reads the branches that
+change an app and 51 of the 128 rows are under `docs/features/meta/`. A spec
+with no *Behaviours* or *Use cases* heading. For the wires, a behaviour on a line the branch did not change, a
 wrong number or class, a wire in a `.ts` file, a sentence with the wrong words.
 
 **Similar instances:** the API's services have the same hole. 11 of the 120

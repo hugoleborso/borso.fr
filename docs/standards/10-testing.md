@@ -243,6 +243,11 @@ that no test would miss. It runs once on the finished branch, before the first
 review, and its lines are a list to judge, not a score. Its site tests leave out
 the ones that open every screen or read a source as text.
 
+Both read the code, so neither sees a behaviour nobody wrote a test for.
+[`scripts/pr/check-feature-records.ts --opening`](../../scripts/pr/check-feature-records.ts)
+starts from the spec instead: the pull request opens once `validation/covering-tests.md`
+names the test of each behaviour.
+
 Scoping the pull request gate is only honest because the unscoped run exists somewhere,
 and `main` is where it exists.
 

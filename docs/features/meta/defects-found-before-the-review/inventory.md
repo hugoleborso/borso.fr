@@ -9,7 +9,7 @@ maintainer inherits two checks that plant the defect themselves.
 
 | # | Seen | Evidence | Decision |
 | --- | --- | --- | --- |
-| 01 | 128 of 308 blocking findings are a behaviour no test holds | the 81 failed technical reports of December, read on 2026-12-29 | dantotsu: the-reviewer-was-the-first-to-cut-a-wire |
+| 01 | 128 of 308 blocking findings are a behaviour no test holds | the 81 failed technical reports of December, read on 2026-12-29 | dantotsu: the-reviewer-was-the-first-to-walk-the-spec |
 | 02 | 18 of 27 shell gates had no test, and 3 accepted their own defect | `scripts/planted-defects.test.ts`, run before the fixes | dantotsu: three-gates-that-read-a-tag-one-line-at-a-time |
 | 03 | Three hooks read the artifact or end-of-turn tools by a name this session does not have: `kaizen-sweep-is-seeded`, `mockup-reads-visual-rules`, `mockup-copy`. `screens-shown` did not count a page published by the new tools | the tools of the session of 2026-12-29: `WrapUp`, `mcp__claude-artifacts__guide`, `mcp__claude-artifacts__publish_files` | fixed here, both names are read. `mockup-copy` had fired on 2026-12-26 under the old name, so some sessions still have it. Nothing warns of the next renaming |
 | 04 | 8 hooks have no recorded firing | `node scripts/hooks/firings.ts report`, whose record starts on 2026-12-24 | kept. Five days of silence prove nothing. Two of the eight are in row 03, three were written on 2026-12-26 or later, `no-shared-checkout-switch` is silent in a cloud session by design, and `no-hand-drawn-art` and `subagent-no-staging` guard rare acts |
@@ -20,7 +20,8 @@ maintainer inherits two checks that plant the defect themselves.
 2. Each shell gate is silent on its clean case and names its planted defect.
 3. `scripts/wiring-survivors.sh <base> apps/<app>` grades the changed lines of components and pages, and no other file.
 4. It prints one line per wire no test would miss, the outermost one when they nest, and exits 1 when there is one.
-5. The four hooks of row 03 answer to the old and the new tool names.
+5. Opening a pull request that changes an app needs `validation/covering-tests.md` beside each spec that lists behaviours: a row a behaviour, each naming a title its test file holds, or `visual` or `structural` with a reason.
+6. The four hooks of row 03 answer to the old and the new tool names.
 
 ## Success
 

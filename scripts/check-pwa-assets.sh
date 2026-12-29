@@ -43,9 +43,10 @@ list_manifests() {
   done | sort -u
 }
 
-# The href of every link of one rel, out of `links`.
+# The href of every link of one rel, out of `links`. A rel holds several words,
+# as in `shortcut icon`.
 read_href() {
-  { grep -F "rel=\"$1\"" <<<"$links" || true; } | sed -nE 's/.* href="([^"]*)".*/\1/p'
+  { grep -iE " rel=\"([^\"]* )?$1( [^\"]*)?\"" <<<"$links" || true; } | sed -nE 's/.* href="([^"]*)".*/\1/p'
 }
 
 while IFS= read -r manifest; do
@@ -101,10 +102,9 @@ while IFS= read -r manifest; do
     continue
   fi
 
-  # One link per line, whatever lines and order its attributes were written in.
-  links="$(tr '\n' ' ' <"$html" | grep -oE '<link[^>]*>' || true)"
+  links="$(scripts/html-tags.pl link "$html")"
 
-  if ! grep -q 'rel="manifest"' <<<"$links"; then
+  if ! grep -q ' rel="manifest"' <<<"$links"; then
     printf '\033[31m[pwa-assets] FAIL\033[0m %s: index.html does not link the manifest\n' "$app"
     failed=1
   fi

@@ -1,6 +1,7 @@
 // @FollowsBlueprint utils-pure-module
 import { isCommentOnlyEdit } from '../hooks/checks/comment-only-change.core.ts';
 import { isTestFile } from '../test-file.core.ts';
+import { checkCoveringTests } from './covering-tests.core.ts';
 
 export interface GitResult {
   readonly status: number;
@@ -20,6 +21,7 @@ export const TECHNICAL_REPORT =
   /^docs\/features\/[^/]+\/[^/]+\/validation\/technical-validation-[^/]+\.md$/u;
 export const VISUAL_REPORT =
   /^docs\/features\/[^/]+\/[^/]+\/validation\/visual-validation-[^/]+\.md$/u;
+const FEATURE_SPEC = /\/spec\/spec\.md$/u;
 const FAILED_VERDICT = /^## Verdict: FAIL\b/mu;
 const GRADED_APPS = /^- App: .*/mu;
 const REVIEWED_LINE = /^- Reviewed: ([0-9a-f]+)/mu;
@@ -156,6 +158,11 @@ function checkApp(
       : [
           `${RULE}   - a spec. Write ${folder}/spec/spec.md, by hand on a /route Tier 1 change or with /specification.`,
         ]),
+    ...(isOpening
+      ? records
+          .filter((path) => FEATURE_SPEC.test(path))
+          .flatMap((spec) => checkCoveringTests(spec, (path) => readFileAt(head, path, run)))
+      : []),
     ...checkReviewedCommit(
       isOpening ? [...apiFiles, ...siteFiles] : [],
       records,

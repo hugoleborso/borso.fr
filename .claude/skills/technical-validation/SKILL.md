@@ -13,7 +13,7 @@ Skip the gate when there is no spec and no ADR stands in for one, when the branc
 
 Dispatch the `technical-validator` agent in a fresh `Agent` call with `isolation: "worktree"`, and pass the brief of [`template.md`](./template.md) with its inputs and nothing else. A summary of the implementation would carry its author's bias into the review.
 
-Run `scripts/mutate-changed.sh origin/main apps/<app>` first, in the background, and kill each survivor. Do the same with `scripts/wiring-survivors.sh origin/main apps/<app>`. Then commit and push, and run `pnpm exec tsx scripts/pr/check-feature-records.ts`, which names each changed application still lacking a spec or a report. The agent reviews only what is committed, and a `pre-push` gate that fails once the validator runs means stopping it and starting again.
+Run `scripts/mutate-changed.sh origin/main apps/<app>` first, in the background, and kill each survivor. Do the same with `scripts/wiring-survivors.sh origin/main apps/<app>`. Then commit and push, and run `pnpm exec tsx scripts/pr/check-feature-records.ts --opening`, which names each application lacking a spec, the test of a behaviour or a report. Fix the first two. The agent reviews only what is committed, and a `pre-push` gate that fails once the validator runs means stopping it and starting again.
 
 The inputs:
 

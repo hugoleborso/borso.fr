@@ -33,7 +33,7 @@ and who measured them.
 
 ## Root cause of occurrence
 
-*Thought <the belief>, actually <the fact>.*
+*Thought <the belief>, actually <the fact>.* (<Man · Machine · Method · Material>)
 
 <The source you read, linked, with the quoted passage.>
 

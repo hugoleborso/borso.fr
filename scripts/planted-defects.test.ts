@@ -289,6 +289,14 @@ const PLANTED_DEFECTS: Readonly<Record<string, Plant>> = {
         tree: { 'apps/demo/site/index.html': '<script\n  src="/main.js"\n></script>\n' },
         names: 'apps/demo/site/index.html',
       },
+      'a type that belongs to another attribute': {
+        tree: { 'apps/demo/site/index.html': '<script data-type="module" src="/a.js"></script>\n' },
+        names: 'apps/demo/site/index.html:1',
+      },
+      'a bracket inside an attribute before the source': {
+        tree: { 'apps/demo/site/index.html': "<script data-if='a>b' src='/a.js'></script>\n" },
+        names: 'apps/demo/site/index.html:1',
+      },
     },
   },
   'check-numbered-sequences.sh': {
@@ -341,6 +349,12 @@ const PLANTED_DEFECTS: Readonly<Record<string, Plant>> = {
         tree: { 'apps/demo/site/index.html': `${PAGE}<link href="/tab.svg" rel="icon" />\n` },
         names: 'favicon points at /tab.svg',
       },
+      'a tab icon that is not there, under its older name': {
+        tree: {
+          'apps/demo/site/index.html': `${PAGE}<link rel="shortcut icon" href="/old.ico" />\n`,
+        },
+        names: 'favicon points at /old.ico',
+      },
     },
   },
   'check-spec-records.sh': {
@@ -381,6 +395,12 @@ const PLANTED_DEFECTS: Readonly<Record<string, Plant>> = {
         },
         names: 'apps/demo/site/two.html: the viewport meta lacks',
       },
+      'a page with no viewport beside a right one': {
+        tree: {
+          'apps/demo/site/bare.html': '<!-- <meta name="viewport" /> -->\n<title>Bare</title>\n',
+        },
+        names: 'apps/demo/site/bare.html: the viewport meta lacks',
+      },
     },
   },
   'check-vocabulary-paths.sh': {
@@ -396,7 +416,7 @@ const PLANTED_DEFECTS: Readonly<Record<string, Plant>> = {
 
 const GATE_FILE = /^check-.*\.sh$/u;
 const BRANCH = 'claude/demo';
-const KNOWLEDGE_READER = 'knowledge-triggers.py';
+const SCRIPTS_GATES_CALL = ['knowledge-triggers.py', 'html-tags.pl'];
 
 const repositories: string[] = [];
 
@@ -406,7 +426,7 @@ function git(directory: string, ...command: string[]): void {
 }
 
 function stage(directory: string, gate: string): void {
-  const scriptsUnderTest = [gate, KNOWLEDGE_READER].map((script) => `:!scripts/${script}`);
+  const scriptsUnderTest = [gate, ...SCRIPTS_GATES_CALL].map((script) => `:!scripts/${script}`);
   git(directory, 'add', '-f', '--', '.', ...scriptsUnderTest);
 }
 
@@ -426,7 +446,7 @@ function plant(gate: string, clean: Tree): string {
   const directory = mkdtempSync(join(tmpdir(), 'planted-defect-'));
   repositories.push(directory);
   mkdirSync(join(directory, 'scripts'));
-  for (const script of [gate, KNOWLEDGE_READER]) {
+  for (const script of [gate, ...SCRIPTS_GATES_CALL]) {
     copyFileSync(resolve(import.meta.dirname, script), join(directory, 'scripts', script));
   }
   git(directory, 'init', '-q', '-b', BRANCH);
