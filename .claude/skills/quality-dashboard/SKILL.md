@@ -18,7 +18,7 @@ Goal: `<scratchpad>/quality-dashboard/snapshot.json` holds one key per source th
 What the shape does not say:
 
 - **`sentry`**. Organization `borsofr`, region `https://de.sentry.io`, one project, and the `app` tag tells the applications apart. Call `search_errors` with `fields: ["app", "environment", "count()"]`: `rolling` over `7d`, `hour` over `12h`, `minute` over `1h`, and `weekly` once per Monday of the last eight weeks, with `query: "timestamp:>=<monday>T00:00:00 timestamp:<<next monday>T00:00:00"`. Leave out a week before the `app` tag existed (2026-10-26).
-- **`sentryIssues`**. Call `search_issues` once per app with `query: "is:unresolved app:\"<app>\""` and `period: "7d"`, and record the number of issues returned, a `0` included. Every app needs its entry, because here a missing row marks the app unavailable. Quote the tag value, or the search tools rewrite it into a project filter.
+- **`sentryIssues`**. Call `search_issues` once per app with `query: "is:unresolved app:\"<app>\""` and `period: "30d"`, and record the number of issues returned, a `0` included. Every app needs its entry, because here a missing row marks the app unavailable. Quote the tag value, or the search tools rewrite it into a project filter.
 - **`improvements`**. The Pragma MCP `list_improvements`, every item. No `kind` in the reply means the source is unavailable.
 - **`dependabot`** and **`secretScanning`**. `gh api repos/hugoleborso/borso.fr/dependabot/alerts?state=open --paginate`, counted by `security_advisory.severity`, and `gh api repos/hugoleborso/borso.fr/secret-scanning/alerts?state=open`, counted. A 403 is the reason to record.
 - **`ci`**. `scripts/quality/collect-ci-runs.sh <snapshot.json>` adds it.

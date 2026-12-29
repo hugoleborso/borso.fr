@@ -10,6 +10,17 @@ export interface EventStoreDefinition<Event> {
 const DATABASE_VERSION = 1;
 const KEY_PATH = 'id';
 
+class TransactionAbortedError extends Error {
+  constructor(readonly reason: DOMException | null) {
+    super('The IndexedDB transaction was aborted', { cause: reason });
+  }
+}
+
+function isAbortWithoutReason(failure: unknown): boolean {
+  if (!(failure instanceof Error)) return false;
+  return failure.cause instanceof TransactionAbortedError && failure.cause.reason === null;
+}
+
 function requestDatabase<Event>(
   factory: IDBFactory,
   definition: EventStoreDefinition<Event>,
@@ -53,12 +64,12 @@ function runTransaction<Value>(
       resolve(request.result);
     };
     transaction.onabort = () => {
-      reject(new Error('The IndexedDB transaction was aborted', { cause: transaction.error }));
+      reject(new TransactionAbortedError(transaction.error));
     };
   });
 }
 
-async function runStoreOperation<Event, Value>(
+async function runOnFreshConnection<Event, Value>(
   factory: IDBFactory | undefined,
   definition: EventStoreDefinition<Event>,
   operation: Exclude<EventStoreOperation, 'open'>,
@@ -72,6 +83,17 @@ async function runStoreOperation<Event, Value>(
     throw definition.buildError(operation, error);
   } finally {
     database.close();
+  }
+}
+
+async function runStoreOperation<Event, Value>(
+  ...operation: Parameters<typeof runOnFreshConnection<Event, Value>>
+): Promise<Value> {
+  try {
+    return await runOnFreshConnection(...operation);
+  } catch (error) {
+    if (!isAbortWithoutReason(error)) throw error;
+    return await runOnFreshConnection(...operation);
   }
 }
 

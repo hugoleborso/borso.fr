@@ -81,7 +81,8 @@ row is neither, and does not count in its section's score.
   of `test-time`, the root `scripts/` suite, has no ceiling because that
   standard budgets an application's suite only.
 - `sentry-issues-open` counts the distinct unresolved Sentry issues seen in the
-  last 7 days. Its ceiling is 0 since 2026-11-14, on the operator's call, so
+  last 30 days, the longest Sentry serves here. A week was too short: a quiet
+  issue left the count without being solved. Its ceiling is 0 since 2026-11-14, on the operator's call, so
   every open issue is a problem to fix or resolve.
 - The ceilings above were set on 2026-11-06 against the figures measured that
   day. `sentry-errors-preview` is the one row that measures nothing: previews
