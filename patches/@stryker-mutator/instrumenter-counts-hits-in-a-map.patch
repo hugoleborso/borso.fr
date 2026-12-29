@@ -1,0 +1,22 @@
+diff --git a/dist/src/util/syntax-helpers.js b/dist/src/util/syntax-helpers.js
+--- a/dist/src/util/syntax-helpers.js
++++ b/dist/src/util/syntax-helpers.js
+@@ -27,15 +27,15 @@
+ 
+ function ${COVER_MUTANT_HELPER}() {
+   var ns = ${STRYKER_NAMESPACE_HELPER}();
+-  var cov = ns.${ID.MUTATION_COVERAGE_OBJECT} || (ns.${ID.MUTATION_COVERAGE_OBJECT} = { static: {}, perTest: {} });
++  var cov = ns.${ID.MUTATION_COVERAGE_OBJECT} || (ns.${ID.MUTATION_COVERAGE_OBJECT} = { static: new Map(), perTest: {} });
+   function cover() {
+     var c = cov.static;
+     if (ns.${ID.CURRENT_TEST_ID}) {
+-      c = cov.perTest[ns.${ID.CURRENT_TEST_ID}] = cov.perTest[ns.${ID.CURRENT_TEST_ID}] || {};
++      c = cov.perTest[ns.${ID.CURRENT_TEST_ID}] = cov.perTest[ns.${ID.CURRENT_TEST_ID}] || new Map();
+     }
+     var a = arguments;
+     for(var i=0; i < a.length; i++){
+-      c[a[i]] = (c[a[i]] || 0) + 1;
++      c.set(a[i], (c.get(a[i]) || 0) + 1);
+     }
+   }
+   ${COVER_MUTANT_HELPER} = cover;

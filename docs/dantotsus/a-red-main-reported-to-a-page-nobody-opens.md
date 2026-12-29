@@ -11,7 +11,7 @@ time-to-detect: days
 tags: [ci, github-actions, mutation]
 zone: .github/workflows/full-suite.yml
 weak-point: gate-measures-nothing
-recurs: none (a-config-change-no-mutation-run-read and three-million-pixels-per-mutant are the two failures; this is why neither was seen)
+recurs: none (a-config-change-no-mutation-run-read and a-test-three-times-slower-on-main-than-on-its-pull-request are the two failures; this is why neither was seen)
 ---
 
 # A red main reported to a page nobody opens
@@ -43,7 +43,7 @@ recurs: none (a-config-change-no-mutation-run-read and three-million-pixels-per-
 ```
 
       - Why does a commit comment reach nobody? Sessions subscribe to pull-request activity, and a commit comment on `main` belongs to no pull request. The operator reads previews and pull requests, not `main`'s commit pages (inferred from his seven messages in the shipping session, none about `main`).
-  - Why did seven green runs among the red ones not prompt a look? A suite that alternates reads as flaky (stated in `three-million-pixels-per-mutant.md`).
+  - Why did seven green runs among the red ones not prompt a look? A suite that alternates reads as flaky (stated in `a-test-three-times-slower-on-main-than-on-its-pull-request.md`).
 
 ## Root cause of occurrence
 

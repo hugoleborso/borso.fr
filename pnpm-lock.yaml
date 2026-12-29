@@ -236,6 +236,14 @@ catalogs:
       specifier: ^4.6.7
       version: 4.6.7
 
+patchedDependencies:
+  '@stryker-mutator/instrumenter@9.6.1':
+    hash: a1c2f7cf482b9f73bc336f5e5f7603b4b18312f6f6bfd458da2fc4cba92ce148
+    path: patches/@stryker-mutator/instrumenter-counts-hits-in-a-map.patch
+  '@stryker-mutator/vitest-runner@9.6.1':
+    hash: 4044dd872654d16df5e545f901df8e92783040a60e3ba6df011b486c70298643
+    path: patches/@stryker-mutator/vitest-runner-reports-hits-as-objects.patch
+
 importers:
 
   .:
@@ -260,7 +268,7 @@ importers:
         version: 9.6.1(@types/node@24.19.2)
       '@stryker-mutator/vitest-runner':
         specifier: 'catalog:'
-        version: 9.6.1(@stryker-mutator/core@9.6.1(@types/node@24.19.2))(vitest@4.1.12)
+        version: 9.6.1(patch_hash=4044dd872654d16df5e545f901df8e92783040a60e3ba6df011b486c70298643)(@stryker-mutator/core@9.6.1(@types/node@24.19.2))(vitest@4.1.12)
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.2
@@ -429,7 +437,7 @@ importers:
         version: 9.6.1(@types/node@24.19.2)
       '@stryker-mutator/vitest-runner':
         specifier: 'catalog:'
-        version: 9.6.1(@stryker-mutator/core@9.6.1(@types/node@24.19.2))(vitest@4.1.12)
+        version: 9.6.1(patch_hash=4044dd872654d16df5e545f901df8e92783040a60e3ba6df011b486c70298643)(@stryker-mutator/core@9.6.1(@types/node@24.19.2))(vitest@4.1.12)
       '@testing-library/react':
         specifier: 'catalog:'
         version: 16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -574,7 +582,7 @@ importers:
         version: 9.6.1(@types/node@24.19.2)
       '@stryker-mutator/vitest-runner':
         specifier: 'catalog:'
-        version: 9.6.1(@stryker-mutator/core@9.6.1(@types/node@24.19.2))(vitest@4.1.12)
+        version: 9.6.1(patch_hash=4044dd872654d16df5e545f901df8e92783040a60e3ba6df011b486c70298643)(@stryker-mutator/core@9.6.1(@types/node@24.19.2))(vitest@4.1.12)
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.2
@@ -689,7 +697,7 @@ importers:
         version: 9.6.1(@types/node@24.19.2)
       '@stryker-mutator/vitest-runner':
         specifier: 'catalog:'
-        version: 9.6.1(@stryker-mutator/core@9.6.1(@types/node@24.19.2))(vitest@4.1.12)
+        version: 9.6.1(patch_hash=4044dd872654d16df5e545f901df8e92783040a60e3ba6df011b486c70298643)(@stryker-mutator/core@9.6.1(@types/node@24.19.2))(vitest@4.1.12)
       '@testing-library/react':
         specifier: 'catalog:'
         version: 16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -819,7 +827,7 @@ importers:
         version: 9.6.1(@types/node@24.19.2)
       '@stryker-mutator/vitest-runner':
         specifier: 'catalog:'
-        version: 9.6.1(@stryker-mutator/core@9.6.1(@types/node@24.19.2))(vitest@4.1.12)
+        version: 9.6.1(patch_hash=4044dd872654d16df5e545f901df8e92783040a60e3ba6df011b486c70298643)(@stryker-mutator/core@9.6.1(@types/node@24.19.2))(vitest@4.1.12)
       '@testing-library/react':
         specifier: 'catalog:'
         version: 16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -982,7 +990,7 @@ importers:
         version: 9.6.1(@types/node@24.19.2)
       '@stryker-mutator/vitest-runner':
         specifier: 'catalog:'
-        version: 9.6.1(@stryker-mutator/core@9.6.1(@types/node@24.19.2))(vitest@4.1.12)
+        version: 9.6.1(patch_hash=4044dd872654d16df5e545f901df8e92783040a60e3ba6df011b486c70298643)(@stryker-mutator/core@9.6.1(@types/node@24.19.2))(vitest@4.1.12)
       '@testing-library/react':
         specifier: 'catalog:'
         version: 16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1142,7 +1150,7 @@ importers:
         version: 9.6.1(@types/node@24.19.2)
       '@stryker-mutator/vitest-runner':
         specifier: 'catalog:'
-        version: 9.6.1(@stryker-mutator/core@9.6.1(@types/node@24.19.2))(vitest@4.1.12)
+        version: 9.6.1(patch_hash=4044dd872654d16df5e545f901df8e92783040a60e3ba6df011b486c70298643)(@stryker-mutator/core@9.6.1(@types/node@24.19.2))(vitest@4.1.12)
       '@testing-library/react':
         specifier: 'catalog:'
         version: 16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1365,7 +1373,7 @@ importers:
         version: 9.6.1(@types/node@24.19.2)
       '@stryker-mutator/vitest-runner':
         specifier: 'catalog:'
-        version: 9.6.1(@stryker-mutator/core@9.6.1(@types/node@24.19.2))(vitest@4.1.12)
+        version: 9.6.1(patch_hash=4044dd872654d16df5e545f901df8e92783040a60e3ba6df011b486c70298643)(@stryker-mutator/core@9.6.1(@types/node@24.19.2))(vitest@4.1.12)
       '@testing-library/react':
         specifier: 'catalog:'
         version: 16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1525,7 +1533,7 @@ importers:
         version: 9.6.1(@types/node@24.19.2)
       '@stryker-mutator/vitest-runner':
         specifier: 'catalog:'
-        version: 9.6.1(@stryker-mutator/core@9.6.1(@types/node@24.19.2))(vitest@4.1.12)
+        version: 9.6.1(patch_hash=4044dd872654d16df5e545f901df8e92783040a60e3ba6df011b486c70298643)(@stryker-mutator/core@9.6.1(@types/node@24.19.2))(vitest@4.1.12)
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.2
@@ -1697,7 +1705,7 @@ importers:
         version: 9.6.1(@types/node@24.19.2)
       '@stryker-mutator/vitest-runner':
         specifier: 'catalog:'
-        version: 9.6.1(@stryker-mutator/core@9.6.1(@types/node@24.19.2))(vitest@4.1.12)
+        version: 9.6.1(patch_hash=4044dd872654d16df5e545f901df8e92783040a60e3ba6df011b486c70298643)(@stryker-mutator/core@9.6.1(@types/node@24.19.2))(vitest@4.1.12)
       '@testing-library/react':
         specifier: 'catalog:'
         version: 16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1770,7 +1778,7 @@ importers:
         version: 9.6.1(@types/node@24.19.2)
       '@stryker-mutator/vitest-runner':
         specifier: 'catalog:'
-        version: 9.6.1(@stryker-mutator/core@9.6.1(@types/node@24.19.2))(vitest@4.1.12)
+        version: 9.6.1(patch_hash=4044dd872654d16df5e545f901df8e92783040a60e3ba6df011b486c70298643)(@stryker-mutator/core@9.6.1(@types/node@24.19.2))(vitest@4.1.12)
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.2
@@ -1862,7 +1870,7 @@ importers:
         version: 9.6.1(@types/node@24.19.2)
       '@stryker-mutator/vitest-runner':
         specifier: 'catalog:'
-        version: 9.6.1(@stryker-mutator/core@9.6.1(@types/node@24.19.2))(vitest@4.1.12)
+        version: 9.6.1(patch_hash=4044dd872654d16df5e545f901df8e92783040a60e3ba6df011b486c70298643)(@stryker-mutator/core@9.6.1(@types/node@24.19.2))(vitest@4.1.12)
       '@tanstack/react-query':
         specifier: 'catalog:'
         version: 5.108.7(@types/react@19.3.4)(react@19.3.1)
@@ -11839,7 +11847,7 @@ snapshots:
     dependencies:
       '@inquirer/prompts': 8.5.2(@types/node@24.19.2)
       '@stryker-mutator/api': 9.6.1
-      '@stryker-mutator/instrumenter': 9.6.1
+      '@stryker-mutator/instrumenter': 9.6.1(patch_hash=a1c2f7cf482b9f73bc336f5e5f7603b4b18312f6f6bfd458da2fc4cba92ce148)
       '@stryker-mutator/util': 9.6.1
       ajv: 8.18.0
       chalk: 5.6.2
@@ -11867,7 +11875,7 @@ snapshots:
       - '@types/node'
       - supports-color
 
-  '@stryker-mutator/instrumenter@9.6.1':
+  '@stryker-mutator/instrumenter@9.6.1(patch_hash=a1c2f7cf482b9f73bc336f5e5f7603b4b18312f6f6bfd458da2fc4cba92ce148)':
     dependencies:
       '@babel/core': 7.29.7
       '@babel/generator': 7.29.8
@@ -11886,7 +11894,7 @@ snapshots:
 
   '@stryker-mutator/util@9.6.1': {}
 
-  '@stryker-mutator/vitest-runner@9.6.1(@stryker-mutator/core@9.6.1(@types/node@24.19.2))(vitest@4.1.12)':
+  '@stryker-mutator/vitest-runner@9.6.1(patch_hash=4044dd872654d16df5e545f901df8e92783040a60e3ba6df011b486c70298643)(@stryker-mutator/core@9.6.1(@types/node@24.19.2))(vitest@4.1.12)':
     dependencies:
       '@stryker-mutator/api': 9.6.1
       '@stryker-mutator/core': 9.6.1(@types/node@24.19.2)

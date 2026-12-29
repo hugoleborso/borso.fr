@@ -57,6 +57,10 @@
   "pnpm": {
     "onlyBuiltDependencies": [
       "esbuild"
-    ]
+    ],
+    "patchedDependencies": {
+      "@stryker-mutator/instrumenter@9.6.1": "patches/@stryker-mutator/instrumenter-counts-hits-in-a-map.patch",
+      "@stryker-mutator/vitest-runner@9.6.1": "patches/@stryker-mutator/vitest-runner-reports-hits-as-objects.patch"
+    }
   }
 }
