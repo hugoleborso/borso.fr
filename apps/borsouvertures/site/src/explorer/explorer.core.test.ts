@@ -281,7 +281,7 @@ describe('the moves on the board', () => {
   });
 
   it('takes back the last move, and nothing at the start', () => {
-    expect(takeBackMove(['e2e4', 'c7c5'])).toEqual(['e2e4']);
+    expect(takeBackMove(['e2e4', 'c7c5', 'g1f3'])).toEqual(['e2e4', 'c7c5']);
     expect(takeBackMove([])).toEqual([]);
   });
 });
