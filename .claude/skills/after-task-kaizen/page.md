@@ -1,13 +1,13 @@
 # The kaizen page
 
-The operator reads it to learn how his software fails and to accept or challenge what you propose. Build it as [`humanizer/PROVENANCE.md`](../humanizer/PROVENANCE.md) says, one page per defect. Its title is the gap to the standard in his words, « Archipel : le plateau fait 700 pixels de haut pendant un échange, au lieu de 824 », and never a story.
+The operator reads it to learn how his software fails and to accept or challenge what you propose. Build it as [`humanizer/PROVENANCE.md`](../humanizer/PROVENANCE.md) says, one page per defect. Its title is the gap to the standard in his words, « Archipel : le plateau fait 700 pixels de haut pendant un échange, au lieu de 824 », and never a story. Each label names what the tab holds, « Problèmes et causes » and not « Les onze ».
 
 It follows the sections of [`dantotsu/_template.md`](../../../docs/dantotsus/_template.md), one tab each, and each tab answers the one before it. The tabs inside *Correction* and *Éradication* keep the names below, on every page.
 
 | Tab | What it holds |
 | --- | --- |
 | Problème | What he saw beside what he should have seen, replayed on the real screen, with the difference marked. His own words when he reported it |
-| Cause | The causal chain, each node in screen words with what was measured, down to the faulty line and then past it, to the work condition that made its author write it. It ends on the root cause, one sentence: « il croyait …, en fait … », with something to press that shows it |
+| Cause | It opens on the root cause, a work condition in one sentence he can dispute: « Rien n'arrête une fusion quand main est rouge ». The causal chain under it proves it, from what he saw, each node in screen words with what was measured, to that condition. The faulty line is one node, folded, only when a line exists |
 | Correction | **Le diff**: the lines of the pull request, copied. **La preuve**: the same screen replayed on the live version and on the branch, both pictures, and a table of what was measured on each |
 | Éradication | **Le code**: the few lines that make the defect impossible to write, with their file and who calls them. **Défaut replanté**: the diff that plants it, the command run and its exact answer, then the same without it. **Alternatives**: one row per option tested, with its code, its link and the figure measured. **Limites**: each case it lets through, by its constant or its CSS |
 
@@ -31,6 +31,8 @@ Then prove the cause: in that old version, change the faulty line alone and repl
 - At 375 px, crop a screenshot to the part that differs, and quote its message in the caption.
 - What you did not observe is written as a hypothesis, on the page too.
 - The checks the defect went through stay in the dantotsu. One that must change is part of the eradication.
-- Tell one story with one set of numbers. Say who each person is before you say what they thought, and give a count its unit.
+- Tell one story with one set of numbers. Say who each person is before you say what they thought (« l'agent qui a écrit l'écran », never « il »), call each tool by its name, and give a count or a ratio its two terms and its unit.
+- A diff he sees opens on one sentence: what happened before, what happens now.
+- Every open item says what is done about it. An alert or a case left unstudied is unfinished work, so study it before the page.
 - Before you send it, run `/humanizer` on the text, then hand the screenshots alone to a fresh `Explore` agent that knows nothing of the subject. It says what each view told it and what it had to read twice. Rewrite those, and repeat until nothing stops it.
 - He answers by commenting on the page or in the chat, so no tab holds a button for it. A comment he sends to Claude wakes the session, so never go and look for one: that call asks him for a permission.

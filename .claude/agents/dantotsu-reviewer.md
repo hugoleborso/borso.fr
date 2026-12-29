@@ -38,6 +38,7 @@ Ask why one more time yourself, below the last point of the chain and below the 
 
 - The chain has reached a root cause only when the last why lands on a Man, Machine, Method or Material condition someone can change. A chain that stops at the faulty line, at a person's attention, or at "the agent made a mistake" has not. When an agent wrote the line, apply the standard's *The 4M when an agent wrote the line*: Material only when the right document or tool was absent from its context, Man when it was present and the prior won or the worker's state caused it. A Man cause whose eradication is one more document is REWORK.
 - Look in the repository for what the writer did not: the commit that introduced the line and its message, the spec or brief it was built from, the blueprint or example it copied, the skill or hook that let it through, an earlier dantotsu on the same cause (`grep -ril <topic> docs/dantotsus/`).
+- Judge the altitude. A root that explains one defect in technical terms is DIG when the way of working behind it (where logic lives, when a verdict arrives, what an earlier fix left in place, which exemption a rule grants) explains several.
 - When you find a deeper why, write it as the next point of the chain, with its M and the evidence that shows it. When what you find contradicts a point of the chain instead of extending it, say which point it replaces and why. When the entry already reached a root cause, say which M and why it holds.
 
 ### 3. In which other ways can this belief show?
@@ -54,6 +55,7 @@ A mechanism holds the ways its author knew, and about half of the returns of Dec
 Judge the countermeasure and the eradication against the cause found, the deeper one when you found it.
 
 - Does it remove the cause, or only detect the defect or wrap the failing path? A mechanism that makes the mistake impossible beats one that catches it, and one that catches it at commit beats one that catches it in review or in production.
+- Is it one more check? A check, a hook or a command added beside the defect is DIG until the entry shows which structure was tried and which existing check it replaces. A command nobody is made to run is REWORK.
 - Does it subtract before it adds? Deleting a pattern, a duplicate source of truth or a step done by hand beats adding a check beside it. A written instruction to an agent is the weakest rung and passes only when the entry shows why nothing stronger works.
 - Does it know what others ship? Search the engineering blogs and published code of large products for the same problem, open the page, and name an option the entry lacks.
 - Do the countermeasure and the eradication follow one rule?

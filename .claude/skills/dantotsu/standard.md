@@ -154,7 +154,7 @@ detection failure causes.
   repository that training is a knowledge entry only when it carries
   `triggers:` a hook can match, so it reaches the next person at the
   moment they repeat the mistake rather than waiting to be searched
-  (see the ladder in [`SKILL.md`](./SKILL.md#eradication))
+  (see the ladder in [`SKILL.md`](./SKILL.md#the-entry))
 - Update the alerting so the issue is visible earlier (e.g. in
   staging)
 - Clean up excessive alerts to avoid developer fatigue

@@ -67,3 +67,7 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-29 22:17] `visual-sends-that-carry-their-subject-2026-12-29-2230` a Playwright page.route over CDP held no GET /api/search until the service worker was unregistered, and the first check read as a failed behaviour (where: http://localhost:5180/brain)
 - [2026-12-29 22:17] `visual-sends-that-carry-their-subject-2026-12-29-2230` printed 'the page does not scroll' and nothing else while the list of loop times was 0 px high (where: scripts/browser/screens.ts on /r/lepin-2026/<120 W>, 375x553)
 - [2026-12-29 22:30] `visual-one-logging-for-every-application-2026-12-29-2230` the walk waited about 13 minutes behind the walks of two other validators, one of them of the same application on the same commit with another --shots folder (where: pnpm screens last-loop-lepin --shots <folder>)
+- [2026-12-29 22:32] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)
+- [2026-12-29 22:32] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)
+- [2026-12-29 22:32] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)
+- [2026-12-29 22:32] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)

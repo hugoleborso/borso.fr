@@ -13,10 +13,12 @@ Skill at
 An entry names the kind of its mechanism in `eradication-kind:`. The
 ladder, top is best:
 
-1. **`structure`**: types / API shapes prevent the
-   misconception from being expressed at all.
+1. **`structure`**: the exemption, copy, step or file that let the
+   defect in is gone, or a type or an API shape makes it impossible
+   to express. Try to delete before you build.
 2. **`check`**: linter / type guard / pre-commit / actionlint /
    GritQL plugin rejects the misconception at lint or commit time.
+   Inspection, so it replaces a check that exists.
 3. **`patch`**: `patches/<lib>/<short>.patch` applied via
    `pnpm patch`, plus a `.md` with the upstream-PR body the human
    will paste. Agent does NOT open PRs against repos outside

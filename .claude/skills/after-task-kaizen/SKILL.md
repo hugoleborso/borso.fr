@@ -10,13 +10,13 @@ Goal: fewer bugs and faster features, because the codebase has a better shape.
 
 ## When to invoke
 
-Every kaizen has a session of its own. In a session that did any other work, call `create_session` with this skill and its subject.
+Every kaizen has its own session. In one that did other work, call `create_session` with this skill and its subject.
 
 One starts after each merged pull request that changed an application, `packages/shared/` or `infra/`, a kaizen's own aside.
 
 The shipping session first commits `operator-messages.md` on `claude/lessons-from-pr-<N>`, the branch the `kaizen-sweep-is-seeded` hook checks. Its prompt names the merged pull request and this skill, and never opens with `/`.
 
-Stop when `gh api repos/hugoleborso/borso.fr/pulls/<N>` does not say `merged: true`.
+Stop if `gh api repos/hugoleborso/borso.fr/pulls/<N>` does not say `merged: true`.
 
 ## 1. Inventory
 
@@ -24,15 +24,15 @@ Write one row per friction in `docs/features/meta/lessons-from-pr-<N>/inventory.
 
 Read whole: the friction log (`git diff <merge-sha>^ <merge-sha> -- docs/kaizen`), `operator-messages.md`, the spec's *Decided after the go*, the pull request, its red CI runs, the validation reports and the open pull requests.
 
-A decision after the go is always a row, caused in the spec. A cause a log states is a hypothesis.
+A decision after the go is always a row, caused in the spec. A cause in a log is a hypothesis.
 
 ## 2. Causal tree
 
 Draw one indented tree: each level answers "why?" to its parent, and rows sharing a cause meet at it. Number the roots. A defect a user saw or a red check named starts from the causal chain of [`standard.md`](../dantotsu/standard.md): replay it and measure each node.
 
-« I did not check » is no cause, and a rule to check is tape. Ask what made the wrong line the easiest one to write.
+« I did not check » is no cause, and a rule to check is tape. Ask what made the wrong line the easiest. A root that explains one row is too low.
 
-Before any solution, hand the tree, alone in its file, to the `dantotsu-reviewer` agent. Done when it finds no deeper why and lists, per root, the ways that belief can show.
+Before any solution, hand the tree, alone in a file, to the `dantotsu-reviewer` agent. Done when it finds no deeper why and lists, per root, the ways that belief can show.
 
 ## 3. Read the structure
 
@@ -70,7 +70,7 @@ Write the cost row `docs/quality/feature-cost.md` asks for, and set to `accepted
 
 !`${CLAUDE_PROJECT_DIR}/scripts/kaizen.sh help`
 
-Fill [`template.md`](./template.md) into the body, and title it `docs: lessons from PR #<N>`. `kaizen-merge.yml` merges that title once clean and deploys what changed. Open a strategic one as a draft.
+Fill [`template.md`](./template.md) as the body, titled `docs: lessons from PR #<N>`. `kaizen-merge.yml` merges that title once clean and deploys what changed. Open a strategic one as a draft.
 
 ## 7. Show him the strategic ones only
 
