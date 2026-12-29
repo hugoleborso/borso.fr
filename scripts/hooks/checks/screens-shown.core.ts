@@ -26,7 +26,12 @@ const VISUAL_CLAIM = new RegExp(
   'iu',
 );
 const QUOTED_SPAN = /"[^"\n]*"|“[^”\n]*”|`[^`\n]*`|(?<=^|\n)[ \t]*>[^\n]*/gu;
-const SHOWING_TOOLS = new Set(['Artifact', 'SendUserFile']);
+const SHOWING_TOOLS = new Set([
+  'Artifact',
+  'SendUserFile',
+  'mcp__claude-artifacts__publish_files',
+  'mcp__claude-artifacts__publish_version',
+]);
 const SHOWN_IN_TEXT = /!\[[^\]]*\]\(|claude\.ai\/(code\/)?artifact\//u;
 const PUSH = /\bgit\s+push\b/u;
 const SCREENSHOTS_TAKEN = /screenshots\/pr-|screenshots\.yml|visual-validation/u;

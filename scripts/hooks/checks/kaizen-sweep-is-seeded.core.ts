@@ -3,7 +3,7 @@ import { type Check, type HookWorld, PASS, refuse, type Verdict } from '../check
 
 const RULE = 'kaizen-sweep-is-seeded';
 const DESKTOP_START = 'mcp__ccd_session__start_session';
-const END_OF_TURN_BOX = 'mcp__ccd_turn__wrap_up';
+const END_OF_TURN_BOXES: ReadonlySet<unknown> = new Set(['mcp__ccd_turn__wrap_up', 'WrapUp']);
 const SWEPT_PULL_REQUEST = /after-task-kaizen[\s\S]*?(?:PR|pull request) #(\d+)/iu;
 
 function hasOperatorMessages(world: HookWorld, pullRequest: string): boolean {
@@ -16,9 +16,9 @@ function hasOperatorMessages(world: HookWorld, pullRequest: string): boolean {
 export const kaizenSweepIsSeeded: Check = {
   name: RULE,
   tools:
-    /^(mcp__claude-code-remote__create_session|mcp__ccd_session__start_session|mcp__ccd_turn__wrap_up)$/u,
+    /^(mcp__claude-code-remote__create_session|mcp__ccd_session__start_session|mcp__ccd_turn__wrap_up|WrapUp)$/u,
   run(input, world): Verdict {
-    if (input.tool_name === END_OF_TURN_BOX) {
+    if (END_OF_TURN_BOXES.has(input.tool_name)) {
       const ask = String(input.tool_input?.['ask']);
       if (!/kaizen/iu.test(ask) || /\b(merge|fusionne)\b/iu.test(ask)) return PASS;
       return refuse(RULE, 'asked the operator whether to run a kaizen sweep', [

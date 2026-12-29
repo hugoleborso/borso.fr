@@ -25,6 +25,11 @@ function readFileSource(source: unknown): string | null | undefined {
   return isRecord(source) && typeof source['from'] === 'string' ? source['from'] : undefined;
 }
 
+function nameServedFiles(files: unknown): unknown {
+  if (!Array.isArray(files) || !files.every(isRecord)) return files;
+  return Object.fromEntries(files.map((file) => [String(file['as']), file['path']]));
+}
+
 function readFileSources(files: unknown): (string | null)[] | undefined {
   if (files === undefined) return [];
   if (!isRecord(files)) return undefined;
@@ -37,7 +42,7 @@ export function readPublishedSources(input: HookInput): PublishedSources | null 
   if (!isOptionalText(input.cwd) || !isRecord(toolInput)) return null;
   const filePath = toolInput['file_path'];
   const root = toolInput['root'];
-  const sources = readFileSources(toolInput['files']);
+  const sources = readFileSources(nameServedFiles(toolInput['files']));
   if (!isOptionalText(filePath) || !isOptionalText(root) || sources === undefined) return null;
   const filePaths = filePath === undefined ? [] : [filePath];
   const sourcePaths = sources.filter((source) => source !== null);
@@ -48,7 +53,7 @@ function isMockupPublish(input: HookInput): boolean {
   const action = input.tool_input?.['action'] ?? false;
   if (action !== false && action !== 'publish') return false;
   const filePath = input.tool_input?.['file_path'];
-  const files = input.tool_input?.['files'];
+  const files = nameServedFiles(input.tool_input?.['files']);
   const isMockupPage = typeof filePath === 'string' && filePath.endsWith(MOCKUP_SUFFIX);
   const fileNames = Object.keys(isRecord(files) ? files : {});
   return isMockupPage || fileNames.some((name) => name.endsWith(MOCKUP_SUFFIX));
@@ -80,7 +85,7 @@ The operator corrected "too much text" on mockups more than once. A word stays o
 
 export const mockupCopy: Check = {
   name: 'mockup-copy',
-  tools: /^Artifact$/u,
+  tools: /^(Artifact|mcp__claude-artifacts__publish_files)$/u,
   run: (input, world) => {
     if (!isMockupPublish(input)) return PASS;
     const sources = readPublishedSources(input);

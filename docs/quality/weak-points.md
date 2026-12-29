@@ -20,7 +20,7 @@ recorded against it.
 
 | Id | Weak point | Map | Engaged on | Countermeasure under way |
 | --- | --- | --- | --- | --- |
-| `gate-measures-nothing` | A gate reports green while measuring nothing | factory | 2026-10-10 | Proposed: plant one defect per gate and fail CI when a gate passes it |
+| `gate-measures-nothing` | A gate reports green while measuring nothing | factory | 2026-10-10 | Shipped 2026-12-29: `scripts/planted-defects.test.ts` plants a defect in front of each `scripts/check-*.sh` and fails for a gate with none, and `scripts/wiring-survivors.sh` names the wires of a changed screen no test would miss |
 | `prose-stands-in-for-a-check` | A document asserts a property that nothing checks or nobody reads | factory | 2026-10-10 | Proposed: route each knowledge entry to the tool call that needs it, and level instruction edits at 5 |
 | `optimistic-write-undone` | An optimistic write is undone by a refetch, a stale DSQL read, or a concurrent write that commits last | product | 2026-10-10 | Shipped 2026-11-01: `borso/optimistic-mutation-declares-scope`. Proposed: extend `borso/no-refetch-of-optimistically-written-query` to `refetchInterval` |
 
@@ -29,7 +29,7 @@ recorded against it.
 - `gate-measures-nothing` has the most entries of any group: nineteen from
   2026-05-14 to 2026-10-05, each fixing one gate and none fixing the class.
   The first of them already named the class fix, a check that every gate
-  fails on a planted defect, and it was never built.
+  fails on a planted defect. It was built on 2026-12-29 for the shell gates.
 - `prose-stands-in-for-a-check` covers the entries where CLAUDE.md, a skill,
   a comment or a knowledge entry said something true or false that no tool
   read at the moment it mattered: seventeen entries from 2026-05-14 to

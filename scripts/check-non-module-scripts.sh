@@ -10,11 +10,15 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
 
-# Run grep without -P to keep BSD/macOS portability.
-matches=$(/usr/bin/grep -rEn '<script[^>]+src=' apps/*/site \
-  --include='*.html' 2>/dev/null \
-  | /usr/bin/grep -v 'type="module"' \
-  || true)
+# A tag is read whole, because one written over several lines has its src on
+# another line than its name.
+matches=$(git ls-files 'apps/*/site/*.html' | tr '\n' '\0' | xargs -0 --no-run-if-empty perl -0777 -ne '
+  while (/<script\b[^>]*\bsrc=[^>]*>/gi) {
+    my ($tag, $start) = ($&, $-[0]);
+    next if $tag =~ /type="module"/;
+    $tag =~ s/\s+/ /g;
+    print "$ARGV:", 1 + (substr($_, 0, $start) =~ tr/\n//), ":$tag\n";
+  }')
 
 if [ -n "$matches" ]; then
   printf '\033[31m[non-module-scripts] FAIL\033[0m one or more <script src> tags lack type="module".\n'

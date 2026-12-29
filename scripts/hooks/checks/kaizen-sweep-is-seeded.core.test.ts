@@ -39,6 +39,7 @@ describe('kaizenSweepIsSeeded', () => {
   it('fires only on the calls that start a session or end a turn', () => {
     expect(kaizenSweepIsSeeded.tools?.test('mcp__ccd_session__start_session')).toBe(true);
     expect(kaizenSweepIsSeeded.tools?.test('mcp__ccd_turn__wrap_up')).toBe(true);
+    expect(kaizenSweepIsSeeded.tools?.test('WrapUp')).toBe(true);
     expect(kaizenSweepIsSeeded.tools?.test('mcp__ccd_session__start_session_x')).toBe(false);
     expect(kaizenSweepIsSeeded.tools?.test('x_mcp__ccd_session__start_session')).toBe(false);
     expect(kaizenSweepIsSeeded.tools?.test('mcp__claude-code-remote__create_session')).toBe(true);
@@ -141,23 +142,26 @@ describe('kaizenSweepIsSeeded', () => {
     expect(calls).toEqual([]);
   });
 
-  it('names the order and what to do instead of asking', () => {
-    const { world } = worldAnswering(1, 1);
-    const input: HookInput = {
-      hook_event_name: 'PreToolUse',
-      tool_name: 'mcp__ccd_turn__wrap_up',
-      tool_input: { ask: 'Je lance le kaizen ?' },
-    };
-    expect(kaizenSweepIsSeeded.run(input, world)).toEqual({
-      kind: 'refuse',
-      rule: 'kaizen-sweep-is-seeded',
-      summary: 'asked the operator whether to run a kaizen sweep',
-      lines: [
-        '[kaizen-sweep-is-seeded] refused: the operator ordered on 2026-12-14 that a due sweep starts unasked, and complained of this question on 2026-12-24.',
-        "[kaizen-sweep-is-seeded] Decide by /after-task-kaizen's When to invoke. Start the sweep in its own session, then send the box without the question.",
-      ],
-    });
-  });
+  it.each(['mcp__ccd_turn__wrap_up', 'WrapUp'])(
+    'names the order and what to do instead of asking in %s',
+    (box) => {
+      const { world } = worldAnswering(1, 1);
+      const input: HookInput = {
+        hook_event_name: 'PreToolUse',
+        tool_name: box,
+        tool_input: { ask: 'Je lance le kaizen ?' },
+      };
+      expect(kaizenSweepIsSeeded.run(input, world)).toEqual({
+        kind: 'refuse',
+        rule: 'kaizen-sweep-is-seeded',
+        summary: 'asked the operator whether to run a kaizen sweep',
+        lines: [
+          '[kaizen-sweep-is-seeded] refused: the operator ordered on 2026-12-14 that a due sweep starts unasked, and complained of this question on 2026-12-24.',
+          "[kaizen-sweep-is-seeded] Decide by /after-task-kaizen's When to invoke. Start the sweep in its own session, then send the box without the question.",
+        ],
+      });
+    },
+  );
 
   it('reads the number from "pull request #N" too', () => {
     const { world, calls } = worldAnswering(1, 1);

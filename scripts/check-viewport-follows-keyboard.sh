@@ -15,7 +15,7 @@ missing=0
 checked=0
 
 while IFS= read -r page; do
-  viewport=$(tr '\n' ' ' <"$page" | grep -oE '<meta[[:space:]]+name="viewport"[[:space:]]+content="[^"]*"' || true)
+  viewport=$(tr '\n' ' ' <"$page" | grep -oE '<meta[^>]*>' | grep -F 'name="viewport"' || true)
   [ -z "$viewport" ] && continue
   checked=$((checked + 1))
   case "$viewport" in

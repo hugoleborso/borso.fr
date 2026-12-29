@@ -73,6 +73,9 @@ describe('readPublishedSources', () => {
     expect(readPublishedSources(artifactCall({ file_path: 3 }))).toBeNull();
     expect(readPublishedSources(artifactCall({ root: 3 }))).toBeNull();
     expect(readPublishedSources(artifactCall({ files: ['a.dc.html'] }))).toBeNull();
+    expect(
+      readPublishedSources(artifactCall({ files: [{ as: 'a', path: 'a' }, null] })),
+    ).toBeNull();
     expect(readPublishedSources(artifactCall({ files: null }))).toBeNull();
     expect(readPublishedSources(artifactCall({ files: { 'a.dc.html': { to: 'x' } } }))).toBeNull();
     expect(readPublishedSources(artifactCall({ files: { 'a.dc.html': 4 } }))).toBeNull();
@@ -86,6 +89,7 @@ describe('readPublishedSources', () => {
 describe('mockupCopy', () => {
   it('fires on the Artifact tool only', () => {
     expect(mockupCopy.tools?.test('Artifact')).toBe(true);
+    expect(mockupCopy.tools?.test('mcp__claude-artifacts__publish_files')).toBe(true);
     expect(mockupCopy.tools?.test('Artifacts')).toBe(false);
   });
 
@@ -109,6 +113,17 @@ describe('mockupCopy', () => {
     );
 
     expect(text).toContain('  /work/out/src/a.dc.html: 30 words\n  /abs/b.dc.html: 30 words\n');
+  });
+
+  it('reads the files of an artifact publish by the name each is served under', () => {
+    const world = fakeWorld({ '/abs/a.dc.html': WORDY });
+    const screen = { as: 'screens/a.dc.html', path: '/abs/a.dc.html' };
+    const page = { ...screen, as: 'index.html' };
+
+    expect(contextOf(artifactCall({ files: [screen] }), world)).toContain(
+      '  /abs/a.dc.html: 30 words',
+    );
+    expect(mockupCopy.run(artifactCall({ files: [page] }), world)).toBe(PASS);
   });
 
   it('takes an absolute root as it is', () => {

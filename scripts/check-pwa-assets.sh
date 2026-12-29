@@ -43,6 +43,11 @@ list_manifests() {
   done | sort -u
 }
 
+# The href of every link of one rel, out of `links`.
+read_href() {
+  { grep -F "rel=\"$1\"" <<<"$links" || true; } | sed -nE 's/.* href="([^"]*)".*/\1/p'
+}
+
 while IFS= read -r manifest; do
   [ -f "$manifest" ] || continue
   public_dir="$(dirname "$manifest")"
@@ -96,7 +101,10 @@ while IFS= read -r manifest; do
     continue
   fi
 
-  if ! grep -q 'rel="manifest"' "$html"; then
+  # One link per line, whatever lines and order its attributes were written in.
+  links="$(tr '\n' ' ' <"$html" | grep -oE '<link[^>]*>' || true)"
+
+  if ! grep -q 'rel="manifest"' <<<"$links"; then
     printf '\033[31m[pwa-assets] FAIL\033[0m %s: index.html does not link the manifest\n' "$app"
     failed=1
   fi
@@ -108,9 +116,9 @@ while IFS= read -r manifest; do
         "$app" "$favicon" "$public_dir"
       failed=1
     fi
-  done <<< "$(sed -n 's/.*rel="icon"[^>]*href="\([^"]*\)".*/\1/p' "$html")"
+  done <<< "$(read_href icon)"
 
-  apple_icon="$(sed -n 's/.*rel="apple-touch-icon"[^>]*href="\([^"]*\)".*/\1/p' "$html" | head -1)"
+  apple_icon="$(read_href apple-touch-icon | head -1)"
   if [ -z "$apple_icon" ]; then
     printf '\033[31m[pwa-assets] FAIL\033[0m %s: index.html has no apple-touch-icon, so iOS\n' "$app"
     printf '  draws a screenshot of the page as the home screen icon\n'

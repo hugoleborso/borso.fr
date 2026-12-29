@@ -15,9 +15,12 @@ A phone board is one screen, 375 x 553, and a desktop board 1280 x 720, sheets i
 
 pragma: draw members and instruments with the app's own marks, never as words. \`pnpm --filter @borso-app/pragma run mockup-kit\` prints each instrument glyph as SVG and a member-mark example to paste.`;
 
-function isDesignQuickstart(input: HookInput): boolean {
+const DESIGN_GUIDE = 'mcp__claude-artifacts__guide';
+
+function isDesignStart(input: HookInput): boolean {
   const toolInput = input.tool_input ?? {};
-  return toolInput['action'] === 'quickstart' && toolInput['intent'] === 'design';
+  const isStart = input.tool_name === DESIGN_GUIDE || toolInput['action'] === 'quickstart';
+  return isStart && toolInput['intent'] === 'design';
 }
 
 function sessionMarkerPath(input: HookInput, world: HookWorld): string {
@@ -27,9 +30,9 @@ function sessionMarkerPath(input: HookInput, world: HookWorld): string {
 
 export const mockupReadsVisualRules: Check = {
   name: 'mockup-reads-visual-rules',
-  tools: /^Artifact$/u,
+  tools: /^(Artifact|mcp__claude-artifacts__guide)$/u,
   run: (input, world) => {
-    if (!isDesignQuickstart(input)) return PASS;
+    if (!isDesignStart(input)) return PASS;
     const marker = sessionMarkerPath(input, world);
     if (world.run('test', ['-e', marker]).status === 0) return PASS;
     world.run('touch', ['--', marker]);

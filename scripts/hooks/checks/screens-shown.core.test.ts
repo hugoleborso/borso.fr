@@ -161,7 +161,13 @@ describe('shouldShowScreens', () => {
   });
 
   it('lets a turn end that published an Artifact, sent a file or embedded an image', () => {
-    expect(shouldShowScreens(rowsOf(said(tool('Artifact'), text('Screens match.'))))).toBe(false);
+    for (const shown of [
+      'Artifact',
+      'mcp__claude-artifacts__publish_files',
+      'mcp__claude-artifacts__publish_version',
+    ]) {
+      expect(shouldShowScreens(rowsOf(said(tool(shown), text('Screens match.'))))).toBe(false);
+    }
     expect(shouldShowScreens(rowsOf(said(text('Screens match. ![a](b.png)'))))).toBe(false);
     expect(shouldShowScreens(rowsOf(said(text('Screens match, claude.ai/code/artifact/x'))))).toBe(
       false,
