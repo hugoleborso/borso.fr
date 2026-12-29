@@ -21,7 +21,7 @@ if (process.argv.includes(LIST_FLAG)) {
     if (heldBy.every((holder) => path < holder)) console.log([path, ...heldBy].join(' '));
   }
 } else {
-  const repeated = listRepeated(listAddedPaths());
+  const repeated = listRepeated(listAddedPaths('--find-renames=100%'));
   for (const module of repeated) {
     process.stderr.write(`${RULE} ${describeRepeatedModule(module)}\n`);
   }

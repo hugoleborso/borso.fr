@@ -108,6 +108,7 @@ The gate, on the request tracing copied into Talos again:
 | The allowed origin copied, a security rule | `scripts/quality/check-repeated-modules.ts`, planted in Talos | refused |
 | `service-worker.setup.ts` copied into one more application | `scripts/quality/check-repeated-modules.ts`, planted in a ninth application | refused |
 | an API that kept the name of the app it was copied from | `scripts/gates/planted-defects.test.ts` | refused |
+| refuses a copy when the same change deletes a file that looks like it | `scripts/quality/check-repeated-modules.test.ts`, found by the review, because git called the copy a rename | refused |
 | A copy with one line changed | `scripts/quality/check-repeated-modules.ts`, a comment added above the copied wide event | passes |
 | A correction typed in one of the copies that exist, such as `modal-dialog.adapter.ts` | `scripts/quality/check-repeated-modules.ts`, one copy edited | passes |
 | A scrubbing rule added to one `error-reporting.core.ts` and absent from the others | `scripts/quality/check-repeated-modules.ts`, Pragma's edited | passes |

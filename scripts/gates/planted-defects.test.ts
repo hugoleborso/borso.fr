@@ -88,6 +88,20 @@ const PLANTED_DEFECTS: Readonly<Record<string, Plant>> = {
         tree: { 'apps/demo/site/src/main.tsx': "import './styles/tokens.css';\n" },
         names: "demo's site never starts its error reporting",
       },
+      'a site that imports the reporting for something else and never starts it': {
+        tree: {
+          'apps/demo/site/src/main.tsx':
+            "import { TracedRoutes } from './observability/error-reporting.adapter';\n",
+        },
+        names: "demo's site never starts its error reporting",
+      },
+      'a site reporting as another app, whose test holds the right name': {
+        tree: {
+          [DEMO_REPORTING]: "startErrorReporting({ app: 'pragma' });\n",
+          'apps/demo/site/src/observability/error-reporting.adapter.test.ts': "app: 'demo'\n",
+        },
+        names: "demo's site never starts its error reporting",
+      },
       'a site whose reporting is imported and whose folder is missing': {
         tree: { [DEMO_REPORTING]: null },
         names: "demo's site never starts its error reporting",

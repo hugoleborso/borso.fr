@@ -66,6 +66,26 @@ describe('check-repeated-modules', () => {
     expect(check('--added-since=main').status).toBe(1);
   });
 
+  it.each([[], ['--added-since=main']])(
+    'refuses a copy when the same change deletes a file that looks like it',
+    (...options) => {
+      const { git, stage, check } = createRepository();
+      const longBehaviour = 'export const step = (n: number): number => n + 1;\n'.repeat(20);
+      stage(HELD, longBehaviour);
+      stage('apps/talos/api/src/old.ts', `${longBehaviour}export const old = 1;\n`);
+      git('commit', '-q', '-m', 'talos');
+      git('checkout', '-q', '-b', 'ninth');
+      git('rm', '-q', 'apps/talos/api/src/old.ts');
+      stage(COPY, longBehaviour);
+      if (options.length > 0) git('commit', '-q', '-m', 'ninth');
+
+      const { status, stderr } = check(...options);
+
+      expect(status).toBe(1);
+      expect(stderr).toContain(COPY);
+    },
+  );
+
   it('passes a file moved from one application to another', () => {
     const { git, check } = createRepository();
     mkdirSync(join(repositories[0] ?? '', dirname(COPY)), { recursive: true });

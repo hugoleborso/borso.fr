@@ -16,7 +16,10 @@ const APPLIED_MIGRATIONS = /^\s*"dev:db":\s*"[^"]*(?:test\/dev-database\.setup\.
 
 const LOGGING = 'api/src/helpers/observability/wide-event.setup.ts';
 const SITE_ENTRY = 'site/src/main.tsx';
-const STARTS_REPORTING = /from '\.\/observability\/|^import '\.\/observability\//mu;
+const IMPORTS_REPORTING_TO_RUN_IT = /^import '\.\/observability\//mu;
+const NAMES_FROM_REPORTING = /^import \{([^}]*)\} from '\.\/observability\//gmu;
+const TESTS_THE_REPORTING = /\.test\.tsx?$/u;
+const REPORTED_NAMES = /\bapp: '([^']*)'/gu;
 
 interface Rule {
   readonly isBroken: (application: Application) => boolean;
@@ -33,6 +36,18 @@ interface Application {
   readonly pathFilters: readonly string[];
   readonly heroText: string;
   readonly edgeFunction: readonly string[];
+}
+
+function isReportingStarted(entry: string): boolean {
+  if (IMPORTS_REPORTING_TO_RUN_IT.test(entry)) return true;
+  return [...entry.matchAll(NAMES_FROM_REPORTING)]
+    .flatMap(([, names = '']) => names.split(','))
+    .some((name) => entry.split('\n').includes(`${name.trim()}();`));
+}
+
+function isReportedOnlyAs(slug: string, reporting: string): boolean {
+  const names = [...reporting.matchAll(REPORTED_NAMES)].map(([, name]) => name);
+  return names.length > 0 && names.every((name) => name === slug);
 }
 
 const RULES: readonly Rule[] = [
@@ -73,7 +88,7 @@ const RULES: readonly Rule[] = [
   {
     isBroken: ({ slug, has, read, reporting }) =>
       has(SITE_ENTRY) &&
-      !(STARTS_REPORTING.test(read(SITE_ENTRY)) && reporting.includes(`app: '${slug}'`)),
+      !(isReportingStarted(read(SITE_ENTRY)) && isReportedOnlyAs(slug, reporting)),
     why: (slug) =>
       `${slug}'s site never starts its error reporting under its own name. Import ./observability/error-reporting.setup first in ${SITE_ENTRY}, and call startErrorReporting from @borso/shared/observability/browser-reporting there with app: '${slug}'. See docs/dantotsus/archipels-site-sent-no-event-to-sentry.md`,
   },
@@ -111,9 +126,10 @@ function listApplications({ list }: Repository): string[] {
 function describeApplication(slug: string, repository: Repository): Application {
   const folder = `apps/${slug}/`;
   const read = (path: string): string => readIfThere(repository, `${folder}${path}`);
-  const joinFilesUnder = (path: string): string =>
+  const joinFilesUnder = (path: string, leftOut = /^$/u): string =>
     repository
       .list(new RegExp(`^${folder}${path}/`, 'u'))
+      .filter((file) => !leftOut.test(file))
       .map((file) => repository.read(file))
       .join('\n');
   return {
@@ -121,7 +137,7 @@ function describeApplication(slug: string, repository: Repository): Application 
     read,
     has: (path) => repository.has(`${folder}${path}`),
     infrastructure: joinFilesUnder('(?:bin|cdk)'),
-    reporting: joinFilesUnder('site/src/observability'),
+    reporting: joinFilesUnder('site/src/observability', TESTS_THE_REPORTING),
     title: /<title>([^<]*)/u.exec(read('site/index.html'))?.[1] ?? '',
     pathFilters: readIfThere(repository, PATH_FILTERS).split('\n'),
     heroText: [...readIfThere(repository, 'README.md').matchAll(HERO_TEXT)].join('\n'),

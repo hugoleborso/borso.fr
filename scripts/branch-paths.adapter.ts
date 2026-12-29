@@ -38,14 +38,15 @@ export function listPathsOfThisBranch(
 }
 
 const ADDED_SINCE_FLAG = '--added-since=';
-const ADDED_FILES = ['--diff-filter=A', '--find-renames'];
+export type RenameDetection = '--find-renames' | '--find-renames=100%';
 
-export function listAddedPaths(): string[] {
+export function listAddedPaths(renameDetection: RenameDetection): string[] {
+  const addedFiles = ['--diff-filter=A', renameDetection];
   const baseReference = process.argv
     .find((argument) => argument.startsWith(ADDED_SINCE_FLAG))
     ?.slice(ADDED_SINCE_FLAG.length);
   if (baseReference !== undefined) {
-    return listPaths([...ADDED_FILES, '--merge-base', baseReference, 'HEAD']);
+    return listPaths([...addedFiles, '--merge-base', baseReference, 'HEAD']);
   }
-  return listPathsOfThisBranch(['--cached', ...ADDED_FILES], 'HEAD');
+  return listPathsOfThisBranch(['--cached', ...addedFiles], 'HEAD');
 }

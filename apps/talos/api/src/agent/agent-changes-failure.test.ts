@@ -88,6 +88,7 @@ describe('an assistant batch that fails in the database', () => {
       expect(reported).toContain('"exception"');
       for (const record of [logged, reported]) {
         expect(record).toContain('code=42P01');
+        expect(record).toContain(`from \\"${table}\\"`);
         for (const said of [BATCH_KEY, RUN_SUMMARY, NOTE, 'params:'])
           expect(record).not.toContain(said);
       }

@@ -264,6 +264,8 @@ fi
 # packages/shared, is a copy to import instead. It compares the content ids of
 # the index, so it reads no unrelated file. See
 # docs/dantotsus/eight-copies-of-one-logging-module.md.
+# Earning the run: it would have run on 18 of the last 100 commits of main and
+# refused 1, 24c8cb9d1, which copied 3 files (measured 2026-12-29).
 queue_node_check repeated-modules '^A apps/.*\.(ts|tsx|js|jsx)$' \
   scripts/quality/check-repeated-modules.ts
 

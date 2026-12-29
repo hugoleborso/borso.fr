@@ -17,7 +17,7 @@ functions that write to its Sentry.
 ## Data shape
 
 ```ts
-interface WideEventService {
+interface WideEventReporting {
   readonly serviceName: string;
   readonly recordOnSpan: (fields: WideEventFields) => void;
 }

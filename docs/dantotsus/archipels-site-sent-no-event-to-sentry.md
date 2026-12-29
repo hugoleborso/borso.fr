@@ -87,7 +87,7 @@ another name, is refused at the commit and in CI.
 The gate, with that line removed:
 
 ```text
-[check-app-registration] archipel's site never starts its error reporting under its own name.
+[app-registration] archipel's site never starts its error reporting under its own name.
 ```
 
 | Way | Run | Result |
@@ -95,6 +95,8 @@ The gate, with that line removed:
 | The import missing from `main.tsx` | `scripts/gates/app-registration.gate.ts`, planted in Archipel | refused |
 | The folder missing | `scripts/gates/app-registration.gate.ts`, planted in Archipel | refused |
 | The name of another application kept as the tag | `scripts/gates/app-registration.gate.ts`, planted in Archipel | refused |
+| a site that imports the reporting for something else and never starts it | `scripts/gates/planted-defects.test.ts`, found by the review in Skull King, the application Archipel came from | refused |
+| a site reporting as another app, whose test holds the right name | `scripts/gates/planted-defects.test.ts`, found by the review in Banana Rush | refused |
 | The file imported, and the call that starts the SDK removed from it | `scripts/gates/app-registration.gate.ts`, planted in Archipel | passes |
 | The address set to `undefined` in the code | `scripts/gates/app-registration.gate.ts`, planted in Archipel | passes |
 | A preview, which has no Sentry address | `docs/operator-backlog/pragma-preview-sentry-dsn.md`, read | passes |
