@@ -57,7 +57,7 @@ describe('launchGates on a commit', () => {
     expect(status).toBe(0);
     expect(counts).toStrictEqual([
       '[no-null-bytes] 1 of 3 read, 1 hold',
-      '[no-racy-pipelines] 1 read, 1 hold',
+      '[no-racy-pipelines] 1 read, 0 hold, 1 not judged',
     ]);
   });
 
@@ -70,6 +70,18 @@ describe('launchGates on a commit', () => {
 
     expect(status).toBe(1);
     expect(refusals.join('\n')).toContain('knip -> 6.33.0');
+  });
+
+  it('refuses a staged defect corrected on disk and not staged again', async () => {
+    const { git, write, launch } = makeRepository();
+    write('apps/demo/site/index.html', '<script src="/a.js"></script>\n');
+    git('add', '.');
+    write('apps/demo/site/index.html', '<script type="module" src="/a.js"></script>\n');
+
+    const { status, refusals } = await launch('--staged', 'non-module-scripts');
+
+    expect(status).toBe(1);
+    expect(refusals.join('\n')).toContain('the script /a.js lacks type="module"');
   });
 
   it('reads the whole tree when the commit touches the code of a gate', async () => {
@@ -132,7 +144,7 @@ describe('launchGates on a branch', () => {
     expect(await launch('--since', 'main')).toStrictEqual({
       status: 0,
       counts: [
-        '[dated-records-are-append-only] 1 read, 1 hold',
+        '[dated-records-are-append-only] 1 read, 0 hold, 1 not judged',
         '[no-media-in-docs] 1 read, 1 hold',
       ],
       refusals: [],

@@ -8,12 +8,13 @@
 # In every TypeScript file changed since the base, whatever its name, each
 # statement, property, JSX attribute, nested element and call chained on another
 # that holds a changed line disappears in turn, each value and list item becomes
-# `undefined`, and each condition turns true then false, while the tests that
-# reach it run. A file under `apps/<app>/api/` runs against the app's local
+# `undefined`, each list a loop reads becomes empty, and each condition turns true
+# then false, while the tests that reach it run. A file under `apps/<app>/api/` runs against the app's local
 # Postgres too, one cut at a time.
 #
 # It prints each cut that left the tests green, then what it did not grade: a
-# cut that timed out, a file that is not TypeScript, a file no test imports. It
+# cut that timed out, a file that is not TypeScript, a file no test imports, and
+# each changed line no cut removes, such as the head of a `switch`. It
 # exits 1 when a cut went unnoticed or could not be graded.
 #
 # Usage: scripts/wiring-survivors.sh <base-ref> [<path>...]

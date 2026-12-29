@@ -1,7 +1,7 @@
 import { authOAuthAccessTokenTable } from '@borso/shared/account-handling/account-handling-schema';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { testDatabase, truncateAllTables } from '../../../test/database-utils';
-import { hashTokenHex } from '../helpers/crypto/token-hash.utils';
+import { hashTokenHex } from '@borso/shared/crypto/token-hash';
 import { findAccessTokenOwner } from './oauth-bearer.repository';
 
 const NOW = new Date('2026-12-19T12:00:00.000Z');

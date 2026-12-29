@@ -6,7 +6,7 @@ import {
   authVerificationTable,
 } from '@borso/shared/account-handling/account-handling-schema';
 import { ensureOAuthResource } from '../auth/oauth-resource.repository';
-import { hashTokenHex } from '../helpers/crypto/token-hash.utils';
+import { hashTokenHex } from '@borso/shared/crypto/token-hash';
 import { CONFLICTED_WRITE_MAX_ATTEMPTS } from '@borso/shared/persistence/database/conflict-abort';
 import { isNotNull, isNull, type SQL, sql } from 'drizzle-orm';
 import type { Hono } from 'hono';

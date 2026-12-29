@@ -2,7 +2,7 @@ import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { readOAuthRefusalCode } from '@borso/shared/account-handling/account-handling-error';
 import { answerOAuthRequest, decideAssistantConsent } from '../accounts/accounts.service';
 import { readAccountOrigins } from '../accounts/accounts.environment';
-import { hashTokenHex } from '../helpers/crypto/token-hash.utils';
+import { hashTokenHex } from '@borso/shared/crypto/token-hash';
 import { CompetitionRefusalError } from '../helpers/errors/competition-refusal.types';
 import { getMember } from '../members/members.service';
 import {

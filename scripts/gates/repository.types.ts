@@ -16,7 +16,6 @@ export interface CommandRun {
 export interface Repository {
   readonly list: (pattern: RegExp) => readonly string[];
   readonly read: (path: string) => string;
-  readonly readStaged: (path: string) => string;
   readonly has: (path: string) => boolean;
   readonly ignores: (path: string) => boolean;
   readonly isOnMain: (path: string) => boolean;

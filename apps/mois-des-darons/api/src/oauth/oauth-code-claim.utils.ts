@@ -1,4 +1,4 @@
-import { hashTokenHex } from '../helpers/crypto/token-hash.utils';
+import { hashTokenHex } from '@borso/shared/crypto/token-hash';
 
 const TOKEN_PATH = '/oauth2/token';
 const AUTHORIZATION_CODE_GRANT = 'authorization_code';

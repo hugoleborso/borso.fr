@@ -1,5 +1,5 @@
 import { listTagMentions } from './html-tags.utils.ts';
-import { declareUnreadable, defineGate, HOLDS, refuseAs } from './runner.core.ts';
+import { declareUnreadable, defineGate, HOLDS, NOT_JUDGED, refuseAs } from './runner.core.ts';
 
 export const gate = defineGate({
   judgedOn: 'tree',
@@ -13,7 +13,8 @@ export const gate = defineGate({
     ),
   judge: ({ attributes }) => {
     if (attributes === null) return declareUnreadable('a script tag no HTML parser finds here');
-    if (!attributes.has('src') || attributes.get('type')?.toLowerCase() === 'module') return HOLDS;
+    if (!attributes.has('src')) return NOT_JUDGED;
+    if (attributes.get('type')?.toLowerCase() === 'module') return HOLDS;
     return refuseAs(`the script ${attributes.get('src')} lacks type="module"`);
   },
   advice:

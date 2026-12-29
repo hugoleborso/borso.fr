@@ -4,7 +4,7 @@ import { getCookie } from 'hono/cookie';
 import { SESSION_COOKIE_NAME } from '../auth/account-handling.adapter';
 import { readSessionMemberId } from '../auth/credentials.service';
 import { rememberMemberId } from '../auth/member-session.middleware';
-import { hashTokenHex } from '../helpers/crypto/token-hash.utils';
+import { hashTokenHex } from '@borso/shared/crypto/token-hash';
 import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import {
   describeRequest,

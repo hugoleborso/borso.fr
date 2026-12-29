@@ -56,7 +56,15 @@ describe('listRepeatedModules', () => {
     );
   });
 
-  it('passes two identical files of one application', () => {
+  it('A file copied from the API of an application to its site', () => {
+    const site = 'apps/ninth/site/src/logging.adapter.ts';
+
+    expect(listRepeatedModules([site], [held(site), held(COPY)], readBehaviour)).toEqual([
+      { path: site, heldBy: [COPY] },
+    ]);
+  });
+
+  it('passes two identical files of one side of an application', () => {
     const sibling = 'apps/ninth/api/src/other/logging.adapter.ts';
 
     expect(listRepeatedModules([COPY], [held(sibling), held(COPY)], readBehaviour)).toEqual([]);
@@ -76,6 +84,8 @@ describe('listRepeatedModules', () => {
   it.each([
     ['refuses', 'class Log {}', 1],
     ['refuses', 'export const log = () => 1;', 1],
+    ['refuses, though it is a table of data,', '// Limits.\nexport const LIMITS = { a: 1 };', 1],
+    ['passes', "import { app } from './app';\nexport const handler = handle(app);", 0],
     ['passes', "import './start';\nstart({ app: 'x' });", 0],
     ['passes', 'type Subclass = Functional;', 0],
   ])('%s the repeated file %j', (_verdict, text, count) => {
@@ -87,6 +97,24 @@ describe('describeRepeatedModule', () => {
   it('names the holders and says to move the module', () => {
     expect(describeRepeatedModule({ path: COPY, heldBy: [PRAGMA, 'apps/talos/x/y.ts'] })).toBe(
       `${COPY} is identical to ${PRAGMA}, apps/talos/x/y.ts. Move it to packages/shared, export it there, and import it from each application. What belongs to one application, such as its name, is passed as an argument.`,
+    );
+  });
+
+  it('sends a copy between the two sides of one application to its domain folder', () => {
+    const site = 'apps/ninth/site/src/logging.adapter.ts';
+
+    const other = 'apps/ninth/infra/logging.adapter.ts';
+
+    expect(describeRepeatedModule({ path: site, heldBy: [COPY, other] })).toBe(
+      `${site} is identical to ${COPY}, ${other}. Move it to apps/ninth/domain, and import it from there on both sides.`,
+    );
+  });
+
+  it('sends a copy that a second application holds too to packages/shared', () => {
+    const site = 'apps/ninth/site/src/logging.adapter.ts';
+
+    expect(describeRepeatedModule({ path: site, heldBy: [COPY, PRAGMA] })).toContain(
+      'Move it to packages/shared',
     );
   });
 

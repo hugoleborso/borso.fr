@@ -1,5 +1,10 @@
 // @FollowsBlueprint utils-pure-module
-import { AGENT_ACTIONS, type AgentAction, isCallTo, listToolNames } from '../agent-actions.core.ts';
+import {
+  AGENT_ACTIONS,
+  type AgentAction,
+  isOffered,
+  listToolNames,
+} from '../agent-actions.core.ts';
 import {
   ACTED,
   type BlindCheck,
@@ -23,7 +28,7 @@ export function listBlindChecks(
 ): BlindCheck[] {
   return checks.flatMap(({ name, actions = [] }) =>
     actions
-      .filter((action) => ![...offered].some((toolName) => isCallTo(action, toolName)))
+      .filter((action) => !isOffered(action, offered))
       .map((action) => ({ check: name, action })),
   );
 }

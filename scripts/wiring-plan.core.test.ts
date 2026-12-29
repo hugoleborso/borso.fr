@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { planWiringRuns } from './wiring-plan.core.ts';
+import { listRunOptions, planWiringRuns } from './wiring-plan.core.ts';
+
+describe('listRunOptions', () => {
+  it('cuts one line at a time where the cuts share a database, and nowhere else', () => {
+    const run = { directory: 'apps/talos', files: [] };
+
+    expect(listRunOptions({ ...run, needsDatabase: true })).toEqual(['--concurrency', '1']);
+    expect(listRunOptions({ ...run, needsDatabase: false })).toEqual([]);
+  });
+});
 
 // @FollowsBlueprint test-pure-unit
 describe('planWiringRuns', () => {

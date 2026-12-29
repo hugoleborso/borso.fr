@@ -1,3 +1,5 @@
+const ANY_COMMAND = 'Bash';
+
 // @FollowsBlueprint core-lookup-table
 interface AgentActionTools {
   readonly names: readonly string[];
@@ -46,16 +48,16 @@ export const AGENT_ACTIONS = {
     isInEverySession: false,
   },
   'open a pull request': {
-    names: ['Bash', 'mcp__github__create_pull_request'],
-    isInEverySession: false,
+    names: [ANY_COMMAND, 'mcp__github__create_pull_request'],
+    isInEverySession: true,
   },
   'edit a pull request': {
-    names: ['Bash', 'mcp__github__update_pull_request'],
-    isInEverySession: false,
+    names: [ANY_COMMAND, 'mcp__github__update_pull_request'],
+    isInEverySession: true,
   },
   'merge a pull request': {
-    names: ['Bash', 'mcp__github__merge_pull_request'],
-    isInEverySession: false,
+    names: [ANY_COMMAND, 'mcp__github__merge_pull_request'],
+    isInEverySession: true,
   },
 } as const satisfies Readonly<Record<string, AgentActionTools>>;
 
@@ -77,6 +79,21 @@ function matchCallsTo(actions: readonly AgentAction[]): RegExp {
   return new RegExp(`^(${patterns.join('|')})$`, 'u');
 }
 
+function readServer(name: string): string | null {
+  return SERVER.exec(name)?.[0] ?? null;
+}
+
+export function isOffered(action: AgentAction, offered: ReadonlySet<string>): boolean {
+  const names = [...offered];
+  const known = names.filter((name) => isCallTo(action, name));
+  if (known.some((name) => name !== ANY_COMMAND)) return true;
+  const servers = new Set(listToolNames(action).map(readServer));
+  const isItsServerThere = names
+    .map(readServer)
+    .some((server) => server !== null && servers.has(server));
+  return known.length > 0 && !isItsServerThere;
+}
+
 export function isCallTo(action: AgentAction, toolName: unknown): boolean {
   return matchCallsTo([action]).test(String(toolName));
 }
@@ -94,11 +111,14 @@ export function listNameForms(action: AgentAction): string[] {
   ]);
 }
 
+const NAMES = Object.values(AGENT_ACTIONS).flatMap(({ names }) => names);
+const NAMES_WITH_NO_SERVER = NAMES.filter((name) => name !== ANY_COMMAND && !SERVER.test(name));
+const PARTS_AFTER_A_SERVER = NAMES.filter((name) => SERVER.test(name)).map((name) =>
+  name.replace(SERVER, ''),
+);
+
 const TYPED_BY_HAND = new RegExp(
-  `mcp__(?!\\.\\*)[\\w-]*|(?<=['"|(^])(?:${Object.values(AGENT_ACTIONS)
-    .flatMap(({ names }) => names)
-    .filter((name) => name !== 'Bash' && !name.startsWith('mcp__'))
-    .join('|')})(?=['"|)$])`,
+  `mcp__(?!\\.\\*)[\\w-]*|(?<=['"|(^])(?:${NAMES_WITH_NO_SERVER.join('|')})(?=['"|)$])|(?<=['"|(^/]_*)(?:${PARTS_AFTER_A_SERVER.join('|')})(?=['"|)$])`,
   'gu',
 );
 

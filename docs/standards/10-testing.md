@@ -253,8 +253,8 @@ e.g., a change that cannot alter behaviour, and say why on the line.
 [`scripts/wiring-survivors.sh <base>`](../../scripts/wiring-survivors.sh) grades
 every TypeScript file changed since the base, whatever it is called. It removes
 each changed statement, property, JSX attribute, nested element and call chained
-on another, turns each value and list item into `undefined` and each condition
-true then false, and prints the ones that leave every test green. The implementer
+on another, turns each value and list item into `undefined`, empties each list a
+loop reads, turns each condition true then false, and prints the ones that leave every test green. The implementer
 runs it on each slice, with the commit the slice started from as the base, while
 the files are still open.
 
@@ -264,7 +264,8 @@ list to judge, so no gate reads it.
 
 - A cut reads as held only when a test that runs the line fails twice. A cut
   that times out is printed as not graded, and so is each changed file the
-  command cannot cut, such as a shell script, a stylesheet or a migration.
+  command cannot cut, such as a shell script, a stylesheet or a migration, and
+  each changed line no cut removes, such as the head of a `switch`.
 - A file under `apps/<app>/api/` runs against the application's local Postgres,
   one cut at a time, because its tests share one database.
 - It never changes an argument, a number or a part of a text. A value whose absence

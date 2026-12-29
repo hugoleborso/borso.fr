@@ -371,7 +371,7 @@ scripts/gates/run.ts <gate>` runs one by its name, or all of them with none:
 | `frontend-env-vars.gate.ts` | a site reads a `VITE_*` variable no workflow sets, so the code behind it never runs |
 | `pure-modules-have-callers.gate.ts` | a `*.core.ts` or `*.utils.ts` is reached only from its own test, where coverage and mutation both score it at full marks while it runs nowhere |
 | `non-module-scripts.gate.ts` | an application's HTML carries a `<script src>` without `type="module"`, which ships un-bundled and 404s |
-| `app-registration.gate.ts` | a new application is missing its path filter or its commitlint scope, so it never deploys and nothing says so; or it owns migrations that `pnpm dev` never applies, so its API answers 500 on every route; or it deploys a prod bucket under a short name another AWS account may own |
+| `app-registration.gate.ts` | a new application is missing its path filter, so it never deploys and nothing says so; or its site does not import its error reporting first; or it owns migrations that `pnpm dev` never applies, so its API answers 500 on every route; or it deploys a prod bucket under a short name another AWS account may own |
 | `pwa-assets.gate.ts` | a web app manifest names an icon that does not ship |
 | `negative-claims-are-dated.gate.ts` | a knowledge entry says a tool does not work and carries no date |
 | `docs-state-no-moment.gate.ts` | a living document, a spec or a plan states a moment, such as `for now` or `as today` |
@@ -455,16 +455,19 @@ review.
   document cited it for months.
 - `script:scripts/gates/run.ts` runs every file of `scripts/gates/` that ends in
   `.gate.ts`. A gate writes `subjects()`, which lists what must be judged with a
-  wide and simple net, and `judge()`, which answers holds, broken or
-  unreadable. The runner counts them. It refuses an empty list unless the gate
-  writes why it may be empty in `mayBeEmpty`, and it refuses a subject the judge
-  cannot read or crashes on. A gate has no other way to say it found nothing
+  wide and simple net, and `judge()`, which answers holds, broken,
+  unreadable or not judged. The runner counts them. It refuses an empty list
+  unless the gate writes why it may be empty in `mayBeEmpty`, a whole tree where
+  nothing was judged unless it writes why in `mayJudgeNone`, and a subject the
+  judge cannot read or crashes on. A gate has no other way to say it found nothing
   ([dantotsu](../dantotsus/a-gate-that-recognised-nothing-printed-success.md)).
+  On a commit, `read` and `has` answer from the index.
   `scripts/gates/planted-defects.test.ts` fails for a gate with no planted
-  defect. Copy the smallest gate of the folder to start one.
+  defect, and for a `check-*.sh` beside the runner. Copy the smallest gate of the folder to start one.
 - `script:scripts/gates/coupled-lists.gate.ts` fails when two copies of one list
-  disagree — among them the gated file suffixes in `lint-rules/impurity.js`
-  and in every `vitest.config.ts`. Neither half is wrong on its own, which is
+  disagree: the tables a Pragma preview copies, in its stack and in the ADR that
+  decided them, and the layer suffixes of `scripts/blueprints/blueprint-utils.ts`,
+  which the table of `docs/standards/01-naming.md` must define. Neither half is wrong on its own, which is
   why a reviewer reads past both.
 - `script:scripts/gates/dated-records-are-append-only.gate.ts` fails a change that
   edits or deletes a file under `docs/**/validation/`. Those are dated records
@@ -576,10 +579,11 @@ review.
   and `tsc`; it surfaces much later as an `execFileSync` refusing an argument or a
   separator that silently stopped matching.
 - `script:scripts/gates/app-registration.gate.ts` fails a directory under `apps/`
-  that has no `.github/path-filters.yml` filter or no commitlint scope, and a
-  filter naming an application that is not there. Both failures are silent
-  otherwise: the application simply never gets a preview deploy, and no
-  workflow reports it. It also fails an application that owns
+  that has no `.github/path-filters.yml` filter, and a filter naming an
+  application that is not there. Both failures are silent otherwise: the
+  application simply never gets a preview deploy, and no workflow reports it.
+  The commitlint scope needs no check, because `commitlint.config.js` reads the
+  folders of `apps/`. It also fails an application that owns
   `api/src/database/migrations/` while its `dev:db` script neither runs
   `test/dev-database.setup.ts` nor `dev-db.sh`: booting the cluster alone
   serves an API against an empty schema, which pragma did and banana-rush

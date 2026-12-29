@@ -1,5 +1,5 @@
 import type { Repository } from './repository.types.ts';
-import { defineGate, type Finding, HOLDS, judgeFindings } from './runner.core.ts';
+import { defineGate, type Finding, judgeFindings, NOT_JUDGED } from './runner.core.ts';
 
 const SPEC = /^docs\/features\/.+\/spec\.md$/u;
 const CREATED_TABLE = /CREATE TABLE(?: IF NOT EXISTS)? "?([a-z_][a-z0-9_]*)/giu;
@@ -43,12 +43,13 @@ export const gate = defineGate({
       (path) => path.endsWith('.sql') && readApplication(path) === readApplication(at),
     ),
   judge: ({ at }, repository) => {
-    if (repository.isOnMain(at)) return HOLDS;
+    if (repository.isOnMain(at)) return NOT_JUDGED;
     const records = (RECORDS_SECTION.exec(repository.read(at))?.[1] ?? '').split('\n');
     return judgeFindings(
       listCreatedTables(at, repository).flatMap((table) => findRecordFinding(table, records) ?? []),
     );
   },
+  mayJudgeNone: 'a branch may write no spec',
   advice:
     'Ask the operator, one closed question per table, before the plan starts: is it its own record or part of another one, where is it created from, and which existing screen counts or shows it? Write | table | own record or part of | created from | answer, YYYY-MM-DD | under ### Records. See docs/dantotsus/the-operator-redrew-the-feature-on-the-preview.md.',
 });

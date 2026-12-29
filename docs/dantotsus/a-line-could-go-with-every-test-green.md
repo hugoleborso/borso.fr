@@ -81,9 +81,10 @@ noticed only when its test fails twice.
 ## Countermeasure
 
 `scripts/wiring-survivors.sh <base>` cuts every changed statement, property,
-attribute, element, chained call, list item, value and condition of every
-changed TypeScript file. The implementer runs it on each slice, with the files
-still open. It names each changed file it did not grade.
+attribute, element, chained call, list item, value, loop list and condition of
+every changed TypeScript file. The implementer runs it on each slice, with the
+files still open. It names each changed file it did not grade, and each changed
+line no cut removes.
 
 Replayed on the commits the reviewers read, on a machine shared with other agents:
 
@@ -133,8 +134,16 @@ scripts/quality/weak-points.ts  (its run stopped before a verdict)
 | A property of a CDK construct | `scripts/wiring-survivors.sh HEAD infra/cdk`, `enableContinuousBackup` planted | refused |
 | A class in a `.variants.ts` file | `scripts/wiring-survivors.sh HEAD apps/archipel/site`, planted in `apps/archipel/site/src/components/atoms/segment.variants.ts` | refused |
 | A script no test imports | `scripts/wiring-survivors.sh HEAD scripts/quality/weak-points.ts`, planted, printed as not graded with exit 1 | refused |
+| The default of a parameter, `delay = 500` | `scripts/wiring-survivors.sh HEAD` on `apps/skull-king/site/src/lib/focus-when-painted.adapter.ts`, planted | refused |
+| The value of a class field, `retries = 3` | `scripts/wiring-survivors.sh HEAD` on `apps/skull-king/site/src/lib/focus-when-painted.adapter.ts`, planted | refused |
+| The label of a case, `case 500:` | `scripts/wiring-survivors.sh HEAD` on `apps/skull-king/site/src/lib/focus-when-painted.adapter.ts`, planted | refused |
+| A `return;` with no value under a condition | `scripts/wiring-survivors.sh HEAD` on `apps/skull-king/site/src/lib/focus-when-painted.adapter.ts`, planted | refused |
+| A `continue;` in a loop | `scripts/wiring-survivors.sh HEAD` on `apps/skull-king/site/src/lib/focus-when-painted.adapter.ts`, planted | refused |
+| The list a loop reads, `['b', 'a'].toSorted()` | `scripts/wiring-survivors.sh HEAD` on `apps/skull-king/site/src/lib/focus-when-painted.adapter.ts`, planted. The list becomes empty | refused |
+| A line no cut removes, the head of a `switch` | `scripts/wiring-survivors.sh HEAD` on `apps/skull-king/site/src/lib/focus-when-painted.adapter.ts`, planted, printed as not graded, with its number | refused |
+| The order of the list a loop reads, `.toSorted()` taken out alone | `scripts/changed-wires.core.ts`, read. The whole list is cut, never its last call | passes |
 | A number or a part of a text no test checks, `PLAYLIST_OUTCOME_MS` in Pragma's `SetlistEditorPage.tsx` | `scripts/wiring-survivors.sh c265076f3` on that file, the whole value cut and noticed | passes |
 | An argument in brackets, `dialog?.close('planted')` | `scripts/wiring-survivors.sh HEAD` on that file, 0 line printed | passes |
 | A page, a stylesheet or a shell script | `scripts/wiring-survivors.sh HEAD apps/skull-king/site`, `index.html` changed, printed as not graded, which fails nothing | passes |
-| A test deleted, its line left as it was | `scripts/wiring-survivors.sh HEAD` with `focus-when-painted.adapter.test.ts` moved away | passes |
+| A test deleted, its line left as it was | `scripts/wiring-survivors.sh HEAD` with `apps/skull-king/site/src/lib/focus-when-painted.adapter.test.ts` moved away | passes |
 | An agent that does not run the command | `git grep -c wiring-survivors -- .husky .github`, no match | passes |

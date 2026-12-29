@@ -82,6 +82,7 @@ describe('adr-criteria', () => {
   it('leaves a record older than the rule alone', () => {
     const records = {
       '2026-10-01T0900-old.md': '# ADR-2026-10-01T0900: Old\n\n## Decision\n',
+      '2026-11-11T1318-new.md': `# ADR-2026-11-11T1318: New\n\n${CRITERIA_SECTION}\n`,
     };
 
     expect(countRefusals(criteria, records)).toBe(0);

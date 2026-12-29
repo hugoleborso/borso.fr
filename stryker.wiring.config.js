@@ -57,6 +57,7 @@ const CUTS = [
     isCut: (path) => path.isExpression(),
     cut: () => [types.identifier('undefined')],
   },
+  { kind: 'list', isCut: (path) => path.isExpression(), cut: () => [types.arrayExpression()] },
   {
     kind: 'item',
     isCut: (path) => path.isExpression(),

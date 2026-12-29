@@ -1,5 +1,5 @@
 import { numberLines } from './lines.utils.ts';
-import { defineGate, type Finding, HOLDS, judgeFindings } from './runner.core.ts';
+import { defineGate, type Finding, judgeFindings, NOT_JUDGED } from './runner.core.ts';
 
 const PIPEFAIL = /set -[a-z]*o pipefail/u;
 const RACY_PIPELINE = /(?:find|git ls-files)[^|]*\|\s*(?:head|grep -q)/u;
@@ -30,7 +30,7 @@ export const gate = defineGate({
   isTouched: ({ at }, { paths }) => paths.has(at),
   judge: ({ at }, { read }) => {
     const script = read(at);
-    return PIPEFAIL.test(script) ? judgeFindings(listRacyStatements(script)) : HOLDS;
+    return PIPEFAIL.test(script) ? judgeFindings(listRacyStatements(script)) : NOT_JUDGED;
   },
   advice:
     "Under `set -o pipefail` the walk's write error fails the script, and whether it happens is timing. Use `find … -print -quit`. See docs/dantotsus/the-gate-that-failed-on-a-broken-pipe.md.",

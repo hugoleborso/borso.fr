@@ -9,6 +9,7 @@ export type WireKind =
   | 'attribute'
   | 'element'
   | 'value'
+  | 'list'
   | 'item'
   | 'link'
   | 'condition';
@@ -35,6 +36,15 @@ interface Place {
 const STATEMENTS_WITH_AN_EFFECT: ReadonlySet<unknown> = new Set([
   'ExpressionStatement',
   'ThrowStatement',
+  'ReturnStatement',
+  'ContinueStatement',
+  'BreakStatement',
+]);
+const PLACES_OF_A_VALUE: ReadonlySet<string> = new Set([
+  'VariableDeclarator init',
+  'AssignmentPattern right',
+  'PropertyDefinition value',
+  'SwitchCase test',
 ]);
 const ELEMENTS_WITH_CHILDREN: ReadonlySet<unknown> = new Set(['JSXElement', 'JSXFragment']);
 const CALLS: ReadonlySet<unknown> = new Set(['CallExpression', 'NewExpression']);
@@ -52,6 +62,62 @@ const ANSWERS_YES_OR_NO: ReadonlySet<unknown> = new Set([
   '>=',
 ]);
 
+const FUNCTIONS: ReadonlySet<unknown> = new Set([
+  'FunctionDeclaration',
+  'FunctionExpression',
+  'ArrowFunctionExpression',
+]);
+const RUNS_NOTHING: ReadonlySet<unknown> = new Set([
+  'ImportDeclaration',
+  'ExportAllDeclaration',
+  'ExportSpecifier',
+  'Hashbang',
+  'TSDeclareFunction',
+  'TSInterfaceDeclaration',
+  'TSTypeAliasDeclaration',
+]);
+const PLACES_OF_A_TYPE: ReadonlySet<string> = new Set([
+  'typeAnnotation',
+  'typeArguments',
+  'typeParameters',
+  'returnType',
+  'superTypeArguments',
+  'implements',
+]);
+const HOLDS_WHAT_RUNS: ReadonlySet<unknown> = new Set([
+  ...FUNCTIONS,
+  'Program',
+  'ExportNamedDeclaration',
+  'ExportDefaultDeclaration',
+  'BlockStatement',
+  'ClassDeclaration',
+  'ClassBody',
+  'MethodDefinition',
+  'PropertyDefinition',
+  'VariableDeclaration',
+  'VariableDeclarator',
+  'IfStatement',
+  'TryStatement',
+  'CatchClause',
+  'ForOfStatement',
+  'SwitchCase',
+]);
+const PATTERNS: ReadonlySet<unknown> = new Set([
+  'ObjectPattern',
+  'ArrayPattern',
+  'AssignmentPattern',
+  'RestElement',
+  'Property',
+]);
+const PLACES_OF_A_NAME: ReadonlySet<string> = new Set([
+  'id',
+  'key',
+  'param',
+  'params',
+  'left',
+  'source',
+]);
+
 function isNode(value: unknown): value is SyntaxNode {
   return typeof value === 'object' && value !== null;
 }
@@ -63,11 +129,11 @@ function findLink({ type, callee }: SyntaxNode): SyntaxNode | null {
 
 function classify(node: SyntaxNode, { role, parentType }: Place): WireKind | null {
   if (STATEMENTS_WITH_AN_EFFECT.has(node.type)) return 'statement';
-  if (node.type === 'ReturnStatement' && node.argument !== null) return 'statement';
   if (node.type === 'Property' && parentType === 'ObjectExpression') return 'property';
   if (node.type === 'JSXAttribute') return 'attribute';
   if (node.type === 'JSXElement' && ELEMENTS_WITH_CHILDREN.has(parentType)) return 'element';
-  if (role === 'init' && parentType === 'VariableDeclarator') return 'value';
+  if (PLACES_OF_A_VALUE.has(`${String(parentType)} ${role}`)) return 'value';
+  if (role === 'right' && parentType === 'ForOfStatement') return 'list';
   if (parentType === 'ArrayExpression' && node.type !== 'SpreadElement') return 'item';
   if (role === 'test' && BRANCHINGS.has(parentType)) return 'condition';
   return ANSWERS_YES_OR_NO.has(node.operator) ? 'condition' : null;
@@ -104,6 +170,33 @@ function listWiresInside(
   );
 }
 
+function isStartingAfresh({ type }: SyntaxNode, { parentType }: Place): boolean {
+  return type === 'ClassBody' || (type === 'BlockStatement' && FUNCTIONS.has(parentType));
+}
+
+function isOnlyHoldingOrNaming(node: SyntaxNode, { role, parentType }: Place): boolean {
+  if (node.type === 'SwitchCase') return node.test !== null;
+  const isName = PATTERNS.has(parentType) || PLACES_OF_A_NAME.has(role);
+  return isName || HOLDS_WHAT_RUNS.has(node.type) || PATTERNS.has(node.type);
+}
+
+function listUncut(node: SyntaxNode, place: Place, isHeldAround: boolean): readonly SyntaxNode[] {
+  if (RUNS_NOTHING.has(node.type) || PLACES_OF_A_TYPE.has(place.role)) return [];
+  if (classify(node, place) !== null) return listUncutInside(node, true);
+  const isHeld = !isStartingAfresh(node, place) && isHeldAround;
+  const isSilent = isHeld || isOnlyHoldingOrNaming(node, place);
+  return [...(isSilent ? [] : [node]), ...listUncutInside(node, isHeld)];
+}
+
+function listUncutInside(node: SyntaxNode, isHeld: boolean): readonly SyntaxNode[] {
+  return Object.entries(node).flatMap(([role, children]) =>
+    [children]
+      .flat()
+      .filter(isNode)
+      .flatMap((child) => listUncut(child, { role, parentType: node.type }, isHeld)),
+  );
+}
+
 function isOn(line: number, { ownStart, end }: Wire): boolean {
   return line <= end.line && ownStart.line <= line;
 }
@@ -112,17 +205,32 @@ function listLines({ first, last }: LineRange): readonly number[] {
   return Array.from({ length: last - first + 1 }, (_, index) => first + index);
 }
 
+function openSource(path: string, source: string) {
+  const toPosition = (offset: unknown): Position => {
+    const before = source.slice(0, Number(offset)).split('\n');
+    return { line: before.length, column: String(before.at(-1)).length };
+  };
+  return { program: { ...parseSync(path, source, { preserveParens: false }).program }, toPosition };
+}
+
+// @FollowsBlueprint core-decision
+export function listUngradedLines(
+  path: string,
+  source: string,
+  changed: readonly LineRange[],
+): readonly number[] {
+  const { program, toPosition } = openSource(path, source);
+  const uncut = new Set(listUncutInside(program, false).map(({ start }) => toPosition(start).line));
+  return changed.flatMap(listLines).filter((line) => uncut.has(line));
+}
+
 // @FollowsBlueprint core-decision
 export function listChangedWires(
   path: string,
   source: string,
   changed: readonly LineRange[],
 ): readonly Wire[] {
-  const toPosition = (offset: unknown): Position => {
-    const before = source.slice(0, Number(offset)).split('\n');
-    return { line: before.length, column: String(before.at(-1)).length };
-  };
-  const { program } = parseSync(path, source, { preserveParens: false });
+  const { program, toPosition } = openSource(path, source);
   const wires = listWiresInside({ program }, toPosition);
   const lines = changed.flatMap(listLines);
   const holdingALine = new Set(lines.map((line) => wires.findLast((wire) => isOn(line, wire))));

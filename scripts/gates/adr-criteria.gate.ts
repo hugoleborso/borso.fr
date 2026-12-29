@@ -1,4 +1,4 @@
-import { defineGate, type Finding, HOLDS, judgeFindings, refuseAs } from './runner.core.ts';
+import { defineGate, type Finding, judgeFindings, NOT_JUDGED, refuseAs } from './runner.core.ts';
 
 const FIRST_CHECKED_MINUTE = '2026-11-03T1438';
 const RECORD_MINUTE = /^docs\/adr\/(\d{4}-\d{2}-\d{2}T\d{4})-/u;
@@ -29,7 +29,9 @@ export const gate = defineGate({
   judge: ({ at }, { read }) => {
     const minute = RECORD_MINUTE.exec(at)?.[1];
     if (minute === undefined) return refuseAs('no UTC minute in the filename dates this record');
-    return minute < FIRST_CHECKED_MINUTE ? HOLDS : judgeFindings(listCriteriaFindings(read(at)));
+    return minute < FIRST_CHECKED_MINUTE
+      ? NOT_JUDGED
+      : judgeFindings(listCriteriaFindings(read(at)));
   },
   advice: `Criteria come before the options, each with who raised it, in every ADR from ${FIRST_CHECKED_MINUTE}. Criteria written after the choice justify it and do not test it. See the Criteria section of docs/adr/template.md.`,
 });

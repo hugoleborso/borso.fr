@@ -1,5 +1,5 @@
 import type { OAuthOptions, Scope } from '@better-auth/oauth-provider';
-import { hashTokenHex } from '../helpers/crypto/token-hash.utils';
+import { hashTokenHex } from '@borso/shared/crypto/token-hash';
 import { OFFLINE_ACCESS_SCOPE } from './oauth-path-alias.utils';
 import { ASSISTANT_SCOPE } from './oauth.core';
 

@@ -13,6 +13,8 @@
     "./persistence/database/local-schema": "./persistence/database/local-schema.setup.ts",
     "./http/client-address": "./http/client-address.environment.ts",
     "./http/allowed-origin": "./http/allowed-origin.core.ts",
+    "./crypto/token-hash": "./crypto/token-hash.utils.ts",
+    "./oauth/redirect-uri": "./oauth/redirect-uri.core.ts",
     "./notifications/web-push": "./notifications/web-push.adapter.ts",
     "./notifications/web-push-outcome": "./notifications/web-push.core.ts",
     "./build/browser-floor": "./build/browser-floor.config.ts",

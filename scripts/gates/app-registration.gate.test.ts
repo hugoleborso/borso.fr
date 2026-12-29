@@ -7,6 +7,7 @@ const CLIENT_PATH = 'apps/demo/api/src/database/client.ts';
 const REGISTERED_TREE: Readonly<Record<string, string>> = {
   '.github/path-filters.yml': "demo: 'apps/demo/**'",
   'README.md': '# borso.fr',
+  'apps/demo/api/src/helpers/observability/wide-event.setup.ts': "serviceName: 'demo-api'",
 };
 
 const RETRYING_CLIENT =

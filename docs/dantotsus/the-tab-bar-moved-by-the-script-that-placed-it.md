@@ -181,9 +181,9 @@ Pragma alone.
 | are hidden while a field is typed in, then come back at the bottom | `apps/pragma/browser/bottom-bars.browser.test.ts` | refused |
 | leave a sheet its whole height unless a field is typed in | `apps/pragma/browser/bottom-bars.browser.test.ts` | refused |
 | reports nothing for a bar at the layout bottom | `apps/pragma/site/src/lib/screen-placement.adapter.test.ts`, on a bounce and on a height above `innerHeight` | refused |
-| Blank at the foot of a sheet whose dialog gives the focus back to the field after the keyboard closes, 173 px under the figures of `01d35a63` | `bottom-bars.browser.test.ts`, with `field.blur()` in place of the focus on the close button | passes |
+| Blank at the foot of a sheet whose dialog gives the focus back to the field after the keyboard closes, 173 px under the figures of `01d35a63` | `apps/pragma/browser/bottom-bars.browser.test.ts`, with `field.blur()` in place of the focus on the close button | passes |
 | A `resize` that is not the keyboard, with a field focused and scrolled away. The page goes from 272 to 169 px under the reader | `visualViewport.dispatchEvent(new Event('resize'))` on the song form, 320 x 240 | passes |
-| iOS drawing the bar elsewhere after the keyboard, its rectangle unchanged | `screen-placement.core.test.ts`, whose judge reads the rectangle alone | passes |
+| iOS drawing the bar elsewhere after the keyboard, its rectangle unchanged | `apps/pragma/site/src/lib/screen-placement.core.test.ts`, whose judge reads the rectangle alone | passes |
 
 The second way that passes reads no figure. `keyboard-reveal.adapter.ts` takes
 every `resize` for a keyboard, which is another belief, and its correction needs

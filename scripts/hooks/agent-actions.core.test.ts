@@ -67,6 +67,14 @@ describe('listToolNamesTypedIn', () => {
     ).toEqual(['Artifact', 'WrapUp', 'SendMessage', 'mcp__claude-artifacts__guide', 'mcp__']);
   });
 
+  it.each([
+    ["name.endsWith('__send_message')", 'send_message'],
+    ['/publish_files$/u.test(name)', 'publish_files'],
+    ["tool === 'create_session'", 'create_session'],
+  ])('finds a part of a name in %s', (source, part) => {
+    expect(listToolNamesTypedIn(source)).toEqual([part]);
+  });
+
   it('leaves Bash, every MCP tool at once, and a name in a sentence', () => {
     expect(
       listToolNamesTypedIn("/^(?:Bash|mcp__.*)$/u; 'Publish them (Artifact, or SendUserFile)'"),

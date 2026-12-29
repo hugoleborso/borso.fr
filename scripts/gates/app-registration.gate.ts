@@ -1,3 +1,6 @@
+import { posix } from 'node:path';
+import { parseSync, Visitor } from 'oxc-parser';
+import { listTagMentions } from './html-tags.utils.ts';
 import type { Repository } from './repository.types.ts';
 import { defineGate, type Finding, judgeFindings } from './runner.core.ts';
 
@@ -15,11 +18,12 @@ const HERO_TEXT = /src="docs\/assets\/readme\/hero\.jpg" alt="([^"]*)"/gu;
 const APPLIED_MIGRATIONS = /^\s*"dev:db":\s*"[^"]*(?:test\/dev-database\.setup\.ts|dev-db\.sh)/mu;
 
 const LOGGING = 'api/src/helpers/observability/wide-event.setup.ts';
-const SITE_ENTRY = 'site/src/main.tsx';
-const IMPORTS_REPORTING_TO_RUN_IT = /^import '\.\/observability\//mu;
-const NAMES_FROM_REPORTING = /^import \{([^}]*)\} from '\.\/observability\//gmu;
-const TESTS_THE_REPORTING = /\.test\.tsx?$/u;
-const REPORTED_NAMES = /\bapp: '([^']*)'/gu;
+const PAGE = 'site/index.html';
+const SITE_CODE = 'site/src';
+const REPORTING_FOLDER = 'site/src/observability/';
+const TEST_FILE = /\.test\.tsx?$/u;
+const REPORTED_NAME = 'app';
+const STARTS_THE_REPORTING = 'startErrorReporting';
 
 interface Rule {
   readonly isBroken: (application: Application) => boolean;
@@ -31,22 +35,55 @@ interface Application {
   readonly read: (path: string) => string;
   readonly has: (path: string) => boolean;
   readonly infrastructure: string;
-  readonly reporting: string;
+  readonly hasSite: boolean;
+  readonly reporting: readonly string[];
   readonly title: string;
   readonly pathFilters: readonly string[];
   readonly heroText: string;
   readonly edgeFunction: readonly string[];
 }
 
-function isReportingStarted(entry: string): boolean {
-  if (IMPORTS_REPORTING_TO_RUN_IT.test(entry)) return true;
-  return [...entry.matchAll(NAMES_FROM_REPORTING)]
-    .flatMap(([, names = '']) => names.split(','))
-    .some((name) => entry.split('\n').includes(`${name.trim()}();`));
+function readFirstImport(source: string): string | null {
+  const { program } = parseSync('entry.tsx', source);
+  const [first] = program.body;
+  const isRunForItself = first?.type === 'ImportDeclaration' && first.specifiers.length === 0;
+  return isRunForItself ? first.source.value : null;
 }
 
-function isReportedOnlyAs(slug: string, reporting: string): boolean {
-  const names = [...reporting.matchAll(REPORTED_NAMES)].map(([, name]) => name);
+function isStartingTheReporting(source: string): boolean {
+  let isCalled = false;
+  new Visitor({
+    CallExpression: ({ callee }) => {
+      isCalled ||= callee.type === 'Identifier' && callee.name === STARTS_THE_REPORTING;
+    },
+  }).visit(parseSync('setup.ts', source).program);
+  return isCalled;
+}
+
+function isReportingStarted({ read, has }: Application): boolean {
+  const entry = listTagMentions(read(PAGE), 'script').find(
+    ({ attributes }) => attributes?.get('type') === 'module' && attributes.has('src'),
+  )?.attributes;
+  const entryPath = `site${entry?.get('src') ?? ''}`;
+  const reporting = has(entryPath) ? readFirstImport(read(entryPath)) : null;
+  if (reporting === null) return false;
+  const reportingPath = `${posix.join(posix.dirname(entryPath), reporting)}.ts`;
+  return reportingPath.startsWith(REPORTING_FOLDER) && isStartingTheReporting(read(reportingPath));
+}
+
+function listReportedNames(source: string): string[] {
+  const names: string[] = [];
+  new Visitor({
+    Property: ({ key, value }) => {
+      if (key.type !== 'Identifier' || key.name !== REPORTED_NAME) return;
+      names.push(value.type === 'Literal' ? String(value.value) : '');
+    },
+  }).visit(parseSync('reporting.ts', source).program);
+  return names;
+}
+
+function isReportedOnlyAs({ slug, reporting }: Application): boolean {
+  const names = reporting.flatMap(listReportedNames);
   return names.length > 0 && names.every((name) => name === slug);
 }
 
@@ -81,16 +118,15 @@ const RULES: readonly Rule[] = [
   },
   {
     isBroken: ({ slug, has, read }) =>
-      has(LOGGING) && !read(LOGGING).includes(`serviceName: '${slug}-api'`),
+      has('api/src') && !read(LOGGING).includes(`serviceName: '${slug}-api'`),
     why: (slug) =>
-      `${slug} signs its events with another name in ${LOGGING}. Write serviceName: '${slug}-api'`,
+      `${slug} does not sign its events with its own name in ${LOGGING}. Write serviceName: '${slug}-api'`,
   },
   {
-    isBroken: ({ slug, has, read, reporting }) =>
-      has(SITE_ENTRY) &&
-      !(isReportingStarted(read(SITE_ENTRY)) && isReportedOnlyAs(slug, reporting)),
+    isBroken: (application) =>
+      application.hasSite && !(isReportingStarted(application) && isReportedOnlyAs(application)),
     why: (slug) =>
-      `${slug}'s site never starts its error reporting under its own name. Import ./observability/error-reporting.setup first in ${SITE_ENTRY}, and call startErrorReporting from @borso/shared/observability/browser-reporting there with app: '${slug}'. See docs/dantotsus/archipels-site-sent-no-event-to-sentry.md`,
+      `${slug}'s site never starts its error reporting under its own name. Make import './observability/error-reporting.setup' the first import of the script ${PAGE} loads first, and call startErrorReporting from @borso/shared/observability/browser-reporting there with app: '${slug}'. See docs/dantotsus/archipels-site-sent-no-event-to-sentry.md`,
   },
   {
     isBroken: ({ title, heroText }) => !heroText.toLowerCase().includes(title.toLowerCase()),
@@ -126,19 +162,18 @@ function listApplications({ list }: Repository): string[] {
 function describeApplication(slug: string, repository: Repository): Application {
   const folder = `apps/${slug}/`;
   const read = (path: string): string => readIfThere(repository, `${folder}${path}`);
-  const joinFilesUnder = (path: string, leftOut = /^$/u): string =>
-    repository
-      .list(new RegExp(`^${folder}${path}/`, 'u'))
-      .filter((file) => !leftOut.test(file))
-      .map((file) => repository.read(file))
-      .join('\n');
+  const listFilesUnder = (path: string): readonly string[] =>
+    repository.list(new RegExp(`^${folder}${path}`, 'u'));
   return {
     slug,
     read,
     has: (path) => repository.has(`${folder}${path}`),
-    infrastructure: joinFilesUnder('(?:bin|cdk)'),
-    reporting: joinFilesUnder('site/src/observability', TESTS_THE_REPORTING),
-    title: /<title>([^<]*)/u.exec(read('site/index.html'))?.[1] ?? '',
+    infrastructure: listFilesUnder('(?:bin|cdk)/').map(repository.read).join('\n'),
+    hasSite: listFilesUnder(`${SITE_CODE}/`).length > 0,
+    reporting: listFilesUnder(REPORTING_FOLDER)
+      .filter((file) => !TEST_FILE.test(file))
+      .map(repository.read),
+    title: /<title>([^<]*)/u.exec(read(PAGE))?.[1] ?? '',
     pathFilters: readIfThere(repository, PATH_FILTERS).split('\n'),
     heroText: [...readIfThere(repository, 'README.md').matchAll(HERO_TEXT)].join('\n'),
     edgeFunction: readIfThere(repository, EDGE_FUNCTION).split('\n'),
@@ -160,7 +195,7 @@ function listDeclaredKeys(repository: Repository): string[] {
 export const gate = defineGate({
   judgedOn: 'tree',
   scope:
-    /^. (?:apps\/[^/]+\/(?:package\.json|vitest\.config\.ts$|site\/index\.html$|bin\/|cdk\/|api\/src\/(?:database\/(?:migrations\/|client\.ts$)|helpers\/observability\/wide-event\.setup\.ts$)|site\/src\/(?:main\.tsx$|observability\/))|\.github\/path-filters\.yml$|commitlint\.config\.js$|README\.md$|infra\/cdk\/src\/internal\/cf-host-routing-function\.code\.js$)/u,
+    /^. (?:apps\/[^/]+\/(?:package\.json|vitest\.config\.ts$|site\/index\.html$|bin\/|cdk\/|api\/src\/(?:database\/(?:migrations\/|client\.ts$)|helpers\/observability\/wide-event\.setup\.ts$)|site\/src\/(?:[^/]+\.tsx?$|observability\/))|\.github\/path-filters\.yml$|commitlint\.config\.js$|README\.md$|infra\/cdk\/src\/internal\/cf-host-routing-function\.code\.js$)/u,
   subjects: (repository) => [
     ...listApplications(repository).map((slug) => ({
       at: `apps/${slug}`,

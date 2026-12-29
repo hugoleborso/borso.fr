@@ -13,19 +13,5 @@
     "lib": ["ES2023", "DOM"],
     "types": ["node"]
   },
-  "include": [
-    "account-handling/**/*.ts",
-    "persistence/**/*.ts",
-    "build/**/*.ts",
-    "fitted-text/**/*.ts",
-    "http/**/*.ts",
-    "notifications/**/*.ts",
-    "observability/**/*.ts",
-    "query-cache/**/*.ts",
-    "random/**/*.ts",
-    "styles/**/*.ts",
-    "settled-value/**/*.ts",
-    "vitest.config.ts",
-    "vitest.mutation.config.ts"
-  ]
+  "include": ["**/*.ts"]
 }

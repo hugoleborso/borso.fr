@@ -134,6 +134,23 @@ describe('wiring-survivors.sh', () => {
     expect(run().stdout).toContain(`${PAGE}  (its run stopped before a verdict)`);
   });
 
+  it('names each changed line no cut removes, beside the lines it graded', () => {
+    const run = createBranch(
+      { [PAGE]: 'a();\n' },
+      { [PAGE]: 'function f(a) {\n  switch (a) {\n    case 1:\n      b();\n  }\n}\n' },
+    );
+
+    expect(run().status).toBe(0);
+    expect(run().stdout).toContain('"statement 4:6-4:10"');
+    expect(run().stdout).toContain(
+      [
+        '[wiring-survivors] 1 changed line(s) not graded, because no cut removes them',
+        `${PAGE}:2  switch (a) {`,
+        '',
+      ].join('\n'),
+    );
+  });
+
   it('names an API file as not graded when its database cannot start', () => {
     const run = createBranch({ [PAGE]: 'a();\n' }, { 'apps/web/api/src/a.service.ts': 'a();\n' });
 
@@ -238,5 +255,16 @@ describe('stryker.wiring.config.js', () => {
   it('grades what runs once at load, and fails the run on one unnoticed wire', () => {
     expect(config.ignoreStatic).toBe(false);
     expect(config.thresholds.break).toBe(100);
+  });
+});
+
+describe('vitest.wiring.config.js', () => {
+  it('counts a cut as noticed only when its test fails twice', async () => {
+    const { default: wiring } = await import('../vitest.wiring.config.js');
+    const suites = wiring.test?.projects ?? [];
+    const failsTwice: unknown = expect.objectContaining({ retry: 1 });
+
+    expect(suites.length).toBeGreaterThan(0);
+    expect(suites).toEqual(suites.map(() => expect.objectContaining({ test: failsTwice })));
   });
 });

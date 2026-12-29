@@ -106,6 +106,8 @@ refuses the copy.
 - Commit: the commit adding this file.
 - Files: `packages/shared/observability/wide-event.adapter.ts`,
   `packages/shared/http/allowed-origin.core.ts`,
+  `packages/shared/oauth/redirect-uri.core.ts`,
+  `packages/shared/crypto/token-hash.utils.ts`,
   `scripts/quality/check-repeated-modules.ts`,
   `scripts/quality/repeated-module.core.ts`.
 - Related ADRs: ADR-2026-11-11T1318 and ADR-2026-11-11T1903, whose copies this

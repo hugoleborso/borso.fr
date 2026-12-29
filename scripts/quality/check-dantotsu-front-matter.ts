@@ -41,11 +41,9 @@ function readMainCommits(): readonly string[] {
   }
 }
 
-function readStagedSlugs(): ReadonlySet<string> {
+function readChangedSlugs(...selection: readonly string[]): ReadonlySet<string> {
   const slugs = new Set<string>();
-  for (const path of runGit(['diff', '--cached', '--name-only', '--diff-filter=ACMR']).split(
-    '\n',
-  )) {
+  for (const path of runGit(['diff', '--cached', '--name-only', ...selection]).split('\n')) {
     const slug = STAGED_DANTOTSU_PATTERN.exec(path)?.[1];
     if (slug !== undefined) slugs.add(slug);
   }
@@ -72,7 +70,14 @@ function main(): void {
     mainCommits: readMainCommits(),
     trackedPaths: readPathsTheCheckAccepts(isStaged),
     engagedWeakPoints: readEngagedWeakPoints(readFileSync(ENGAGED_WEAK_POINTS_PATH, 'utf8')),
-    verifiedSlugs: isStaged ? readStagedSlugs() : null,
+    verifiedSlugs: isStaged ? readChangedSlugs('--diff-filter=ACMR') : null,
+    slugsAddedToMain: readChangedSlugs(
+      '--diff-filter=A',
+      '--find-renames',
+      MAIN_REFERENCE,
+      '--',
+      'docs/dantotsus',
+    ),
     templateSections: readSectionHeadings(readFileSync(TEMPLATE_PATH, 'utf8')),
     readFile: readFileOrFolder,
   });

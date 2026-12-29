@@ -156,4 +156,4 @@ on supporting browsers, not yet on older iPhones.
 | Way | Run | Result |
 | --- | --- | --- |
 | A page whose viewport lacks `interactive-widget=resizes-content` | `scripts/gates/viewport-follows-keyboard.gate.ts`, on the page above | refused |
-| A bar moved off the screen by the script that emulates the keyboard, in [Pragma: the tab bar is 252 px above the bottom of the screen instead of 0 px](./the-tab-bar-moved-by-the-script-that-placed-it.md) | `scripts/check-viewport-follows-keyboard.sh` | passes |
+| A bar moved off the screen by the script that emulates the keyboard, in [Pragma: the tab bar is 252 px above the bottom of the screen instead of 0 px](./the-tab-bar-moved-by-the-script-that-placed-it.md) | `scripts/gates/viewport-follows-keyboard.gate.ts`, which reads the viewport tag and no script | passes |

@@ -13,7 +13,7 @@ zone: stryker.shared.js
 recurs: none (the earlier timeout entries are gates that slow each other; here the mutant numbers alone change the cost)
 ---
 
-# full-suite: one pragma test passes its 5,000 ms limit on main, instead of the 2.5 to 4.9 s all 670 tests took on its pull request
+# full-suite: one pragma test exceeds its 5,000 ms limit on main, instead of the 2.5 to 4.9 s all 670 tests took on its pull request
 
 ## User impact
 
@@ -125,7 +125,7 @@ With the patch the same ratio read 1.08, 0.99 and 0.98.
 | a scan whose mutants carry the high numbers of main | `pnpm exec vitest run scripts/stryker-hit-counter.test.ts` | refused |
 | a workspace whose setup changed, as #430 did | `scripts/mutate-changed.sh`, by its test « dry-runs a workspace whose setup changed » | refused |
 | the files a widened mutate glob adds, as #527 did | `scripts/mutate-changed.sh`, by its test « mutates only the files a widened mutate glob adds » | refused |
-| The 3,000,000 pixels of #410 with this patch, on a machine at a load of 26 | `pnpm exec stryker run --dryRunOnly --mutate site/src/routes/concerts/poster-pdf.core.ts`, timed out once out of twice | passes |
+| The 3,000,000 pixels of #410 with this patch, on a machine at a load of 26 | `pnpm exec stryker run --dryRunOnly --mutate`, from `apps/pragma`, on `apps/pragma/site/src/routes/concerts/poster-pdf.core.ts`, timed out once out of twice | passes |
 | A page test that loses its kills in a file of another name, as #552 did | `echo apps/borsouvertures/site/src/routes/OpeningTrainerPage.test.tsx \| node scripts/paths-to-grade.ts` names no gated file | passes |
 | A test helper that changes alone | `echo apps/borsouvertures/site/src/routes/trainer-page.test-utils.tsx \| node scripts/paths-to-grade.ts` names no gated file | passes |
 

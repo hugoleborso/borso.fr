@@ -1,3 +1,4 @@
+import { parseSync, type Node, Visitor } from 'oxc-parser';
 import { ERADICATION_HEADING, readEradicationSection } from '../standards/provenance.core';
 import {
   readField,
@@ -27,6 +28,7 @@ const COMMAND_PATTERN = /`[^`<][^`]*`/;
 const CODE_SPAN_PATTERN = /`[^`]+`/g;
 const RUN_FILE_PATTERN = /(?<![\w@./*-])[\w@./-]+\.(?:tsx?|m?js|sh|pl|py)\b/g;
 const TEST_FILE_PATTERN = /\.test\.tsx?$/;
+const SWITCHED_OFF_PATTERN = /^(?:it|test|describe)\.(?:.+\.)?(?:skip|todo)(?:\.|$)/;
 const QUOTING_PATTERN = /[`\\]/g;
 const RETIRED_FIELD = 'eradication-level';
 export const KIND_FIELD = 'eradication-kind';
@@ -118,16 +120,59 @@ function removeQuoting(text: string): string {
   return text.replaceAll(QUOTING_PATTERN, '');
 }
 
+function describeChain(node: Node): string {
+  if (node.type === 'Identifier') return node.name;
+  if (node.type === 'CallExpression') return describeChain(node.callee);
+  if (node.type !== 'MemberExpression') return node.type;
+  return `${describeChain(node.object)}.${describeChain(node.property)}`;
+}
+
+const textsBySource = new Map<string, ReadonlySet<string>>();
+
+function readTextsOfRunTests(path: string, source: string): ReadonlySet<string> {
+  const texts = new Set<string>();
+  let switchedOffUntil = 0;
+  const keep = (start: number, text: string): void => {
+    if (start >= switchedOffUntil) texts.add(removeQuoting(text));
+  };
+  new Visitor({
+    CallExpression: ({ callee, end }) => {
+      if (SWITCHED_OFF_PATTERN.test(describeChain(callee)))
+        switchedOffUntil = Math.max(switchedOffUntil, end);
+    },
+    Literal: ({ start, value }) => {
+      if (typeof value === 'string') keep(start, value);
+    },
+    TemplateLiteral: ({ start, end }) => {
+      keep(start, source.slice(start, end));
+    },
+  }).visit(parseSync(path, source).program);
+  return texts;
+}
+
+function isCarriedByARunTest(path: string, source: string, way: string): boolean {
+  const texts = textsBySource.get(source) ?? readTextsOfRunTests(path, source);
+  textsBySource.set(source, texts);
+  const wanted = removeQuoting(way);
+  return [...texts].some((text) => text.includes(wanted));
+}
+
+function checkPassingWay({ way, run }: Way, readFile: ReadFile): readonly string[] {
+  return readRunFiles(run)
+    .filter((path) => (readFile(path) ?? '').trim() === '')
+    .map((path) => `"${way}" passes by ${path}, which is missing or empty; run the way again`);
+}
+
 function checkRefusedWay({ way, run }: Way, readFile: ReadFile): readonly string[] {
   return readRunFiles(run).flatMap((path) => {
     const text = readFile(path) ?? '';
     if (text.trim() === '') {
       return [`"${way}" is refused by ${path}, which is missing or empty; run the way again`];
     }
-    if (!TEST_FILE_PATTERN.test(path) || removeQuoting(text).includes(removeQuoting(way))) {
-      return [];
-    }
-    return [`"${way}" is refused by ${path}, and no test there carries that way in its title`];
+    if (!TEST_FILE_PATTERN.test(path) || isCarriedByARunTest(path, text, way)) return [];
+    return [
+      `"${way}" is refused by ${path}, and no test that runs there carries that way in its title`,
+    ];
   });
 }
 
@@ -135,13 +180,16 @@ export function checkMechanismStillThere(
   document: DantotsuDocument,
   readFile: ReadFile,
 ): readonly string[] {
-  const refused = readWays(document).filter(({ result }) => result === REFUSED);
+  const ways = readWays(document);
+  const refused = ways.filter(({ result }) => result === REFUSED);
+  const passing = ways.filter(({ result }) => result === PASSES);
   const isClaimed = isHeldByWays(document) && refused.length > 0;
   const paths = isClaimed ? readListValue(readField(document, 'eradication-paths')) : null;
   const gone = paths?.filter((path) => (readFile(path) ?? '').trim() === '') ?? [];
   return [
     ...gone.map((path) => `eradication path ${path} is missing or empty; run each way again`),
     ...refused.flatMap((way) => checkRefusedWay(way, readFile)),
+    ...passing.flatMap((way) => checkPassingWay(way, readFile)),
   ].map((problem) => `${document.slug}: ${problem}`);
 }
 

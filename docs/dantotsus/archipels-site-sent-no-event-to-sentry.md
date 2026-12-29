@@ -76,7 +76,9 @@ sends it as an attribute too.
 ## Eradication
 
 An application whose site does not import its reporting first, or reports under
-another name, is refused at the commit and in CI.
+another name, is refused at the commit and in CI. The gate opens the script the
+page loads first and reads it with a parser, so a comment counts for nothing and
+a renamed entry is still read.
 
 **Reference:** the commit adding this file.
 
@@ -97,6 +99,14 @@ The gate, with that line removed:
 | The name of another application kept as the tag | `scripts/gates/app-registration.gate.ts`, planted in Archipel | refused |
 | a site that imports the reporting for something else and never starts it | `scripts/gates/planted-defects.test.ts`, found by the review in Skull King, the application Archipel came from | refused |
 | a site reporting as another app, whose test holds the right name | `scripts/gates/planted-defects.test.ts`, found by the review in Banana Rush | refused |
-| The file imported, and the call that starts the SDK removed from it | `scripts/gates/app-registration.gate.ts`, planted in Archipel | passes |
+| a site that imports its reporting last | `scripts/gates/planted-defects.test.ts`, and planted in Archipel | refused |
+| a site whose reporting is started by a call, once the rest has loaded | `scripts/gates/planted-defects.test.ts`, the form Last Loop Lépin had | refused |
+| a site whose import of the reporting sits in a comment | `scripts/gates/planted-defects.test.ts`, and planted in Archipel | refused |
+| a site whose entry was renamed and lost its reporting | `scripts/gates/planted-defects.test.ts` | refused |
+| a site whose entry was renamed under a page that names the old one | `scripts/gates/planted-defects.test.ts`, and planted in Archipel | refused |
+| a site with its own name in a comment and another in the call | `scripts/gates/planted-defects.test.ts`, and planted in Archipel | refused |
+| a site whose reporting file no longer calls the start | `scripts/gates/planted-defects.test.ts` | refused |
+| an API whose logging file was renamed | `scripts/gates/planted-defects.test.ts`, the same silence in the rule beside this one | refused |
+| The call that starts the SDK moved into a function nobody calls | `scripts/gates/app-registration.gate.ts`, planted in Archipel. It looks for the call, not for who runs it | passes |
 | The address set to `undefined` in the code | `scripts/gates/app-registration.gate.ts`, planted in Archipel | passes |
 | A preview, which has no Sentry address | `docs/operator-backlog/pragma-preview-sentry-dsn.md`, read | passes |

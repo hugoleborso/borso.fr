@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isAcceptedRedirectUri } from './redirect-uri.core';
+import { isAcceptedRedirectUri } from '@borso/shared/oauth/redirect-uri';
 import type { ClientRegistration } from './oauth.schema';
 import type {
   AssistantGrantRow,

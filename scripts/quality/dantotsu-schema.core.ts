@@ -12,6 +12,7 @@ import {
   checkReturnedWays,
   checkWays,
   isHeldByWays,
+  WAYS_REQUIRED_FROM,
   type ReadFile,
 } from './dantotsu-ways.core';
 import { readDefectDot, type EngagedWeakPoint } from './weak-points.core';
@@ -85,6 +86,7 @@ export interface SchemaFacts {
   readonly trackedPaths: ReadonlySet<string>;
   readonly engagedWeakPoints: readonly EngagedWeakPoint[];
   readonly verifiedSlugs: ReadonlySet<string> | null;
+  readonly slugsAddedToMain: ReadonlySet<string>;
   readonly templateSections: readonly string[];
   readonly readFile: ReadFile;
 }
@@ -258,6 +260,17 @@ function checkPlacement(document: DantotsuDocument, facts: SchemaFacts): readonl
   ].map((problem) => `${document.slug}: ${problem}`);
 }
 
+function checkDateOfNewEntry(
+  document: DantotsuDocument,
+  { slugsAddedToMain }: SchemaFacts,
+): readonly string[] {
+  if (!slugsAddedToMain.has(document.slug) || isHeldByWays(document)) return [];
+  return [
+    `${document.slug}: is new and dated before ${WAYS_REQUIRED_FROM}, the day entries started to ` +
+      'run their ways; write the day it is added',
+  ];
+}
+
 function checkTags(document: DantotsuDocument): readonly string[] {
   const tags = readListValue(readField(document, 'tags'));
   if (tags !== null && tags.length > 0) return [];
@@ -334,6 +347,7 @@ export function selectSchemaProblems(
       ...checkEnumeratedFields(document),
       ...checkTitle(document),
       ...checkDate(document),
+      ...checkDateOfNewEntry(document, facts),
       ...checkPullRequestField(document, 'related-pr'),
       ...checkPlaceholders(document, fields),
       ...checkFixCommits(document, facts),

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { composeWireKey, indexOwnStarts, listChangedWires } from './changed-wires.core.ts';
+import {
+  composeWireKey,
+  indexOwnStarts,
+  listChangedWires,
+  listUngradedLines,
+} from './changed-wires.core.ts';
 
 function listOn(source: string, first: number, last = first): readonly string[] {
   return listChangedWires('Screen.tsx', source, [{ first, last }]).map(composeWireKey);
@@ -30,6 +35,14 @@ describe('listChangedWires', () => {
       'const a = b().c();',
       ['value 1:10-1:17', 'link 1:10-1:17'],
     ],
+    ['the default of a parameter', 'function f(a = b) {}', ['value 1:15-1:16']],
+    ['the default of a property', 'function f({ a = b }) {}', ['value 1:17-1:18']],
+    ['the value of a class field', 'class A { a = b; }', ['value 1:14-1:15']],
+    ['the label of a case', 'switch (a) { case b: }', ['value 1:18-1:19']],
+    ['a return with no value', 'function f() { return; }', ['statement 1:15-1:22']],
+    ['a step to the next turn', 'for (;;) { continue; }', ['statement 1:11-1:20']],
+    ['a way out of a loop', 'for (;;) { break; }', ['statement 1:11-1:17']],
+    ['the list a loop reads', 'for (const a of b) {}', ['list 1:16-1:17']],
     ['a call on a name, whole', 'a.b();', ['statement 1:0-1:6']],
     ['an object built from a call, whole', 'new (a().b)();', ['statement 1:0-1:14']],
     ['a call on a call, whole', 'a()();', ['statement 1:0-1:6']],
@@ -52,8 +65,8 @@ describe('listChangedWires', () => {
     ['an import', "import a from 'a';"],
     ['a type', 'type A = { b: string };'],
     ['what a pattern reads', 'function f({ a }) {}'],
-    ['a return with no value', 'function f() { return; }'],
     ['a sum in a loop', 'while (a) {}'],
+    ['the list of names a loop reads', 'for (const a in b) {}'],
   ])('leaves %s', (_what, source) => {
     expect(listOn(source, 1)).toEqual([]);
   });
@@ -118,5 +131,67 @@ describe('indexOwnStarts', () => {
       'value 1:10-2:11': { line: 1, column: 10 },
       'link 1:10-2:11': { line: 2, column: 3 },
     });
+  });
+});
+
+function listUngraded(source: string): readonly number[] {
+  const last = source.split('\n').length;
+  return listUngradedLines('Screen.tsx', source, [{ first: 1, last }]);
+}
+
+// @FollowsBlueprint test-pure-unit
+describe('listUngradedLines', () => {
+  it.each([
+    ['the head of a switch', 'switch (a) {}'],
+    ['the last case of a switch', 'switch (save()) {\n  default:\n}', 2],
+    ['the head of a switch, and none of its cases', 'switch (a) {\n  case b:\n}'],
+    ['the head of a loop', 'while (a) {}'],
+    ['a base class', 'class A extends B {}'],
+    ['a list of values', 'enum A { B }'],
+    ['an exported call', 'export default define();'],
+  ])('names %s, which no cut removes', (_what, source, count = 1) => {
+    expect(listUngraded(source)).toHaveLength(count);
+  });
+
+  it.each([
+    ['an import', "import a from 'a';"],
+    ['a re-export', "export { a as b } from 'a';\nexport * from 'b';"],
+    ['an export', 'export { a as b };'],
+    ['a type', 'type A = { b: string };\ninterface B { a: A }'],
+    ['an overload', 'function f(a: A): B;'],
+    ['the line that names a program', '#!/usr/bin/env node'],
+    ['a comment and a bracket', '// a\n\n{\n}'],
+    [
+      'the head of a function',
+      'export function f<A>(a: B<C>, { b, c: { d }, ...e }: F, [g]: H): I {}',
+    ],
+    ['the head of a class', 'export class A implements B {\n  private c: D;\n  e(f: G): H {}\n}'],
+    ['a name with no value', 'let a: B;'],
+    ['a refusal caught', 'try {\n} catch (error) {\n} finally {\n}'],
+    ['the head of a loop on a list', 'for (const [a, { b }] of c) {}'],
+    ['a list of types given to a call', 'const a = f<B>();'],
+    ['a line a cut holds', 'save(\n  a,\n  () => b,\n);'],
+    ['a function with no body of its own', 'const a = () =>\n  b;'],
+  ])('leaves %s', (_what, source) => {
+    expect(listUngraded(source)).toEqual([]);
+  });
+
+  it('names a line of a function, though a cut removes the whole function', () => {
+    const inside = 'const a = () => {\n  switch (b) {}\n};';
+
+    expect(listChangedWires('a.ts', inside, [{ first: 2, last: 2 }])).toHaveLength(1);
+    expect(listUngraded(inside)).toEqual([2]);
+    expect(listUngraded('const a = class {\n  @b c() {}\n};')).toEqual([2]);
+    expect(listUngraded('const a = (\n  b = c,\n) => d;')).toEqual([]);
+  });
+
+  it('reads the changed lines alone', () => {
+    const source = 'while (a) {}\nwhile (b) {}\nwhile (c) {}';
+    const changed = [
+      { first: 1, last: 1 },
+      { first: 3, last: 3 },
+    ];
+
+    expect(listUngradedLines('a.ts', source, changed)).toEqual([1, 3]);
   });
 });

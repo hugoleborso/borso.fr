@@ -3,8 +3,18 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { basename, join, relative, resolve } from 'node:path';
 import { readDiff } from './changed-statements.core.ts';
-import { indexOwnStarts, listChangedWires, type OwnStarts } from './changed-wires.core.ts';
-import { planWiringRuns, type UngradedFile, type WiringRun } from './wiring-plan.core.ts';
+import {
+  indexOwnStarts,
+  listChangedWires,
+  listUngradedLines,
+  type OwnStarts,
+} from './changed-wires.core.ts';
+import {
+  listRunOptions,
+  planWiringRuns,
+  type UngradedFile,
+  type WiringRun,
+} from './wiring-plan.core.ts';
 
 const NAME = '[wiring-survivors]';
 const REPOSITORY = resolve(import.meta.dirname, '..');
@@ -34,14 +44,32 @@ function listChangedFiles(): readonly string[] {
   );
 }
 
-function readOwnStarts(path: string): OwnStarts {
+interface ChangedFile {
+  readonly source: string;
+  readonly changed: Parameters<typeof listChangedWires>[2];
+}
+
+function readChangedFile(path: string): ChangedFile {
   const source = readFileSync(path, 'utf8');
   const isNew = readCommand('git', 'ls-tree', '--name-only', mergeBase, '--', path) === '';
   const changed = isNew
     ? [{ first: 1, last: source.split('\n').length }]
     : readDiff(readCommand('git', 'diff', '--unified=0', '--no-renames', mergeBase, '--', path))
         .changed;
+  return { source, changed };
+}
+
+function readOwnStarts(path: string): OwnStarts {
+  const { source, changed } = readChangedFile(path);
   return indexOwnStarts(listChangedWires(path, source, changed));
+}
+
+function listLinesNoCutReads(path: string): readonly string[] {
+  const { source, changed } = readChangedFile(path);
+  const lines = source.split('\n');
+  return listUngradedLines(path, source, changed).map(
+    (line) => `${path}:${String(line)}  ${String(lines[line - 1]).trim()}`,
+  );
 }
 
 function buildEnvironment(
@@ -62,11 +90,10 @@ function buildEnvironment(
 function cutWires(run: WiringRun, keys: string): number | null {
   const mutate = run.files.map((path) => relative(run.directory, path)).join(',');
   const config = join(REPOSITORY, 'stryker.wiring.config.js');
-  const oneAtATime = run.needsDatabase ? ['--concurrency', '1'] : [];
   try {
     return spawnSync(
       'pnpm',
-      ['exec', 'stryker', 'run', config, ...oneAtATime, '--mutate', mutate],
+      ['exec', 'stryker', 'run', config, ...listRunOptions(run), '--mutate', mutate],
       { cwd: run.directory, stdio: 'inherit', env: buildEnvironment(run, keys) },
     ).status;
   } catch {
@@ -108,5 +135,12 @@ if (ungraded.length > 0) {
     `${NAME} ${String(ungraded.length)} changed file(s) not graded, so no test is known to hold them`,
   );
   for (const { path, reason } of ungraded) console.log(`${path}  (${reason})`);
+}
+const uncutLines = plan.runs.flatMap(({ files }) => files.flatMap(listLinesNoCutReads));
+if (uncutLines.length > 0) {
+  console.log(
+    `${NAME} ${String(uncutLines.length)} changed line(s) not graded, because no cut removes them`,
+  );
+  for (const line of uncutLines) console.log(line);
 }
 process.exitCode = results.every(({ isPassing }) => isPassing) ? 0 : 1;

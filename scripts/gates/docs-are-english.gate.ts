@@ -1,4 +1,4 @@
-import { defineGate, HOLDS, refuseAs } from './runner.core.ts';
+import { defineGate, HOLDS, NOT_JUDGED, refuseAs } from './runner.core.ts';
 
 const MINIMUM_FRENCH_WORDS = 15;
 const MINIMUM_FRENCH_SHARE = 0.04;
@@ -32,13 +32,14 @@ export const gate = defineGate({
   scope: /^. docs\/(?:adr\/|features\/[^/]+\/[^/]+\/(?:spec|plan)\/)/u,
   subjects: ({ list }) => list(HELD_DOCUMENT).map((at) => ({ at })),
   isTouched: ({ at }, { paths }) => paths.has(at),
-  judge: ({ at }, { isOnMain, readStaged }) => {
-    if (isOnMain(at)) return HOLDS;
-    const words = listProseWords(readStaged(at));
+  judge: ({ at }, { isOnMain, read }) => {
+    if (isOnMain(at)) return NOT_JUDGED;
+    const words = listProseWords(read(at));
     const french = words.filter((word) => FRENCH_FUNCTION_WORDS.has(word)).length;
     if (french < MINIMUM_FRENCH_WORDS || french < words.length * MINIMUM_FRENCH_SHARE) return HOLDS;
     return refuseAs(`reads as French: ${french} French function words in ${words.length}`);
   },
+  mayJudgeNone: 'a branch may write no document',
   advice:
     'Specs, plans and ADRs are written in English, whatever a prompt asks. Quote a French product string in backticks or « guillemets ». See docs/dantotsus/the-prompt-that-outranked-claude-md.md.',
 });

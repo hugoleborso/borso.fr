@@ -43,10 +43,4 @@ describe('docs-are-english', () => {
   it('ignores a French file outside ADRs, specs and plans', () => {
     expect(countRefusals({ 'docs/features/talos/a-feature/kaizen.md': FRENCH_PROSE })).toBe(0);
   });
-
-  it('reads the staged copy, not the working tree', () => {
-    const tree = { [FRENCH_ADR]: ENGLISH_PROSE };
-
-    expect(listRefusalsOf(gate, { tree, staged: { [FRENCH_ADR]: FRENCH_PROSE } })).toHaveLength(1);
-  });
 });

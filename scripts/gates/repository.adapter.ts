@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { posix, resolve } from 'node:path';
 import type { Change, Repository } from './repository.types.ts';
 
 export type RepositoryView =
@@ -68,28 +68,53 @@ export function openRepository(root: string, view: RepositoryView): Repository {
       ? new Set()
       : new Set(listPaths('ls-tree', '-r', '-z', '--name-only', reference));
 
+  const staged = keepAnswer(() => new Set(listPaths('ls-files', '-z')));
+  const editedSinceStaged = keepAnswer(
+    () => new Set(listPaths('diff', '--name-only', '--no-renames', '-z')),
+  );
   const files = keepAnswer(() => {
+    if (view.kind === 'commit') return [...staged()];
     const removed = new Set(listPaths('ls-files', '-z', '--deleted'));
     const untracked =
       view.kind === 'checkout' ? listPaths('ls-files', '-z', '--others', '--exclude-standard') : [];
-    return [...new Set([...listPaths('ls-files', '-z'), ...untracked])].filter(
-      (path) => !removed.has(path),
-    );
+    return [...new Set([...staged(), ...untracked])].filter((path) => !removed.has(path));
   });
   const main = keepAnswer(() => readTreeOf(MAIN));
   const merged = keepAnswer(() => readTreeOf(MERGED_BRANCH));
   const branchStart = keepAnswer(() => readTreeOf(findGit('merge-base', MAIN, 'HEAD')));
   const range = (base: string) => [readGit('merge-base', base, 'HEAD').trim(), 'HEAD'];
 
+  const stagedFolders = keepAnswer(() => {
+    const folders = new Set<string>();
+    for (const path of staged()) {
+      for (let end = path.lastIndexOf('/'); end > 0; end = path.lastIndexOf('/', end - 1)) {
+        const folder = path.slice(0, end);
+        if (folders.has(folder)) break;
+        folders.add(folder);
+      }
+    }
+    return folders;
+  });
+  const isStaged = (path: string): boolean => staged().has(path) || stagedFolders().has(path);
+  const isIgnored = (path: string): boolean =>
+    run('git', ['check-ignore', '-q', path]).status === 0;
+
   return {
     list: (pattern) => files().filter((path) => pattern.test(path)),
-    read: (path) => readFileSync(resolve(root, path), 'utf8'),
-    readStaged: (path) =>
-      findGit('cat-file', '-e', `:${path}`) === null
-        ? readFileSync(resolve(root, path), 'utf8')
-        : readGit('show', `:${path}`),
-    has: (path) => existsSync(resolve(root, path)),
-    ignores: (path) => run('git', ['check-ignore', '-q', path]).status === 0,
+    read: (path) =>
+      view.kind === 'commit' && editedSinceStaged().has(path)
+        ? readGit('show', `:${path}`)
+        : readFileSync(resolve(root, path), 'utf8'),
+    has: (path) => {
+      const isOnDisk = existsSync(resolve(root, path));
+      if (view.kind !== 'commit') return isOnDisk;
+      const isInstalled = path.split('/').includes('node_modules');
+      return (
+        isStaged(posix.normalize(path).replace(/\/$/u, '')) ||
+        (isOnDisk && (isInstalled || isIgnored(path)))
+      );
+    },
+    ignores: isIgnored,
     isOnMain: (path) => main().has(path) || merged().has(path),
     isAddedByBranch: (path) => !main().has(path) && !branchStart().has(path),
     listChanges: () => {

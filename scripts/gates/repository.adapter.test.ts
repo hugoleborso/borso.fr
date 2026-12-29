@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -39,7 +39,7 @@ afterEach(() => {
 });
 
 describe('the files of a repository', () => {
-  it('are the tracked ones on a commit, and the ones git does not ignore in a checkout', () => {
+  it('are the staged ones on a commit, and the ones git does not ignore in a checkout', () => {
     const { root, git, write, open } = makeRepository();
     write('gone.md', 'gone\n');
     write('édition.md', 'accent\n');
@@ -51,29 +51,57 @@ describe('the files of a repository', () => {
 
     expect(repository.list(EVERY_FILE).toSorted()).toStrictEqual([
       '.gitignore',
+      'gone.md',
       'on-main.md',
       'édition.md',
     ]);
     expect(
       openRepository(root, { kind: 'checkout' }).list(/^(?:new|gone|map)\.md$/u),
     ).toStrictEqual(['new.md']);
-    expect(repository.has('new.md')).toBe(true);
-    expect(repository.has('gone.md')).toBe(false);
+    expect(repository.has('new.md')).toBe(false);
+    expect(repository.has('gone.md')).toBe(true);
+    expect(repository.has('generated/map.md')).toBe(true);
+    expect(repository.has('generated/none.md')).toBe(false);
+    expect(openRepository(root, { kind: 'checkout' }).has('new.md')).toBe(true);
+    expect(openRepository(root, { kind: 'checkout' }).has('gone.md')).toBe(false);
     expect(repository.ignores('generated/map.md')).toBe(true);
     expect(repository.ignores('new.md')).toBe(false);
   });
 
-  it('are read from disk, or as they are staged', () => {
+  it('has what is installed through a linked node_modules, which git does not call ignored', () => {
+    const { root, write, open } = makeRepository();
+    write('installed/.bin/tsx', 'tsx\n');
+    symlinkSync(join(root, 'installed'), join(root, 'node_modules'));
+
+    expect(open().has('node_modules/.bin')).toBe(true);
+    expect(open().has('node_modules/.none')).toBe(false);
+    expect(open().has('installed/.bin')).toBe(false);
+  });
+
+  it('has a folder of the index, however its path is written', () => {
     const { git, write, open } = makeRepository();
+    write('docs/a/b/one.md', 'one\n');
+    write('docs/a/b/two.md', 'two\n');
+    git('add', '.');
+
+    expect(open().has('docs/a/')).toBe(true);
+    expect(open().has('scripts/../docs')).toBe(true);
+    expect(open().has('docs/a/c')).toBe(false);
+  });
+
+  it('are read as they are staged on a commit, and from disk in a checkout', () => {
+    const { root, git, write, open } = makeRepository();
     write('a.md', 'staged\n');
+    write('gone.md', 'staged, then removed\n');
     git('add', '.');
     write('a.md', 'edited since\n');
+    rmSync(join(root, 'gone.md'));
 
-    expect(open().read('a.md')).toBe('edited since\n');
-    expect(open().readStaged('a.md')).toBe('staged\n');
-    write('new.md', 'new\n');
-    expect(open().readStaged('new.md')).toBe('new\n');
-    expect(() => open().readStaged('gone.md')).toThrow('ENOENT');
+    expect(open().read('a.md')).toBe('staged\n');
+    expect(open().read('gone.md')).toBe('staged, then removed\n');
+    expect(open().read('on-main.md')).toBe('main\n');
+    expect(openRepository(root, { kind: 'checkout' }).read('a.md')).toBe('edited since\n');
+    expect(() => open().read('never-there.md')).toThrow('ENOENT');
   });
 });
 

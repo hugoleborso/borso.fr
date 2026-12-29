@@ -74,14 +74,16 @@ its author met the question, and moved it to `packages/shared/random/`.
 
 The eight applications run one module, and each keeps one file with its name and
 its Sentry functions. `allowed-origin.core.ts`, a security rule in three
-identical copies, moved with it.
+identical copies, moved with it. So did `redirect-uri.core.ts`, which decides
+where an assistant may be sent with a code, and `token-hash.utils.ts`.
 
 ## Eradication
 
-The guide and both records now say to import. An added file with a function or a
-class, identical to one of another application or of `packages/shared/`, is
-refused at the commit and in CI. The check compares the content ids of git, and
-its `--list` prints the copies that remain, read from the files.
+The guide and both records now say to import. An added file with a function, a
+class or a table of data is refused at the commit and in CI when it is identical
+to one of another application, of the other side of its own, or of
+`packages/shared/`. The check compares the content ids of git, and its `--list`
+prints the copies that remain, read from the files.
 
 **Reference:** the commit adding this file.
 
@@ -109,6 +111,9 @@ The gate, on the request tracing copied into Talos again:
 | `service-worker.setup.ts` copied into one more application | `scripts/quality/check-repeated-modules.ts`, planted in a ninth application | refused |
 | an API that kept the name of the app it was copied from | `scripts/gates/planted-defects.test.ts` | refused |
 | refuses a copy when the same change deletes a file that looks like it | `scripts/quality/check-repeated-modules.test.ts`, found by the review, because git called the copy a rename | refused |
+| A file copied from the API of an application to its site | `scripts/quality/repeated-module.core.test.ts` | refused |
+| though it is a table of data | `scripts/quality/repeated-module.core.test.ts`, `export const LIMITS = { a: 1 }` | refused |
+| A copied table that imports from its application, such as `error-codes.core.ts` | `scripts/quality/repeated-module.core.test.ts`. The same words name another file there, as in the entry of each API | passes |
 | A copy with one line changed | `scripts/quality/check-repeated-modules.ts`, a comment added above the copied wide event | passes |
 | A correction typed in one of the copies that exist, such as `modal-dialog.adapter.ts` | `scripts/quality/check-repeated-modules.ts`, one copy edited | passes |
 | A scrubbing rule added to one `error-reporting.core.ts` and absent from the others | `scripts/quality/check-repeated-modules.ts`, Pragma's edited | passes |

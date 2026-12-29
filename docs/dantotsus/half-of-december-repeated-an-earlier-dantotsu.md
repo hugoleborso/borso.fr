@@ -98,8 +98,10 @@ this problem are in the table below.
 The level is no longer typed. An entry holds one table, its mechanism is run on
 each row, and one row that `passes` makes it open. An entry that says `recurs:`
 is refused until the earlier one carries its way. A refused row falls when the
-script or test that ran it is missing or empty, or when that test has no title
-carrying the way, so removing a mechanism opens its entry.
+script or test that ran it is missing or empty, or when no test that runs there
+holds the way as a text, in its title or in the table its titles come from. A
+comment and a skipped test hold nothing. A row that passes also names what is
+still there.
 
 **Reference:** the commit adding this file.
 
@@ -137,6 +139,11 @@ the-silent-class-left-as-a-proposal let this way through and does not say so; ad
 | A defect that returns, the earlier entry left as it was | `scripts/quality/check-dantotsu-front-matter.ts`, planted in this entry | refused |
 | `refused` beside a script that does not exist | `scripts/quality/check-dantotsu-front-matter.ts`, planted in this entry | refused |
 | The mechanism deleted later, or emptied with its path kept | `scripts/quality/check-dantotsu-front-matter.ts`, with the test of the rows above moved away, then emptied | refused |
+| A way written only in a comment of the test file | `scripts/quality/dantotsu-ways.core.test.ts` | refused |
+| A way whose test is skipped | `scripts/quality/dantotsu-ways.core.test.ts` | refused |
+| A way that passes beside a script that was deleted | `scripts/quality/dantotsu-ways.core.test.ts`, found in the entry on the keyboard that shrank a screen | refused |
+| An entry dated the day before the rule, to escape it | `scripts/quality/dantotsu-schema.core.test.ts`. The gate compares the entries with `origin/main` | refused |
+| A test that carries the way and checks something else | `scripts/quality/dantotsu-ways.core.ts`, read. It reads the texts, not the assertions | passes |
 | `refused` beside a script that exists and was never run | `scripts/quality/check-dantotsu-front-matter.ts`, planted in this entry | passes |
 | The mechanism still there, and nothing calls it | `scripts/quality/check-dantotsu-front-matter.ts`, with its line removed from `.husky/pre-commit` | passes |
 | A fix that creates the next defect | `scripts/quality/check-dantotsu-front-matter.ts`, with « The new cache drops failed reads » added here | passes |

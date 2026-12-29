@@ -39,6 +39,10 @@ function findReasonNotToGrade(path: string): string | null {
   return findWorkspace(path) === undefined ? 'in no workspace with tests' : null;
 }
 
+export function listRunOptions({ needsDatabase }: WiringRun): readonly string[] {
+  return needsDatabase ? ['--concurrency', '1'] : [];
+}
+
 // @FollowsBlueprint core-decision
 export function planWiringRuns(changed: readonly string[]): WiringPlan {
   const code = changed.filter(

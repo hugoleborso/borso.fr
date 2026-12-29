@@ -74,7 +74,7 @@ The entry of 27 October had the first half, « a hook guards a tool shape ». It
 
 A check declares an action, and `agent-actions.core.ts` alone knows its names. `check-settings.ts` refuses a name typed anywhere else under `scripts/hooks`. A server the application names by an id is read by the tool part of the name.
 
-Once a session, at the end of a turn, `hook-names-are-offered` compares the names with the tools the transcript lists. A blind hook goes to the hook count. The agent is told for the actions every session has. When the list cannot be read, it says so and records no success.
+Once a session, at the end of a turn, `hook-names-are-offered` compares the names with the tools the transcript lists. A blind hook goes to the hook count. The agent is told for the actions every session has. An action a shell command can also do, such as a merge, is blind as soon as the session offers tools of its server and none of them has a known name. When the list cannot be read, it says so and records no success.
 
 **Reference:** the commit adding this file.
 
@@ -115,6 +115,10 @@ Reading the 14 MB transcript of 29 December takes 143 to 294 ms, median of 11 ru
 | A long mockup through `publish_version` or `edit_version` | `node scripts/hooks/hook.ts`, before the call | refused |
 | A server named by an id, `mcp__<uuid>__publish_files` | `node scripts/hooks/hook.ts`, before the call | refused |
 | A pull request opened through a GitHub server named by an id | `node scripts/hooks/hook.ts`, before the call | refused |
+| `mcp__github__merge_pr` offered beside `Bash`, in place of `merge_pull_request` | `scripts/hooks/checks/hook-names-are-offered.core.ts`, given that list of tools, on the hooks of this repository, 15 pairs of hook and action named | refused |
+| finds a part of a name in | `scripts/hooks/agent-actions.core.test.ts`, with `endsWith('__send_message')`, `/publish_files$/` and `'create_session'` | refused |
+| A session resumed on another day with other tools | `scripts/hooks/checks/hook-names-are-offered.core.ts`, run with the marker of the first day there. Reading again needs the 14 MB transcript at each turn, or a clock the hooks do not have | passes |
+| The tools of a GitHub server named by an id, one of them renamed | `scripts/hooks/checks/hook-names-are-offered.core.ts`, given such tools, no hook named. Nothing in an id says GitHub | passes |
 | The right name with a renamed field, `WrapUp` with its question outside `ask` | `node scripts/hooks/hook.ts`, before the call | passes |
 | The same action by another tool, a file written with `mcp__github__push_files` | `node scripts/hooks/hook.ts`, before the call | passes |
 | A value inside the call, the skill `x:visual-validation` in a subagent | `node scripts/hooks/hook.ts`, before the call | passes |

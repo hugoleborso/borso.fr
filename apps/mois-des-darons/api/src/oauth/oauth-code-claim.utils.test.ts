@@ -7,7 +7,7 @@ import {
   readExchangedAuthorizationCode,
   selectAuthorizationCodeClaimIdentifier,
 } from './oauth-code-claim.utils';
-import { hashTokenHex } from '../helpers/crypto/token-hash.utils';
+import { hashTokenHex } from '@borso/shared/crypto/token-hash';
 
 const CODE_EXCHANGE = 'grant_type=authorization_code&code=the-code&client_id=client-1';
 

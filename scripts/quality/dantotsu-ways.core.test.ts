@@ -35,6 +35,10 @@ function describeRetiredPart(part: string): string {
   return `entry: ${part} left the template; the kind is in \`eradication-kind:\`, each way held or let through is a row, and the level is computed from them`;
 }
 
+function describeGoneFile(path: string): string {
+  return `entry: "a" passes by ${path}, which is missing or empty; run the way again`;
+}
+
 describe('readWays', () => {
   it('reads each row of the table, and stops where the table does', () => {
     const table = `${buildTable(REPORTED, PASSING)}\n\n| not | a | way |`;
@@ -216,8 +220,8 @@ describe('checkMechanismStillThere', () => {
         '| another | `apps/a/site/a.test.tsx` | refused |',
       ),
     ).toEqual([
-      'entry: "another" is refused by scripts/a.test.ts, and no test there carries that way in its title',
-      'entry: "another" is refused by apps/a/site/a.test.tsx, and no test there carries that way in its title',
+      'entry: "another" is refused by scripts/a.test.ts, and no test that runs there carries that way in its title',
+      'entry: "another" is refused by apps/a/site/a.test.tsx, and no test that runs there carries that way in its title',
     ]);
   });
 
@@ -231,9 +235,54 @@ describe('checkMechanismStillThere', () => {
     expect(judge(NEW_ENTRY, REPORTED)).toEqual([]);
   });
 
-  it('asks nothing of a way that passes, so a removed mechanism reopens its entry', () => {
+  it('A way written only in a comment of the test file', () => {
+    files.set('scripts/b.test.ts', "// the red square\n/* the red square */\nit('other', run);");
+    expect(judge(PATHS, '| the red square | `scripts/b.test.ts` | refused |')).toHaveLength(1);
+  });
+
+  it.each([
+    "it.skip('the red square', run)",
+    "it.todo('the red square')",
+    "describe.skip('shapes', () => { it('the red square', run); })",
+    "it.skip.each([['the red square']])('%s', run)",
+    'it(`other`, run); // the red square',
+    "it.concurrent.skip('the red square', run)",
+    "it.skip.each([[1]])('the red square', run)",
+    "describe.skip('a', () => { it.skip('b', run); it('the red square', run); })",
+  ])('A way whose test is skipped, or that only a comment holds: %s', (skipped) => {
+    files.set('scripts/c.test.ts', skipped);
+    expect(judge(PATHS, '| the red square | `scripts/c.test.ts` | refused |')).toHaveLength(1);
+  });
+
+  it.each([
+    "it.skip('other', run); it('the red square', run)",
+    "it.each([['the red square']])('%s', run)",
+    "const DEFECTS = { 'the red square': 1 }; it.each(Object.keys(DEFECTS))('%s', run)",
+    "it(`the red ${'square'}`, run); it(`the red square`, run)",
+    `it.each(["it.skip('a')"])('the red square: %s', run)`,
+    "it.skipIf(isSlow)('the red square', run)",
+    "it['only']('the red square', run)",
+    "'the red square'; it('other', run)",
+    "page.skip('intro'); it('the red square', run)",
+  ])('reads the title in %s', (test) => {
+    files.set('scripts/d.test.ts', test);
+    expect(judge(PATHS, '| the red square | `scripts/d.test.ts` | refused |')).toEqual([]);
+  });
+
+  it('asks no eradication path of an entry whose every way passes', () => {
     const fields = `${NEW_ENTRY}\neradication-paths: [scripts/gone.sh]`;
-    expect(judge(fields, '| a | `scripts/gone.sh` | passes |')).toEqual([]);
+    expect(judge(fields, '| a | `scripts/check-a.sh` | passes |')).toEqual([]);
+  });
+
+  it('A way that passes beside a script that was deleted', () => {
+    expect(judge(PATHS, '| a | `scripts/gone.sh` | passes |')).toEqual([
+      describeGoneFile('scripts/gone.sh'),
+    ]);
+    expect(judge(OLDER_ENTRY, '| a | `scripts/empty.sh` | passes |')).toEqual([
+      describeGoneFile('scripts/empty.sh'),
+    ]);
+    expect(judge(PATHS, '| a | `scripts/check-a.sh` | passes |')).toEqual([]);
+    expect(judge(PATHS, '| a | `scripts/a.test.ts` | passes |')).toEqual([]);
   });
 });
 

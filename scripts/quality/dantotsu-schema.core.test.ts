@@ -17,6 +17,7 @@ const FACTS: SchemaFacts = {
     '| `gate-measures-nothing` | A | factory | 2026-10-10 | B |\n| `other` | C | factory | 2026-10-10 | D |\n',
   ),
   verifiedSlugs: null,
+  slugsAddedToMain: new Set(),
   templateSections: ['## User impact', '## Eradication'],
   readFile: () => 'a rule',
 };
@@ -404,6 +405,19 @@ describe('an entry from the day its ways are run', () => {
     expect(check([buildEntry('one', FROM_THAT_DAY, oneWay)])).toEqual([
       expect.stringContaining('runs its mechanism on 1 way(s)'),
     ]);
+  });
+
+  it('An entry dated the day before the rule, to escape it', () => {
+    const facts: SchemaFacts = { ...FACTS, slugsAddedToMain: new Set(['new']) };
+    const escaping = buildEntry('new', { date: '2026-12-28' });
+
+    expect(check([escaping], facts)).toContain(
+      'new: is new and dated before 2026-12-29, the day entries started to run their ways; write the day it is added',
+    );
+    expect(check([buildEntry('on-main', { date: '2026-12-28' })], facts).join()).not.toContain(
+      'is new and dated',
+    );
+    expect(check([buildEntry('new', FROM_THAT_DAY, RUN_WAYS)], facts)).toEqual([]);
   });
 
   it('refuses a closed way whose mechanism has gone', () => {

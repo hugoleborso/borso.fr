@@ -89,6 +89,27 @@ describe('listBlindChecks', () => {
     ).toEqual([]);
   });
 
+  it('names an action a command can do when its own server offers the tool under another name', () => {
+    const checks = [waiting('gate', 'merge a pull request')];
+    const blind = [{ check: 'gate', action: 'merge a pull request' }];
+
+    expect(listBlindChecks(checks, new Set(['Bash', 'mcp__github__merge_pr']))).toEqual(blind);
+    expect(listBlindChecks(checks, new Set(['mcp__github__merge_pr']))).toEqual(blind);
+    expect(listBlindChecks(checks, new Set(['Bash', 'mcp__github__merge_pull_request']))).toEqual(
+      [],
+    );
+    expect(listBlindChecks(checks, new Set(['Bash', 'mcp__gitlab__merge']))).toEqual([]);
+  });
+
+  it('tells the agent of a renamed tool that merges', () => {
+    const checks = [waiting('gate', 'merge a pull request')];
+    const offered = new Set(['Bash', 'mcp__github__merge_pr']);
+
+    expect(describeBlindChecks(listBlindChecks(checks, offered))).toContain(
+      '- merge a pull request: gate waits for Bash, mcp__github__merge_pull_request',
+    );
+  });
+
   it('finds no blind hook of this repository among the tools of a cloud session', () => {
     expect(listBlindChecks(Object.values(CHECKS_BY_EVENT).flat(), new Set(CLOUD_TOOLS))).toEqual(
       [],

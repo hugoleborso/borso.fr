@@ -7,7 +7,6 @@ export type Tree = Readonly<Record<string, string | null>>;
 export interface PlantedRepository {
   readonly tree: Tree;
   readonly before?: Tree;
-  readonly staged?: Tree;
   readonly onMain?: readonly string[];
   readonly ignored?: readonly string[];
   readonly branch?: Branch;
@@ -42,11 +41,9 @@ function readFrom(tree: ReadonlyMap<string, string>, path: string): string {
 
 export function plantRepository(planted: PlantedRepository): Repository {
   const files = dropRemoved(planted.tree);
-  const staged = dropRemoved({ ...planted.tree, ...planted.staged });
   return {
     list: (pattern) => [...files.keys()].filter((path) => pattern.test(path)),
     read: (path) => readFrom(files, path),
-    readStaged: (path) => readFrom(staged, path),
     has: (path) => {
       const asked = posix.normalize(path).replace(/\/$/u, '');
       return [...files.keys()].some((file) => file === asked || file.startsWith(`${asked}/`));

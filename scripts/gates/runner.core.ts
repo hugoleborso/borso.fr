@@ -7,6 +7,7 @@ export interface Finding {
 
 export type Verdict =
   | { readonly kind: 'holds' }
+  | { readonly kind: 'not-judged' }
   | { readonly kind: 'broken'; readonly findings: readonly [Finding, ...Finding[]] }
   | { readonly kind: 'unreadable'; readonly why: string };
 
@@ -34,6 +35,7 @@ export interface Gate<Judged extends Subject> {
   readonly isTouched?: (subject: Judged, touched: Touched) => boolean;
   readonly subjectAt?: (path: string) => Judged;
   readonly mayBeEmpty?: string;
+  readonly mayJudgeNone?: string;
   readonly advice: string;
 }
 
@@ -46,6 +48,7 @@ export interface Refusal {
 export interface GateReport {
   readonly found: number;
   readonly read: number;
+  readonly notJudged: number;
   readonly refused: number;
   readonly refusals: readonly Refusal[];
   readonly emptiness: string | null;
@@ -60,12 +63,15 @@ export interface RunnableGate {
 }
 
 export const HOLDS: Verdict = { kind: 'holds' };
+export const NOT_JUDGED: Verdict = { kind: 'not-judged' };
 
 const GATE_FOLDER = 'scripts/gates/';
 const GATE_SUFFIX = '.gate.ts';
 const TEST_SUFFIX = '.test.ts';
 const NOTHING_RECOGNISED =
   'the gate recognised nothing to judge, so it cannot answer. Repair what it lists, or give the gate a written reason in `mayBeEmpty`';
+const NOTHING_JUDGED =
+  'the gate judged none of what it lists, so it cannot answer. Repair what it recognises, or give the gate a written reason in `mayJudgeNone`';
 
 export function judgeFindings(findings: readonly Finding[]): Verdict {
   const [first, ...others] = findings;
@@ -85,7 +91,7 @@ function describeError(error: unknown): string {
 }
 
 function listRefusals(at: string, verdict: Verdict): Refusal[] {
-  if (verdict.kind === 'holds') return [];
+  if (verdict.kind === 'holds' || verdict.kind === 'not-judged') return [];
   if (verdict.kind === 'unreadable') return [{ at, kind: 'unreadable', why: verdict.why }];
   return verdict.findings.map(({ why, line }) => ({
     at: line === undefined ? at : `${at}:${line}`,
@@ -141,13 +147,21 @@ function readSubjects<Judged extends Subject>(
 
 function refuseToAnswer<Judged extends Subject>({ advice }: Gate<Judged>, why: string): GateReport {
   const refusals: readonly Refusal[] = [{ at: 'the repository', kind: 'unreadable', why }];
-  return { found: 0, read: 0, refused: 1, refusals, emptiness: null, advice };
+  return { found: 0, read: 0, notJudged: 0, refused: 1, refusals, emptiness: null, advice };
 }
 
 function reportEmptiness<Judged extends Subject>(gate: Gate<Judged>): GateReport {
   const { mayBeEmpty, advice } = gate;
   if (mayBeEmpty === undefined) return refuseToAnswer(gate, NOTHING_RECOGNISED);
-  return { found: 0, read: 0, refused: 0, refusals: [], emptiness: mayBeEmpty, advice };
+  return {
+    found: 0,
+    read: 0,
+    notJudged: 0,
+    refused: 0,
+    refusals: [],
+    emptiness: mayBeEmpty,
+    advice,
+  };
 }
 
 function runGate<Judged extends Subject>(
@@ -159,12 +173,21 @@ function runGate<Judged extends Subject>(
   if (typeof found === 'string') return refuseToAnswer(gate, found);
   if (found.length === 0) return reportEmptiness(gate);
   const read = selectSubjects(gate, found, selection);
-  const refusalsBySubject = read
-    .map((subject) => listRefusals(subject.at, judgeOrSayWhyNot(gate, subject, repository)))
+  const judged = read.map((subject) => ({
+    at: subject.at,
+    verdict: judgeOrSayWhyNot(gate, subject, repository),
+  }));
+  const notJudged = judged.filter(({ verdict }) => verdict.kind === 'not-judged').length;
+  if (selection.kind === 'all' && notJudged === read.length && gate.mayJudgeNone === undefined) {
+    return refuseToAnswer(gate, NOTHING_JUDGED);
+  }
+  const refusalsBySubject = judged
+    .map(({ at, verdict }) => listRefusals(at, verdict))
     .filter((refusals) => refusals.length > 0);
   return {
     found: found.length,
     read: read.length,
+    notJudged,
     refused: refusalsBySubject.length,
     refusals: refusalsBySubject.flat(),
     emptiness: null,
@@ -194,8 +217,9 @@ export function describeCount(name: string, report: GateReport): string {
     report.read === report.found
       ? `${report.found} read`
       : `${report.read} of ${report.found} read`;
-  const holding = Math.max(0, report.read - report.refused);
-  return `[${name}] ${read}, ${holding} hold`;
+  const holding = Math.max(0, report.read - report.refused - report.notJudged);
+  const notJudged = report.notJudged === 0 ? '' : `, ${report.notJudged} not judged`;
+  return `[${name}] ${read}, ${holding} hold${notJudged}`;
 }
 
 export function describeRefusals(name: string, report: GateReport): readonly string[] {

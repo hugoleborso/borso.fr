@@ -96,8 +96,11 @@ the job that already runs the tests of `scripts/`.
 
 A gate writes `subjects()`, the list of what must be judged, with a wide and
 simple net such as every `<script` of a page. It writes `judge()`, which
-answers holds, broken or unreadable. The runner refuses an empty list unless
-the gate writes why it may be empty, and refuses a judge that crashes.
+answers holds, broken, unreadable or not judged. The runner refuses an empty
+list unless the gate writes why it may be empty, and refuses a judge that
+crashes. It counts what was not judged apart, and refuses a run over the whole
+tree that judged nothing unless the gate writes why. On a commit, a gate reads
+the index.
 
 **Reference:** the commit adding this file.
 
@@ -132,4 +135,10 @@ The runner, on an empty repository, then on two of the pages below:
 | The migrations folder renamed, with a bad migration inside | `scripts/gates/run.ts migration-sql-dsql-compat`, planted | refused |
 | A `VITE_` variable read by destructuring, or between brackets | `scripts/gates/run.ts frontend-env-vars`, planted | refused |
 | A document nobody can open, or a pattern that does not compile | `scripts/gates/run.ts docs-state-no-moment`, planted | refused |
+| a record edited in a folder whose name no one knows | `scripts/gates/planted-defects.test.ts`, with `validation/` renamed `reviews/` | refused |
+| refuses the gate when it judges none of the whole tree | `scripts/gates/runner.core.test.ts` | refused |
+| refuses a staged defect corrected on disk and not staged again | `scripts/gates/launch-gates.test.ts` | refused |
+| finds no shell gate beside the runner, where nothing makes it plant a defect | `scripts/gates/planted-defects.test.ts`, and `scripts/check-*.sh` planted in the tree | refused |
+| A knowledge entry staged with a defect, then corrected on disk | `scripts/gates/run.ts --staged knowledge-triggers`, planted. Its Python reader opens the files of the disk. CI reads the commit | passes |
+| a recording in a format no one named | `scripts/gates/planted-defects.test.ts`, `a.mkv` under `docs/` | refused |
 | A net that is too narrow, such as a script made with `createElement` | `scripts/gates/run.ts non-module-scripts`, planted | passes |

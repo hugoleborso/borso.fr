@@ -10,6 +10,7 @@ import {
   HOLDS,
   isGateCodeTouched,
   judgeFindings,
+  NOT_JUDGED,
   refuseAs,
   type Subject,
 } from './runner.core.ts';
@@ -53,6 +54,7 @@ describe('a gate that recognises nothing', () => {
     expect(report).toStrictEqual({
       found: 0,
       read: 0,
+      notJudged: 0,
       refused: 1,
       refusals: [
         {
@@ -103,6 +105,47 @@ describe('a gate that cannot list what it judges', () => {
   });
 });
 
+describe('a subject the gate does not judge', () => {
+  const judgeOnly =
+    (letter: string): Gate<Subject>['judge'] =>
+    ({ at }) =>
+      at === letter ? HOLDS : NOT_JUDGED;
+  const foreign: Gate<Subject> = { ...letters, judge: () => NOT_JUDGED };
+
+  it('is counted apart from those that hold', () => {
+    const report = defineGate({ ...letters, judge: judgeOnly('a.txt') }).run(repository, {
+      kind: 'all',
+    });
+
+    expect(report).toMatchObject({ read: 3, notJudged: 2, refused: 0, refusals: [] });
+    expect(describeCount('letters', report)).toBe('[letters] 3 read, 1 hold, 2 not judged');
+  });
+
+  it('refuses the gate when it judges none of the whole tree', () => {
+    const report = defineGate(foreign).run(repository, { kind: 'all' });
+
+    expect(report.refused).toBe(1);
+    expect(report.refusals).toStrictEqual([
+      {
+        at: 'the repository',
+        kind: 'unreadable',
+        why: 'the gate judged none of what it lists, so it cannot answer. Repair what it recognises, or give the gate a written reason in `mayJudgeNone`',
+      },
+    ]);
+  });
+
+  it('passes when the gate says why it may judge none, or on the files of one commit', () => {
+    const touched = { paths: new Set(['b.txt']), hasRemoval: false };
+    const excused = { ...foreign, mayJudgeNone: 'no letter is due' };
+
+    expect(defineGate(excused).run(repository, { kind: 'all' })).toMatchObject({
+      refused: 0,
+      notJudged: 3,
+    });
+    expect(defineGate(foreign).run(repository, { kind: 'touched', touched }).refused).toBe(0);
+  });
+});
+
 describe('a gate that judges', () => {
   it('counts what it read, and names every subject that does not hold', () => {
     const report = defineGate({
@@ -116,6 +159,7 @@ describe('a gate that judges', () => {
     expect(report).toStrictEqual({
       found: 3,
       read: 3,
+      notJudged: 0,
       refused: 2,
       refusals: [
         { at: 'a.txt:3', kind: 'broken', why: 'one' },
@@ -200,6 +244,7 @@ describe('what a gate prints', () => {
   const report: GateReport = {
     found: 5,
     read: 5,
+    notJudged: 0,
     refused: 2,
     refusals: [
       { at: 'a.txt:3', kind: 'broken', why: 'one' },
