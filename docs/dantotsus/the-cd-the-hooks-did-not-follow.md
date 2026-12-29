@@ -100,5 +100,5 @@ The same command on the real `hook.ts`, with main clean and the worktree not:
 | refuses a merge from the worktree the command moves to, when that one holds the work | `scripts/hooks/checks/merge-strands-no-work.core.test.ts`, planted in `scripts/hooks/checks/merge-strands-no-work.core.ts`. Before, the work left in the worktree is not seen | refused |
 | `bash run.sh`, where the script moves to a worktree | `node scripts/hooks/hook.ts`, on a worktree with 1 app file changed. It reads the folder the call starts in | passes |
 | A folder the parser does not read, as `cd $HOME/<worktree>`, `pushd <worktree>` or `cd` inside `bash -c` | `node scripts/hooks/hook.ts`, once for each, on the same worktree | passes |
-| A file written by its full path, from another checkout | `node scripts/hooks/hook.ts`, after `python3 <worktree>/a.py` | passes |
+| A file written by its full path, from another checkout | `node scripts/hooks/hook.ts`, after a Python command that writes to an absolute path | passes |
 | A new check calls `world.run('git', ...)` and names no folder | read in `scripts/hooks/check.core.ts`, where the type allows it | passes |

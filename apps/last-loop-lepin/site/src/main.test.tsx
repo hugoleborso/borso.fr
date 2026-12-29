@@ -4,8 +4,8 @@ import { expect, it, vi } from 'vitest';
 
 const loaded = vi.hoisted((): string[] => []);
 
-vi.mock('./observability/sentry', () => ({
-  initSentry: () => {
+vi.mock('@borso/shared/observability/browser-reporting', () => ({
+  startErrorReporting: () => {
     loaded.push('error reporting');
   },
 }));
