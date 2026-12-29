@@ -12,7 +12,10 @@
       "Bash(pnpm run db:read *)",
       "Bash(scripts/pr/merge-kaizen.sh)"
     ],
-    "deny": ["Bash(agent-browser install*)"]
+    "deny": [
+      "Bash(agent-browser install*)",
+      "mcp__claude-code-remote__send_message(session_id:@parent)"
+    ]
   },
   "hooks": {
     "SessionStart": [

@@ -33,4 +33,4 @@ Then prove the cause: in that old version, change the faulty line alone and repl
 - The checks the defect went through stay in the dantotsu. One that must change is part of the eradication.
 - Tell one story with one set of numbers. Say who each person is before you say what they thought, and give a count its unit.
 - Before you send it, run `/humanizer` on the text, then hand the screenshots alone to a fresh `Explore` agent that knows nothing of the subject. It says what each view told it and what it had to read twice. Rewrite those, and repeat until nothing stops it.
-- He answers by commenting on the page or in the chat, so no tab holds a button for it.
+- He answers by commenting on the page or in the chat, so no tab holds a button for it. His comment wakes the session, so never go and read them: that call asks him for a permission.
