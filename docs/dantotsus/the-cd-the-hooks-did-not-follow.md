@@ -102,5 +102,6 @@ The same command on the real `hook.ts`, with main clean and the worktree not:
 | stays where it was after a move in %s | `scripts/hooks/shell-command.core.test.ts`, planted in `scripts/hooks/shell-command.core.ts`. Before, a `cd` inside a pipe moved the rest of the command | refused |
 | `bash run.sh`, where the script moves to a worktree | `node scripts/hooks/hook.ts`, on a worktree with 1 app file changed. It reads the folder the call starts in | passes |
 | A folder the parser does not read, as `cd $HOME/<worktree>`, `cd ~/<worktree>`, `pushd <worktree>` or `cd` inside `bash -c` | `node scripts/hooks/hook.ts`, once for each, on the same worktree | passes |
+| Two commands in one pipe, `cd <worktree> \| pwd`, or a move after `!` or `time` | `scripts/hooks/shell-command.core.ts`, read by the review with each | passes |
 | A file written by its full path, from another checkout | `node scripts/hooks/hook.ts`, after a Python command that writes to an absolute path | passes |
 | A new check calls `world.run('git', ...)` and names no folder | read in `scripts/hooks/check.core.ts`, where the type allows it | passes |

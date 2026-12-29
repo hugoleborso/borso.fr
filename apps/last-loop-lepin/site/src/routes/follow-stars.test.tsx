@@ -244,6 +244,17 @@ describe('the follow stars of a live race', () => {
     expect(listFollowed()).toEqual(['Alice', 'Chloe']);
   });
 
+  it('keeps a follow answered after its page was left, before a reading that left first', async () => {
+    const client = await openRunnerList();
+    held.isHoldingFollows = true;
+    void client.invalidateQueries({ queryKey: ['follows', SLUG] });
+    await tapStar('Alice');
+    cleanup();
+    await answer('alice', following('alice', 'chloe'));
+    await answer('read', following('chloe'));
+    expect(client.getQueryData(['follows', SLUG])).toEqual({ runnerSlugs: ['chloe', 'alice'] });
+  });
+
   it('shows a runner followed from another tab once a follow is answered', async () => {
     await openRunnerList();
     followedOnTheServer.add('bruno');

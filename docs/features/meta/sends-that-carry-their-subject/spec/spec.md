@@ -52,7 +52,7 @@ It serves the volunteer who punches two runners arriving together, the organiser
 - The answer to a follow changes its own runner in the list on screen. The rest of the list it carries is ignored once a list is known.
 - A follow refused after its page was left is not said on the page opened again. His star is empty there, which shows it. Behaviour 3 treats a refused proposal the same way.
 - Each answer to a follow is followed by a new reading of the list, so a runner followed from another tab appears.
-- A decision of Talos being recorded holds its row in the history too, because taking it back could reach the server first.
+- A decision of Talos being recorded holds its row in the history too, so a row never offers to take back what is not recorded yet. The order at the server does not depend on it, because both writes share one scope and leave one after the other.
 - In Last Loop Lepin a mutation that serves several rows returns a `RowSend`, which has no `isPending` and no `error`. `useCorrectPunch` does not, because `PunchTimeField` has one mutation for its one punch.
 - `isAttemptOf` of the entrance form stays. It says when two passwords and emails are the same attempt, which is a rule of that form, and it was already right.
 - The name before a refused registration was added because the rows are free now. Without it, a refusal reads as the row tapped last.

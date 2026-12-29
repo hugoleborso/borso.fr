@@ -115,6 +115,8 @@ The gate, on the request tracing copied into Talos again:
 | though it is a table of data | `scripts/quality/repeated-module.core.test.ts`, `export const LIMITS = { a: 1 }` | refused |
 | though it is a table that imports from a package | `scripts/quality/repeated-module.core.test.ts`, planted in `scripts/quality/repeated-module.core.ts`. The first version let through any table with an import, and the review found it | refused |
 | A copied table that imports from its application, such as `error-codes.core.ts` | `scripts/quality/repeated-module.core.test.ts`. The same words name another file there, as in the entry of each API | passes |
+| passes, because it imports its application through an alias, | `scripts/quality/repeated-module.core.test.ts`, a table whose import starts with `@site/`, `@api/` or `@/`, planted in `scripts/quality/repeated-module.core.ts`. The second version refused it, and the review found it | refused |
+| A copied `enum`, or a table under `export default` | `scripts/quality/repeated-module.core.ts`, read by the review with both | passes |
 | A copy with one line changed | `scripts/quality/check-repeated-modules.ts`, a comment added above the copied wide event | passes |
 | A correction typed in one of the copies that exist, such as `modal-dialog.adapter.ts` | `scripts/quality/check-repeated-modules.ts`, one copy edited | passes |
 | A scrubbing rule added to one `error-reporting.core.ts` and absent from the others | `scripts/quality/check-repeated-modules.ts`, Pragma's edited | passes |

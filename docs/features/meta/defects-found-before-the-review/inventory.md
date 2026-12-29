@@ -41,7 +41,7 @@ maintainer inherits checks that were tried on the defects they refuse.
 8. A dantotsu whose table of ways holds a `passes` row is open. A `refused` row names a mechanism that exists.
 9. A TypeScript or JavaScript file added to an application, with a function, a class or a table of values, and identical to one of another application, is refused at the commit and in CI.
    - Case: a configuration at the root of an application, a stylesheet, or a table that imports from its application. It is accepted.
-10. A hook judges a command in the checkout its `cd` reaches. A move it cannot read, as `cd ~/x`, leaves it on the folder the call starts in.
+10. A hook judges a command in the checkout its `cd` reaches. A move it cannot read, as `cd ~/x`, leaves it on the last folder it could read.
    - Case: a merge. The checkout the call starts in is judged too, because the merge ends the container that holds both.
 
 ## Success

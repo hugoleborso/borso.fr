@@ -53,8 +53,9 @@ refuses the copy.
 - `-` A copy with one word changed is not identical, and passes.
 - `-` Someone starting an application has to move what it shares with another
   before the first commit, where a folder copy used to be enough.
-- `~` A file with no function or class, and a tool's configuration at the root of
-  an application, may stay identical. Each tool reads its own there.
+- `~` A file of types, a table that imports from its own application, and a
+  tool's configuration at the root of an application may stay identical. Each
+  tool reads its own there.
 
 ## Alternatives considered
 

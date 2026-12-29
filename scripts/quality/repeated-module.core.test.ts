@@ -92,6 +92,21 @@ describe('listRepeatedModules', () => {
     ],
     ['passes', "import {\n  A,\n} from '../a';\nexport const WORDS = { a: A };", 0],
     ['passes', "import { A } from '@domain/a.core';\nexport const WORDS = { a: A };", 0],
+    [
+      'passes, because it imports its application through an alias,',
+      "import { A } from '@site/lib/a';\nexport const WORDS = { a: A };",
+      0,
+    ],
+    [
+      'passes, because it imports its application through an alias,',
+      "import { A } from '@api/a';\nexport const WORDS = { a: A };",
+      0,
+    ],
+    [
+      'passes, because it imports its application through an alias,',
+      "import { A } from '@/a';\nexport const WORDS = { a: A };",
+      0,
+    ],
     ['passes', "import { app } from './app';\nexport const handler = handle(app);", 0],
     ['passes', "import './start';\nstart({ app: 'x' });", 0],
     ['passes', 'type Subclass = Functional;', 0],
