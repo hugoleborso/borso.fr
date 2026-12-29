@@ -136,3 +136,4 @@
 2026-12-29	feature-is-finished	block	2
 2026-12-29	merge-deploys-prod	context	1
 2026-12-29	notification-gets-no-reply	context	1
+2026-12-29	parent-writes-first	refuse	1
