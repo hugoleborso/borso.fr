@@ -12,19 +12,19 @@ import { Button } from '../atoms/Button';
 import { Show } from '../atoms/Show';
 import { SegmentedChoice } from '../atoms/SegmentedChoice';
 import { AdminRunnerRow } from '../molecules/AdminRunnerRow';
-import { type AdminErrorMessage, selectPunchError } from './admin-errors.core';
 import {
   selectMissedLoop,
   selectOutAtLoop,
   selectOutReasonKey,
   splitByDidNotFinish,
 } from './did-not-finish.core';
+import { type ReportFailure, sendAbout } from './send-about.utils';
 
 interface DidNotFinishPanelProps {
   readonly edition: RaceEditionDto;
   readonly ranked: readonly RankedRunnerDto[];
   readonly isFinishPrompted: boolean;
-  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
+  readonly onFailureChange: ReportFailure;
 }
 
 type DidNotFinishView = 'pending' | 'out' | 'in-race';
@@ -58,25 +58,15 @@ export function DidNotFinishPanel({
   const lists = splitByDidNotFinish(ranked);
 
   function confirmOut(entry: RankedRunnerDto): void {
-    onFailureChange(null);
-    void recordDidNotFinish
-      .mutateAsync({
-        editionSlug: edition.slug,
-        runnerSlug: entry.runner.slug,
-        outAtLoop: selectOutAtLoop(entry),
-        reason: 'manual',
-      })
-      .then(
-        () => {
-          recordAnalyticsEvent('dnf_validated', {
-            editionSlug: edition.slug,
-            runnerSlug: entry.runner.slug,
-          });
-        },
-        (error: unknown) => {
-          onFailureChange(selectPunchError(error, entry.runner.displayName));
-        },
-      );
+    const target = { editionSlug: edition.slug, runnerSlug: entry.runner.slug };
+    sendAbout(onFailureChange, {
+      send: recordDidNotFinish,
+      variables: { ...target, outAtLoop: selectOutAtLoop(entry), reason: 'manual' },
+      about: entry.runner.displayName,
+      onSent: () => {
+        recordAnalyticsEvent('dnf_validated', target);
+      },
+    });
   }
 
   function withdraw(entry: RankedRunnerDto): void {
@@ -100,20 +90,15 @@ export function DidNotFinishPanel({
       }),
     );
     for (const confirmed of listWhen(isConfirmed, entry)) {
-      onFailureChange(null);
-      void catchupPunch
-        .mutateAsync({ editionSlug: edition.slug, runnerSlug: confirmed.runner.slug, loopIndex })
-        .then(
-          () => {
-            recordAnalyticsEvent('correction_applied', {
-              editionSlug: edition.slug,
-              runnerSlug: confirmed.runner.slug,
-            });
-          },
-          (error: unknown) => {
-            onFailureChange(selectPunchError(error, confirmed.runner.displayName));
-          },
-        );
+      const target = { editionSlug: edition.slug, runnerSlug: confirmed.runner.slug };
+      sendAbout(onFailureChange, {
+        send: catchupPunch,
+        variables: { ...target, loopIndex },
+        about: confirmed.runner.displayName,
+        onSent: () => {
+          recordAnalyticsEvent('correction_applied', target);
+        },
+      });
     }
   }
 

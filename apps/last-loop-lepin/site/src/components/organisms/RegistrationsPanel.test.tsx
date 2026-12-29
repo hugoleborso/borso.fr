@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { i18next } from '../../i18n/i18n';
 import type { AdminRegistrationRowDto, RaceEditionDto } from '../../lib/race.types';
-import { AdminFailure } from './AdminFailure';
+import { RefusalText } from './RefusalText';
 import type { AdminErrorMessage } from './admin-errors.core';
 
 const EDITION: RaceEditionDto = {
@@ -69,7 +69,7 @@ function OrganiserPage() {
   const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
   return (
     <QueryClientProvider client={new QueryClient()}>
-      <AdminFailure failure={failure} />
+      <RefusalText failure={failure} />
       <RegistrationsPanel
         edition={EDITION}
         locale="fr"

@@ -193,7 +193,7 @@ export function RunnerList({
                       isFollowing={isFollowing}
                       isPending={controls.runnersBeingSaved.has(entry.runner.slug)}
                       onToggle={() => {
-                        controls.onToggle(entry.runner.slug, isFollowing);
+                        controls.onToggle(entry.runner, isFollowing);
                       }}
                     />
                   ))}

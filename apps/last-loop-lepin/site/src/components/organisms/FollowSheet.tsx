@@ -14,11 +14,12 @@ import { ProgressBar } from '../atoms/ProgressBar';
 import { Show } from '../atoms/Show';
 import { formatRank } from '../molecules/leaderboard-chip.utils';
 import { StandingMark } from '../molecules/StandingMark';
+import type { AdminErrorMessage } from './admin-errors.core';
 import type { FollowControls } from './follow-controls.types';
 import { FollowAlertSwitch } from './FollowAlertSwitch';
-import { FollowFailure } from './FollowFailure';
 import { FollowStar } from './FollowStar';
 import type { LiveAction } from './live-failure.core';
+import { RefusalText } from './RefusalText';
 import { listFollowedRunners } from './runner-focus.core';
 import { filterRunnerList } from './runner-list.core';
 
@@ -40,7 +41,7 @@ interface FollowSheetProps {
   readonly progressBySlug: ReadonlyMap<string, number>;
   readonly loopDistanceMetres: number;
   readonly follow: FollowControls;
-  readonly namesNotFollowed: readonly string[];
+  readonly followRefusal: AdminErrorMessage | null;
   readonly sheetBell: ReturnType<typeof useApplyPushBell>;
   readonly latestAction: LiveAction;
   readonly onAttempt: (action: LiveAction) => void;
@@ -55,7 +56,7 @@ export function FollowSheet({
   progressBySlug,
   loopDistanceMetres,
   follow: { followedSlugs, runnersBeingSaved, onToggle },
-  namesNotFollowed,
+  followRefusal,
   sheetBell,
   latestAction,
   onAttempt,
@@ -192,7 +193,7 @@ export function FollowSheet({
                     isFollowing={isFollowing}
                     isPending={runnersBeingSaved.has(entry.runner.slug)}
                     onToggle={() => {
-                      onToggle(entry.runner.slug, isFollowing);
+                      onToggle(entry.runner, isFollowing);
                     }}
                   />
                 </li>
@@ -200,8 +201,8 @@ export function FollowSheet({
             })}
           </ul>
         </Show>
-        <Show when={namesNotFollowed.length > 0 && isFollowLatest}>
-          <FollowFailure names={namesNotFollowed} />
+        <Show when={isFollowLatest}>
+          <RefusalText failure={followRefusal} />
         </Show>
         <FollowAlertSwitch
           applyBell={sheetBell}

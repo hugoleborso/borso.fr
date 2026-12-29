@@ -16,12 +16,8 @@ import { Button } from '../atoms/Button';
 import { SegmentedChoice } from '../atoms/SegmentedChoice';
 import { Show } from '../atoms/Show';
 import { BottomSheet } from '../molecules/BottomSheet';
-import {
-  type AdminErrorMessage,
-  selectRegistrationActionError,
-  type SheetRefusal,
-  selectSheetFailure,
-} from './admin-errors.core';
+import { type AdminErrorMessage, type SheetRefusal, selectSheetFailure } from './admin-errors.core';
+import { nameFailure, selectShownNames } from './send-refusal.core';
 import { selectSeatStatusLabelKey } from './registration-status.core';
 import {
   countRegistrations,
@@ -33,9 +29,10 @@ import {
   selectActionVariant,
   selectRowDisplayName,
 } from './registrations-panel.core';
-import { AdminFailure } from './AdminFailure';
+import { RefusalText } from './RefusalText';
 import { PasswordResetCard } from './PasswordResetCard';
 import { PasswordResetForm } from './PasswordResetForm';
+import { type ReportFailure, sendAbout } from './send-about.utils';
 import { selectKindLabelKey } from './shotgun-card.core';
 
 const EMPTY_ROWS: readonly AdminRegistrationRowDto[] = [];
@@ -54,7 +51,7 @@ interface RegistrationsPanelProps {
   readonly edition: RaceEditionDto;
   readonly locale: string;
   readonly failure: AdminErrorMessage | null;
-  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
+  readonly onFailureChange: ReportFailure;
 }
 
 // @FollowsBlueprint organism-mutation-panel
@@ -76,7 +73,7 @@ export function RegistrationsPanel({
   const mutationByAction = { paid: markPaid, refunded: markRefunded, withdrawn: markWithdrawn };
   const rows = registrations.data?.registrations ?? EMPTY_ROWS;
   const counts = countRegistrations(rows);
-  const isRefusalLong = selectNameSize(failure?.about ?? '') === 'long';
+  const isRefusalLong = selectNameSize(selectShownNames(failure?.about ?? [])) === 'long';
 
   function runAction(action: AdminRegistrationAction, row: AdminRegistrationRowDto): void {
     const name = selectRowDisplayName(row, t('admin.registrations.unclaimed'));
@@ -89,9 +86,10 @@ export function RegistrationsPanel({
         }),
       );
     for (const requestId of listWhen(isConfirmed, row.requestId)) {
-      onFailureChange(null);
-      mutationByAction[action].mutateAsync({ requestId }).catch((error: unknown) => {
-        onFailureChange(selectRegistrationActionError(error, name));
+      sendAbout(onFailureChange, {
+        send: mutationByAction[action],
+        variables: { requestId },
+        about: name,
       });
     }
   }
@@ -268,12 +266,19 @@ export function RegistrationsPanel({
                 idPrefix={`password-reset-${row.requestId}`}
                 email={row.email}
                 asksEmail={false}
-                onFailureChange={(refusal) => {
+                onFailureChange={(failed) => {
+                  const refusal = nameFailure(
+                    failed,
+                    selectRowDisplayName(row, t('admin.registrations.unclaimed')),
+                  );
                   setSheetRefusal({ requestId: row.requestId, failure: refusal });
                   onFailureChange(refusal);
                 }}
               />
-              <AdminFailure failure={selectSheetFailure(sheetRefusal, row.requestId, failure)} />
+              <RefusalText
+                failure={selectSheetFailure(sheetRefusal, row.requestId, failure)}
+                isNamedAround
+              />
             </BottomSheet>
           ))}
       </Show>

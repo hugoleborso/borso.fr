@@ -14,6 +14,7 @@ import {
   projectLoopProgressBySlug,
 } from '../components/organisms/course-map-markers.core';
 import { EditionAnnouncement } from '../components/organisms/EditionAnnouncement';
+import type { AdminErrorMessage } from '../components/organisms/admin-errors.core';
 import type { FollowControls } from '../components/organisms/follow-controls.types';
 import { FollowedRunnersStrip } from '../components/organisms/FollowedRunnersStrip';
 import { useFollowStars } from '../components/organisms/follow-stars.hook';
@@ -28,7 +29,6 @@ import { RaceOverBanner } from '../components/organisms/RaceOverBanner';
 import {
   buildRunnerFocus,
   listFollowedRunners,
-  listRunnerNames,
   selectFocusedRunner,
   selectRunnerToPunch,
 } from '../components/organisms/runner-focus.core';
@@ -81,10 +81,11 @@ export function SpectatorPage() {
   const passages = useEditionPassages(racingSlug);
   const events = useLiveEvents(racingSlug);
   const followed = useFollowedRunners(racingSlug);
-  const { runnersBeingSaved, runnersNotSaved, ...followStars } = useFollowStars(racingSlug);
+  const followStars = useFollowStars(racingSlug);
   const [latestAction, setLatestAction] = useState<LiveAction>('follow');
   const sheetBell = useApplyPushBell();
   const punch = useSelfPunch();
+  const [punchRefusal, setPunchRefusal] = useState<AdminErrorMessage | null>(null);
   const account = useSignedInAccount().data?.account ?? null;
   const myRegistration = useMyRegistration(racingSlug, account !== null);
   const [chosenSlug, setChosenSlug] = useState<string | null>(null);
@@ -104,8 +105,7 @@ export function SpectatorPage() {
     latestAction,
     onAttempt: setLatestAction,
     sheetBell,
-    punch,
-    namesNotFollowed: listRunnerNames(everyEntry, runnersNotSaved),
+    followRefusal: followStars.refusal,
   };
   const stations = registrationSettings.data?.registration.stations ?? EMPTY_STATIONS;
   const passageRows = passages.data?.passages ?? EMPTY_PASSAGES;
@@ -115,10 +115,10 @@ export function SpectatorPage() {
   const ownRunnerSlug = myRegistration.data?.registration?.runnerSlug ?? null;
   const follow: FollowControls = {
     followedSlugs,
-    runnersBeingSaved,
-    onToggle: (runnerSlug, isFollowing) => {
+    runnersBeingSaved: followStars.runnersBeingSaved,
+    onToggle: (runner, isFollowing) => {
       setLatestAction('follow');
-      followStars.toggle(runnerSlug, isFollowing);
+      followStars.toggle(runner, isFollowing);
     },
   };
 
@@ -187,7 +187,7 @@ export function SpectatorPage() {
               runnersInRace={areRunnersRead ? countStandingRunners(ranked) : null}
               isRaceOver={isOver}
             />
-            <LiveFailure {...liveAction} isDialogOpen={isDialogOpen} />
+            <LiveFailure {...liveAction} punchRefusal={punchRefusal} isDialogOpen={isDialogOpen} />
             <LiveTabs
               panels={{
                 map: (
@@ -241,7 +241,7 @@ export function SpectatorPage() {
                       focusedSlug={focusedRunner?.runner.slug ?? null}
                       onPick={setChosenSlug}
                       onOpenSheet={() => {
-                        followStars.clearFailure();
+                        followStars.clearRefusal();
                         setIsFollowSheetOpen(true);
                       }}
                     />
@@ -289,7 +289,9 @@ export function SpectatorPage() {
                 runner={runner}
                 editionSlug={raceEdition.slug}
                 loopIndex={selectPunchLoopIndex(raceEdition, nowMs)}
-                {...liveAction}
+                punch={punch}
+                onAttempt={setLatestAction}
+                onRefusalChange={setPunchRefusal}
                 onClose={() => {
                   setPunchingRunner(null);
                 }}

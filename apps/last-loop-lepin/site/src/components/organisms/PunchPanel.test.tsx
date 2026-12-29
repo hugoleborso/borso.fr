@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n';
 import { ApiError } from '../../lib/api-error';
 import type { RaceEditionDto, RankedRunnerDto } from '../../lib/race.types';
-import { AdminFailure } from './AdminFailure';
+import { RefusalText } from './RefusalText';
 import type { AdminErrorMessage } from './admin-errors.core';
 
 const registerPunch = vi.fn();
@@ -45,7 +45,7 @@ function PunchPanel(props: Omit<PunchPanelProps, 'isFailureShown' | 'onFailureCh
   const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
   return (
     <>
-      <AdminFailure failure={failure} />
+      <RefusalText failure={failure} />
       <ControlledPunchPanel
         {...props}
         isFailureShown={failure !== null}
@@ -261,7 +261,7 @@ describe('PunchPanel', () => {
 
   it('gives the undo back when it is refused, with the punch still shown, and forgets the message on the next try', async () => {
     const user = await punchAliceThenUndo(new TypeError('Failed to fetch'));
-    expect(screen.getByRole('alert').textContent).toBe('No connection. Try again.');
+    expect(screen.getByRole('alert').textContent).toBe('#1 Alice · No connection. Try again.');
     expect(screen.getByRole('button', { name: 'Punched · 1' })).toBeDefined();
     await user.click(screen.getByRole('button', { name: 'Undo' }));
     expect(voidPunch).toHaveBeenCalledTimes(2);
@@ -271,7 +271,7 @@ describe('PunchPanel', () => {
 
   it('does not offer to undo again a punch that no longer exists', async () => {
     await punchAliceThenUndo(new ApiError(404, { error: 'punch-not-found' }));
-    expect(screen.getByRole('alert').textContent).toBe('This punch no longer exists.');
+    expect(screen.getByRole('alert').textContent).toBe('#1 Alice · This punch no longer exists.');
     expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Punched · 0' })).toBeDefined();
   });

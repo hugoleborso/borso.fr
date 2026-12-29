@@ -20,13 +20,13 @@ import { Card, CardBody } from '../atoms/Card';
 import { Pill } from '../atoms/Pill';
 import { Show } from '../atoms/Show';
 import { TimeOfDayField } from '../molecules/TimeOfDayField';
-import { type AdminErrorMessage, selectPunchError } from './admin-errors.core';
 import {
   buildCorrectedFinishedAt,
   countRunnerLoopFinishes,
   selectPunchTone,
   selectToggledRunner,
 } from './correction-panel.core';
+import { type ReportFailure, sendAbout } from './send-about.utils';
 
 const PUNCH_ROW_CLASS =
   'grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 min-w-0 px-3 py-2.5 short:grid-cols-[24px_minmax(0,1fr)_auto_auto] short:gap-x-1 short:px-0 short:py-1 border-b border-line-soft sm:grid-cols-[32px_minmax(0,1fr)_auto_auto] sm:px-5';
@@ -36,7 +36,7 @@ const PUNCH_TIME_CELL_CLASS =
 
 interface CorrectionPanelProps {
   readonly edition: RaceEditionDto;
-  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
+  readonly onFailureChange: ReportFailure;
 }
 
 interface RunnerPunchesProps {
@@ -45,7 +45,7 @@ interface RunnerPunchesProps {
   readonly validLoopCount: number | null;
   readonly isOpen: boolean;
   readonly onToggle: () => void;
-  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
+  readonly onFailureChange: ReportFailure;
 }
 
 interface PunchTimeFieldProps {
@@ -54,7 +54,7 @@ interface PunchTimeFieldProps {
   readonly loopIndex: number;
   readonly runner: RunnerDto;
   readonly editionSlug: string;
-  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
+  readonly onFailureChange: ReportFailure;
 }
 
 function PunchTimeField({
@@ -71,18 +71,15 @@ function PunchTimeField({
   const correctedFinishedAt = buildCorrectedFinishedAt(finishedAt, timeOfDay);
 
   function saveCorrection(): void {
-    onFailureChange(null);
     for (const corrected of listPresent(correctedFinishedAt)) {
-      void correctPunch
-        .mutateAsync({ punchId, editionSlug, runnerSlug: runner.slug, finishedAt: corrected })
-        .then(
-          () => {
-            recordAnalyticsEvent('correction_applied', { editionSlug, punchId });
-          },
-          (error: unknown) => {
-            onFailureChange(selectPunchError(error, runner.displayName));
-          },
-        );
+      sendAbout(onFailureChange, {
+        send: correctPunch,
+        variables: { punchId, editionSlug, runnerSlug: runner.slug, finishedAt: corrected },
+        about: runner.displayName,
+        onSent: () => {
+          recordAnalyticsEvent('correction_applied', { editionSlug, punchId });
+        },
+      });
     }
   }
 
@@ -116,18 +113,17 @@ function RunnerPunches({
   const punches = useRunnerPunches(editionSlug, runner.slug, isOpen);
   const voidPunch = useVoidPunch();
   const punchesBeingCancelled = usePunchesBeingCancelled();
-  const rows = punches.data?.punches ?? [];
+  const rows = (punches.data?.punches ?? []).filter(({ id }) => !punchesBeingCancelled.has(id));
 
   function cancelPunch(punchId: string): void {
-    onFailureChange(null);
-    void voidPunch.mutateAsync({ punchId, editionSlug, runnerSlug: runner.slug }).then(
-      () => {
+    sendAbout(onFailureChange, {
+      send: voidPunch,
+      variables: { punchId, editionSlug, runnerSlug: runner.slug },
+      about: runner.displayName,
+      onSent: () => {
         recordAnalyticsEvent('correction_applied', { editionSlug, punchId });
       },
-      (error: unknown) => {
-        onFailureChange(selectPunchError(error, runner.displayName));
-      },
-    );
+    });
   }
 
   return (
@@ -189,7 +185,6 @@ function RunnerPunches({
                   onClick={() => {
                     cancelPunch(punch.id);
                   }}
-                  disabled={punchesBeingCancelled.has(punch.id)}
                 >
                   {t('admin.corrections.void-action')}
                 </Button>

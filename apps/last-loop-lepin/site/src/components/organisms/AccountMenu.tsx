@@ -80,7 +80,7 @@ export function AccountMenu({ account }: AccountMenuProps) {
       </Show>
       <button
         type="button"
-        className="flex min-h-11 items-center gap-2 self-start font-mono text-[13px] uppercase text-ink"
+        className="flex min-h-11 items-center gap-2 self-start font-mono text-[13px] uppercase text-ink disabled:opacity-50"
         disabled={signOut.isPending}
         onClick={() => {
           signOut.mutate();

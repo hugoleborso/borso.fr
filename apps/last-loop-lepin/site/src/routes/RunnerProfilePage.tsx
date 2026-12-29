@@ -6,7 +6,6 @@ import { WhenRead } from '../components/molecules/WhenRead';
 import { Screen } from '../components/atoms/Screen';
 import { Show } from '../components/atoms/Show';
 import { StandingBadge } from '../components/atoms/StandingBadge';
-import { FollowFailure } from '../components/organisms/FollowFailure';
 import { useFollowStars } from '../components/organisms/follow-stars.hook';
 import { countValidPunches } from '../components/organisms/runner-loop-history.core';
 import { RunnerProfileHeader } from '../components/organisms/RunnerProfileHeader';
@@ -108,13 +107,11 @@ export function RunnerProfilePage({ editionSlug, runnerSlug }: RunnerProfilePage
               isFollowable={liveSlug !== ''}
               isFollowing={isFollowing}
               isFollowPending={followStars.runnersBeingSaved.has(runnerSlug)}
+              followRefusal={followStars.refusal}
               onToggleFollow={() => {
-                followStars.toggle(runnerSlug, isFollowing);
+                followStars.toggle(profile, isFollowing);
               }}
             />
-            <Show when={followStars.runnersNotSaved.length > 0}>
-              <FollowFailure names={[profile.displayName]} />
-            </Show>
             {listPresent(entry).map((ranked) => (
               <RunnerStandingPanel
                 key="standing"

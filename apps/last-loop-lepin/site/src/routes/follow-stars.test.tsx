@@ -269,9 +269,7 @@ describe('the follow stars of a live race', () => {
     await tapStar('Bruno');
     await answer('alice', Response.json({ error: 'refused' }, { status: 500 }));
     await answer('bruno', following('bruno', 'chloe'));
-    expect(screen.getByRole('alert').textContent).toBe(
-      english.follow.failed.replace('{{name}}', 'Alice'),
-    );
+    expect(screen.getByRole('alert').textContent).toBe(`Alice · ${english.follow.failed}`);
     await tapStar('Alice');
     expect(screen.queryByRole('alert')).toBeNull();
   });
@@ -282,12 +280,10 @@ describe('the follow stars of a live race', () => {
     await tapStar('Bruno');
     await answer('bruno', Response.json({ error: 'refused' }, { status: 500 }));
     await answer('alice', Response.json({ error: 'refused' }, { status: 500 }));
-    expect(screen.getByRole('alert').textContent).toBe(
-      english.follow.failed.replace('{{name}}', 'Bruno, Alice'),
-    );
+    expect(screen.getByRole('alert').textContent).toBe(`Bruno, Alice · ${english.follow.failed}`);
   });
 
-  it('says on the page of a runner that his follow failed', async () => {
+  it('says in the header of a runner that his follow failed, without his name again', async () => {
     open(<RunnerProfilePage editionSlug={SLUG} runnerSlug="alice" />);
     await waitFor(() => {
       expect(findStars()).toHaveLength(1);
@@ -295,9 +291,9 @@ describe('the follow stars of a live race', () => {
     await tapStar('Alice');
     expect(screen.queryByRole('alert')).toBeNull();
     await answer('alice', Response.json({ error: 'refused' }, { status: 500 }));
-    expect(screen.getByRole('alert').textContent).toBe(
-      english.follow.failed.replace('{{name}}', 'Alice'),
-    );
+    const alert = screen.getByRole('alert');
+    expect(alert.textContent).toBe('Follow not saved. Try again.');
+    expect(alert.closest('header')?.textContent).toContain('Alice');
   });
 
   it('holds the star of a runner whose page is opened again while it is saved', async () => {

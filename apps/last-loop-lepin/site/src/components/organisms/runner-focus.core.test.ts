@@ -4,7 +4,6 @@ import type { RankedRunnerDto, RunnerStatusDto } from '../../lib/race.types';
 import {
   buildRunnerFocus,
   listFollowedRunners,
-  listRunnerNames,
   type RunnerFocusInputs,
   selectFocusedRunner,
   selectRunnerToPunch,
@@ -81,21 +80,6 @@ describe('selectRunnerToPunch', () => {
   it('gives a spectator nobody', () => {
     const spectator = { isOrganiser: false, ownKey: null };
     expect(selectRunnerToPunch(ranked, LEADER, spectator)).toBeNull();
-  });
-});
-
-describe('listRunnerNames', () => {
-  it('names each runner in the order asked, and keeps the address of one who left the list', () => {
-    const named = [LEADER, RUNNING_FOLLOWED].map((ranked) => ({
-      ...ranked,
-      runner: { ...ranked.runner, displayName: `${ranked.runner.slug} Martin` },
-    }));
-
-    expect(listRunnerNames(named, ['running', 'gone', 'leader'])).toEqual([
-      'running Martin',
-      'gone',
-      'leader Martin',
-    ]);
   });
 });
 

@@ -293,6 +293,12 @@ const PUNCH_SCREENS: readonly WalkedScreen[] = [
     answers: runnerAt(RUNNER_SLUG),
     sheets: [dialogOf('punch', PUNCH_BUTTON)],
   }),
+  live('punch refused after its dialog closed', {
+    answers: { ...runnerAt(RUNNER_SLUG), ...punched(refuse(400, { error: 'not-your-bib' })) },
+    steps: [PUNCH_BUTTON, CONFIRM_PUNCH, button(fr.common.action.close)],
+    shows: 'css=main [role=alert]',
+    data: PRESENT,
+  }),
   live('runner out', { answers: runnerAt(OUT_SLUG), sheets: [dialogOf('punch', PUNCH_BUTTON)] }),
   live('relay runner', {
     answers: runnerAt(RUNNER_SLUG, { ...RELAY_CONFIRMED, team: buildTeam(4) }),
@@ -602,6 +608,13 @@ const ARCHIVE_SCREENS: readonly WalkedScreen[] = [
     data: ['usual'],
   },
   { name: 'runner, live', address: `/r/${RUNNER_SLUG}`, now: RACING, device: FOLLOWING },
+  screen('runner, follow refused', `/r/${RUNNER_SLUG}`, {
+    now: RACING,
+    answers: FOLLOW_REFUSED,
+    steps: ['css=main header button[aria-pressed=false]'],
+    shows: 'css=main header [role=alert]',
+    data: PRESENT,
+  }),
   { name: 'runner, out', address: `/r/${OUT_SLUG}`, now: RACING },
   screen('runner, out and tied, in English', `/r/${OUT_SLUG}`, {
     now: RACING,
@@ -660,6 +673,7 @@ function admin(
   };
 }
 
+const REFUSED = 'css=main [role=alert]';
 const CORRECTION_TOGGLE = 'css=main li button:has-text("boucle") >> nth=0';
 
 const ADMIN_SCREENS: readonly WalkedScreen[] = [
@@ -691,6 +705,20 @@ const ADMIN_SCREENS: readonly WalkedScreen[] = [
     },
     data: PRESENT,
   }),
+  admin('keypad refused', [button('Clavier'), button('Chiffre 3'), button('Pointer')], {
+    answers: { ...RACING_ORGANISER, 'POST /api/admin/punches': () => refuse(500) },
+    shows: REFUSED,
+    data: PRESENT,
+  }),
+  admin(
+    'punch station refused',
+    [{ select: '#punch-place', option: 'ravito' }, 'css=main li button[data-tone] >> nth=0'],
+    {
+      answers: { ...RACING_ORGANISER, 'POST /api/admin/passages': () => refuse(500) },
+      shows: REFUSED,
+      data: PRESENT,
+    },
+  ),
   admin('punch, race over', [adminTab('Pointage')], {
     now: '2027-09-19T09:25:00.000Z',
     data: ['usual'],
@@ -705,8 +733,33 @@ const ADMIN_SCREENS: readonly WalkedScreen[] = [
   admin('dnf pending', [adminTab('DNF')]),
   admin('dnf out', [adminTab('DNF'), buttonLike('^DNF · ')]),
   admin('dnf in race', [adminTab('DNF'), buttonLike('^En course · ')]),
+  admin(
+    'dnf refused',
+    [
+      adminTab('DNF'),
+      `css=main li button:text-is("${fr.admin['did-not-finish']['confirm-action']}") >> nth=0`,
+    ],
+    {
+      answers: { ...RACING_ORGANISER, 'POST /api/admin/dnfs': () => refuse(500) },
+      shows: REFUSED,
+      data: PRESENT,
+    },
+  ),
   admin('corrections', [adminTab('Corrections')]),
   admin('correction open', [adminTab('Corrections'), CORRECTION_TOGGLE], { data: WITH_ROWS }),
+  admin(
+    'correction refused',
+    [
+      adminTab('Corrections'),
+      CORRECTION_TOGGLE,
+      `css=main li li button:text-is("${fr.admin.corrections['void-action']}") >> nth=0`,
+    ],
+    {
+      answers: { ...RACING_ORGANISER, 'DELETE /api/admin/punches/:id': () => refuse(500) },
+      shows: REFUSED,
+      data: PRESENT,
+    },
+  ),
   admin('registrations', [adminTab('Inscrits')]),
   admin(
     'registrations refused',

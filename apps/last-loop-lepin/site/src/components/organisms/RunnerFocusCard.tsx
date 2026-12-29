@@ -88,7 +88,7 @@ export function RunnerFocusCard({
             isFollowing={controls.followedSlugs.has(runner.slug)}
             isPending={controls.runnersBeingSaved.has(runner.slug)}
             onToggle={() => {
-              controls.onToggle(runner.slug, controls.followedSlugs.has(runner.slug));
+              controls.onToggle(runner, controls.followedSlugs.has(runner.slug));
             }}
           />
         ))}

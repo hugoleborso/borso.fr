@@ -5,8 +5,9 @@ import { BIB_TAKEN_REASON } from '@domain/runner-limits.core';
 import { ApiError } from '../../lib/api-error';
 import type { PhotoRejection } from './runner-form.core';
 import { type PasswordResetErrorKey, selectPasswordResetErrorKey } from './password-reset.core';
-import { type RegistrationErrorKey, selectRegistrationErrorKey } from './registration-status.core';
+import type { RegistrationErrorKey } from './registration-status.core';
 import { RunnerPhotoRejectedError, RunnerPhotoUploadFailedError } from './runner-photo.errors';
+import type { SelfPunchFailureKey } from './self-punch.core';
 import { summariseZodError } from './setup-form.utils';
 
 const CONFLICT_STATUS = 409;
@@ -39,6 +40,9 @@ export type AdminErrorKey =
   | PasswordResetErrorKey
   | 'self-punch.rejected.race-finished'
   | 'self-punch.no-connection'
+  | 'follow.failed'
+  | 'push.failed'
+  | SelfPunchFailureKey
   | 'common.error-detail';
 
 const EDITION_PART_LABEL_KEYS = {
@@ -75,25 +79,24 @@ export type ChangedPartName =
 
 export interface AdminErrorMessage {
   readonly key: AdminErrorKey;
-  readonly about?: string;
+  readonly about?: readonly string[];
   readonly changedParts?: readonly ChangedPartName[];
   readonly isSettingsSave?: true;
   readonly parameters: {
     readonly summary: string;
     readonly detail: string;
-    readonly name: string;
     readonly contentType: string;
     readonly status: string;
   };
 }
 
-function buildMessage(
+export function buildMessage(
   key: AdminErrorKey,
   overrides: Partial<AdminErrorMessage['parameters']> = {},
 ) {
   return {
     key,
-    parameters: { summary: '', detail: '', name: '', contentType: '', status: '', ...overrides },
+    parameters: { summary: '', detail: '', contentType: '', status: '', ...overrides },
   };
 }
 
@@ -124,16 +127,14 @@ function selectRefusalKey(body: unknown): AdminErrorKey | undefined {
   return refusal.success ? KEY_BY_REFUSAL_CODE.get(refusal.data.error) : undefined;
 }
 
-function selectCauseKey(error: unknown): AdminErrorKey | undefined {
+export function selectCauseKey(error: unknown): AdminErrorKey | undefined {
   if (error instanceof TypeError) return 'self-punch.no-connection';
   return error instanceof ApiError ? selectRefusalKey(error.body) : undefined;
 }
 
-function fallbackMessage(error: unknown, runnerName = ''): AdminErrorMessage {
+function fallbackMessage(error: unknown): AdminErrorMessage {
   if (error instanceof ApiError) {
-    return buildMessage(selectRefusalKey(error.body) ?? 'registration.error.generic', {
-      name: runnerName,
-    });
+    return buildMessage(selectRefusalKey(error.body) ?? 'registration.error.generic');
   }
   if (error instanceof TypeError) return buildMessage('self-punch.no-connection');
   return buildMessage('common.error-detail', { detail: readErrorDetail(error) });
@@ -248,23 +249,6 @@ export function selectRunnerCreateError(error: unknown): AdminErrorMessage {
   return fallbackMessage(error);
 }
 
-export function selectPunchError(error: unknown, runnerName: string): AdminErrorMessage {
-  if (readStatus(error) === CONFLICT_STATUS) {
-    return buildMessage('admin.punch.already-punched', { name: runnerName });
-  }
-  return fallbackMessage(error, runnerName);
-}
-
-export function selectRegistrationActionError(
-  error: unknown,
-  runnerName: string,
-): AdminErrorMessage {
-  return {
-    ...buildMessage(selectCauseKey(error) ?? selectRegistrationErrorKey(error)),
-    about: runnerName,
-  };
-}
-
 export interface SheetRefusal {
   readonly requestId: string;
   readonly failure: AdminErrorMessage | null;
@@ -309,21 +293,7 @@ export function forgetSettingsSaveFailure(
   return failure?.isSettingsSave === true ? null : failure;
 }
 
-const LONGEST_LIST_OF_CHANGED_NAMES = 40;
-const NAME_SEPARATOR = ', ';
-
-export function selectShownNames(names: readonly string[]): string {
-  const [first = '', ...others] = names;
-  let shown = first;
-  let hiddenCount = others.length;
-  for (const name of others) {
-    const longer = `${shown}${NAME_SEPARATOR}${name}`;
-    if (longer.length > LONGEST_LIST_OF_CHANGED_NAMES) break;
-    shown = longer;
-    hiddenCount -= 1;
-  }
-  return hiddenCount === 0 ? shown : `${shown} +${hiddenCount}`;
-}
+export const ALERTS_FAILURE: AdminErrorMessage = buildMessage('push.failed');
 
 export const ORGANISER_SIGN_OUT_FAILURE: AdminErrorMessage = buildMessage(
   'registration.error.generic',

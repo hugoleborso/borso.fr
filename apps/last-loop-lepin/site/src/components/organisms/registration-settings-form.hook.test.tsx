@@ -12,7 +12,7 @@ import { useCurrentEdition } from '../../lib/queries/editions';
 import { queryClient } from '../../lib/query-client.setup';
 import type { EditionSettingsDto, RaceEditionDto } from '../../lib/race.types';
 import type { AdminErrorMessage } from './admin-errors.core';
-import { AdminFailure } from './AdminFailure';
+import { RefusalText } from './RefusalText';
 import { RegistrationConfigPanel } from './RegistrationConfigPanel';
 import { SetupPanel } from './SetupPanel';
 
@@ -97,7 +97,7 @@ function Panels() {
   const current = useCurrentEdition();
   return (
     <>
-      <AdminFailure failure={failure} />
+      <RefusalText failure={failure} />
       {listPresent(current.data?.edition).map((edition) => (
         <div key={edition.slug}>
           <SetupPanel currentEdition={edition} locale="fr" now={NOW} onFailureChange={setFailure} />
@@ -118,7 +118,7 @@ function CreationPage() {
   const current = useCurrentEdition();
   return (
     <>
-      <AdminFailure failure={failure} />
+      <RefusalText failure={failure} />
       {listPresent(current.data).map(({ edition }) => (
         <SetupPanel
           key="setup"

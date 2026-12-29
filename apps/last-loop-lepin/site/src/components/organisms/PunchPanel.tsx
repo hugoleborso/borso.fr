@@ -14,13 +14,14 @@ import {
 } from '../../lib/queries/passages.queries';
 import { useRegisterPunch, useRunnersBeingPunched, useVoidPunch } from '../../lib/queries/punches';
 import type { RaceEditionDto, RankedRunnerDto, RunnerDto, StationDto } from '../../lib/race.types';
+import type { RowSend } from '../../lib/row-send.types';
 import { recordAnalyticsEvent } from '../../observability/sentry';
 import { type FilterChip, FilterChips } from '../atoms/FilterChips';
 import { HeadlineTicket } from '../atoms/HeadlineTicket';
 import { Select } from '../atoms/Select';
 import { Show } from '../atoms/Show';
 import { UndoBar } from '../atoms/UndoBar';
-import { type AdminErrorMessage, selectPunchError } from './admin-errors.core';
+import type { AdminErrorMessage } from './admin-errors.core';
 import { BibKeypad } from './BibKeypad';
 import {
   buildUndoRequests,
@@ -47,6 +48,7 @@ import {
 } from './punch-panel.core';
 import { PunchModeSwitch } from './PunchModeSwitch';
 import { RaceOverBanner } from './RaceOverBanner';
+import { type ReportFailure, sendAbout } from './send-about.utils';
 import { hasEditionEnded } from './spectator.core';
 
 const EMPTY_STATIONS: readonly StationDto[] = [];
@@ -71,14 +73,14 @@ interface PunchPanelProps {
   readonly now: Date;
   readonly isFinishPrompted: boolean;
   readonly isFailureShown: boolean;
-  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
+  readonly onFailureChange: ReportFailure;
 }
 
 /**
  * @Blueprint organism-mutation-panel
  * @BlueprintName Organism Mutation Panel
  * @BlueprintUsage Use for a panel whose controls each fire a mutation and have to look applied before the server answers.
- * @BlueprintDescription Each tile's click handler writes an immutable overlay through `withPendingPunch` and then awaits `mutateAsync`, whose refusal puts the overlay back with `withoutPendingPunch` and reaches the page even once the panel is gone, so the optimistic state is a value rather than an effect watching the request. A tile waits for its own write alone, read from the library's cache with `useMutationState`, because `isPending` of a mutation speaks of its last send whatever runner it was about. The overlay carries the loop it belongs to, so the next loop simply stops matching it and nothing has to clear it. The tiles themselves come from `listPunchTiles`, a pure projection over the standings, the clock and the overlay.
+ * @BlueprintDescription Each tile's click handler writes an immutable overlay through `withPendingPunch` and then sends the write through `sendAbout`, whose refusal names the runner, puts the overlay back with `withoutPendingPunch` and reaches the page even once the panel is gone, so the optimistic state is a value rather than an effect watching the request. A tile waits for its own write alone, read from the library's cache with `useMutationState`, because `isPending` of a mutation speaks of its last send whatever runner it was about. The overlay carries the loop it belongs to, so the next loop simply stops matching it and nothing has to clear it. The tiles themselves come from `listPunchTiles`, a pure projection over the standings, the clock and the overlay.
  */
 export function PunchPanel({
   edition,
@@ -138,76 +140,58 @@ export function PunchPanel({
     },
   ];
 
-  function undoPending(runner: RunnerDto, error: unknown): void {
-    setOverlay((current) => withoutPendingPunch(current, loopIndex, runner.slug));
-    onFailureChange(selectPunchError(error, runner.displayName));
+  function sendMark<Variables>(
+    runner: RunnerDto,
+    send: RowSend<Variables>,
+    variables: Variables,
+    onSent: (answer: unknown) => void,
+  ): void {
+    setOverlay((current) => withPendingPunch(current, loopIndex, runner.slug));
+    sendAbout(onFailureChange, {
+      send,
+      variables,
+      about: runner.displayName,
+      onSent,
+      onRefused: () => {
+        setOverlay((current) => withoutPendingPunch(current, loopIndex, runner.slug));
+      },
+    });
   }
 
   function markRunner(runner: RunnerDto): void {
-    onFailureChange(null);
-    setOverlay((current) => withPendingPunch(current, loopIndex, runner.slug));
+    const target = { editionSlug: edition.slug, runnerSlug: runner.slug };
+    const mark = { runnerSlug: runner.slug, label: describeRunnerForPunch(runner), loopIndex };
     if (station !== null) {
-      void recordPassage
-        .mutateAsync({
-          editionSlug: edition.slug,
-          runnerSlug: runner.slug,
-          loopIndex,
-          stationId: station.id,
-        })
-        .then(
-          () => {
-            setLastMark({
-              kind: 'passage',
-              stationId: station.id,
-              runnerSlug: runner.slug,
-              label: describeRunnerForPunch(runner),
-              loopIndex,
-            });
-          },
-          (error: unknown) => {
-            undoPending(runner, error);
-          },
-        );
+      sendMark(runner, recordPassage, { ...target, loopIndex, stationId: station.id }, () => {
+        setLastMark({ kind: 'passage', stationId: station.id, ...mark });
+      });
       return;
     }
-    void registerPunch.mutateAsync({ editionSlug: edition.slug, runnerSlug: runner.slug }).then(
-      (body: unknown) => {
-        recordAnalyticsEvent('loop_punched', {
-          editionSlug: edition.slug,
-          runnerSlug: runner.slug,
-        });
-        const punchId = readPunchId(body);
-        if (punchId === null) return;
-        setLastMark({
-          kind: 'punch',
-          punchId,
-          runnerSlug: runner.slug,
-          label: describeRunnerForPunch(runner),
-          loopIndex,
-        });
-      },
-      (error: unknown) => {
-        undoPending(runner, error);
-      },
-    );
+    sendMark(runner, registerPunch, target, (body) => {
+      recordAnalyticsEvent('loop_punched', target);
+      const punchId = readPunchId(body);
+      if (punchId === null) return;
+      setLastMark({ kind: 'punch', punchId, ...mark });
+    });
   }
 
   function undoLastMark(mark: LastMark): void {
-    onFailureChange(null);
     setLastMark(null);
     setOverlay((current) => withoutPendingPunch(current, mark.loopIndex, mark.runnerSlug));
-    const onError = (error: unknown) => {
-      const refusal = selectPunchError(error, mark.label);
-      onFailureChange(refusal);
-      if (refusal.key === 'admin.punch.punch-gone') return;
-      setLastMark((current) => current ?? mark);
-      setOverlay((current) => withPunchBack(current, mark.loopIndex, mark.runnerSlug));
+    const undo = {
+      about: mark.label,
+      onRefused: (refusal: AdminErrorMessage) => {
+        if (refusal.key === 'admin.punch.punch-gone') return;
+        setLastMark((current) => current ?? mark);
+        setOverlay((current) => withPunchBack(current, mark.loopIndex, mark.runnerSlug));
+      },
     };
     const requests = buildUndoRequests(mark, edition.slug);
-    for (const variables of listPresent(requests.voidPunch))
-      voidPunch.mutateAsync(variables).catch(onError);
+    for (const variables of listPresent(requests.voidPunch)) {
+      sendAbout(onFailureChange, { ...undo, send: voidPunch, variables });
+    }
     for (const variables of listPresent(requests.deletePassage)) {
-      deletePassage.mutateAsync(variables).catch(onError);
+      sendAbout(onFailureChange, { ...undo, send: deletePassage, variables });
     }
   }
 

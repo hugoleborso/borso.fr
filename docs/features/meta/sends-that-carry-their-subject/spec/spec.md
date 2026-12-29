@@ -23,7 +23,7 @@ It serves the volunteer who punches two runners arriving together, the organiser
 7. Last Loop Lepin, the punch keypad. While a runner is being punched, the bib of another runner can be punched.
 8. Last Loop Lepin, the punch grid. The runner being punched stays held until his own answer, even once another runner was punched after him.
 9. Last Loop Lepin, the punch grid. The passage of a runner being recorded at one station holds his tile at that station alone.
-10. Last Loop Lepin, the corrections. While one punch is being cancelled, the other punches of the runner can be cancelled.
+10. Last Loop Lepin, the corrections. While one punch is being cancelled, the other punches of the runner can be cancelled. A refused one comes back to the list on its own answer, while the others are still being cancelled.
 11. Last Loop Lepin, the withdrawals. While one runner is being recorded out or reinstated, the buttons of the other runners stay free, and his own are held.
 12. Last Loop Lepin, the registrations. While one entry is being marked paid, refunded or withdrawn, the buttons of the others stay free, and its own are held. A refusal opens on the name of its runner, as `Alice Martin · No connection. Try again.`
 13. Mois des darons, the team. A password given to one member never shows under the name of another.
@@ -31,7 +31,11 @@ It serves the volunteer who punches two runners arriving together, the organiser
 15. Talos, the memory search. While the results of a new text are read, those of the text before are off the screen.
 16. Last Loop Lepin, the stars of the live page, of the relay list, of the follow sheet and of a runner's page. While one runner is being followed, the stars of the others stay free, and his own is held until his own answer.
 17. Last Loop Lepin, the stars. Two runners followed one after the other are both followed, whichever answer arrives first. A list that was being read meanwhile takes neither off.
-18. Last Loop Lepin, the stars. A follow that failed names its runner, even when another one left after it. Two that failed name both runners, as far as 40 characters go. Past that, the first is named and the others are counted. The failure leaves at the next try.
+18. Last Loop Lepin, the stars. A follow that failed names its runner, even when another one left after it. Two that failed name both runners, as far as 40 characters go. Past that, as many as fit are named and the others are counted. The failure leaves at the next try.
+19. Last Loop Lepin, the punches, the withdrawals, the reinstatements, the corrections and the cancellations. A refusal opens on the name of its runner, as `Hugues Rambert · No connection. Try again.` It holds on the grid, on the keypad, at a station, and on the live page once the dialog of a punch is closed.
+20. Last Loop Lepin, the admin screens. Two sends refused before the next try name both runners. They keep the reason they share. With two reasons, the alert says `Something went wrong. Try again.`
+21. Last Loop Lepin. A button held while its send is recorded is faded, wherever the styles of the buttons are used.
+22. Last Loop Lepin, a runner's page. A refused follow is said beside his star, without his name, which the header already shows. The list of his loop times keeps its height.
 
 ## Success
 
@@ -56,6 +60,11 @@ It serves the volunteer who punches two runners arriving together, the organiser
 - In Last Loop Lepin a mutation that serves several rows returns a `RowSend`, which has no `isPending` and no `error`. `useCorrectPunch` does not, because `PunchTimeField` has one mutation for its one punch.
 - `isAttemptOf` of the entrance form stays. It says when two passwords and emails are the same attempt, which is a rule of that form, and it was already right.
 - The name before a refused registration was added because the rows are free now. Without it, a refusal reads as the row tapped last.
+- Every send about one runner among several leaves through `sendAbout`, which asks for the name of its subject and is the one place that writes a refusal. The function that wrote the refusals of the punches, the one of the registrations and the component of the follows are gone.
+- Three sentences lost the name they carried, because it now opens every refusal. `Alice already punched this loop.` reads `Alice · Already punched this loop.`
+- Three follows that fail name as many runners as fit in 40 characters, and count the rest, as `Hugues Rambert, Zoé Lefèvre +1`.
+- A new password refused for a registration names its runner once its sheet is closed. Inside the sheet, which shows the name, the reason stands alone.
+- A punch being cancelled is off the list because its send is in flight, and no longer because the list was changed ahead of the answer. Nothing has to be put back on a refusal, so one refusal waits for no other. The list is not read again once the cancellation is recorded, as before. No mutation of Last Loop Lepin writes ahead of its answer any more, and its query client dropped `keepLaterChanges`.
 - A refused registration joins the walk of `pnpm screens`. With the longest names no row showed whole under the refusal, with or without the name before it. A long email takes the condensed type, and the counts line leaves while a refusal carries a long name.
 - The memory search shows its spinner at each new text. It loses the steady list `keepPreviousData` gave it.
 - A cancelled decision of Talos holds the learning it is about. It leaves the proposal card free, as before.

@@ -25,8 +25,10 @@ const { App } = await import('./App');
 
 const HOUR_MS = 3_600_000;
 const SLUG = 'lepin-2027';
-const NOT_FOLLOWED = french.follow.failed.replace('{{name}}', 'Alice');
+const NOT_FOLLOWED = `Alice · ${french.follow.failed}`;
 const NO_CONNECTION = french['self-punch']['no-connection'];
+const ALICE_NO_CONNECTION = `Alice · ${NO_CONNECTION}`;
+const ALICE_INTERRUPTED = `Alice · ${french['self-punch'].interrupted}`;
 const GENERIC_FAILURE = french.registration.error.generic;
 const START_RACE = french.admin.setup['start-action'];
 const fromNow = (hours: number) => new Date(Date.now() + hours * HOUR_MS).toISOString();
@@ -410,7 +412,7 @@ describe('a write the network refuses', () => {
       await tap(/^Alice/);
       await tap(action);
       await loseNetwork();
-      expect(await readAlert()).toBe(NO_CONNECTION);
+      expect(await readAlert()).toBe(ALICE_NO_CONNECTION);
       await tap(action);
       expect(screen.queryByRole('alert')).toBeNull();
     },
@@ -434,7 +436,7 @@ describe('a write the network refuses', () => {
     for (const name of taps) await tap(name);
     await tap(french.admin.tab.setup);
     await loseNetwork();
-    expect(await readAlert()).toBe(NO_CONNECTION);
+    expect(await readAlert()).toBe(ALICE_NO_CONNECTION);
   });
 
   it.each([
@@ -450,7 +452,7 @@ describe('a write the network refuses', () => {
     await tap(french.admin['did-not-finish']['withdraw-action']);
     await tap(openedSince);
     await loseNetwork();
-    expect(await readAlert()).toBe(NO_CONNECTION);
+    expect(await readAlert()).toBe(ALICE_NO_CONNECTION);
   });
 
   it.each([french.admin.tab.setup, french.admin.tab.runners])(
@@ -831,7 +833,7 @@ describe('a write the network refuses', () => {
     await tap(/^En course/);
     await tap(french.admin['did-not-finish']['withdraw-action']);
     await loseNetwork();
-    expect(await readAlert()).toBe(NO_CONNECTION);
+    expect(await readAlert()).toBe(ALICE_NO_CONNECTION);
     await tap(french.admin.lock.submit);
     await loseNetwork();
     expect(await readAlert()).toBe(GENERIC_FAILURE);
@@ -999,7 +1001,7 @@ describe('a write the network refuses', () => {
     await loseNetwork();
     expect(listAlerts()).toEqual([]);
     await closePunch();
-    expect(listAlerts()).toEqual([french['self-punch'].interrupted]);
+    expect(listAlerts()).toEqual([ALICE_INTERRUPTED]);
   });
 
   it('says once on the live page that a punch failed when its dialog closed before the answer', async () => {
@@ -1010,7 +1012,7 @@ describe('a write the network refuses', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
     await loseNetwork();
-    expect(await readAlert()).toBe(french['self-punch'].interrupted);
+    expect(await readAlert()).toBe(ALICE_INTERRUPTED);
     await tap(french.live.focus.punch);
     expect(screen.queryByRole('alert')).toBeNull();
     await tap(french['self-punch']['confirm-action']);
@@ -1053,7 +1055,7 @@ describe('a write the network refuses', () => {
     await tap(french.admin.tab.punch);
     await tap(/^Pointer .*Alice$/);
     await loseNetwork();
-    expect(await readAlert()).toBe(NO_CONNECTION);
+    expect(await readAlert()).toBe(ALICE_NO_CONNECTION);
     await tap(french.admin.lock.submit);
     await loseNetwork();
     expect(await readAlert()).toBe(GENERIC_FAILURE);

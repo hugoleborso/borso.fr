@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useFollowStars } from './follow-stars.hook';
 
 const SLUG = 'lepin-2027';
+const ALICE = { slug: 'alice', displayName: 'Alice' };
+const BRUNO = { slug: 'bruno', displayName: 'Bruno' };
 const refusedRunners = new Set<string>();
 
 async function answerFollow(input: string | URL): Promise<Response> {
@@ -37,36 +39,39 @@ describe('useFollowStars', () => {
   it('names each runner whose follow was refused, until the next try', async () => {
     refusedRunners.add('alice').add('bruno');
     const stars = openStars();
-    expect(stars.current.runnersNotSaved).toEqual([]);
+    expect(stars.current.refusal).toBeNull();
 
     act(() => {
-      stars.current.toggle('alice', false);
-      stars.current.toggle('bruno', false);
+      stars.current.toggle(ALICE, false);
+      stars.current.toggle(BRUNO, false);
     });
     await waitFor(() => {
-      expect(stars.current.runnersNotSaved).toEqual(['alice', 'bruno']);
+      expect(stars.current.refusal).toMatchObject({
+        key: 'follow.failed',
+        about: ['Alice', 'Bruno'],
+      });
     });
 
     refusedRunners.clear();
     act(() => {
-      stars.current.toggle('alice', false);
+      stars.current.toggle(ALICE, false);
     });
-    expect(stars.current.runnersNotSaved).toEqual([]);
+    expect(stars.current.refusal).toBeNull();
   });
 
   it('forgets the refusal when it is asked to', async () => {
     refusedRunners.add('alice');
     const stars = openStars();
     act(() => {
-      stars.current.toggle('alice', false);
+      stars.current.toggle(ALICE, false);
     });
     await waitFor(() => {
-      expect(stars.current.runnersNotSaved).toEqual(['alice']);
+      expect(stars.current.refusal?.about).toEqual(['Alice']);
     });
 
     act(() => {
-      stars.current.clearFailure();
+      stars.current.clearRefusal();
     });
-    expect(stars.current.runnersNotSaved).toEqual([]);
+    expect(stars.current.refusal).toBeNull();
   });
 });

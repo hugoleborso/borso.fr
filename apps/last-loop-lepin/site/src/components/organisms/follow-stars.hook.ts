@@ -1,31 +1,38 @@
 import { useState } from 'react';
 import { useRunnersBeingFollowed, useToggleFollow } from '../../lib/queries/follows.queries';
+import type { RunnerDto } from '../../lib/race.types';
+import type { AdminErrorMessage } from './admin-errors.core';
+import { sendAbout } from './send-about.utils';
 
-const NO_RUNNERS: readonly string[] = [];
+export type FollowableRunner = Pick<RunnerDto, 'slug' | 'displayName'>;
 
 export interface FollowStars {
   readonly runnersBeingSaved: ReadonlySet<string | undefined>;
-  readonly runnersNotSaved: readonly string[];
-  readonly clearFailure: () => void;
-  readonly toggle: (runnerSlug: string, isFollowing: boolean) => void;
+  readonly refusal: AdminErrorMessage | null;
+  readonly clearRefusal: () => void;
+  readonly toggle: (runner: FollowableRunner, isFollowing: boolean) => void;
 }
+
+const selectFollowReason = () => 'follow.failed' as const;
 
 // @FollowsBlueprint hook-stateful-helper
 export function useFollowStars(editionSlug: string): FollowStars {
   const toggleFollow = useToggleFollow(editionSlug);
   const runnersBeingSaved = useRunnersBeingFollowed(editionSlug);
-  const [runnersNotSaved, setRunnersNotSaved] = useState(NO_RUNNERS);
+  const [refusal, setRefusal] = useState<AdminErrorMessage | null>(null);
 
-  function clearFailure(): void {
-    setRunnersNotSaved(NO_RUNNERS);
+  function clearRefusal(): void {
+    setRefusal(null);
   }
 
-  function toggle(runnerSlug: string, isFollowing: boolean): void {
-    clearFailure();
-    toggleFollow.mutateAsync({ runnerSlug, isFollowing }).catch(() => {
-      setRunnersNotSaved((others) => [...others, runnerSlug]);
+  function toggle(runner: FollowableRunner, isFollowing: boolean): void {
+    sendAbout(setRefusal, {
+      send: toggleFollow,
+      variables: { runnerSlug: runner.slug, isFollowing },
+      about: runner.displayName,
+      selectReason: selectFollowReason,
     });
   }
 
-  return { runnersBeingSaved, runnersNotSaved, clearFailure, toggle };
+  return { runnersBeingSaved, refusal, clearRefusal, toggle };
 }

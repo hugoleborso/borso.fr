@@ -2,7 +2,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ReactNode } from 'react';
+import { type Dispatch, type ReactNode, type SetStateAction, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n';
 import type {
@@ -10,6 +10,7 @@ import type {
   RaceEditionDto,
   RankedRunnerDto,
 } from '../../lib/race.types';
+import { RefusalText } from './RefusalText';
 import type { AdminErrorMessage } from './admin-errors.core';
 import { CorrectionPanel } from './CorrectionPanel';
 import { DidNotFinishPanel } from './DidNotFinishPanel';
@@ -130,37 +131,72 @@ async function answerSend(text: string, response: Response): Promise<void> {
   });
 }
 
-function open(panel: ReactNode) {
-  render(<QueryClientProvider client={new QueryClient()}>{panel}</QueryClientProvider>);
+type ReportFailure = Dispatch<SetStateAction<AdminErrorMessage | null>>;
+
+function AdminScreen({ panel }: { readonly panel: (report: ReportFailure) => ReactNode }) {
+  const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
+  return (
+    <>
+      <RefusalText failure={failure} />
+      {panel(setFailure)}
+    </>
+  );
+}
+
+function open(panel: (report: ReportFailure) => ReactNode) {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <AdminScreen panel={panel} />
+    </QueryClientProvider>,
+  );
   return userEvent.setup();
 }
 
+const refuse = () => Response.json({ error: 'refused' }, { status: 500 });
+const readAlert = () => screen.queryByRole('alert')?.textContent;
+const REFUSED = 'Something went wrong. Try again.';
+
 function openPunchPanel() {
-  return open(
+  return open((report) => (
     <PunchPanel
       edition={EDITION}
       ranked={IN_RACE}
       now={new Date(EDITION.startsAt)}
       isFinishPrompted={false}
       isFailureShown={false}
-      onFailureChange={vi.fn()}
-    />,
-  );
+      onFailureChange={report}
+    />
+  ));
 }
 
 function openDidNotFinishPanel(ranked: readonly RankedRunnerDto[]) {
-  return open(
+  return open((report) => (
     <DidNotFinishPanel
       edition={EDITION}
       ranked={ranked}
       isFinishPrompted={false}
-      onFailureChange={vi.fn()}
-    />,
-  );
+      onFailureChange={report}
+    />
+  ));
+}
+
+function openCorrections() {
+  return open((report) => <CorrectionPanel edition={EDITION} onFailureChange={report} />);
 }
 
 const findTile = (name: string) =>
   screen.getByRole<HTMLButtonElement>('button', { name: new RegExp(`^Punch .*${name}`) });
+
+async function punchBothOnKeypad() {
+  const user = openPunchPanel();
+  await user.click(screen.getByRole('button', { name: /keypad/i }));
+  for (const digit of ['1', '2']) {
+    await user.click(screen.getByRole('button', { name: `Digit ${digit}` }));
+    await user.click(screen.getByRole('button', { name: /^punch$/i }));
+  }
+  await vi.waitFor(() => expect(listRunnersSent()).toEqual(['Alice', 'Bruno']));
+  return user;
+}
 
 function listHeldButtons(name: string): readonly boolean[] {
   const row = screen.getByText(name).closest('li');
@@ -191,13 +227,8 @@ describe('a send in flight on the race screens', () => {
   });
 
   it('punches a second bib typed on the keypad while the first is being punched', async () => {
-    const user = openPunchPanel();
-    await user.click(screen.getByRole('button', { name: /keypad/i }));
-    for (const digit of ['1', '2']) {
-      await user.click(screen.getByRole('button', { name: `Digit ${digit}` }));
-      await user.click(screen.getByRole('button', { name: /^punch$/i }));
-    }
-    await vi.waitFor(() => expect(listRunnersSent()).toEqual(['Alice', 'Bruno']));
+    await punchBothOnKeypad();
+    expect(listRunnersSent()).toEqual(['Alice', 'Bruno']);
   });
 
   it('holds the first runner until his own answer, even once the second is answered', async () => {
@@ -224,7 +255,7 @@ describe('a send in flight on the race screens', () => {
   });
 
   it('leaves the other punches of a runner free while one is being cancelled', async () => {
-    const user = open(<CorrectionPanel edition={EDITION} onFailureChange={vi.fn()} />);
+    const user = openCorrections();
     await user.click(await screen.findByRole('button', { name: /Alice/ }));
     const [first] = await screen.findAllByRole('button', { name: 'Cancel' });
     if (first === undefined) throw new Error('no punch to cancel');
@@ -235,23 +266,17 @@ describe('a send in flight on the race screens', () => {
   });
 
   it('holds the registration being marked alone, and names it when it is refused', async () => {
-    const reportFailure = vi.fn<(failure: AdminErrorMessage | null) => void>();
-    const user = open(
-      <RegistrationsPanel
-        edition={EDITION}
-        locale="en"
-        failure={null}
-        onFailureChange={reportFailure}
-      />,
-    );
+    const user = open((report) => (
+      <RegistrationsPanel edition={EDITION} locale="en" failure={null} onFailureChange={report} />
+    ));
     const [first] = await screen.findAllByRole('button', { name: 'Mark refunded' });
     if (first === undefined) throw new Error('no registration to refund');
     await user.click(first);
     await vi.waitFor(() => expect(heldSends).toHaveLength(1));
     expect(new Set(listHeldButtons('Alice'))).toEqual(new Set([true]));
     expect(new Set(listHeldButtons('Bruno'))).toEqual(new Set([false]));
-    await answerSend('request-Alice', Response.json({ error: 'refused' }, { status: 500 }));
-    await vi.waitFor(() => expect(reportFailure.mock.lastCall?.[0]?.about).toBe('Alice'));
+    await answerSend('request-Alice', refuse());
+    await vi.waitFor(() => expect(readAlert()).toBe(`Alice · ${REFUSED}`));
   });
 
   it.each([
@@ -263,17 +288,79 @@ describe('a send in flight on the race screens', () => {
       action: 'Record withdrawal',
       status: { kind: 'in-race', lastLoop: 1 } as const,
     },
-  ])('holds the buttons of the runner being $act alone', async ({ view, action, status }) => {
-    const user = openDidNotFinishPanel([
-      buildEntry('Alice', 1, status),
-      buildEntry('Bruno', 2, status),
+  ])(
+    'holds the buttons of the runner being $act alone, and names him when it is refused',
+    async ({ view, action, status }) => {
+      const user = openDidNotFinishPanel([
+        buildEntry('Alice', 1, status),
+        buildEntry('Bruno', 2, status),
+      ]);
+      await user.click(screen.getByRole('button', { name: view }));
+      const [first] = screen.getAllByRole('button', { name: action });
+      if (first === undefined) throw new Error(`no « ${action} »`);
+      await user.click(first);
+      await vi.waitFor(() => expect(heldSends).toHaveLength(1));
+      expect(new Set(listHeldButtons('Alice'))).toEqual(new Set([true]));
+      expect(new Set(listHeldButtons('Bruno'))).toEqual(new Set([false]));
+      await answerSend('Alice', refuse());
+      await vi.waitFor(() => expect(readAlert()).toBe(`Alice · ${REFUSED}`));
+    },
+  );
+
+  it.each([
+    { place: 'grid', station: null },
+    { place: 'grid at a station', station: 'col' },
+  ])(
+    'names the runner refused on the $place, after another one was punched',
+    async ({ station }) => {
+      const user = openPunchPanel();
+      if (station !== null) await user.selectOptions(await screen.findByRole('combobox'), station);
+      await user.click(findTile('Alice'));
+      await user.click(findTile('Bruno'));
+      await vi.waitFor(() => expect(listRunnersSent()).toEqual(['Alice', 'Bruno']));
+      await answerSend('Bruno', Response.json({ punch: { id: 'bruno-1' } }));
+      await answerSend('Alice', refuse());
+      await vi.waitFor(() => expect(readAlert()).toBe(`Alice · ${REFUSED}`));
+      expect(findTile('Alice').disabled).toBe(false);
+    },
+  );
+
+  it('names the runner refused on the keypad, after another one was punched', async () => {
+    const user = await punchBothOnKeypad();
+    await answerSend('Alice', refuse());
+    await vi.waitFor(() => expect(readAlert()).toBe(`Alice · ${REFUSED}`));
+    await user.click(screen.getByRole('button', { name: 'Digit 1' }));
+    await user.click(screen.getByRole('button', { name: /^punch$/i }));
+    expect(readAlert()).toBeUndefined();
+  });
+
+  it('names both runners when both are refused, even for two reasons', async () => {
+    await punchBothOnKeypad();
+    await answerSend('Bruno', Response.json({ error: 'already-out' }, { status: 400 }));
+    await vi.waitFor(() => expect(readAlert()).toBe('Bruno · Already out.'));
+    await answerSend('Alice', refuse());
+    await vi.waitFor(() => expect(readAlert()).toBe(`Bruno, Alice · ${REFUSED}`));
+  });
+
+  it('brings a cancelled punch back on its own refusal, while another is being cancelled', async () => {
+    const user = openCorrections();
+    await user.click(await screen.findByRole('button', { name: /Alice/ }));
+    for (const left of [1, 0]) {
+      const [cancel] = await screen.findAllByRole('button', { name: 'Cancel' });
+      if (cancel === undefined) throw new Error('no punch to cancel');
+      await user.click(cancel);
+      await vi.waitFor(() =>
+        expect(screen.queryAllByRole('button', { name: 'Cancel' })).toHaveLength(left),
+      );
+    }
+    await answerSend('first', refuse());
+    await vi.waitFor(() => expect(readAlert()).toBe(`Alice · ${REFUSED}`));
+    await vi.waitFor(() => expect(screen.queryByText('L1')).not.toBeNull());
+    expect(screen.queryByText('L2')).toBeNull();
+    await answerSend('second', Response.json({ punch: { id: 'second' } }));
+    expect([screen.queryByText('L1') === null, screen.queryByText('L2') === null]).toEqual([
+      false,
+      true,
     ]);
-    await user.click(screen.getByRole('button', { name: view }));
-    const [first] = screen.getAllByRole('button', { name: action });
-    if (first === undefined) throw new Error(`no « ${action} »`);
-    await user.click(first);
-    await vi.waitFor(() => expect(heldSends).toHaveLength(1));
-    expect(new Set(listHeldButtons('Alice'))).toEqual(new Set([true]));
-    expect(new Set(listHeldButtons('Bruno'))).toEqual(new Set([false]));
   });
 });

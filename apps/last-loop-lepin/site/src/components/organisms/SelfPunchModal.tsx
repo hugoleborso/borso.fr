@@ -2,17 +2,20 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { openAsModalDialog } from '../../lib/modal-dialog.adapter';
 import { useSignedInAccount } from '../../lib/queries/auth';
-import type { useSelfPunch } from '../../lib/queries/punches';
+import type { SelfPunchVariables } from '../../lib/queries/punches';
 import { useMyRegistration } from '../../lib/queries/registration.queries';
 import type { RankedRunnerDto, TeamMemberDto } from '../../lib/race.types';
+import type { RowSend } from '../../lib/row-send.types';
 import type { LiveAction } from './live-failure.core';
 import {
   initialSelfPunchState,
   nextStep,
   readValidatedLoopIndex,
   selectFailureEvent,
+  selectPunchFailureKey,
   type SelfPunchState,
 } from './self-punch.core';
+import { type ReportFailure, sendAbout } from './send-about.utils';
 import { SelfPunchBody } from './SelfPunchBodies';
 
 const NO_RELAY_MEMBERS: readonly TeamMemberDto[] = [];
@@ -24,8 +27,9 @@ interface SelfPunchModalProps {
   readonly runner: RankedRunnerDto;
   readonly editionSlug: string;
   readonly loopIndex: number;
-  readonly punch: ReturnType<typeof useSelfPunch>;
+  readonly punch: RowSend<SelfPunchVariables>;
   readonly onAttempt: (action: LiveAction) => void;
+  readonly onRefusalChange: ReportFailure;
   readonly onClose: () => void;
 }
 
@@ -42,6 +46,7 @@ export function SelfPunchModal({
   loopIndex,
   punch,
   onAttempt,
+  onRefusalChange,
   onClose,
 }: SelfPunchModalProps) {
   const { t } = useTranslation();
@@ -57,8 +62,9 @@ export function SelfPunchModal({
   function confirmPunch(): void {
     onAttempt('punch');
     setState((current) => nextStep(current, { type: 'confirm-tap' }));
-    punch.mutate(
-      {
+    sendAbout(onRefusalChange, {
+      send: punch,
+      variables: {
         editionSlug,
         runnerSlug: runner.runner.slug,
         clientLat: null,
@@ -66,17 +72,17 @@ export function SelfPunchModal({
         clientAccuracyM: null,
         ranBySlotIndex,
       },
-      {
-        onSuccess: (body: unknown) => {
-          setState((current) =>
-            nextStep(current, { type: 'server-success', loopIndex: readValidatedLoopIndex(body) }),
-          );
-        },
-        onError: (error: unknown) => {
-          setState((current) => nextStep(current, selectFailureEvent(error)));
-        },
+      about: runner.runner.displayName,
+      selectReason: selectPunchFailureKey,
+      onSent: (body) => {
+        setState((current) =>
+          nextStep(current, { type: 'server-success', loopIndex: readValidatedLoopIndex(body) }),
+        );
       },
-    );
+      onRefused: (_refusal, error) => {
+        setState((current) => nextStep(current, selectFailureEvent(error)));
+      },
+    });
   }
 
   function retry(): void {

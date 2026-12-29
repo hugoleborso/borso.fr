@@ -1,39 +1,46 @@
 import { describe, expect, it } from 'vitest';
-import { selectLiveFailureKey } from './live-failure.core';
+import { ALERTS_FAILURE } from './admin-errors.core';
+import { buildRefusal } from './send-refusal.core';
+import { selectLiveFailure } from './live-failure.core';
+
+const followRefusal = buildRefusal(null, 'Alice', () => 'follow.failed');
+const punchRefusal = buildRefusal(null, 'Bruno', () => 'self-punch.interrupted');
 
 // @FollowsBlueprint test-pure-unit
-describe('selectLiveFailureKey', () => {
+describe('selectLiveFailure', () => {
   const everything = {
-    hasFollowFailed: true,
+    followRefusal,
+    punchRefusal,
     hasSheetAlertFailed: true,
-    punchFailureKey: 'self-punch.interrupted',
     isDialogOpen: false,
-  } as const;
+  };
   const nothing = {
-    hasFollowFailed: false,
+    followRefusal: null,
+    punchRefusal: null,
     hasSheetAlertFailed: false,
-    punchFailureKey: null,
     isDialogOpen: false,
-  } as const;
+  };
 
   it('says the failure of the latest action alone', () => {
-    expect(selectLiveFailureKey('follow', everything)).toBe('follow.failed');
-    expect(selectLiveFailureKey('sheet-alert', everything)).toBe('push.failed');
-    expect(selectLiveFailureKey('feed-alert', everything)).toBeNull();
-    expect(selectLiveFailureKey('punch', everything)).toBe('self-punch.interrupted');
+    expect(selectLiveFailure('follow', everything)).toBe(followRefusal);
+    expect(selectLiveFailure('sheet-alert', everything)).toBe(ALERTS_FAILURE);
+    expect(selectLiveFailure('feed-alert', everything)).toBeNull();
+    expect(selectLiveFailure('punch', everything)).toBe(punchRefusal);
   });
 
   it('says nothing when the latest action did not fail', () => {
-    expect(selectLiveFailureKey('follow', { ...nothing, hasSheetAlertFailed: true })).toBeNull();
-    expect(selectLiveFailureKey('sheet-alert', { ...nothing, hasFollowFailed: true })).toBeNull();
-    expect(selectLiveFailureKey('punch', nothing)).toBeNull();
+    expect(selectLiveFailure('follow', { ...everything, followRefusal: null })).toBeNull();
+    expect(selectLiveFailure('sheet-alert', { ...nothing, followRefusal })).toBeNull();
+    expect(selectLiveFailure('punch', { ...everything, punchRefusal: null })).toBeNull();
   });
 
-  it('leaves a punch to its dialog while it is open', () => {
-    expect(selectLiveFailureKey('punch', { ...everything, isDialogOpen: true })).toBeNull();
+  it('leaves a punch and the alerts to their dialog while it is open', () => {
+    const inDialog = { ...everything, isDialogOpen: true };
+    expect(selectLiveFailure('punch', inDialog)).toBeNull();
+    expect(selectLiveFailure('sheet-alert', inDialog)).toBeNull();
   });
 
-  it('leaves the alerts to the sheet while it is open', () => {
-    expect(selectLiveFailureKey('sheet-alert', { ...everything, isDialogOpen: true })).toBeNull();
+  it('writes the failure of the alerts with the key of its sentence', () => {
+    expect(ALERTS_FAILURE.key).toBe('push.failed');
   });
 });

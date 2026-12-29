@@ -100,7 +100,7 @@ export function usePunchesBeingCancelled(): ReadonlySet<string | undefined> {
   return new Set(punchIds);
 }
 
-// @FollowsBlueprint query-optimistic-mutation
+// @FollowsBlueprint query-pessimistic-mutation
 export function useVoidPunch(): RowSend<VoidPunchVariables> {
   const queryClient = useQueryClient();
   return useMutation({
@@ -113,21 +113,14 @@ export function useVoidPunch(): RowSend<VoidPunchVariables> {
       if (!response.ok) throw await readApiError(response);
       return response.json();
     },
-    onMutate: async (variables) => {
+    onSuccess: async (_answer, variables) => {
       const runnerKey = punchKeys.forRunner(variables.editionSlug, variables.runnerSlug);
       await queryClient.cancelQueries({ queryKey: runnerKey });
-      const previousPunches = queryClient.getQueryData<CachedPunchList>(runnerKey);
-      queryClient.setQueryData<CachedPunchList>(runnerKey, (old) =>
-        old === undefined
-          ? old
-          : { punches: old.punches.filter((punch) => punch.id !== variables.punchId) },
+      queryClient.setQueryData<CachedPunchList>(runnerKey, (known) =>
+        known === undefined
+          ? known
+          : { punches: known.punches.filter((punch) => punch.id !== variables.punchId) },
       );
-      return { previousPunches, runnerKey };
-    },
-    onError: (_error, _variables, context) => {
-      if (context?.previousPunches !== undefined) {
-        queryClient.setQueryData(context.runnerKey, context.previousPunches);
-      }
     },
   });
 }
@@ -191,7 +184,7 @@ export function useRecordDidNotFinish(): RowSend<RecordDidNotFinishVariables> {
  * @BlueprintUsage Use for a write whose result no cached query holds, so there is nothing to predict and nothing to invalidate.
  * @BlueprintDescription Carries a `mutationFn` and nothing else. The two other mutation shapes both exist to keep a cache honest, and writing an empty `onSuccess` here to look like them would claim a cache relationship that does not exist. What makes this correct rather than forgetful is the module header naming the query that does surface the write, which for a punch is the standings poll rather than a refetch this mutation could trigger.
  */
-export function useSelfPunch() {
+export function useSelfPunch(): RowSend<SelfPunchVariables> {
   return useMutation({
     mutationFn: async (variables: SelfPunchVariables) => {
       const response = await api.api['self-punches'].$post({ json: variables });

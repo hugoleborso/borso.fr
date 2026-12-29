@@ -16,7 +16,7 @@ import {
   type AdminErrorMessage,
   ORGANISER_SIGN_OUT_FAILURE,
 } from '../components/organisms/admin-errors.core';
-import { AdminFailure } from '../components/organisms/AdminFailure';
+import { RefusalText } from '../components/organisms/RefusalText';
 import {
   ADMIN_TABS,
   type AdminTabName,
@@ -182,7 +182,7 @@ export function AdminPage() {
               }}
             />
           </nav>
-          <AdminFailure failure={latestFailure} />
+          <RefusalText failure={latestFailure} />
           {listPresent(editionNeedingFinish).map((closingEdition) => (
             <FinishRacePrompt
               key={closingEdition.slug}

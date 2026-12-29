@@ -227,11 +227,11 @@
       "punched": "Pointé·e",
       "loop-count_one": "{{count}} boucle",
       "loop-count_other": "{{count}} boucles",
-      "already-punched": "{{name}} a déjà pointé pour cette boucle.",
-      "already-out": "{{name}} est déjà DNF.",
+      "already-punched": "Déjà pointé pour cette boucle.",
+      "already-out": "Déjà DNF.",
       "loop-not-started": "Cette boucle n'a pas encore commencé.",
       "punch-gone": "Ce pointage n'existe plus.",
-      "runner-not-in-edition": "{{name}} n'est pas dans cette édition.",
+      "runner-not-in-edition": "Absent de cette édition.",
       "station-gone": "Ce lieu de pointage n'existe plus.",
       "place-label": "Lieu de pointage",
       "place-finish": "Arrivée",
@@ -789,7 +789,7 @@
   "follow": {
     "start": "Suivre {{name}}",
     "stop": "Ne plus suivre {{name}}",
-    "failed": "{{name}} · Suivi non enregistré. Réessaie.",
+    "failed": "Suivi non enregistré. Réessaie.",
     "sheet": {
       "title": "Suivre",
       "count_one": "{{count}} suivi",

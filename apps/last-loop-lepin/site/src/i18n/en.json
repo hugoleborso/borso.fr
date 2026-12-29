@@ -227,11 +227,11 @@
       "punched": "Punched",
       "loop-count_one": "{{count}} loop",
       "loop-count_other": "{{count}} loops",
-      "already-punched": "{{name}} already punched this loop.",
-      "already-out": "{{name}} is already out.",
+      "already-punched": "Already punched this loop.",
+      "already-out": "Already out.",
       "loop-not-started": "This loop has not started yet.",
       "punch-gone": "This punch no longer exists.",
-      "runner-not-in-edition": "{{name}} is not in this edition.",
+      "runner-not-in-edition": "Not in this edition.",
       "station-gone": "This punching place no longer exists.",
       "place-label": "Where you punch",
       "place-finish": "Finish line",
@@ -789,7 +789,7 @@
   "follow": {
     "start": "Follow {{name}}",
     "stop": "Stop following {{name}}",
-    "failed": "{{name}} · Follow not saved. Try again.",
+    "failed": "Follow not saved. Try again.",
     "sheet": {
       "title": "Follow",
       "count_one": "{{count}} followed",
