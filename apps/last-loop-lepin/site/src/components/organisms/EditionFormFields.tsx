@@ -102,11 +102,11 @@ export function EditionFormFields({
         />
       </div>
       <Show when={scheduleErrorKey !== null}>
-        <ErrorText className="short:col-span-full short:font-display! short:text-[11px]! short:leading-none!">
+        <ErrorText className="short:col-span-full short:font-display! short:text-[11px]! short:leading-tight!">
           {t(scheduleErrorKey ?? 'admin.setup.ends-before-start')}
         </ErrorText>
       </Show>
-      <div className="grid grid-cols-[104px_minmax(0,1fr)] items-start gap-3 short:grid-cols-[84px_minmax(0,1fr)] short:gap-1">
+      <div className="grid grid-cols-[104px_minmax(0,1fr)] items-start gap-3 short:grid-cols-[minmax(0,84px)_minmax(94px,1fr)] short:gap-1">
         <FormField
           id={`${idPrefix}-interval`}
           label={t('admin.setup.interval')}

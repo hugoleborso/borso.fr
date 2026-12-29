@@ -60,12 +60,12 @@ export function PaymentInstructionsCard({
           <span className="font-mono text-[12px] font-semibold uppercase tracking-[2px]">
             {t('payment.edition', { year: editionYear })}
           </span>
-          <span className="font-display text-[26px] short:text-[22px] font-black uppercase leading-none">
+          <span className="font-display type-26 short:type-22 font-black uppercase leading-tight">
             {t(KIND_TITLE_KEY_BY_KIND[kind])}
           </span>
         </div>
         <div className="flex w-28 shrink-0 items-center justify-center border-l-2 border-dashed border-ink bg-rust text-on-rust">
-          <span className="font-display text-[28px] short:text-[24px] font-black leading-none">
+          <span className="font-display type-28 short:type-24 font-black leading-none">
             {formatEuros(instructions.amountCents, locale)}
           </span>
         </div>
@@ -86,7 +86,7 @@ export function PaymentInstructionsCard({
         <button
           type="button"
           disabled={isDeclaring}
-          className="flex min-h-12 items-center justify-between gap-2 border-2 border-ink bg-rust px-4 font-display text-[22px] font-black uppercase text-on-rust disabled:opacity-50"
+          className="flex min-h-12 items-center justify-between gap-2 border-2 border-ink bg-rust px-4 font-display type-22 font-black uppercase text-on-rust disabled:opacity-50"
           onClick={onDeclare}
         >
           {t(selectLabel(isDeclaring, 'payment.declaring', 'payment.declare'))}

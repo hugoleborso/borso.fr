@@ -190,7 +190,19 @@
     "unicorn-js/consistent-boolean-name": "error",
     "unicorn-js/prefer-early-return": "error",
     "unicorn-js/no-top-level-assignment-in-function": "error",
-    "unicorn/no-abusive-eslint-disable": "error"
+    "unicorn/no-abusive-eslint-disable": "error",
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "playwright",
+            "importNames": ["chromium"],
+            "message": "Launch Chromium with launchChromium of scripts/browser/chromium.setup.ts, so a text has the same width here and on the CI runner. See docs/standards/10-testing.md."
+          }
+        ]
+      }
+    ]
   },
   "overrides": [
     {

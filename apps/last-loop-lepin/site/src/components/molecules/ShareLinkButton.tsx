@@ -26,7 +26,7 @@ export function ShareLinkButton({ title, url }: ShareLinkButtonProps) {
   return (
     <button
       type="button"
-      className="flex min-h-12 w-full items-center justify-between gap-2 border-2 border-ink bg-bg-elev px-3 font-mono text-[12px] font-semibold uppercase tracking-[0.08em] text-ink"
+      className="flex min-h-12 short:min-h-11 w-full items-center justify-between gap-2 border-2 border-ink bg-bg-elev px-3 font-mono text-[12px] font-semibold uppercase tracking-[0.08em] text-ink"
       onClick={() => {
         void shareLink(globalThis.navigator, { title, url }).then(setState);
       }}

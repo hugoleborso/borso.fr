@@ -106,8 +106,10 @@ export const PLAY_LINE = run(`(async () => {
 export function playMoves(movesUci: readonly string[]): { readonly run: string } {
   return run(`(async () => {
     ${FIBERS}
+    const findBoard = () => findProps((props) => props.onMove && props.fen && props.mover);
     for (const move of ${JSON.stringify(movesUci)}) {
-      findProps((props) => props.onMove && props.fen && props.mover).onMove(move);
+      for (let turn = 0; turn < 200 && !findBoard(); turn += 1) await wait(50);
+      findBoard().onMove(move);
       await wait(150);
     }
   })()`);

@@ -1,8 +1,8 @@
 import { cpus } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { stripVTControlCharacters } from 'node:util';
-import { type Browser, chromium, type Page } from 'playwright';
+import type { Browser, Page } from 'playwright';
+import { launchChromium, WITHOUT_3D } from '../browser/chromium.setup';
 import { SCREENS, SCROLL_SCAN } from '../hooks/checks/screen-fits.core';
 import { startAnswerServer, type AnswerServer } from './answer-server';
 import type { FoundDefect } from './defect-report.core';
@@ -22,12 +22,10 @@ const CLOSE_LIMIT_MS = 5000;
 const PAGES_PER_CORE = 2;
 const PHONE_WIDTH_LIMIT = 1000;
 const LAUNCH_ARGUMENTS = [
-  '--font-render-hinting=none',
   '--use-fake-ui-for-media-stream',
   '--use-fake-device-for-media-stream',
   '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost',
 ];
-const SYSTEM_FONTS = fileURLToPath(new URL('fonts.conf', import.meta.url));
 const SETTLE = `(async (quietMs, limitMs) => {
   const deadline = performance.now() + limitMs;
   let changedAt = performance.now();
@@ -106,7 +104,15 @@ async function takeSteps(page: Page, steps: readonly WalkStep[]): Promise<void> 
     if (typeof step === 'string') await page.locator(step).first().click();
     else if ('field' in step) await page.locator(step.field).first().fill(step.text);
     else if ('key' in step) await page.keyboard.press(step.key);
-    else await page.evaluate(step.run);
+    else if ('press' in step) await page.locator(step.press).first().dispatchEvent('click');
+    else if ('select' in step) await page.locator(step.select).first().selectOption(step.option);
+    else {
+      await page
+        .locator(step.on ?? 'body')
+        .first()
+        .waitFor({ state: 'attached' });
+      await page.evaluate(step.run);
+    }
     await settle(page);
   }
 }
@@ -322,10 +328,10 @@ async function walkOnce(browser: Browser, opened: OpenedVisit): Promise<void> {
 export async function walkScreens(options: WalkOptions): Promise<Readonly<Walked>> {
   const { folder, walk, visits, shots, loadingTexts, visitLimitMs = VISIT_LIMIT_MS } = options;
   const walked: Walked = { found: [], bannersSeen: new Set(), measured: [] };
-  const browser = await chromium.launch({
-    args: LAUNCH_ARGUMENTS,
-    env: { ...process.env, FONTCONFIG_FILE: SYSTEM_FONTS },
-  });
+  const browser = await launchChromium([
+    ...LAUNCH_ARGUMENTS,
+    ...(walk.has3dDecorOnly === true ? [WITHOUT_3D] : []),
+  ]);
   const groups = [
     SCREENS.filter(({ width }) => width < PHONE_WIDTH_LIMIT),
     SCREENS.filter(({ width }) => width >= PHONE_WIDTH_LIMIT),

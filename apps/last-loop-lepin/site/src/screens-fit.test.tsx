@@ -519,7 +519,7 @@ describe('screens-fit', () => {
     await tap('button', french.follow.sheet.open);
     const sheet = await screen.findByRole('dialog');
     expect(within(sheet).getByText(LONG_NAME).className).toContain('break-words');
-    expect(within(sheet).getByText('2').className).toContain('w-8');
+    expect(within(sheet).getByText('2').className).toContain('w-min min-w-7');
     expect(listCutTexts()).toEqual([]);
     await userEvent.type(within(sheet).getByRole('searchbox'), 'nobody');
     expect(within(sheet).queryByRole('list')).toBeNull();
@@ -770,7 +770,7 @@ describe('screens-fit', () => {
       cleanup();
       return caption.className;
     };
-    expect(await readCaptionClass(LONG_NAME)).toContain('font-mono leading-[15px]');
+    expect(await readCaptionClass(LONG_NAME)).toContain('font-mono leading-tight');
     expect(await readCaptionClass(LONGER_NAME)).toContain('font-display');
   });
 
@@ -1126,7 +1126,7 @@ describe('screens-fit', () => {
     open('/recu', { account: 'runner', registration: CONFIRMED, profile: FILLED_PROFILE });
     expect(await screen.findByText(/émis par les organisateurs/)).toBeDefined();
     expect(screen.queryByText('Édition')).toBeNull();
-    expect(screen.getByRole('heading', { level: 1 }).className).toContain('text-[28px]');
+    expect(screen.getByRole('heading', { level: 1 }).className).toContain('type-28');
   });
 
   it('18. scrolls the roster of a team above the link that invites', async () => {
@@ -1231,7 +1231,7 @@ describe('screens-fit', () => {
       cleanup();
       return drawn?.className;
     };
-    expect(await readNameClass('Maximilienne de Montgolfier')).toContain('font-body leading-[1.2]');
+    expect(await readNameClass('Maximilienne de Montgolfier')).toContain('font-body leading-tight');
     expect(await readNameClass(LONGER_NAME)).toContain('font-display');
   });
 

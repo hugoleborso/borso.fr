@@ -12,9 +12,9 @@ const CELL_CLASS_BY_TONE: Readonly<Record<TickerFigureTone, string>> = {
 };
 
 const VALUE_CLASS_BY_TONE: Readonly<Record<TickerFigureTone, string>> = {
-  paper: 'text-[44px] short:text-[24px]',
-  sky: 'text-[30px] short:text-[24px]',
-  forest: 'text-[30px] short:text-[24px]',
+  paper: 'type-44 short:type-24',
+  sky: 'type-30 short:type-24',
+  forest: 'type-30 short:type-24',
 };
 
 const LINE_CLASS =
@@ -50,7 +50,7 @@ export function TickerFigure({ label, value, tone, size, isTimer = false }: Tick
         className={clsx(
           'm-0 font-display font-black leading-none tabular-nums',
           VALUE_CLASS_BY_TONE[tone],
-          isOnOneLine && 'max-lg:text-[24px]',
+          isOnOneLine && 'max-lg:type-24',
         )}
         role={isTimer ? 'timer' : undefined}
       >

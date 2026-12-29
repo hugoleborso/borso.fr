@@ -189,6 +189,16 @@ export const STATES = {
   counterSentOfSix: () => atOwnSeat(counterSent()),
   rush: () => atOwnSeat(rollingSoon(startRush())),
   rushOffer: () => atOwnSeat(rollingSoon(act(startRush(), 1, offer(1)))),
+  rushOfferOfThreeKinds: () =>
+    atOwnSeat(
+      rollingSoon(
+        act(startRush(), 1, {
+          ...TERMS,
+          give: { wood: 1, brick: 1, wheat: 1 },
+          recipients: [0, 2, 3],
+        }),
+      ),
+    ),
   crossedRush: () => atOwnSeat(rollingSoon(startCrossedRush('cities'))),
   robber: () =>
     atOwnSeat(owing(sized(6), { kind: 'move-blocker', seat: 0, blockers: ['blocker'] })),

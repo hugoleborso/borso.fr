@@ -82,7 +82,7 @@ export function RunnerProfileForm({
         void form.handleSubmit();
       }}
     >
-      <h2 className="m-0 font-display text-[28px] short:text-[22px] font-black uppercase leading-none">
+      <h2 className="m-0 font-display type-28 short:type-22 font-black uppercase leading-tight">
         {t('shotgun.profile.title')}
       </h2>
       <ShrinkingGap />
@@ -106,7 +106,7 @@ export function RunnerProfileForm({
       <button
         type="submit"
         disabled={!hasNoGap(gaps) || isSubmitting}
-        className="flex min-h-12 items-center justify-center border-2 border-ink bg-rust px-4 font-display text-[22px] font-black uppercase text-on-rust disabled:opacity-50"
+        className="flex min-h-12 items-center justify-center border-2 border-ink bg-rust px-4 font-display type-22 font-black uppercase text-on-rust disabled:opacity-50"
       >
         {t(selectLabel(isSubmitting, 'shotgun.profile.saving', 'shotgun.profile.save'))}
       </button>

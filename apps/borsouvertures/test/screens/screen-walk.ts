@@ -230,9 +230,7 @@ const TRAINING_SCREENS: readonly WalkedScreen[] = [
       playThrough('Analyser', false),
       button('Analyser'),
     ],
-    {
-      shows: 'role=heading[name="Analyse"]',
-    },
+    { shows: 'role=heading[name="Analyse"]' },
   ),
   screen(
     'strategy, explanation',
@@ -251,18 +249,13 @@ const TRAINING_SCREENS: readonly WalkedScreen[] = [
   screen(
     'words, perfect summary',
     [TRAIN, COUNTED_UUIDS, skillTile('Lexique'), playThrough('Encore', true)],
-    {
-      shows: button('Encore'),
-    },
+    { shows: button('Encore') },
   ),
   screen(
     'words, goal reached',
     [TRAIN, COUNTED_UUIDS, skillTile('Lexique'), playThrough('Continuer', true)],
     {
-      answers: events({
-        ...BIG_DAY,
-        events: BIG_DAY.events.slice(0, 9),
-      }),
+      answers: events({ ...BIG_DAY, events: BIG_DAY.events.slice(0, 9) }),
       shows: button('Continuer'),
     },
   ),
@@ -274,9 +267,7 @@ const TRAINING_SCREENS: readonly WalkedScreen[] = [
   screen(
     'my games training, nothing to replay',
     [TRAIN, skillTile('Mes parties'), until('Rien à travailler')],
-    {
-      shows: button('Retour'),
-    },
+    { shows: button('Retour') },
   ),
   screen(
     'my games training',
@@ -295,10 +286,7 @@ const TRAINING_SCREENS: readonly WalkedScreen[] = [
       skillTile('Problèmes'),
       until('Réessayer'),
     ],
-    {
-      isFailed: true,
-      shows: 'role=alert',
-    },
+    { isFailed: true, shows: 'role=alert' },
   ),
 ];
 
@@ -306,6 +294,8 @@ const DECKS: readonly WalkStep[] = [TRAIN, button("Decks d'ouvertures")];
 const DECK_LIST: readonly WalkStep[] = [...DECKS, tab('Decks')];
 const deckRow = (name: string): string => `role=tabpanel >> role=button[name=/^${name}/]`;
 const ALBIN: readonly WalkStep[] = [...DECK_LIST, deckRow('Contre-gambit Albin')];
+const NEXT = button('Coup suivant');
+const REVIEW: readonly WalkStep[] = [PLAY_LINE, button('Revoir la ligne')];
 const lineRow = 'role=tabpanel >> li >> role=button >> nth=0';
 const EVERY_CARD_SEEN = settings({ newCardsPerDay: 0 });
 
@@ -315,10 +305,7 @@ const DECK_SCREENS: readonly WalkedScreen[] = [
     data: WITH_AND_WITHOUT,
     sheets: [state('decks', PANEL, tab('Decks'))],
   }),
-  screen('decks, nothing left', DECKS, {
-    answers: events(NO_EVENTS),
-    device: EVERY_CARD_SEEN,
-  }),
+  screen('decks, nothing left', DECKS, { answers: events(NO_EVENTS), device: EVERY_CARD_SEEN }),
   screen('decks, my lines', DECK_LIST, {
     answers: { 'GET /api/deck-line-events': () => MY_LINES },
     data: ['usual', 'extreme'],
@@ -346,7 +333,7 @@ const DECK_SCREENS: readonly WalkedScreen[] = [
     shows: tab('Lignes'),
     sheets: [
       state('line', button('Retirer'), lineRow),
-      state('line stepper', button('Coup suivant'), lineRow, PLAY_LINE, button('Revoir la ligne')),
+      state('line stepper', NEXT, lineRow, ...REVIEW),
     ],
   }),
   screen('deck game', [...ALBIN, tab('Jouer'), button('Commencer une partie')], {
@@ -374,24 +361,9 @@ const DECK_SCREENS: readonly WalkedScreen[] = [
         BROKEN_STORE,
         PLAY_LINE,
       ),
-      state(
-        'stepper, whole idea',
-        DIALOG,
-        PLAY_LINE,
-        button('Revoir la ligne'),
-        button('Coup suivant'),
-        button('Coup suivant'),
-        button('Tout lire'),
-      ),
-      state('stepper', button('Coup suivant'), PLAY_LINE, button('Revoir la ligne')),
-      state(
-        'stepper, idea',
-        button('Coup suivant'),
-        PLAY_LINE,
-        button('Revoir la ligne'),
-        button('Coup suivant'),
-        button('Coup suivant'),
-      ),
+      state('stepper, whole idea', DIALOG, ...REVIEW, NEXT, NEXT, button('Tout lire')),
+      state('stepper', NEXT, ...REVIEW),
+      state('stepper, idea', NEXT, ...REVIEW, NEXT, NEXT),
     ],
   }),
   screen('line, from memory', [...ALBIN, lineRow, PLAY_LINE], {
@@ -423,15 +395,7 @@ const EXPLORE_SCREENS: readonly WalkedScreen[] = [
     shows: button('Ajouter'),
     sheets: [
       state('all moves', DIALOG, buttonLike('^Tous les coups')),
-      state(
-        'five moves in',
-        button('Ajouter'),
-        firstMove,
-        firstMove,
-        firstMove,
-        firstMove,
-        firstMove,
-      ),
+      state('five moves in', button('Ajouter'), ...Array.from({ length: 5 }, () => firstMove)),
       state('all moves, deeper', DIALOG, firstMove, firstMove, buttonLike('^Tous les coups')),
       state(
         'out of book',
@@ -566,10 +530,7 @@ const GAMES_SCREENS: readonly WalkedScreen[] = [
   screen(
     'games, analysis failed',
     [...withGames(UNANALYSED), GAMES, BROKEN_ENGINE, buttonLike('^Analyser')],
-    {
-      device: IMPORTED,
-      shows: "text=L'analyse a échoué",
-    },
+    { device: IMPORTED, shows: "text=L'analyse a échoué" },
   ),
   gamePage('to replay', ANALYSED, 0, [
     state('first blunder', button('Coup suivant'), blunderJump),

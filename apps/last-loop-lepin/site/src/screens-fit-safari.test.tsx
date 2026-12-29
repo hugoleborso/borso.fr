@@ -258,7 +258,7 @@ describe('screens-fit-safari', () => {
 
   it('2. keeps the card of an edition short enough for one whole card', () => {
     const card = SOURCES.find(([file]) => file.endsWith('/ArchivedEditionCard.tsx'))?.[1] ?? '';
-    for (const className of ['snug:text-[32px]', 'snug:gap-0', 'snug:-space-y-0.5']) {
+    for (const className of ['snug:type-32', 'snug:gap-0', 'snug:-space-y-0.5']) {
       expect(card).toContain(className);
     }
     expect(tokens).toContain('@custom-variant snug (@media (height < 50rem) and (width < 64rem))');
@@ -350,8 +350,8 @@ describe('a failure naming a long runner', () => {
       show(<AdminFailure failure={refusal} />);
       const alert = screen.getByRole('alert');
       expect(alert.textContent).toContain(name);
-      expect(alert.classList.contains('leading-none!')).toBe(isSmaller);
-      expect(alert.className).toMatch(/(^| )(short:)?leading-none!/);
+      expect(alert.classList.contains('leading-tight!')).toBe(isSmaller);
+      expect(alert.className).toMatch(/(^| )(short:)?leading-tight!/);
     },
   );
 });

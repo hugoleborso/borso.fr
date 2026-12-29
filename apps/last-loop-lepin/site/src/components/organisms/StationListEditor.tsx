@@ -53,7 +53,7 @@ export function StationListEditor({ stations, locale, onStationsChange }: Statio
         {stations.map((station, index) => (
           <li
             key={station.id}
-            className="flex min-h-12 items-center gap-3 border-b border-line px-3 last:border-b-0"
+            className="flex min-h-12 items-center gap-3 border-b border-line px-3 py-1 last:border-b-0"
           >
             <span className="w-8 font-mono text-[12px] font-semibold">
               {buildStationCode(index)}

@@ -10,12 +10,12 @@ import { Show } from '../atoms/Show';
 
 const ADMIN_PATH = '/admin';
 const ACCOUNT_AVATAR_CLASS =
-  'shrink-0 flex items-center justify-center w-[60px] h-[60px] rounded-full border-2 border-ink font-display font-black text-[28px] uppercase text-bg';
+  'shrink-0 flex items-center justify-center w-[60px] h-[60px] rounded-full border-2 border-ink font-display font-black type-28 uppercase text-bg';
 const ACCOUNT_ROW_CLASS =
   'flex w-full min-h-12 items-center justify-between border-b border-ink font-mono text-[13px] uppercase text-ink no-underline';
 const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
-  regular: 'text-[20px]',
-  long: 'text-[14px] lg:text-[20px]',
+  regular: 'type-20',
+  long: 'text-[14px] lg:type-20',
 };
 
 export interface AccountSummary {

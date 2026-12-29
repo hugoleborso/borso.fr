@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { type Browser, chromium, type Page } from 'playwright';
+import type { Browser, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { launchChromium } from '../browser/chromium.setup';
 import type { LayoutDefect } from './layout-scan';
 import { LAYOUT_SCAN } from './layout-scan-script';
 
@@ -31,7 +32,7 @@ async function scan(html: string, shouldFit = true): Promise<readonly LayoutDefe
 // @FollowsBlueprint test-artifact-audit
 describe('scanLayout', () => {
   beforeAll(async () => {
-    opened.browser = await chromium.launch();
+    opened.browser = await launchChromium();
     opened.page = await opened.browser.newPage({ viewport: PHONE });
   });
   afterAll(async () => {
@@ -68,6 +69,21 @@ describe('scanLayout', () => {
       'covered',
       'the last row under a fixed bar with no room left for it',
       `<ul>${rows(20, 50)}</ul><div style="${BAR}">Bar</div>`,
+    ],
+    [
+      'covered',
+      'a button of an open sheet under a bar',
+      `<section role="dialog" style="position:fixed;inset:0;background:white"><button style="position:absolute;bottom:0;height:44px">Go</button></section><div style="${BAR}">Bar</div>`,
+    ],
+    [
+      'covered',
+      'a fixed button under a bar, on a page that scrolls',
+      `<button style="position:fixed;bottom:0;height:44px">Go</button><div style="${BAR}">Bar</div><p style="height:900px">Text</p>`,
+    ],
+    [
+      'covered',
+      'a button whose top alone is under a bar',
+      '<button style="position:absolute;left:20px;top:10px;width:120px;height:44px">Save</button><div style="position:fixed;inset:0 0 auto;height:20px;background:red"></div>',
     ],
     [
       'covered',
@@ -185,6 +201,31 @@ describe('scanLayout', () => {
       '<p style="white-space:nowrap;margin-left:300px">A long name here</p>',
     ],
     [
+      'wider than its box',
+      'an inline block past the box that holds it',
+      '<div style="width:60px"><span style="display:inline-block">Anticonstitutionnellement</span></div>',
+    ],
+    [
+      'wider than its box',
+      'a word under two rows',
+      '<div style="width:60px;display:flex"><div style="display:flex"><p>Anticonstitutionnellement</p></div></div>',
+    ],
+    [
+      'wider than its box',
+      'a figure of a fixed size in a column of a third, with no neighbour touched',
+      '<dl style="display:grid;grid-template-columns:repeat(3,1fr);width:240px"><div style="min-width:0"><b style="font-size:40px">10/10</b></div></dl>',
+    ],
+    [
+      'wider than its box',
+      'a date past its box in a list that scrolls down',
+      '<ul style="height:100px;overflow-y:auto"><li style="display:flex;height:60px"><span style="width:20px;flex:none;white-space:nowrap">mer. 23</span></li><li style="height:60px">Two</li></ul>',
+    ],
+    [
+      'wider than its box',
+      'a centred score whose own box grew past its tile',
+      '<div style="display:flex;flex-direction:column;align-items:center;width:60px;margin:0 90px"><b style="font-size:40px">4740</b></div>',
+    ],
+    [
       'off the side',
       'a button past the side',
       '<button style="margin-left:360px;width:60px">Go</button>',
@@ -201,6 +242,14 @@ describe('scanLayout', () => {
     [
       'the rows a scrolled list hides',
       `<ul style="height:200px;overflow-y:auto">${rows(20, 50)}</ul>`,
+    ],
+    [
+      'a word slid out of the row that held it',
+      '<div style="display:flex;width:60px"><p style="translate:90px;width:50px">Word</p></div>',
+    ],
+    [
+      'a message hung from an anchor of no width',
+      '<div style="display:flex"><span style="display:block;width:0"><p style="width:200px">It did not work</p></span></div>',
     ],
     [
       'a text shortened with an ellipsis',
@@ -279,12 +328,16 @@ describe('scanLayout', () => {
       '<div style="position:relative;width:200px;height:100px"><button aria-label="Enlarge" style="position:absolute;inset:0"></button><div style="position:relative;height:100px;background:white"><p>Who works?</p></div></div>',
     ],
     [
+      'a figure sized by its column',
+      '<dl style="margin-top:20px;display:grid;grid-template-columns:repeat(3,1fr);width:240px"><div style="min-width:0;container-type:inline-size"><b style="font-size:min(40px,33cqi)">10/10</b></div></dl>',
+    ],
+    [
       'the veil of a sheet under its panel',
       '<dialog open style="position:fixed;inset:0;width:100%;height:100%;margin:0;padding:0;border:0"><button aria-label="Close" style="position:fixed;inset:0;width:100%;height:100%"></button><div style="position:relative;margin-top:100px;height:400px;background:white">Panel</div></dialog>',
     ],
     [
       'the lines a preview hides with a clip path',
-      '<div style="position:fixed;inset:0"><p style="margin:0;width:20px;height:900px;clip-path:inset(0 0 860px)">a long text of many short words that goes on and on and on and on until it is far below the end of the screen and then on again and on</p><button data-opens-text aria-label="Read all" style="position:absolute;top:50px;left:200px"></button></div>',
+      '<div style="position:fixed;inset:0"><p style="margin:0;width:28px;font-size:8px;height:900px;clip-path:inset(0 0 860px)">a long text of many short words that goes on and on and on and on until it is far below the end of the screen and then on again and on</p><button data-opens-text aria-label="Read all" style="position:absolute;top:50px;left:200px"></button></div>',
     ],
     [
       'a list far down a text opened on purpose',

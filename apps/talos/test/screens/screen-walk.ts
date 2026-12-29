@@ -6,6 +6,7 @@ import {
 import { focusTitleSchema } from '@domain/focus.core';
 import { todoTextSchema } from '@domain/todo.core';
 import {
+  screen,
   refuse,
   type Answers,
   type ScreenWalk,
@@ -118,9 +119,7 @@ const todayScreens: readonly WalkedScreen[] = [
       readAll('focus title', button('Focus'), 'main section ul li button'),
     ],
   },
-  {
-    name: 'today unplanned',
-    address: '/',
+  screen('today unplanned', '/', {
     data: USUAL,
     answers: {
       'GET /api/day-plan': () => ({ plan: null }),
@@ -131,17 +130,15 @@ const todayScreens: readonly WalkedScreen[] = [
       { name: 'week', steps: [button('Semaine')], shows: 'text=Pas encore de semaine' },
       { name: 'focus', steps: [button('Focus')], shows: 'text=Pas de focus' },
     ],
-  },
-  {
-    name: 'today with nothing left',
-    address: '/',
+  }),
+  screen('today with nothing left', '/', {
     data: USUAL,
     answers: {
       'GET /api/day-plan': () => ({
         plan: { generatedAt: NOW, date: TODAY, place: null, meetings: [], todoIds: [] },
       }),
     },
-  },
+  }),
   failedScreen('today', '/', failed('day-plan', 'week-load', 'focus', 'topics', 'todos'), {
     sheets: [
       { name: 'week', steps: [button('Semaine'), wait(RETRY_WAIT_MS)], shows: button('Réessayer') },
@@ -186,13 +183,11 @@ const todoScreens: readonly WalkedScreen[] = [
     landsOn: '/todos',
     data: USUAL,
   },
-  {
-    name: 'todos unsorted',
-    address: '/todos',
+  screen('todos unsorted', '/todos', {
     data: USUAL,
     answers: { 'GET /api/topics': () => ({ generatedAt: null, topics: [] }) },
     sheets: [state('by topic', 'text=pas encore rangé', button('Par sujet'))],
-  },
+  }),
   failedScreen('todos', '/todos', failed('todos', 'work-todos')),
   {
     route: '`${TODO_LIST_ROUTES.main}/:id`',
@@ -308,15 +303,13 @@ const proposalScreens: readonly WalkedScreen[] = [
     address: '/proposals/proposition-100',
     shows: button('Revenir sur ma décision'),
   },
-  {
-    name: 'proposal long decision',
-    address: '/proposals/proposition-100',
+  screen('proposal long decision', '/proposals/proposition-100', {
     data: ['extreme'],
     answers: {
       'GET /api/proposals': () =>
         PROPOSALS.filter((proposal) => proposal.slug === 'proposition-100'),
     },
-  },
+  }),
   {
     name: 'proposal not found',
     isFailed: true,
@@ -482,12 +475,10 @@ const brainScreens: readonly WalkedScreen[] = [
       readAll('text'),
     ],
   },
-  {
-    name: 'brain page bare',
-    address: PAGE,
+  screen('brain page bare', PAGE, {
     data: USUAL,
     answers: { 'GET /api/pages/*': () => NO_TEXT_PAGE },
-  },
+  }),
   {
     name: 'brain page not found',
     isFailed: true,
@@ -514,11 +505,9 @@ const brainScreens: readonly WalkedScreen[] = [
     ],
   },
   { name: 'graph topics', address: `${GRAPH}?view=topics` },
-  {
-    name: 'graph week',
-    address: `${GRAPH}?view=week`,
+  screen('graph week', `${GRAPH}?view=week`, {
     sheets: [state('links', 'main li', buttonLike('^Nouveaux liens'))],
-  },
+  }),
   failedScreen('graph', GRAPH, failed('graph')),
   failedScreen('graph topics', `${GRAPH}?view=topics`, failed('topics')),
 ];
@@ -601,9 +590,7 @@ const sessionScreens: readonly WalkedScreen[] = [
       },
     ],
   },
-  {
-    name: 'registration',
-    address: '/login',
+  screen('registration', '/login', {
     data: USUAL,
     answers: { 'GET /api/session': () => UNREGISTERED },
     shows: button('Créer la passkey'),
@@ -619,14 +606,12 @@ const sessionScreens: readonly WalkedScreen[] = [
         answers: { 'POST /api/auth/registration/options': () => refuse(401) },
       },
     ],
-  },
-  {
-    name: 'signed out home',
-    address: '/',
+  }),
+  screen('signed out home', '/', {
     landsOn: '/login',
     data: USUAL,
     answers: { 'GET /api/session': () => SIGNED_OUT },
-  },
+  }),
   { route: '*', name: 'unknown address', address: '/zzz', landsOn: '/', data: USUAL },
 ];
 

@@ -1,4 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
+import { keepLargeTextInItsBox } from '@borso/shared/fitted-text/fitted-text';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RootPage } from './routes/RootPage';
@@ -8,6 +9,8 @@ import { prepareBoardImages } from './lib/board/figure-images.store';
 import { unlockTableSoundOnGestures } from './lib/table-sound.adapter';
 import './styles/tokens.css';
 import { registerServiceWorker } from './sw/service-worker.setup';
+
+keepLargeTextInItsBox();
 
 // @FollowsBlueprint site-entrypoint
 const rootElement = document.getElementById('root');

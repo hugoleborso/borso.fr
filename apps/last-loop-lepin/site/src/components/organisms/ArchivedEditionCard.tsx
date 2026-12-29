@@ -34,7 +34,7 @@ export function ArchivedEditionCard({ edition, locale }: ArchivedEditionCardProp
       <div className="flex flex-col border-2 border-ink bg-card text-ink">
         <div className="flex">
           <header className="flex min-w-0 flex-1 flex-col gap-1 px-4 py-3.5 snug:flex-row snug:flex-wrap snug:items-baseline snug:gap-x-2 snug:gap-y-0 snug:py-1 snug:leading-tight">
-            <h2 className="m-0 font-display text-[64px] snug:text-[32px] font-black leading-[0.92]">
+            <h2 className="m-0 font-display type-64 snug:type-32 font-black leading-[0.92]">
               {startsAt.getFullYear()}
             </h2>
             <span className="font-serif text-[17px] italic">
@@ -52,7 +52,7 @@ export function ArchivedEditionCard({ edition, locale }: ArchivedEditionCardProp
             <span className="text-rust snug:*:size-7">
               <Icon name="course" size={STANDING_ICON_SIZE_PX} />
             </span>
-            <span className="font-display text-[34px] snug:text-[28px] font-black leading-none tabular-nums">
+            <span className="font-display type-34 snug:type-28 font-black leading-none tabular-nums">
               {summary?.standingCount ?? t('common.empty-value')}
             </span>
             <span className="font-mono text-[11px] uppercase snug:w-full snug:text-center snug:leading-tight">
@@ -75,9 +75,9 @@ export function ArchivedEditionCard({ edition, locale }: ArchivedEditionCardProp
               <li key={entry.runner.slug} className="border-b border-line last:border-b-0">
                 <a
                   href={composeEditionRunnerPath(edition.slug, entry.runner.slug)}
-                  className="flex min-h-11 items-center gap-3 px-4 font-mono text-[13px] text-ink"
+                  className="flex min-h-11 items-center gap-3 px-4 py-1 font-mono text-[13px] text-ink"
                 >
-                  <span className="w-7 shrink-0 font-semibold tabular-nums">
+                  <span className="w-min min-w-7 shrink-0 font-semibold tabular-nums">
                     {formatRank(entry.rank, t('common.ex-aequo'))}
                   </span>
                   <span className="min-w-0 flex-1 break-words font-semibold leading-tight">

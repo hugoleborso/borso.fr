@@ -8,8 +8,8 @@ import { Show } from '../atoms/Show';
 import { FollowStar } from './FollowStar';
 
 const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
-  regular: 'text-[22px]',
-  long: 'text-[13px] sm:text-[22px]',
+  regular: 'type-22',
+  long: 'text-[13px] sm:type-22',
 };
 
 const EDITION_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
@@ -60,7 +60,7 @@ export function RunnerProfileHeader({
       <div className="flex items-center gap-2">
         <h1
           className={clsx(
-            'm-0 min-w-0 flex-1 break-words font-display font-black uppercase leading-none',
+            'm-0 min-w-0 flex-1 break-words font-display font-black uppercase leading-tight',
             NAME_CLASS_BY_SIZE[selectNameSize(displayName)],
           )}
         >

@@ -9,7 +9,7 @@ import { WaiverConsent } from './WaiverConsent';
 import { countGaps, type FormGaps, hasNoGap, type RegistrationFormTab } from './form-gaps.core';
 
 const SUBMIT_CLASS =
-  'flex min-h-12 short:min-h-11 shrink-0 items-center justify-between gap-2 border-2 border-ink bg-rust px-4 font-display text-[22px] font-black uppercase text-on-rust disabled:opacity-50';
+  'flex min-h-12 short:min-h-11 shrink-0 items-center justify-between gap-2 border-2 border-ink bg-rust px-4 font-display type-22 font-black uppercase text-on-rust disabled:opacity-50';
 
 interface RegistrationFormTabsProps {
   readonly idPrefix: string;

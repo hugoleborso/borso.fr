@@ -10,6 +10,7 @@ import {
 } from '@domain/registration-limits.core';
 import { MAXIMUM_RUNNER_NAME_LENGTH } from '@domain/runner-limits.core';
 import {
+  screen,
   type Answers,
   refuse,
   type ScreenWalk,
@@ -69,9 +70,7 @@ const TEAM_ADDRESS = '/e/ABCD';
 
 const button = (name: string): string => `role=button[name="${name}"]`;
 const buttonLike = (name: string): string => `role=button[name=/${name}/]`;
-const press = (selector: string): WalkStep => ({
-  run: `document.querySelector('${selector}').click()`,
-});
+const press = (selector: string): WalkStep => ({ press: selector });
 const tab = (prefix: string, value: string): WalkStep => press(`#${prefix}-tab-${value}`);
 const courseView = (name: string): string => `role=tab[name="${name}"]`;
 const dialogOf = (name: string, ...steps: readonly WalkStep[]): WalkedSheet => ({
@@ -107,6 +106,11 @@ const standings = (
     mostRecentCorrectionAt,
   }),
 });
+const TIED = standings({
+  ...STANDINGS,
+  ranked: RANKED.map((entry) => ({ ...entry, rank: 'ex-aequo' })),
+});
+const IN_ENGLISH = button('Passer le site en anglais');
 const team = (memberCount: number): Answers => ({
   'GET /api/teams/:code': (): Answer<Api['teams'][':code']['$get']> => ({
     team: buildTeam(memberCount),
@@ -189,22 +193,23 @@ const COURSE_SHEETS: readonly WalkedSheet[] = [
   },
 ];
 
+const live = (name: string, rest: Partial<WalkedScreen>): WalkedScreen => ({
+  name: `live, ${name}`,
+  address: '/',
+  now: RACING,
+  ...rest,
+});
+
 const HOME_SCREENS: readonly WalkedScreen[] = [
-  {
-    name: 'home, no edition',
-    address: '/',
+  screen('home, no edition', '/', {
     answers: currentEdition(null),
     shows: 'text=Aucune édition annoncée',
-  },
-  {
-    name: 'home, opening unscheduled',
-    address: '/',
+  }),
+  screen('home, opening unscheduled', '/', {
     now: BEFORE_OPENING,
     answers: { ...currentEdition(buildEdition('setup')), ...settings({ shotgunOpensAt: null }) },
-  },
-  {
-    name: 'home, before opening',
-    address: '/',
+  }),
+  screen('home, before opening', '/', {
     now: BEFORE_OPENING,
     answers: currentEdition(buildEdition('setup')),
     sheets: [
@@ -214,43 +219,33 @@ const HOME_SCREENS: readonly WalkedScreen[] = [
         data: ['usual'],
       },
     ],
-  },
-  {
-    name: 'home, course',
-    address: '/',
+  }),
+  screen('home, course', '/', {
     now: BEFORE_OPENING,
     answers: currentEdition(buildEdition('setup')),
     steps: [tab('home', 'course')],
     sheets: COURSE_SHEETS,
-  },
-  {
-    name: 'home, course profile',
-    address: '/',
+  }),
+  screen('home, course profile', '/', {
     now: BEFORE_OPENING,
     answers: currentEdition(buildEdition('setup')),
     steps: [tab('home', 'course'), courseView('Dénivelé')],
-  },
-  {
-    name: 'home, shotgun open',
-    address: '/',
+  }),
+  screen('home, shotgun open', '/', {
     now: OPENED,
     answers: currentEdition(buildEdition('setup')),
-  },
-  {
-    name: 'home, full',
-    address: '/',
+  }),
+  screen('home, full', '/', {
     now: OPENED,
     answers: {
       ...currentEdition(buildEdition('setup')),
       ...settings({ soloSeatsLeft: 0, relaySeatsLeft: 0 }),
     },
-  },
-  {
-    name: 'home, organiser',
-    address: '/',
+  }),
+  screen('home, organiser', '/', {
     now: BEFORE_OPENING,
     answers: { ...currentEdition(buildEdition('setup')), ...answerAccount(ORGANISER) },
-  },
+  }),
 ];
 
 const PUNCH_BUTTON = button('Pointer ma boucle');
@@ -260,10 +255,7 @@ const runnerAt = (runnerSlug: string, registration = CONFIRMED): Answers =>
 const punched = (answer: unknown): Answers => ({ 'POST /api/self-punches': () => answer });
 
 const PUNCH_SCREENS: readonly WalkedScreen[] = [
-  {
-    name: 'live, runner',
-    address: '/',
-    now: RACING,
+  live('runner', {
     answers: runnerAt(RUNNER_SLUG),
     sheets: [
       dialogOf('punch', PUNCH_BUTTON),
@@ -295,100 +287,46 @@ const PUNCH_SCREENS: readonly WalkedScreen[] = [
         ],
       },
     ],
-  },
-  {
-    name: 'live, runner already punched',
-    address: '/',
+  }),
+  screen('live, runner already punched', '/', {
     now: '2027-09-18T08:25:00.000Z',
     answers: runnerAt(RUNNER_SLUG),
     sheets: [dialogOf('punch', PUNCH_BUTTON)],
-  },
-  {
-    name: 'live, runner out',
-    address: '/',
-    now: RACING,
-    answers: runnerAt(OUT_SLUG),
-    sheets: [dialogOf('punch', PUNCH_BUTTON)],
-  },
-  {
-    name: 'live, relay runner',
-    address: '/',
-    now: RACING,
+  }),
+  live('runner out', { answers: runnerAt(OUT_SLUG), sheets: [dialogOf('punch', PUNCH_BUTTON)] }),
+  live('relay runner', {
     answers: runnerAt(RUNNER_SLUG, { ...RELAY_CONFIRMED, team: buildTeam(4) }),
     sheets: [dialogOf('punch', PUNCH_BUTTON)],
-  },
+  }),
 ];
 
 const LIVE_SCREENS: readonly WalkedScreen[] = [
-  {
-    name: 'live, map',
-    address: '/',
-    now: RACING,
-    device: FOLLOWING,
-    sheets: COURSE_SHEETS,
-  },
-  {
-    name: 'live, spectator address',
-    address: '/spectator',
-    now: RACING,
-    data: ['usual'],
-  },
-  {
-    name: 'live, profile',
-    address: '/',
-    now: RACING,
-    steps: [courseView('Dénivelé')],
-  },
-  {
-    name: 'live, runner card',
-    address: '/',
-    now: RACING,
-    steps: [courseView('Coureur')],
-  },
-  {
-    name: 'live, runners',
-    address: '/',
-    now: RACING,
+  live('map', { device: FOLLOWING, sheets: COURSE_SHEETS }),
+  screen('live, spectator address', '/spectator', { now: RACING, data: ['usual'] }),
+  live('profile', { steps: [courseView('Dénivelé')] }),
+  live('runner card', { steps: [courseView('Coureur')] }),
+  live('runners', {
     device: FOLLOWING,
     steps: [tab('live', 'list')],
     sheets: [dialogOf('follow', button('Suivre un coureur'))],
-  },
-  {
-    name: 'live, relays',
-    address: '/',
-    now: RACING,
+  }),
+  live('runners tied, in English', { answers: TIED, steps: [IN_ENGLISH, tab('live', 'list')] }),
+  live('relays', {
     device: FOLLOWING,
     steps: [tab('live', 'list'), button('Relais')],
     data: PRESENT,
-  },
-  {
-    name: 'live, feed',
-    address: '/',
-    now: RACING,
-    device: FOLLOWING,
-    steps: [tab('live', 'feed')],
-  },
-  {
-    name: 'live, corrected',
-    address: '/',
-    now: RACING,
+  }),
+  live('feed', { device: FOLLOWING, steps: [tab('live', 'feed')] }),
+  live('corrected', {
     answers: standings(STANDINGS, '2027-09-18T09:24:30.000Z'),
     shows: '[role=status]',
     data: PRESENT,
-  },
-  {
-    name: 'live, organiser',
-    address: '/',
-    now: RACING,
-    answers: answerAccount(ORGANISER),
-    data: PRESENT,
-  },
-  {
-    name: 'live, race over',
-    address: '/',
+  }),
+  live('organiser', { answers: answerAccount(ORGANISER), data: PRESENT }),
+  screen('live, race over', '/', {
     now: '2027-09-19T09:25:00.000Z',
     answers: { ...currentEdition(buildEdition('finished')), ...standings(FINAL_STANDINGS) },
-  },
+  }),
   {
     name: 'live, server unreachable',
     isFailed: true,
@@ -408,120 +346,54 @@ const RELAY_CHOICE = buttonLike('^Relais');
 const TEAM_NAME_FIELD: WalkStep = { field: '#shotgun-team-name', text: 'Les Marmottes' };
 const EMPTY_PROFILE: Answers = { 'GET /api/me/profile': () => ({ profile: null }) };
 
+const shotgun = (name: string, rest: Partial<WalkedScreen>): WalkedScreen => ({
+  name: `shotgun, ${name}`,
+  address: '/shotgun',
+  now: OPENED,
+  ...rest,
+});
+
 const SHOTGUN_SCREENS: readonly WalkedScreen[] = [
-  {
-    name: 'shotgun, no edition',
-    address: '/shotgun',
-    answers: currentEdition(null),
-    data: ['usual'],
-  },
-  {
-    name: 'shotgun, before opening',
-    address: '/shotgun',
-    now: BEFORE_OPENING,
-    answers: openShotgun(),
-  },
-  {
-    name: 'shotgun, visitor',
-    address: '/shotgun',
-    now: OPENED,
-    answers: openShotgun(),
-  },
-  {
-    name: 'shotgun, visitor relay',
-    address: '/shotgun',
-    now: OPENED,
-    answers: openShotgun(),
-    steps: [RELAY_CHOICE],
-  },
-  {
-    name: 'shotgun, visitor refused',
-    address: '/shotgun',
-    now: OPENED,
+  shotgun('no edition', { answers: currentEdition(null), data: ['usual'] }),
+  shotgun('before opening', { now: BEFORE_OPENING, answers: openShotgun() }),
+  shotgun('visitor', { answers: openShotgun() }),
+  shotgun('visitor relay', { answers: openShotgun(), steps: [RELAY_CHOICE] }),
+  shotgun('visitor refused', {
     answers: openShotgun({
       'POST /api/shotgun-requests': () => refuse(409, { error: 'shotgun-not-open' }),
     }),
     steps: [buttonLike('^Mon dossard')],
-  },
-  {
-    name: 'shotgun, visitor full relay',
-    address: '/shotgun',
-    now: OPENED,
+  }),
+  shotgun('visitor full relay', {
     answers: openShotgun(settings({ relaySeatsLeft: 0 })),
     steps: [RELAY_CHOICE],
-  },
-  {
-    name: 'shotgun, visitor all full',
-    address: '/shotgun',
-    now: OPENED,
+  }),
+  shotgun('visitor all full', {
     answers: openShotgun(settings({ soloSeatsLeft: 0, relaySeatsLeft: 0 })),
-  },
-  {
-    name: 'shotgun, sign-in step',
-    address: '/shotgun',
-    now: OPENED,
-    answers: openShotgun(),
-    steps: [button('Se connecter')],
-  },
-  {
-    name: 'shotgun, signed in',
-    address: '/shotgun',
-    now: OPENED,
-    answers: openShotgun(signedIn()),
-    steps: [RELAY_CHOICE],
-  },
-  {
-    name: 'shotgun, signed in details',
-    address: '/shotgun',
-    now: OPENED,
+  }),
+  shotgun('sign-in step', { answers: openShotgun(), steps: [button('Se connecter')] }),
+  shotgun('signed in', { answers: openShotgun(signedIn()), steps: [RELAY_CHOICE] }),
+  shotgun('signed in details', {
     answers: openShotgun(signedIn()),
     steps: [RELAY_CHOICE, tab('shotgun', 'details'), TEAM_NAME_FIELD],
-  },
-  {
-    name: 'shotgun, signed in without profile',
-    address: '/shotgun',
-    now: OPENED,
+  }),
+  shotgun('signed in without profile', {
     answers: openShotgun({ ...signedIn(), ...EMPTY_PROFILE }),
     data: ['usual'],
-  },
-  {
-    name: 'shotgun, details empty',
-    address: '/shotgun',
-    now: OPENED,
+  }),
+  shotgun('details empty', {
     answers: openShotgun({ ...signedIn(), ...EMPTY_PROFILE }),
     steps: [tab('shotgun', 'details')],
     data: ['usual'],
-  },
-  {
-    name: 'shotgun, already registered',
-    address: '/shotgun',
-    now: OPENED,
-    answers: openShotgun(signedIn(HELD)),
-  },
-  {
-    name: 'shotgun, profile to complete',
-    address: '/shotgun',
-    now: OPENED,
-    answers: openShotgun({ ...signedIn(HELD), ...EMPTY_PROFILE }),
-  },
-  {
-    name: 'shotgun, clicks to claim by visitor',
-    address: '/shotgun',
-    now: OPENED,
-    device: CLICKED,
-    answers: openShotgun(LOOKED_UP),
-  },
-  {
-    name: 'shotgun, clicks to claim',
-    address: '/shotgun',
-    now: OPENED,
+  }),
+  shotgun('already registered', { answers: openShotgun(signedIn(HELD)) }),
+  shotgun('profile to complete', { answers: openShotgun({ ...signedIn(HELD), ...EMPTY_PROFILE }) }),
+  shotgun('clicks to claim by visitor', { device: CLICKED, answers: openShotgun(LOOKED_UP) }),
+  shotgun('clicks to claim', {
     device: CLICKED,
     answers: openShotgun({ ...signedIn(), ...LOOKED_UP }),
-  },
-  {
-    name: 'shotgun, claim refused',
-    address: '/shotgun',
-    now: OPENED,
+  }),
+  shotgun('claim refused', {
     device: CLICKED,
     answers: openShotgun({
       ...signedIn(),
@@ -530,15 +402,13 @@ const SHOTGUN_SCREENS: readonly WalkedScreen[] = [
     }),
     steps: [button('Réclamer mon dossard')],
     data: ['usual'],
-  },
-  {
-    name: 'shotgun, clicks expired',
-    address: '/shotgun',
+  }),
+  shotgun('clicks expired', {
     now: '2027-03-02T11:00:00.000Z',
     device: CLICKED,
     answers: openShotgun(LOOKED_UP),
     data: PRESENT,
-  },
+  }),
 ];
 
 const paying = (registration: MyRegistration): Answers => ({
@@ -546,26 +416,23 @@ const paying = (registration: MyRegistration): Answers => ({
   ...signedIn(registration),
 });
 
+const payment = (name: string, rest: Partial<WalkedScreen>): WalkedScreen => ({
+  name: `payment, ${name}`,
+  address: '/paiement',
+  ...rest,
+});
+
 const PAYMENT_SCREENS: readonly WalkedScreen[] = [
   { name: 'payment, signed out', address: '/paiement', data: ['usual'] },
   { name: 'payment, none', address: '/paiement', answers: paying(null), data: ['usual'] },
-  {
-    name: 'payment, transfer unsigned',
-    address: '/paiement',
-    now: OPENED,
-    answers: paying(HELD),
-  },
-  {
-    name: 'payment, waiver tab',
-    address: '/paiement',
+  payment('transfer unsigned', { now: OPENED, answers: paying(HELD) }),
+  payment('waiver tab', {
     now: OPENED,
     answers: paying(HELD),
     steps: [tab('payment', 'waiver')],
     data: ['usual'],
-  },
-  {
-    name: 'payment, transfer declared',
-    address: '/paiement',
+  }),
+  payment('transfer declared', {
     now: OPENED,
     answers: paying({
       ...RELAY_CONFIRMED,
@@ -575,10 +442,8 @@ const PAYMENT_SCREENS: readonly WalkedScreen[] = [
       paymentInstructions: HELD.paymentInstructions,
       waiver: SIGNED_WAIVER,
     }),
-  },
-  {
-    name: 'payment, declare refused',
-    address: '/paiement',
+  }),
+  payment('declare refused', {
     now: OPENED,
     answers: {
       ...paying(HELD),
@@ -587,16 +452,12 @@ const PAYMENT_SCREENS: readonly WalkedScreen[] = [
     },
     steps: [button('Virement envoyé')],
     data: PRESENT,
-  },
-  {
-    name: 'payment, details pending',
-    address: '/paiement',
+  }),
+  payment('details pending', {
     answers: paying({ ...HELD, paymentInstructions: null, waiver: SIGNED_WAIVER }),
     data: PRESENT,
-  },
-  {
-    name: 'payment, waitlisted',
-    address: '/paiement',
+  }),
+  payment('waitlisted', {
     answers: paying({
       ...HELD,
       status: 'waitlisted',
@@ -604,39 +465,20 @@ const PAYMENT_SCREENS: readonly WalkedScreen[] = [
       paymentInstructions: null,
     }),
     data: PRESENT,
-  },
-  {
-    name: 'payment, confirmed',
-    address: '/paiement',
-    answers: paying(CONFIRMED),
-    data: PRESENT,
-  },
-  {
-    name: 'payment, expired',
-    address: '/paiement',
+  }),
+  payment('confirmed', { answers: paying(CONFIRMED), data: PRESENT }),
+  payment('expired', {
     answers: paying({ ...HELD, status: 'expired', paymentInstructions: null }),
     data: ['usual'],
-  },
+  }),
   { name: 'confirmation, signed out', address: '/confirmation', data: ['usual'] },
   { name: 'confirmation, confirmed', address: '/confirmation', answers: paying(CONFIRMED) },
-  {
-    name: 'confirmation, relay unsigned',
-    address: '/confirmation',
+  screen('confirmation, relay unsigned', '/confirmation', {
     answers: paying(RELAY_CONFIRMED),
     data: PRESENT,
-  },
-  {
-    name: 'confirmation, pending',
-    address: '/confirmation',
-    answers: paying(HELD),
-    data: ['usual'],
-  },
-  {
-    name: 'confirmation, none',
-    address: '/confirmation',
-    answers: paying(null),
-    data: ['usual'],
-  },
+  }),
+  screen('confirmation, pending', '/confirmation', { answers: paying(HELD), data: ['usual'] }),
+  screen('confirmation, none', '/confirmation', { answers: paying(null), data: ['usual'] }),
   { name: 'receipt, signed out', address: '/recu', data: ['usual'] },
   { name: 'receipt', address: '/recu', answers: paying(CONFIRMED) },
   { name: 'receipt, none', address: '/recu', answers: paying(null), data: ['usual'] },
@@ -645,26 +487,15 @@ const PAYMENT_SCREENS: readonly WalkedScreen[] = [
 const TEAM_SCREENS: readonly WalkedScreen[] = [
   { name: 'team, signed out', address: '/equipe', data: ['usual'] },
   { name: 'team, with free seats', address: '/equipe', answers: paying(RELAY_CONFIRMED) },
-  {
-    name: 'team, complete',
-    address: '/equipe',
+  screen('team, complete', '/equipe', {
     answers: paying({ ...RELAY_CONFIRMED, team: buildTeam(4) }),
     data: PRESENT,
-  },
+  }),
   { name: 'team, none', address: '/equipe', answers: paying(null), data: ['usual'] },
   { name: 'join, signed out', address: TEAM_ADDRESS, data: ['usual'] },
-  {
-    name: 'join, sign-in step',
-    address: TEAM_ADDRESS,
-    steps: [button('Se connecter')],
-    data: ['usual'],
-  },
+  screen('join, sign-in step', TEAM_ADDRESS, { steps: [button('Se connecter')], data: ['usual'] }),
   { name: 'join, free seat', address: TEAM_ADDRESS, answers: paying(null) },
-  {
-    name: 'join, without profile',
-    address: TEAM_ADDRESS,
-    answers: { ...paying(null), ...EMPTY_PROFILE },
-  },
+  screen('join, without profile', TEAM_ADDRESS, { answers: { ...paying(null), ...EMPTY_PROFILE } }),
   { name: 'join, full', address: TEAM_ADDRESS, answers: { ...paying(null), ...team(4) } },
   { name: 'join, already registered', address: TEAM_ADDRESS, answers: paying(HELD) },
   {
@@ -681,21 +512,12 @@ const TEAM_SCREENS: readonly WalkedScreen[] = [
 
 const ACCOUNT_SCREENS: readonly WalkedScreen[] = [
   { name: 'account, signed out', address: '/compte', data: ['usual'] },
-  {
-    name: 'account, sign-up',
-    address: '/compte',
-    steps: [button('Créer un compte')],
-    data: ['usual'],
-  },
-  {
-    name: 'account, forgotten password',
-    address: '/compte',
+  screen('account, sign-up', '/compte', { steps: [button('Créer un compte')], data: ['usual'] }),
+  screen('account, forgotten password', '/compte', {
     steps: [button('Mot de passe oublié ?')],
     data: ['usual'],
-  },
-  {
-    name: 'account, reset link sent',
-    address: '/compte',
+  }),
+  screen('account, reset link sent', '/compte', {
     answers: { 'POST /api/auth/password/reset-request': () => ({ ok: true }) },
     steps: [
       button('Mot de passe oublié ?'),
@@ -703,10 +525,8 @@ const ACCOUNT_SCREENS: readonly WalkedScreen[] = [
       button('Envoyer le lien'),
     ],
     data: ['usual'],
-  },
-  {
-    name: 'account, wrong password',
-    address: '/compte',
+  }),
+  screen('account, wrong password', '/compte', {
     answers: {
       'POST /api/auth/password/sign-in': () => refuse(401, { reason: 'too-many-attempts' }),
     },
@@ -716,10 +536,8 @@ const ACCOUNT_SCREENS: readonly WalkedScreen[] = [
       '[data-testid=password-sign-in-submit]',
     ],
     data: ['usual'],
-  },
-  {
-    name: 'account, password change required',
-    address: '/compte',
+  }),
+  screen('account, password change required', '/compte', {
     answers: {
       'POST /api/auth/password/sign-in': () => refuse(403, { reason: 'password-change-required' }),
     },
@@ -729,52 +547,37 @@ const ACCOUNT_SCREENS: readonly WalkedScreen[] = [
       '[data-testid=password-sign-in-submit]',
     ],
     data: ['usual'],
-  },
+  }),
   { name: 'account, new password', address: '/compte?reset=token', data: ['usual'] },
   { name: 'account, not registered', address: '/compte', answers: signedIn() },
   { name: 'account, registration', address: '/compte', answers: signedIn(RELAY_CONFIRMED) },
-  {
-    name: 'account, menu',
-    address: '/compte',
+  screen('account, menu', '/compte', {
     answers: signedIn(RELAY_CONFIRMED),
     steps: [tab('account', 'account')],
     data: PRESENT,
-  },
-  {
-    name: 'account, organiser',
-    address: '/compte',
-    answers: answerAccount(ORGANISER),
-    data: PRESENT,
-  },
+  }),
+  screen('account, organiser', '/compte', { answers: answerAccount(ORGANISER), data: PRESENT }),
 ];
 
 const ARCHIVE_SCREENS: readonly WalkedScreen[] = [
   { name: 'archives', address: '/archives' },
-  {
-    name: 'archived race',
-    address: `/archives/${ARCHIVE_SLUG}`,
+  screen('archived race', `/archives/${ARCHIVE_SLUG}`, {
     answers: standings(FINAL_STANDINGS),
     sheets: COURSE_SHEETS,
-  },
-  {
-    name: 'archived race, runners',
-    address: `/archives/${ARCHIVE_SLUG}`,
+  }),
+  screen('archived race, runners', `/archives/${ARCHIVE_SLUG}`, {
     answers: standings(FINAL_STANDINGS),
     steps: [tab('live', 'list')],
-  },
-  {
-    name: 'archived race, relays',
-    address: `/archives/${ARCHIVE_SLUG}`,
+  }),
+  screen('archived race, relays', `/archives/${ARCHIVE_SLUG}`, {
     answers: standings(FINAL_STANDINGS),
     steps: [tab('live', 'list'), button('Relais')],
     data: PRESENT,
-  },
-  {
-    name: 'archived race, feed',
-    address: `/archives/${ARCHIVE_SLUG}`,
+  }),
+  screen('archived race, feed', `/archives/${ARCHIVE_SLUG}`, {
     answers: standings(FINAL_STANDINGS),
     steps: [tab('live', 'feed')],
-  },
+  }),
   {
     name: 'archived race, not archived',
     isFailed: true,
@@ -790,14 +593,17 @@ const ARCHIVE_SCREENS: readonly WalkedScreen[] = [
   },
   { name: 'runner, live', address: `/r/${RUNNER_SLUG}`, now: RACING, device: FOLLOWING },
   { name: 'runner, out', address: `/r/${OUT_SLUG}`, now: RACING },
-  {
-    name: 'runner, archived',
-    address: `/r/${ARCHIVE_SLUG}/${RUNNER_SLUG}`,
+  screen('runner, out and tied, in English', `/r/${OUT_SLUG}`, {
+    now: RACING,
+    answers: TIED,
+    steps: [IN_ENGLISH],
+  }),
+  screen('runner, archived', `/r/${ARCHIVE_SLUG}/${RUNNER_SLUG}`, {
     answers: {
       ...standings(FINAL_STANDINGS),
       'GET /api/editions/:editionSlug/runners/:runnerSlug/punches': () => ARCHIVED_PUNCHES,
     },
-  },
+  }),
   {
     name: 'runner, unknown',
     isFailed: true,
@@ -848,24 +654,11 @@ const CORRECTION_TOGGLE = 'css=main li button:has-text("boucle") >> nth=0';
 
 const ADMIN_SCREENS: readonly WalkedScreen[] = [
   { name: 'admin, signed out', address: '/admin', data: ['usual'] },
-  {
-    name: 'admin, not organiser',
-    address: '/admin',
-    answers: answerAccount(ACCOUNT),
-    data: ['usual'],
-  },
+  screen('admin, not organiser', '/admin', { answers: answerAccount(ACCOUNT), data: ['usual'] }),
   admin('punch', []),
-  admin(
-    'punch station',
-    [
-      {
-        run: "const select = document.querySelector('#punch-place'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(select, 'ravito'); select.dispatchEvent(new Event('change', { bubbles: true }))",
-      },
-    ],
-    {
-      data: PRESENT,
-    },
-  ),
+  admin('punch station', [{ select: '#punch-place', option: 'ravito' }], {
+    data: PRESENT,
+  }),
   admin('punched', [buttonLike('^Pointer .*Camille')], {
     answers: {
       ...RACING_ORGANISER,

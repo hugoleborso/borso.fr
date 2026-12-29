@@ -76,8 +76,9 @@ async function compileTokens(): Promise<{ build: (candidates: string[]) => strin
   return compile(STYLESHEET, {
     base: dirname(STYLESHEET_PATH),
     loadStylesheet: async (id: string, base: string) => {
-      const path =
-        id === 'tailwindcss' ? require.resolve('tailwindcss/index.css') : resolve(base, id);
+      const path = id.startsWith('.')
+        ? resolve(base, id)
+        : require.resolve(id === 'tailwindcss' ? 'tailwindcss/index.css' : id);
       return { path, base: dirname(path), content: readFileSync(path, 'utf8') };
     },
   });

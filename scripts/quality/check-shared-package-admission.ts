@@ -18,7 +18,7 @@ function readAppSources(): readonly AppSource[] {
   return readdirSync(APPS_DIRECTORY, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .flatMap((entry) =>
-      listSourceFiles(join(APPS_DIRECTORY, entry.name)).map((path) => ({
+      listSourceFiles(join(APPS_DIRECTORY, entry.name), '**/*.{ts,tsx,js,css}').map((path) => ({
         app: entry.name,
         path: relative(REPOSITORY_ROOT, path),
         text: readFileSync(path, 'utf8'),

@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 const SCRIPTS = import.meta.dirname;
 const STYLESHEET =
-  '@theme { --spacing: 0.25rem; }\n@custom-variant sideways { @media (min-width: 601px) and (max-height: 40rem) { @slot; } }\n';
+  '@theme { --spacing: 0.25rem; --text-title: 19px; --color-ink: #000; }\n@custom-variant narrow (@media (width < 22rem));\n@custom-variant sideways { @media (min-width: 601px) and (max-height: 40rem) { @slot; } }\n';
 const folders: string[] = [];
 
 function judge(files: Readonly<Record<string, string>>) {
@@ -52,6 +52,34 @@ describe('check-tailwind-classes-generate', () => {
     expect(status).toBe(1);
   });
 
+  it.each([
+    'narrow:text-title',
+    'narrow:*:text-title',
+    "narrow:has-[[data-x='y']]:text-[larger]",
+    'narrow:text-(length:--text-title)',
+    'max-[374px]:text-[13px]',
+    '[@media(width<375px)]:text-title',
+    'min-[375px]:text-title',
+    'max-[400px]:text-title',
+    '[@media(375px>width)]:text-title',
+    '[@media(900px>width>300px)]:text-title',
+    'narrow:[font:700_15px_serif]',
+  ])('refuses %s, a size of letters kept for a narrow phone', (name) => {
+    const source = `const a = clsx('flex', { "${name}": isLong });`;
+    const { status, output } = judge({ 'src/a.tsx': source });
+    expect(output).toContain(`src/a.tsx: ${name} keeps a size of letters for a narrow phone`);
+    expect(status).toBe(1);
+  });
+
+  it.each([
+    ['a key of an object', "{ 'narrow:text-title': isLong }"],
+    ['a template', '{ plain: `${BASE} narrow:text-title gap-${step}` }'],
+    ['markup in a string', '\'<p class="flex narrow:text-title">x</p>\''],
+  ])('reads it in %s, as the build does', (_case, value) => {
+    const { output } = judge({ 'src/a.ts': `export const look = ${value};` });
+    expect(output).toContain('src/a.ts: narrow:text-title keeps');
+  });
+
   it('refuses it in a page too', () => {
     expect(judge({ 'index.html': '<p class="flex gap-1.125"></p>' }).output).toContain(
       'index.html: gap-1.125',
@@ -59,7 +87,8 @@ describe('check-tailwind-classes-generate', () => {
   });
 
   it('lets through classes that generate, plain words, and a marker another class selects', () => {
-    const page = '<p class="gap-in [.gap-in_&]:hidden sideways:hidden gap-1.25"></p>';
+    const page =
+      '<p class="gap-in [.gap-in_&]:hidden sideways:hidden gap-1.25 narrow:text-ink narrow:gap-1.25 @max-[18rem]:text-title max-[401px]:text-title min-[40rem]:text-title"></p>';
     expect(
       judge({
         'index.html': page,

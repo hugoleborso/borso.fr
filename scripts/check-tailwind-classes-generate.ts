@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { join, resolve } from 'node:path';
+import { extname, join, resolve } from 'node:path';
 import { parseSync } from 'oxc-parser';
 import { forEachDescendant } from '../lint-rules/ast-walk.js';
 import { buildClassStringVisitors } from '../lint-rules/class-strings.js';
@@ -8,6 +8,11 @@ import { buildClassStringVisitors } from '../lint-rules/class-strings.js';
 const ROOT = resolve(import.meta.dirname, '..');
 const NOT_SHIPPED = /(?:^|\/)(?:node_modules|dist|coverage)\/|\.test(?:-utils)?\./u;
 const HTML_CLASSES = /class="([^"]*)"/gu;
+const WIDEST_PHONE_BOUND = 400;
+const MEDIA_WIDTH =
+  /(?<=@media[^{]*)(?<![\d.])([\d.]+)(px|r?em)(?:(?<=width\s*[:<>=]+\s*[\d.]+[a-z]+)|(?=\s*[<>=]+\s*width))/gu;
+const SILENT = 'writes no working rule. Use a value or a variant that exists.';
+const PHONE_SIZE = 'keeps a size of letters for a narrow phone. Write one, as min(15px, 4vw).';
 
 interface SyntaxNode {
   readonly type: string;
@@ -36,13 +41,21 @@ function listClasses(path: string): string[] {
   return classes;
 }
 
-async function listSilentClasses(app: string): Promise<string[]> {
+function hasSizeForPhone(css = ''): boolean {
+  const widths = /\bfont(?:-size)?:/u.test(css) ? [...css.matchAll(MEDIA_WIDTH)] : [];
+  return widths.some(
+    ([, amount, unit]) => Number(amount) * (unit === 'px' ? 1 : 16) <= WIDEST_PHONE_BOUND,
+  );
+}
+
+async function listFaultyClasses(app: string): Promise<string[]> {
   const site = join(app, 'site');
   const fromVite = createRequire(
     createRequire(join(ROOT, 'apps/pragma/package.json')).resolve('@tailwindcss/vite'),
   );
   const tailwind = fromVite.resolve('@tailwindcss/node');
   const { __unstable__loadDesignSystem: loadDesignSystem } = await import(tailwind);
+  const { Scanner } = fromVite('@tailwindcss/oxide');
   const { transform } = createRequire(tailwind)('lightningcss');
   const styles = join(site, 'src/styles');
   const system = await loadDesignSystem(readFileSync(join(styles, 'tokens.css'), 'utf8'), {
@@ -64,24 +77,35 @@ async function listSilentClasses(app: string): Promise<string[]> {
   };
   const isMarker = (name: string) => names.some((other) => other.includes(`.${name}_`));
   const generated: (string | null)[] = system.candidatesToCss(names);
-  return names.flatMap((name, index) => {
+  const phoneSizes = files.flatMap((file) => {
+    const content = readFileSync(file, 'utf8');
+    const read: string[] = new Scanner({}).scanFiles([
+      { content, extension: extname(file).slice(1) },
+    ]);
+    const rules: (string | null)[] = system.candidatesToCss(read);
+    return read
+      .filter((_, index) => hasSizeForPhone(rules[index] ?? ''))
+      .map((name) => `${file}: ${name} ${PHONE_SIZE}`);
+  });
+  const silent = names.flatMap((name, index) => {
     const css = generated[index] ?? null;
     const isSilent =
       css === null
         ? isUtility(name) && !isMarker(name)
         : transform({ filename: name, code: Buffer.from(css), errorRecovery: true }).warnings
             .length > 0;
-    return isSilent ? [`${String(owners.get(name))}: ${name}`] : [];
+    return isSilent ? [`${String(owners.get(name))}: ${name} ${SILENT}`] : [];
   });
+  return [...silent, ...phoneSizes];
 }
 
 const named = process.argv.slice(2);
 const apps =
   named.length > 0 ? named : readdirSync(join(ROOT, 'apps')).map((app) => join(ROOT, 'apps', app));
-const silent = (await Promise.all(apps.map(listSilentClasses))).flat();
-if (silent.length > 0) {
+const faults = (await Promise.all(apps.map(listFaultyClasses))).flat();
+if (faults.length > 0) {
   process.stderr.write(
-    `[tailwind-classes-generate] Tailwind writes no working rule for:\n  ${silent.join('\n  ')}\nUse a value or a variant that exists. docs/standards/08-styling.md\n`,
+    `[tailwind-classes-generate] docs/standards/08-styling.md\n  ${faults.join('\n  ')}\n`,
   );
   process.exit(1);
 }

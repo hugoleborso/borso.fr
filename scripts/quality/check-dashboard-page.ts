@@ -2,7 +2,8 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { chromium, type Browser, type ConsoleMessage, type Page } from 'playwright';
+import type { Browser, ConsoleMessage, Page } from 'playwright';
+import { launchChromium } from '../browser/chromium.setup';
 import {
   buildHarnessHtml,
   listNonUniformScalings,
@@ -109,7 +110,7 @@ async function inspectPage(browser: Browser, harnessHtml: string): Promise<reado
 
 async function launchBrowser(): Promise<Browser> {
   try {
-    return await chromium.launch();
+    return await launchChromium();
   } catch (error) {
     process.stderr.write(
       `[check-dashboard-page] no Chromium to render ${PAGE_PATH} with: ` +

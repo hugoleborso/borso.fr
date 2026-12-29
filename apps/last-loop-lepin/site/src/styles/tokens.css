@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import '@borso/shared/styles/type-scale';
 
 @custom-variant short {
   @media (height < 41.6875rem) and (width < 64rem) {
@@ -19,6 +20,7 @@
   --size-touch-target-floor: 44px;
 
   --font-display: 'Big Shoulders', 'Arial Narrow', system-ui, sans-serif;
+  --leading-tight: calc(1.2em + 1.5px);
   --font-body: 'Instrument Sans', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
   --font-serif: 'Fraunces', Georgia, serif;

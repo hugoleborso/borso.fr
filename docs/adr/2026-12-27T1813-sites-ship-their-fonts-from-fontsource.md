@@ -1,6 +1,6 @@
 # ADR-2026-12-27T1813: Every site ships its own fonts, from @fontsource for the three that asked Google
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-27
 - **Deciders:** hugoleborso
 - **Tags:** every-screen-in-one-command, frontend, quality

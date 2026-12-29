@@ -8,6 +8,7 @@ import {
 } from '@domain/bar-profile.core';
 import * as limits from '@domain/input-limits.core';
 import type {
+  Answers,
   ScreenWalk,
   WalkedScreen,
   WalkedSheet,
@@ -115,6 +116,16 @@ const SONG_SCREENS: readonly Listed[] = [
   })),
 ];
 
+const GEAR = { route: '/sessions/:sessionId/gear', address: '/sessions/:concertId/gear' };
+const NEW_ITEM = opens('new item', 'Ajouter un item');
+
+const ofConcert = (name: string, view: string, rest: Partial<Listed>): Listed => ({
+  route: '/sessions/:sessionId',
+  name,
+  address: `/sessions/:concertId${view}`,
+  ...rest,
+});
+
 const SESSION_SCREENS: readonly Listed[] = [
   {
     route: '/sessions',
@@ -133,18 +144,8 @@ const SESSION_SCREENS: readonly Listed[] = [
     public: [opens('visitor code', 'QR code visiteur')],
     registrations: [],
   }).map((screen) => ({ ...screen, route: '/sessions/:sessionId' })),
-  {
-    route: '/sessions/:sessionId',
-    name: 'public, prize',
-    address: '/sessions/:concertId?view=public',
-    steps: ['text=Lot et message'],
-  },
-  {
-    route: '/sessions/:sessionId',
-    name: 'edition',
-    address: '/sessions/:concertId',
-    steps: [button('Modifier')],
-  },
+  ofConcert('public, prize', '?view=public', { steps: ['text=Lot et message'] }),
+  ofConcert('edition', '', { steps: [button('Modifier')] }),
   ...listViews('/sessions/:practiceId', { songs: [], tasks: [], takes: [TAKE] }).map((screen) => ({
     ...screen,
     route: '/sessions/:sessionId',
@@ -161,90 +162,60 @@ const SESSION_SCREENS: readonly Listed[] = [
     address: '/sessions/:concertId/audience',
     steps: [tab(part)],
   })),
-  { route: '/sessions/:sessionId/gear', address: '/sessions/:concertId/gear' },
+  GEAR,
   ...['Matériel', 'Pistes'].map((part) => ({
-    route: '/sessions/:sessionId/gear',
+    ...GEAR,
     name: part,
-    address: '/sessions/:concertId/gear',
     steps: [tab(part)],
     data: WITH_ROWS,
-    sheets: part === 'Matériel' ? [opens('new item', 'Ajouter un item')] : [],
+    sheets: part === 'Matériel' ? [NEW_ITEM] : [],
   })),
   {
-    route: '/sessions/:sessionId/gear',
+    ...GEAR,
     name: 'checklist',
-    address: '/sessions/:concertId/gear',
     answers: GEAR_CHECKLIST_ANSWERS,
     data: WITH_ROWS,
-    sheets: [onRow('item', 'role=button[name=/^Modifier /]'), opens('new item', 'Ajouter un item')],
+    sheets: [onRow('item', 'role=button[name=/^Modifier /]'), NEW_ITEM],
   },
-  {
-    route: '/sessions/:sessionId/gear',
-    name: 'to copy',
-    address: '/sessions/:concertId/gear',
-    answers: GEAR_COPY_ANSWERS,
-    data: ['usual'],
-  },
-  {
-    route: '/sessions/:sessionId',
-    name: 'registrations, drawn',
-    address: '/sessions/:concertId?view=registrations',
+  { ...GEAR, name: 'to copy', answers: GEAR_COPY_ANSWERS, data: ['usual'] },
+  ofConcert('registrations, drawn', '?view=registrations', {
     answers: DRAWN_ANSWERS,
     data: WITH_ROWS,
-  },
+  }),
   { route: '/sessions/slots' },
 ];
 
+const ofSetlist = (name: string, rest: Partial<Listed>): Listed => ({
+  route: '/setlists/:setlistId',
+  name,
+  data: WITH_ROWS,
+  ...rest,
+});
+const IN_SPOTIFY = [button('Plus d’actions'), 'role=menuitem[name=/la playlist/]'];
+
 const SETLIST_SCREENS: readonly Listed[] = [
   { route: '/setlists', sheets: [opens('new setlist', 'Nouvelle setlist')] },
-  {
-    route: '/setlists/:setlistId',
-    name: 'one song',
-    answers: ONE_SONG_ANSWERS,
-    data: WITH_ROWS,
-  },
-  {
-    route: '/setlists/:setlistId',
-    name: 'empty',
+  ofSetlist('one song', { answers: ONE_SONG_ANSWERS }),
+  ofSetlist('empty', {
     answers: EMPTY_SETLIST_ANSWERS,
-    data: WITH_ROWS,
     sheets: [opens('song choice', 'Ajouter')],
-  },
-  {
-    route: '/setlists/:setlistId',
-    name: 'vote open',
-    address: `/setlists/${VOTED_SETLIST_ID}`,
-    data: WITH_ROWS,
-  },
-  {
-    route: '/setlists/:setlistId',
-    name: 'missing from Spotify',
+  }),
+  ofSetlist('vote open', { address: `/setlists/${VOTED_SETLIST_ID}` }),
+  ofSetlist('missing from Spotify', {
     answers: PLAYLIST_ANSWERS,
-    data: WITH_ROWS,
     sheets: [{ name: 'list', steps: [buttonLike('absents de Spotify')] }],
-  },
-  {
-    route: '/setlists/:setlistId',
-    name: 'exported',
+  }),
+  ofSetlist('exported', {
     answers: PLAYLIST_ANSWERS,
-    steps: [button('Plus d’actions'), 'role=menuitem[name=/la playlist/]'],
+    steps: IN_SPOTIFY,
     shows: 'text=Playlist à jour !',
-    data: WITH_ROWS,
-  },
-  {
-    route: '/setlists/:setlistId',
-    name: 'export refused',
+  }),
+  ofSetlist('export refused', {
     answers: EXPORT_REFUSED_ANSWERS,
-    steps: [button('Plus d’actions'), 'role=menuitem[name=/la playlist/]'],
+    steps: IN_SPOTIFY,
     shows: 'text=La connexion à Spotify a expiré.',
-    data: WITH_ROWS,
-  },
-  {
-    route: '/setlists/:setlistId',
-    name: 'order copied',
-    steps: [button('Plus d’actions'), 'role=menuitem[name=/Copier/]'],
-    data: WITH_ROWS,
-  },
+  }),
+  ofSetlist('order copied', { steps: [button('Plus d’actions'), 'role=menuitem[name=/Copier/]'] }),
   ...listViews('/setlists/:setlistId', {
     songs: [
       onRow('entry', buttonLike('^01')),
@@ -329,6 +300,13 @@ const BAND_SCREENS: readonly Listed[] = [
   },
 ];
 
+const failed = (name: string, answers: Answers): Omit<Listed, 'route'> => ({
+  name,
+  answers,
+  data: ['usual'],
+  isFailed: true,
+});
+
 const STATE_SCREENS: readonly Listed[] = [
   ...['info', 'chords'].map((view) => ({
     route: '/catalog/:songId',
@@ -354,15 +332,13 @@ const STATE_SCREENS: readonly Listed[] = [
     data: WITH_ROWS,
     sheets: [TAKE],
   },
-  { route: '/catalog', name: 'unread', answers: UNREAD_ANSWERS, data: ['usual'], isFailed: true },
-  { route: '/sessions', name: 'unread', answers: UNREAD_ANSWERS, data: ['usual'], isFailed: true },
-  { route: '/setlists', name: 'unread', answers: UNREAD_ANSWERS, data: ['usual'], isFailed: true },
+  ...['/catalog', '/sessions', '/setlists'].map((route) => ({
+    route,
+    ...failed('unread', UNREAD_ANSWERS),
+  })),
   {
     route: '/catalog/:songId',
-    name: 'unknown song',
-    answers: UNKNOWN_SONG_ANSWERS,
-    data: ['usual'],
-    isFailed: true,
+    ...failed('unknown song', UNKNOWN_SONG_ANSWERS),
     shows: `text=${fr.catalog.songNotFound}`,
   },
   {
@@ -458,6 +434,7 @@ export const screenWalk: ScreenWalk = {
       fr.crash.title,
       fr.common.readGone,
       fr.catalog.songNotFound,
+      fr.gear.stage.unavailable,
       fr.scene.unknownSong,
       fr.sessions.sessionNotFound,
       fr.setlist.notFound,

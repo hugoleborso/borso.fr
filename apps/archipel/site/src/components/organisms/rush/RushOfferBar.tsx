@@ -40,9 +40,8 @@ export function RushOfferBar({
   const [given, asked] = [listShownCards(offer.give), listShownCards(offer.receive)];
   const isCounted = isOfferCrowded([...given, ...asked]);
   const hasLongSide = Math.max(given.length, asked.length) > MOST_LARGE_KINDS_A_SIDE;
-  const cardsClass = clsx(CARDS_CLASS, isCounted ? 'text-base' : 'text-[1.625rem]', {
-    'narrow:text-base': hasLongSide,
-  });
+  const pictureClass = hasLongSide ? 'text-[min(1.625rem,14cqi)]' : 'type-26';
+  const cardsClass = clsx(CARDS_CLASS, isCounted ? 'text-base' : pictureClass);
   return (
     <div
       className="on-panel bg-panel mt-auto flex min-h-14.5 short:min-h-13 w-full shrink-0 items-center gap-1.5 rounded-[18px] py-1.5 pr-2 pl-2.5 shadow-[0_8px_22px_rgb(6_30_45/0.35)] lg:w-82.5 lg:self-end [[data-testid=confirm-bar]~&]:mt-0 lg:[[data-testid=trade-tray]~&]:mt-0"
@@ -56,7 +55,7 @@ export function RushOfferBar({
       {proposer === null ? null : (
         <SeatFace colour={proposer.colour} isBot={proposer.isBot} size={FACE_SIZE} withBust />
       )}
-      <span className="flex min-w-0 flex-1 items-center gap-1.5">
+      <span className="@container flex min-w-0 flex-1 items-center gap-1.5">
         <span className={cardsClass} data-offer-side="give">
           <LogCards cards={given} isSmall={isCounted} isCounted={isCounted} />
         </span>

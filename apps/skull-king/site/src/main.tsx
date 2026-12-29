@@ -1,4 +1,5 @@
 import './observability/error-reporting.setup';
+import { keepLargeTextInItsBox } from '@borso/shared/fitted-text/fitted-text';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -10,6 +11,8 @@ import './i18n/i18n.setup';
 import './styles/tokens.css';
 import { queryClient } from './lib/query-client.setup';
 import { registerServiceWorker } from './sw/service-worker.setup';
+
+keepLargeTextInItsBox();
 
 // @FollowsBlueprint site-entrypoint
 const rootElement = document.getElementById('root');

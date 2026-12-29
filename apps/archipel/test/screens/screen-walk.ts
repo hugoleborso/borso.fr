@@ -4,6 +4,7 @@ import { FIXED_SCREENS, type Screen } from '@site/lib/navigation.core';
 import { composeSeatTokenKey, PROFILE_KEY } from '@site/lib/device-profile.core';
 import type { AbsenceSummary } from '@domain/views/live-message.types';
 import {
+  screen,
   refuse,
   type Answers,
   type ScreenData,
@@ -200,6 +201,9 @@ const PLAY_SCREENS: readonly WalkedScreen[] = [
   }),
   gameScreen('rush', STATES.rush),
   gameScreen('rush offer', STATES.rushOffer, { shows: '[data-testid=rush-offer]' }),
+  gameScreen('rush offer, three kinds', STATES.rushOfferOfThreeKinds, {
+    shows: '[data-testid=rush-offer]',
+  }),
   gameScreen('rush, crossed offers', STATES.crossedRush),
   gameScreen('robber', STATES.robber, {
     sheets: [
@@ -347,32 +351,22 @@ const TABLE_SCREENS: readonly WalkedScreen[] = [
 ];
 
 const HOME_SCREENS: readonly WalkedScreen[] = [
-  {
-    name: 'home',
-    address: '/',
-    sheets: [opens('join', 'Rejoindre')],
-  },
-  {
-    name: 'home, game to resume',
-    address: '/',
+  screen('home', '/', { sheets: [opens('join', 'Rejoindre')] }),
+  screen('home, game to resume', '/', {
     device: { ...SEATED, [PROFILE_KEY]: profile({ lastGameCode: CODE }) },
     answers: { 'GET /api/games/:code': () => answerTable(STATES.turnOfSix()) },
     data: WITH_ROWS,
     shows: 'text=Reprendre',
-  },
-  {
-    name: 'home, solo refused',
-    address: '/',
+  }),
+  screen('home, solo refused', '/', {
     answers: refusing('POST /api/games', UNAVAILABLE, 'unexpected-failure'),
     steps: [button(home.solo)],
     data: ['usual'],
-  },
+  }),
   { name: 'new game, rules', address: '/new' },
   { name: 'new game, rules of a rush', address: '/new', steps: ['text=Rush'] },
   { name: 'new game, seats', address: '/new/seats', data: WITH_ROWS },
-  {
-    name: 'new game, six robots',
-    address: '/new/seats',
+  screen('new game, six robots', '/new/seats', {
     steps: [
       button('Ajouter un siège'),
       button('Ajouter un siège'),
@@ -381,19 +375,15 @@ const HOME_SCREENS: readonly WalkedScreen[] = [
       buttonLike('^Mettre un robot'),
     ],
     data: WITH_ROWS,
-  },
-  {
-    name: 'new game, seats refused',
-    address: '/new/seats',
+  }),
+  screen('new game, seats refused', '/new/seats', {
     answers: refusing('POST /api/games', UNAVAILABLE, 'unexpected-failure'),
     steps: [button('Ouvrir le salon')],
     data: ['usual'],
-  },
-  {
-    name: 'settings',
-    address: '/settings',
+  }),
+  screen('settings', '/settings', {
     sheets: [{ name: 'rules', steps: [buttonLike('^Règles du jeu')] }],
-  },
+  }),
   { name: 'unknown address', isFailed: true, address: '/nowhere/at/all', data: ['usual'] },
 ];
 
@@ -458,12 +448,10 @@ const ACCOUNT_SCREENS: readonly WalkedScreen[] = [
 
 const HISTORY_SCREENS: readonly WalkedScreen[] = [
   { name: 'history', address: '/history' },
-  {
-    name: 'history, filtered',
-    address: '/history',
+  screen('history, filtered', '/history', {
     steps: [buttonLike('^Filtrer par mode')],
     data: WITH_ROWS,
-  },
+  }),
   {
     name: 'history, failed',
     isFailed: true,
@@ -473,22 +461,16 @@ const HISTORY_SCREENS: readonly WalkedScreen[] = [
     steps: [AFTER_THE_RETRY],
     shows: '[role=alert]',
   },
-  {
-    name: 'summary',
-    address: `/history/${CODE}`,
+  screen('summary', `/history/${CODE}`, {
     data: WITH_ROWS,
     sheets: [opens('make a group', 'Créer un groupe avec cette table')],
-  },
-  {
-    name: 'summary, shared',
-    address: `/history/${CODE}`,
+  }),
+  screen('summary, shared', `/history/${CODE}`, {
     steps: [button('Partager')],
     data: WITH_ROWS,
     shows: '[role=status]',
-  },
-  {
-    name: 'summary, of a group',
-    address: `/history/${CODE}`,
+  }),
+  screen('summary, of a group', `/history/${CODE}`, {
     answers: {
       'GET /api/games/:code/statistics': () => ({
         ...STATISTICS,
@@ -497,7 +479,7 @@ const HISTORY_SCREENS: readonly WalkedScreen[] = [
       }),
     },
     data: WITH_ROWS,
-  },
+  }),
   {
     name: 'summary, failed',
     isFailed: true,
@@ -508,18 +490,14 @@ const HISTORY_SCREENS: readonly WalkedScreen[] = [
     shows: '[role=alert]',
   },
   { name: 'statistics, dice', address: `/history/${CODE}/stats`, data: WITH_ROWS },
-  {
-    name: 'statistics, resources',
-    address: `/history/${CODE}/stats`,
+  screen('statistics, resources', `/history/${CODE}/stats`, {
     steps: ['role=tab[name=/Ressources/]'],
     data: WITH_ROWS,
-  },
-  {
-    name: 'statistics, time',
-    address: `/history/${CODE}/stats`,
+  }),
+  screen('statistics, time', `/history/${CODE}/stats`, {
     steps: ['role=tab[name=/Temps/]'],
     data: WITH_ROWS,
-  },
+  }),
   {
     name: 'statistics, failed',
     isFailed: true,
@@ -530,20 +508,16 @@ const HISTORY_SCREENS: readonly WalkedScreen[] = [
     shows: '[role=alert]',
   },
   { name: 'replay', address: `/history/${CODE}/replay`, data: WITH_ROWS, shows: '[data-board]' },
-  {
-    name: 'replay, later',
-    address: `/history/${CODE}/replay`,
+  screen('replay, later', `/history/${CODE}/replay`, {
     steps: [button('Aller au prochain moment clé'), button('Aller au prochain moment clé')],
     data: WITH_ROWS,
     shows: '[data-board]',
-  },
-  {
-    name: 'replay, turn choice',
-    address: `/history/${CODE}/replay`,
+  }),
+  screen('replay, turn choice', `/history/${CODE}/replay`, {
     steps: [buttonLike('^Tour ')],
     data: WITH_ROWS,
     shows: 'input[name=turn]',
-  },
+  }),
   {
     name: 'replay, failed',
     isFailed: true,
@@ -560,12 +534,10 @@ const GAMES_TAB = 'role=tab[name=/Parties/]';
 
 const GROUP_SCREENS: readonly WalkedScreen[] = [
   { name: 'groups', address: '/groups', sheets: [opens('new group', 'Créer un groupe')] },
-  {
-    name: 'groups, without session',
-    address: '/groups',
+  screen('groups, without session', '/groups', {
     answers: { 'GET /api/me': () => ({ player: null }), 'GET /api/groups': () => ({ groups: [] }) },
     data: EMPTY,
-  },
+  }),
   {
     name: 'groups, failed',
     isFailed: true,
@@ -575,22 +547,14 @@ const GROUP_SCREENS: readonly WalkedScreen[] = [
     steps: [AFTER_THE_RETRY],
     shows: '[role=alert]',
   },
-  {
-    name: 'group, ranking',
-    address: GROUP_ADDRESS,
+  screen('group, ranking', GROUP_ADDRESS, {
     sheets: [
       opens('members', 'Inviter'),
       { name: 'leaving', steps: [button('Inviter'), button('Quitter le groupe')] },
     ],
-  },
-  {
-    name: 'group, games',
-    address: GROUP_ADDRESS,
-    steps: [GAMES_TAB],
-  },
-  {
-    name: 'group, without a live game',
-    address: GROUP_ADDRESS,
+  }),
+  screen('group, games', GROUP_ADDRESS, { steps: [GAMES_TAB] }),
+  screen('group, without a live game', GROUP_ADDRESS, {
     answers: {
       'GET /api/groups/:id': () => ({ group: { ...GROUPS[0], liveGame: null } }),
       'POST /api/groups/:id/games': () => refuse(UNAVAILABLE, { error: 'unexpected-failure' }),
@@ -598,15 +562,13 @@ const GROUP_SCREENS: readonly WalkedScreen[] = [
     steps: [button('Rejouer avec ce groupe')],
     data: ['usual', 'extreme'],
     shows: '[role=alert]',
-  },
-  {
-    name: 'group, not a member',
-    address: GROUP_ADDRESS,
+  }),
+  screen('group, not a member', GROUP_ADDRESS, {
     answers: refusing('GET /api/groups/:id', FORBIDDEN, 'not-a-member'),
     data: ['usual'],
     steps: [AFTER_THE_RETRY],
     shows: '[role=alert]',
-  },
+  }),
   {
     name: 'group, failed',
     isFailed: true,

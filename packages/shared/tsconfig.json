@@ -17,6 +17,7 @@
     "account-handling/**/*.ts",
     "persistence/**/*.ts",
     "build/**/*.ts",
+    "fitted-text/**/*.ts",
     "http/**/*.ts",
     "notifications/**/*.ts",
     "observability/**/*.ts",

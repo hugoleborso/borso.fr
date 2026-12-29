@@ -1,6 +1,7 @@
 import type { GameState } from '@domain/game-state.types';
-import { type Browser, chromium } from 'playwright';
+import type { Browser } from 'playwright';
 import { afterAll, beforeAll, inject } from 'vitest';
+import { launchChromium, WITHOUT_3D } from '../../../scripts/browser/chromium.setup';
 import {
   type ChangeSeat,
   openTable,
@@ -8,9 +9,7 @@ import {
   type ViewportSize,
 } from './browser-table.test-utils';
 
-const WITHOUT_LIVE_SEA = '--disable-3d-apis';
 const FRAMES_AS_FAST_AS_THEY_ARE_DRAWN = ['--disable-frame-rate-limit', '--disable-gpu-vsync'];
-const LETTERS_AS_WIDE_AS_ON_A_PHONE = '--font-render-hinting=none';
 
 interface Stage {
   readonly address: string;
@@ -26,9 +25,7 @@ type OpenStage = (
 export function launchStage(): () => Stage {
   let browser: Browser | null = null;
   beforeAll(async () => {
-    browser = await chromium.launch({
-      args: [WITHOUT_LIVE_SEA, LETTERS_AS_WIDE_AS_ON_A_PHONE, ...FRAMES_AS_FAST_AS_THEY_ARE_DRAWN],
-    });
+    browser = await launchChromium([WITHOUT_3D, ...FRAMES_AS_FAST_AS_THEY_ARE_DRAWN]);
   });
   afterAll(async () => {
     await browser?.close();

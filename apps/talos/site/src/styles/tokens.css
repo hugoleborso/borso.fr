@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import '@borso/shared/styles/type-scale';
 
 @custom-variant short (@media (max-height: 41rem));
 
@@ -63,11 +64,11 @@
   --font-engraved: 'Cormorant Garamond', Georgia, serif;
   --font-mono: 'Atkinson Hyperlegible Mono', ui-monospace, 'SF Mono', Menlo, monospace;
 
-  --text-display: 28px;
+  --text-display: min(28px, 7.4667vw);
   --text-display--line-height: 32px;
   --text-display--font-weight: 700;
   --text-display--letter-spacing: -0.02em;
-  --text-focus: 22px;
+  --text-focus: min(22px, 5.8667vw);
   --text-focus--line-height: 28px;
   --text-focus--font-weight: 700;
   --text-focus--letter-spacing: -0.005em;
@@ -102,7 +103,7 @@
   --text-mono-sm: 13px;
   --text-mono-sm--line-height: 18px;
   --text-mono-sm--font-weight: 400;
-  --text-engraved: 26px;
+  --text-engraved: min(26px, 6.9333vw);
   --text-engraved--line-height: 32px;
   --text-engraved--font-weight: 500;
   --text-engraved--letter-spacing: 0.34em;

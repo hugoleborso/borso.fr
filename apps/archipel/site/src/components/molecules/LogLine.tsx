@@ -226,7 +226,7 @@ export function LogLine({
       {fit === null ? (
         <span
           className={clsx(
-            isSmall ? 'text-[1.25rem]' : 'text-[1.625rem]',
+            isSmall ? 'type-20' : 'type-26',
             isBetweenSeats
               ? 'contents'
               : [

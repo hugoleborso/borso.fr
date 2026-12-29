@@ -52,7 +52,7 @@ export function OrganiserListEditor({
         {emails.map((email) => (
           <li
             key={email}
-            className="flex min-h-12 items-center gap-3 border-b border-line px-3 last:border-b-0"
+            className="flex min-h-12 items-center gap-3 border-b border-line px-3 py-1 last:border-b-0"
           >
             <span
               className={clsx(

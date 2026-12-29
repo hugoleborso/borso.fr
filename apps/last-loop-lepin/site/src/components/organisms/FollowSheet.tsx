@@ -142,7 +142,7 @@ export function FollowSheet({
                       onPick(entry.runner.slug);
                     }}
                   >
-                    <span className="w-8 shrink-0 font-mono text-[12px] tabular-nums text-ink-3">
+                    <span className="w-min min-w-7 shrink-0 font-mono text-[12px] tabular-nums text-ink-3">
                       {formatRank(entry.rank, t('common.ex-aequo'))}
                     </span>
                     <span

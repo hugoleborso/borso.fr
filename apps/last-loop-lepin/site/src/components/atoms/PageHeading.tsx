@@ -4,16 +4,16 @@ import { listPresent } from '../../lib/optional.utils';
 
 export type PageHeadingSize = 'large' | 'compact';
 
-const TITLE_CLASS = 'm-0 font-display font-black uppercase leading-[0.92] [overflow-wrap:anywhere]';
+const TITLE_CLASS = 'm-0 font-display font-black uppercase leading-tight [overflow-wrap:anywhere]';
 
 const TITLE_CLASS_BY_SIZE: Readonly<Record<PageHeadingSize, Readonly<Record<NameSize, string>>>> = {
   large: {
-    regular: 'text-[40px] sm:text-[52px] short:text-[30px]',
-    long: 'text-[22px] sm:text-[52px] short:text-[18px]',
+    regular: 'type-40 sm:type-52 short:type-30',
+    long: 'type-22 sm:type-52 short:text-[18px]',
   },
   compact: {
-    regular: 'text-[28px] short:text-[20px]',
-    long: 'text-[18px] sm:text-[28px] short:text-[16px]',
+    regular: 'type-28 short:type-20',
+    long: 'text-[18px] sm:type-28 short:text-[16px]',
   },
 };
 
@@ -30,7 +30,7 @@ export function PageHeading({ eyebrow, title, size = 'large' }: PageHeadingProps
       {listPresent(eyebrow).map((shown) => (
         <span
           key="eyebrow"
-          className="font-mono text-[12px] font-semibold uppercase tracking-[2px]"
+          className="font-mono text-[12px] short:leading-tight font-semibold uppercase tracking-[2px]"
         >
           {shown}
         </span>

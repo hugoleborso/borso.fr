@@ -126,13 +126,13 @@ export function RegistrationSettingsForm({
                 key={counter.name}
                 className="flex flex-col gap-1.5 short:gap-0.5 short:in-data-[tight=true]:gap-0"
               >
-                <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3 short:leading-tight short:in-data-[tight=true]:leading-none">
+                <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3 short:leading-tight">
                   {t(counter.labelKey)}
                 </span>
                 <div className="flex items-stretch border-2 border-ink">
                   <button
                     type="button"
-                    className="min-h-12 min-w-12 short:min-h-11 font-display text-[24px] font-black"
+                    className="min-h-12 min-w-12 short:min-h-11 font-display type-24 font-black"
                     aria-label={t('admin.config.decrease', { label: t(counter.labelKey) })}
                     onClick={() => {
                       setField(
@@ -147,12 +147,12 @@ export function RegistrationSettingsForm({
                   >
                     −
                   </button>
-                  <span className="flex flex-1 items-center justify-center bg-bg-elev font-display text-[26px] font-black tabular-nums">
+                  <span className="flex flex-1 items-center justify-center bg-bg-elev font-display type-26 font-black tabular-nums">
                     {values[counter.name]}
                   </span>
                   <button
                     type="button"
-                    className="min-h-12 min-w-12 short:min-h-11 font-display text-[24px] font-black"
+                    className="min-h-12 min-w-12 short:min-h-11 font-display type-24 font-black"
                     aria-label={t('admin.config.increase', { label: t(counter.labelKey) })}
                     onClick={() => {
                       setField(
@@ -174,7 +174,7 @@ export function RegistrationSettingsForm({
               htmlFor="config-pps"
               className="flex flex-col gap-1.5 short:gap-0.5 short:in-data-[tight=true]:gap-0"
             >
-              <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3 short:leading-tight short:in-data-[tight=true]:leading-none">
+              <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3 short:leading-tight">
                 {t('admin.config.requires-licence')}
               </span>
               <span className="flex min-h-13 short:min-h-12 items-center justify-center border-2 border-ink bg-bg-elev">
@@ -264,7 +264,7 @@ export function RegistrationSettingsForm({
           </div>
           <Show when={invalidFields.has('whatsappUrl')}>
             <ShrinkingGap />
-            <ErrorText className="short:-mt-1 short:-mb-0.5 short:font-display! short:text-[11px]! short:leading-none!">
+            <ErrorText className="short:-mt-1 short:-mb-0.5 short:font-display! short:text-[11px]! short:leading-tight!">
               {t('admin.config.invalid-whatsapp')}
             </ErrorText>
           </Show>
@@ -296,7 +296,7 @@ export function RegistrationSettingsForm({
       <button
         type="submit"
         disabled={invalidFields.size > 0 || isSaving}
-        className="flex min-h-12 short:min-h-11 shrink-0 items-center justify-center border-2 border-ink bg-rust px-4 font-display text-[22px] font-black uppercase text-on-rust disabled:opacity-50"
+        className="flex min-h-12 short:min-h-11 shrink-0 items-center justify-center border-2 border-ink bg-rust px-4 font-display type-22 font-black uppercase text-on-rust disabled:opacity-50"
       >
         {t(selectLabel(isSaving, 'admin.config.saving', 'admin.config.save'))}
       </button>

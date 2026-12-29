@@ -1,6 +1,7 @@
 import { PLAYER_NAME_MAX_LENGTH } from '@domain/player-mark.core';
 import { stretchTexts } from '../../../../scripts/screens/screen-walk.core';
 import {
+  screen,
   type Answers,
   refuse,
   type ScreenData,
@@ -85,9 +86,7 @@ const TYPED_NAME: readonly WalkStep[] = [
 const PIRATE: readonly WalkStep[] = [...TYPED_NAME, button('Modifier Constantinopolis')];
 
 const HOME_SCREENS: readonly WalkedScreen[] = [
-  {
-    name: 'home, signed out',
-    address: '/',
+  screen('home, signed out', '/', {
     sheets: [
       {
         name: 'naming',
@@ -114,23 +113,19 @@ const HOME_SCREENS: readonly WalkedScreen[] = [
         button('Créer le compte avec une clé d’accès'),
       ),
     ],
-  },
+  }),
   ...[3, 8, 16].map((count) => ({
     name: `home, ${String(count)} regulars`,
     address: '/',
     device: regulars(count),
     data: WITH_ROWS,
   })),
-  {
-    name: 'home, wide regulars',
-    address: '/',
+  screen('home, wide regulars', '/', {
     device: regulars(16, true),
     data: AS_WRITTEN,
     steps: seatRegulars(8, true),
-  },
-  {
-    name: 'home, three seated',
-    address: '/',
+  }),
+  screen('home, three seated', '/', {
     device: regulars(3),
     data: AS_WRITTEN,
     steps: seatRegulars(3),
@@ -142,22 +137,18 @@ const HOME_SCREENS: readonly WalkedScreen[] = [
       ),
       failure('creation failed', { 'POST /api/games': () => refuse(FAILED, {}) }, button('Jouer')),
     ],
-  },
-  {
-    name: 'home, signed in',
-    address: '/',
+  }),
+  screen('home, signed in', '/', {
     answers: SIGNED_IN,
     device: regulars(16),
     keptFull: ['GET /api/accounts/me'],
     sheets: [sheet('account', button('Compte')), sheet('my games', button('Mes parties'))],
-  },
-  {
-    name: 'unknown code',
-    address: '/?game=NONE',
+  }),
+  screen('unknown code', '/?game=NONE', {
     steps: [{ run: 'new Promise((resolve) => setTimeout(resolve, 9000))' }],
     shows: 'role=alert',
     data: AS_WRITTEN,
-  },
+  }),
 ];
 
 const game = (name: string, address: string, screen: Partial<WalkedScreen> = {}): WalkedScreen => ({

@@ -37,7 +37,10 @@ export function RankingTile({
       )}
     >
       {isWinner ? (
-        <Glyph name="crown" className="absolute top-1 right-1 size-5 text-accent" />
+        <Glyph
+          name="crown"
+          className="absolute top-1 right-1 z-1 size-5 rounded-chip bg-surface text-accent"
+        />
       ) : null}
       {claimLabel === null ? (
         <NamedMark
@@ -66,7 +69,7 @@ export function RankingTile({
           />
         </button>
       )}
-      <span className="text-2xl font-extrabold tabular-nums narrow:text-xl">{total}</span>
+      <span className="text-2xl font-extrabold tabular-nums">{total}</span>
       {lastDelta === null ? null : (
         <PointsText
           text={formatSignedPoints(lastDelta)}

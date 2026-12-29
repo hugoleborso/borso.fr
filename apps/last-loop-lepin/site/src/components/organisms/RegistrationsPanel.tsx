@@ -41,10 +41,10 @@ const EMPTY_ROWS: readonly AdminRegistrationRowDto[] = [];
 
 const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
   regular: '',
-  long: 'text-[11px] leading-none',
+  long: 'font-display text-[11px] leading-tight',
 };
 
-const DETAIL_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
+const EMAIL_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
   regular: '',
   long: 'text-[11px] leading-none',
 };
@@ -123,7 +123,7 @@ export function RegistrationsPanel({
             {rows.map((row) => (
               <li
                 key={row.requestId}
-                className="flex flex-col gap-2 border-b border-line-soft px-4 py-3 short:gap-1 short:px-3 short:py-1 last:border-b-0"
+                className="flex flex-col gap-2 border-b border-line-soft px-4 py-3 short:gap-0.5 short:px-3 short:py-0.5 last:border-b-0"
               >
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 short:gap-y-0 short:leading-tight">
                   <span className="font-mono text-[13px] font-semibold tabular-nums">
@@ -153,7 +153,7 @@ export function RegistrationsPanel({
                   <span
                     className={clsx(
                       'min-w-0 break-all',
-                      DETAIL_CLASS_BY_SIZE[selectNameSize(row.email)],
+                      EMAIL_CLASS_BY_SIZE[selectNameSize(row.email)],
                     )}
                   >
                     {row.email}
@@ -163,7 +163,7 @@ export function RegistrationsPanel({
                       key="team"
                       className={clsx(
                         'min-w-0 break-words',
-                        DETAIL_CLASS_BY_SIZE[selectNameSize(teamName)],
+                        NAME_CLASS_BY_SIZE[selectNameSize(teamName)],
                       )}
                     >
                       {teamName}

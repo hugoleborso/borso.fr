@@ -257,12 +257,13 @@ name matches, `--shots <folder>` saves a picture of each defect and
 The page reaches no address but the command's own server. A site that loads its
 fonts from another one would be measured in the fallback font of the machine, so
 the command refuses it. Ship them with the site, from `@fontsource`.
-`scripts/screens/fonts.conf` gives each system font name one file on every
-machine. A character that file lacks is still drawn in a font of the machine.
+`launchChromium` of `scripts/browser/chromium.setup.ts` starts every browser that
+measures a page, with the same letter widths and one file per system font name on
+every machine. A character that file lacks is still drawn in a font of the machine.
 
 It names a page or an element that scrolls outside the one list, a text or a
 control that is cut, covered or past the side of the screen, a list that shows
-no whole row, a field too small for its text, and a screen that did not open.
+no whole row, a text wider than its box, a field too small for its text, and a screen that did not open.
 
 `screen-walk.ts` lists what to open, and `@Blueprint test-screen-walk` is the
 one to copy.
@@ -288,6 +289,8 @@ one to copy.
   every screen whose own answers fail a read with a 5xx.
 - `banner` holds the `steps` that raise every banner and what it `shows`. The
   command fails when it shows on no screen. The walk then measures again offline.
+- `has3dDecorOnly` opens the site without 3D, which a machine without a graphics
+  card draws on its processor. Set it only where no control or text depends on it.
 - `leftOut` names a declared route nobody opens, with its reason. A route
   declared as `path={TALK_PATH}` is named `TALK_PATH`.
 - `routes` is for a site without `<Route>`. It gives each route of the site's own

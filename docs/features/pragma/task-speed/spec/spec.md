@@ -96,7 +96,7 @@ that file is unit tested and mutation tested like any other core file.
 ```bash
 cd apps/pragma
 pnpm dev                       # in another terminal
-pnpm run task-speed -- --chromium /opt/pw-browsers/chromium \
+pnpm run task-speed -- \
   --baseline ../../docs/features/pragma/task-speed/validation/baseline.json \
   --screenshots /tmp/task-speed
 ```
@@ -108,8 +108,7 @@ down for a viewer and leaves the numbers unchanged.
 
 `--baseline` adds the change against an earlier run to each row, `--out` writes
 this run's numbers as the next baseline, and `--only add-song,vote` runs a
-subset. The `--chromium` flag is only needed in a sandbox whose Playwright
-browser does not match the installed version.
+subset.
 
 The run needs the dev API's seed route (`ALLOW_TEST_SEED=1`, which `pnpm dev`
 sets) and writes to the dev database, so it never runs against a preview or

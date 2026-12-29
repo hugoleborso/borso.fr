@@ -63,7 +63,7 @@ describe('RushOfferBar', () => {
     expect(readSize()).not.toContain('text-base');
     const singles = { wood: 1, brick: 1, wheat: 1 };
     rerender(<RushOfferBar {...props} offer={{ ...props.offer, give: singles }} />);
-    expect(readSize()).toContain('narrow:text-base');
+    expect(readSize()).toContain('cqi');
     const threes = { wood: 3, brick: 3, wheat: 3 };
     rerender(<RushOfferBar {...props} offer={{ ...props.offer, give: threes }} />);
     expect(document.querySelector('[data-offer-side=give]')?.className).toContain('text-base');

@@ -74,7 +74,7 @@ export function RunnerStandingPanel({
         <section className="flex border-2 border-ink bg-card">
           <div className="flex min-w-0 flex-1 flex-col gap-1 px-4 py-3 short:py-1.5">
             <span className={SECTION_LABEL_CLASS}>{t(OUT_TITLE_KEY_BY_KIND[standing.kind])}</span>
-            <strong className="font-display text-[44px] font-black uppercase leading-[0.9] text-rust">
+            <strong className="font-display type-44 font-black uppercase leading-tight text-rust">
               {t(OUT_CODE_KEY_BY_KIND[standing.kind])}
             </strong>
             <span className="font-mono text-[12px] uppercase text-ink-3">
@@ -83,11 +83,13 @@ export function RunnerStandingPanel({
               })}
             </span>
           </div>
-          <div className="flex w-[30%] max-w-[120px] shrink-0 flex-col items-center justify-center gap-1 border-l-2 border-dashed border-ink bg-rust p-3 text-paper">
+          <div className="flex w-min min-w-[min(30%,120px)] shrink-0 flex-col items-center justify-center gap-1 border-l-2 border-dashed border-ink bg-rust px-2 py-3 text-paper">
             <span className="text-center font-mono text-[11px] font-semibold uppercase tracking-[0.12em]">
               {t('runner-profile.final-rank')}
             </span>
-            <strong className="font-display text-[40px] font-black leading-none">{rank}</strong>
+            <strong className="text-center font-display type-40 font-black leading-none">
+              {rank}
+            </strong>
           </div>
         </section>
       </Show>

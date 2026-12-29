@@ -5,7 +5,9 @@ export type WalkStep =
   | string
   | { readonly field: string; readonly text: string }
   | { readonly key: string }
-  | { readonly run: string };
+  | { readonly press: string }
+  | { readonly select: string; readonly option: string }
+  | { readonly run: string; readonly on?: string };
 
 export interface WalkedSheet {
   readonly name: string;
@@ -32,6 +34,12 @@ export interface WalkedScreen {
   readonly keptFull?: readonly string[];
   readonly sheets?: readonly WalkedSheet[];
 }
+
+export const screen = (
+  name: string,
+  address: string,
+  rest: Partial<WalkedScreen> = {},
+): WalkedScreen => ({ name, address, ...rest });
 
 export interface RouteLeftOut {
   readonly route: string;
@@ -65,6 +73,7 @@ export interface WalkedSocket {
 }
 
 export interface ScreenWalk {
+  readonly has3dDecorOnly?: boolean;
   readonly now: string;
   readonly screens: readonly WalkedScreen[];
   readonly routes?: Readonly<Record<string, string>>;

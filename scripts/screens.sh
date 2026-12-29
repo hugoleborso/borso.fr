@@ -16,10 +16,26 @@ config="$PWD/apps/${1:-}/tsconfig.json"
 if [[ ! -f "$config" ]]; then config="$PWD/tsconfig.json"; fi
 
 # One walk fills every core, so two at once make each other's screens time out.
+# A caller that waited for the very walk it asks for, on the same committed
+# files, takes its clean result instead of walking again. Nothing else reuses
+# one, so a walk repeated on purpose always runs.
+walk=(pnpm exec tsx --tsconfig "$config" scripts/screens/check-screens.ts "$@")
+command -v flock > /dev/null || exec "${walk[@]}"
 lock="${TMPDIR:-/tmp}/borso-screens.lock"
-if command -v flock > /dev/null; then
-  exec 9> "$lock"
-  flock --nonblock 9 || { echo '[screens] another walk runs on this machine, waiting for it' >&2; flock 9; }
+asked="$(git rev-parse 'HEAD^{tree}') $*"
+changed="$(git status --porcelain -- . ':!docs')"
+if [[ -n "$changed" || "$*" == *--skip-build* ]]; then asked=''; fi
+exec 9>> "$lock"
+if ! flock --nonblock 9; then
+  echo '[screens] another walk runs on this machine, waiting for it' >&2
+  flock 9
+  if [[ -n "$asked" && "$(sed -n 1p "$lock")" == "$asked" ]]; then
+    sed 1d "$lock"
+    exit 0
+  fi
 fi
-
-exec pnpm exec tsx --tsconfig "$config" scripts/screens/check-screens.ts "$@"
+: > "$lock"
+result="$("${walk[@]}")" && status=0 || status=$?
+printf '%s\n' "$result"
+if [[ "$status" -eq 0 && -n "$asked" ]]; then printf '%s\n%s\n' "$asked" "$result" > "$lock"; fi
+exit "$status"

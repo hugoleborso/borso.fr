@@ -46,7 +46,7 @@ export function InviteScreen({ game, onPlay }: InviteScreenProps) {
       <section className="flex items-center justify-center gap-3">
         <span
           aria-label={t('invite.code', { code: game.joinCode })}
-          className="font-sans text-6xl narrow:text-5xl font-black leading-none tracking-[0.15em]"
+          className="font-sans -mr-[0.15em] text-[min(3.75rem,calc((100vw-5.75rem)/4.85))] font-black leading-none tracking-[0.15em]"
         >
           {game.joinCode}
         </span>

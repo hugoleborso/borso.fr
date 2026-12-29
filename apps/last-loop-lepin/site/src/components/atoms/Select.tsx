@@ -6,7 +6,7 @@ const CHEVRON_SIZE_PX = 16;
 
 const LABEL_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
   regular: 'font-mono text-[13px] leading-tight',
-  long: 'font-display text-[13px] leading-none',
+  long: 'font-display text-[13px] leading-tight',
 };
 
 export interface SelectOption {

@@ -52,7 +52,7 @@ export function CompositionStage({
           <div className="font-atelier-mono text-[11px] leading-[13px] tracking-[0.28em] text-atelier-ink-soft uppercase opacity-60">
             {t('mondrian.stage.work-number', { number: formatWorkNumber(seed) })}
           </div>
-          <h2 className="mt-1 mb-0 font-atelier-serif text-[18px] leading-[1.1] text-atelier-ink italic atelier-roomy:text-[24px]">
+          <h2 className="mt-1 mb-0 font-atelier-serif text-[18px] leading-[1.1] text-atelier-ink italic atelier-roomy:type-24">
             <i>{title}</i>
           </h2>
         </div>

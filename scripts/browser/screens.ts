@@ -2,7 +2,6 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { SCREENS, SCROLL_SCAN } from '../hooks/checks/screen-fits.core';
-import { HIDDEN_CONTROLS } from '../screens/hidden-controls-script';
 import { LAYOUT_SCAN } from '../screens/layout-scan-script';
 import type { LayoutDefect } from '../screens/layout-scan';
 import { pause } from './cdp-session';
@@ -43,8 +42,7 @@ for (const { width, height, fits } of SCREENS) {
     ? browse('eval', SCROLL_SCAN)
     : 'may scroll: look that every part can be reached';
   const fit: string = scan === '"[]"' ? JSON.parse(browse('eval', PAGE_FIT)) : scan;
-  const hidden: string = fits ? JSON.parse(browse('eval', HIDDEN_CONTROLS)) : '';
-  process.stdout.write(`${size} ${[fit, hidden].filter(Boolean).join('. ')}\n`);
+  process.stdout.write(`${size} ${fit}\n`);
   const misfits: readonly LayoutDefect[] = JSON.parse(
     browse('eval', `(${LAYOUT_SCAN})(${String(fits)})`),
   );

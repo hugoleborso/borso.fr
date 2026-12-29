@@ -18,7 +18,7 @@ export interface WeekViewProps {
 
 function DayLabel({ day }: { readonly day: string }): JSX.Element {
   return (
-    <span className="w-14 shrink-0 font-mono text-caption text-ink-muted whitespace-nowrap">
+    <span className="w-[7ch] shrink-0 font-mono text-caption text-ink-muted whitespace-nowrap">
       {formatWeekdayAndDay(day, DISPLAY_LOCALE)}
     </span>
   );

@@ -41,10 +41,18 @@ and who measured them.
 
 - **<Layer>:** <the specific reason it missed the defect>
 
+## Options
+
+<What others ship for this problem, what you thought of, and leaving it as it
+is. Each one was built and run on the defect and on harder cases.>
+
+| Option | Seen at | Result |
+| --- | --- | --- |
+| <option> | [<who ships it>](<page read>) or ours | <what was measured, case by case> |
+
 ## Countermeasure
 
-<The minimal change, and how it was verified. In analysis mode, the options
-side by side with what the user sees and what each costs.>
+<The minimal change, and how it was verified.>
 
 ## Eradication
 

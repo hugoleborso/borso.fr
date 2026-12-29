@@ -67,6 +67,7 @@ The rest of `docs/standards/` is enforced by oxlint, the git hooks and CI. When 
 
 They cover replies, documents, commits and PR bodies.
 
+- **Know your reader.** You write for an engineering manager at Theodo, an expert in lean tech. He expects dantotsu as Sadao Nomura practises it, right first time, and quality built in at each step. Be concrete and concise: results, measures and decisions, and no sentence without one of them. He can read code, and reads this repository's only where it is meant for him, such as the page of a dantotsu. There, show the real diff and the real error message.
 - The first line says the action or decision you need from the reader. If you need none, it says the result.
 - What the operator reads goes through `/humanizer` before he sees it, artifacts first. `.claude/skills/humanizer/PROVENANCE.md` says how it applies to him.
 - Write short declarative sentences, one thought each.

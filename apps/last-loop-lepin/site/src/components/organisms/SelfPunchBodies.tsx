@@ -23,8 +23,8 @@ const VALIDATE_ICON_SIZE_PX = 22;
 const VALIDATED_ICON_SIZE_PX = 52;
 const ACCOUNT_PATH = '/compte';
 const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
-  regular: 'text-[20px]',
-  long: 'text-[14px] lg:text-[20px]',
+  regular: 'type-20',
+  long: 'text-[14px] lg:type-20',
 };
 
 // @FollowsBlueprint organism-presentational
@@ -86,7 +86,7 @@ function PunchTicket({ runner, loopIndex }: PunchTicketProps) {
   return (
     <div className="flex border-2 border-ink bg-card">
       <div className="flex min-w-0 flex-1 flex-col px-4 py-3">
-        <span className="font-display text-[56px] max-[374px]:text-[40px] sideways:text-[34px] font-black uppercase leading-[0.92]">
+        <span className="font-display type-56 sideways:type-34 font-black uppercase leading-tight">
           {t('self-punch.ticket-loop', { loop: loopIndex })}
         </span>
         <span
@@ -99,7 +99,7 @@ function PunchTicket({ runner, loopIndex }: PunchTicketProps) {
         </span>
       </div>
       <div className="flex w-20 shrink-0 flex-col items-center justify-center gap-0.5 border-l-2 border-dashed border-ink bg-forest text-paper">
-        <span className="font-display text-[30px] font-black uppercase leading-[0.92]">
+        <span className="font-display type-30 font-black uppercase leading-tight">
           {initialsAvatar(runner.runner.displayName).initials}
         </span>
         {listPresent(runner.runner.bib).map((bib) => (
@@ -161,7 +161,7 @@ function SuccessBody({ runner, editionSlug, state }: BodyProps) {
         <span className="shrink-0 text-forest">
           <Icon name="check-circle" size={VALIDATED_ICON_SIZE_PX} />
         </span>
-        <span className="font-display text-[44px] font-black uppercase leading-[0.92]">
+        <span className="font-display type-44 font-black uppercase leading-tight">
           {t('self-punch.success', { loop: state.validatedLoopIndex ?? 0 })}
         </span>
       </div>

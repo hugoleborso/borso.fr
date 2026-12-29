@@ -18,13 +18,13 @@ import {
 import type { PunchTile } from './punch-panel.core';
 
 const KEY_CLASS =
-  'min-h-11 border-2 border-ink bg-bg-elev font-display text-[30px] text-ink active:scale-[0.97] disabled:opacity-50';
+  'min-h-11 border-2 border-ink bg-bg-elev font-display type-30 text-ink active:scale-[0.97] disabled:opacity-50';
 
 const FUNCTION_KEY_CLASS = 'bg-bg-elev-2';
 
 const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
-  regular: 'leading-tight short:font-display short:text-[16px] short:leading-none',
-  long: '-my-0.5 text-[11px] leading-none short:font-display',
+  regular: 'leading-tight short:font-display short:text-[16px]',
+  long: 'text-[11px] leading-tight short:font-display',
 };
 
 interface KeypadKeyView {
@@ -93,15 +93,15 @@ export function BibKeypad({ tiles, isPending, isTight, onPunch, lastMark }: BibK
           <span className="font-mono text-[11px] tracking-[0.12em] text-ink-3">#</span>
           <span
             className={clsx(
-              'min-w-20 short:min-w-14 font-display text-[40px] leading-none tabular-nums text-ink',
-              isPacked ? 'short:text-[24px]' : 'short:text-[32px]',
+              'min-w-20 short:min-w-14 font-display type-40 leading-none tabular-nums text-ink',
+              isPacked ? 'short:type-24' : 'short:type-32',
             )}
           >
             {typed === '' ? t('common.empty-value') : typed}
           </span>
         </div>
         <div
-          className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 short:gap-0 border-l-2 border-dashed border-ink bg-sky px-2 text-center"
+          className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 short:gap-0 border-l-2 border-dashed border-ink bg-sky px-2 py-0.5 text-center"
           aria-live="polite"
         >
           <span
@@ -157,7 +157,7 @@ export function BibKeypad({ tiles, isPending, isTight, onPunch, lastMark }: BibK
       <div className="flex shrink-0 gap-1.5">
         <button
           type="button"
-          className="min-h-12 flex-[2] border-2 border-ink bg-accent font-display text-[26px] uppercase tracking-[0.06em] text-accent-ink disabled:opacity-50"
+          className="min-h-12 flex-[2] border-2 border-ink bg-accent font-display type-26 uppercase tracking-[0.06em] text-accent-ink disabled:opacity-50"
           disabled={!canPunch}
           onClick={punchTypedBib}
         >

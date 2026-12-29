@@ -1,4 +1,5 @@
 import './observability/error-reporting.setup';
+import { keepLargeTextInItsBox } from '@borso/shared/fitted-text/fitted-text';
 import '@fontsource/atkinson-hyperlegible-next/400.css';
 import '@fontsource/atkinson-hyperlegible-next/400-italic.css';
 import '@fontsource/atkinson-hyperlegible-next/500.css';
@@ -19,6 +20,8 @@ import { shouldOpenThisLoad, isMotionReduced } from './lib/opening.adapter';
 import { queryClient } from './lib/query-client.setup';
 import { preloadScreensWhenIdle } from './screen-loaders.setup';
 import { registerServiceWorker } from './sw/service-worker.setup';
+
+keepLargeTextInItsBox();
 
 registerServiceWorker();
 preloadScreensWhenIdle();

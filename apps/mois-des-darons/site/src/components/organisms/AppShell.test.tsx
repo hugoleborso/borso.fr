@@ -52,7 +52,7 @@ describe('AppShell', () => {
     const names = screen.getAllByRole('button');
     const text = measureClassLength(
       screen.getByRole('button', { name: 'Classement' }),
-      'max-[22.5rem]:text',
+      'text',
       phone,
     );
     expect(text).toBeGreaterThanOrEqual(11);

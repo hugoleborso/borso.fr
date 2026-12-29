@@ -97,6 +97,25 @@ responsive prefix, so that a long class list stays scannable.
 <button className="flex items-center gap-2 h-10 px-4 text-sm font-medium bg-accent text-white hover:bg-accent/90 lg:h-12">
 ```
 
+## Large text is a share of the screen
+
+`packages/shared/styles/type-scale.css`, which each `tokens.css` imports, makes
+every size of 20 px or more shrink with a screen narrower than 375 px. A line
+that fits at 375 px with a little room then fits on a narrower screen. Use `text-xl` to `text-9xl`,
+or `type-26` for a size the scale lacks. Keep no size for a
+narrow phone, such as `narrow:text-sm`, which shrinks a large text twice. Smaller
+text keeps its size, because it wraps. One that holds on one line in a tight box is
+`min(15px, 4vw)` too.
+
+## A large text never leaves its box
+
+`keepLargeTextInItsBox` runs in each `main.tsx`. It measures each text of 17 px or more
+against every box around it, up to the first that cuts or scrolls, and shrinks the ones that stick out, down to half of their size. So write
+the size of the design and nothing for a tight column: a longer text, a wider font or a
+narrower column is measured again. A text that scrolls sideways, ends in dots or has a
+size the code computes is left alone. A smaller text wraps, or copies
+`@Blueprint atom-text-sized-by-its-box`.
+
 ## Mobile comes first
 
 Write the unprefixed classes for the 375 pixel layout, and add `sm:`, `md:`,
@@ -105,6 +124,10 @@ and `lg:` for wider screens. See
 
 ## Enforced by
 
+- `check-stylesheet-contents` rejects a fixed size of 20 px or more, in a class
+  such as `text-[26px]` and in a `--text-*` token.
+- `gate:screens` names a text wider than its box, on the six sizes, even when it
+  touches nothing.
 - `oxlint:borso/no-component-css-imports` rejects an import of a `.css` file
   from anywhere other than the application entry point.
 - `oxlint:borso/no-string-concatenated-class-names` rejects a template literal
@@ -168,7 +191,9 @@ and `lg:` for wider screens. See
   `.html` pages included, to the Tailwind that builds the app, with its own
   `tokens.css`. It rejects a class that yields no rule, such as `gap-1.125`, and
   one whose rule a browser drops, such as a `not-` variant of a query with two
-  conditions. Tailwind reports neither.
+  conditions. Tailwind reports neither. It also rejects one that sets a size of
+  letters on one side of a width of 400 px or less, as Tailwind reads the
+  site's `.ts`, `.tsx` and `.html` files.
 - `reviewer` checks that a size in the page's flow is built on `svh`, never
   `dvh`. `dvh` follows Safari's toolbar, which collapses and expands while the
   page scrolls, so an element in the flow sized on it grows and shrinks under

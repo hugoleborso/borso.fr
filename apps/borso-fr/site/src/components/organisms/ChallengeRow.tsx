@@ -32,11 +32,11 @@ export function ChallengeRow({ challenge, position, isLastRow }: ChallengeRowPro
 
   return (
     <li className={clsx(ROW_CLASS_NAME, ROW_RULE[`${isLastRow}`])}>
-      <div className="font-labours-serif text-[26px] max-labours-stack:shorter:text-[22px] leading-none text-labours-accent italic labours-stack:text-[32px]">
+      <div className="font-labours-serif type-26 max-labours-stack:shorter:type-22 leading-none text-labours-accent italic labours-stack:type-32">
         {position}.
       </div>
       <div>
-        <div className="mb-1.5 max-labours-stack:shorter:mb-1 font-labours-serif text-[22px] max-labours-stack:shorter:text-[19px] leading-[1.15] tracking-[-0.01em] text-labours-ink labours-stack:text-[26px]">
+        <div className="mb-1.5 max-labours-stack:shorter:mb-1 font-labours-serif type-22 max-labours-stack:shorter:text-[19px] leading-[1.15] tracking-[-0.01em] text-labours-ink labours-stack:type-26">
           {t(challenge.titleKey)}
         </div>
         <div className={clsx(META_ROW_CLASS_NAME, META_ROW_MARGIN[`${hasNote}`])}>

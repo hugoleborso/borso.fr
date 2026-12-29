@@ -104,6 +104,23 @@ describe('walkScreens', () => {
   });
 
   it.each([
+    [{ press: '#late' }],
+    [{ select: '#late', option: 'b' }],
+    [{ on: '#late', run: "document.querySelector('#late').click()" }],
+  ])('waits for the element of %j', async (step) => {
+    const late = '<select id=late onclick=done() onchange=done()><option>a<option>b</select>';
+    const { faults } = await walkPage(
+      `<p>Home</p><script>const done = () => document.body.append('Done'); setTimeout(() => document.body.insertAdjacentHTML('beforeend', '${late}'), 900)</script>`,
+      {
+        screens: [
+          { name: 'home', address: '/', data: ['usual'], steps: [step], shows: 'text=Done' },
+        ],
+      },
+    );
+    expect(faults).toEqual([]);
+  });
+
+  it.each([
     ['', 'shows nothing'],
     ['<p>Chargement…</p>', 'still loads'],
     ["<p>On s'accorde…</p>", 'still loads'],
@@ -144,6 +161,16 @@ describe('walkScreens', () => {
     expect((await walkPage(late)).faults).toEqual([]);
     const loading = { name: 'loading', address: '/', isLoading: true } as const;
     expect((await walkPage('<p>Chargement…</p>', { screens: [loading] })).faults).toEqual([]);
+  });
+
+  it.each([
+    [true, 'without 3D'],
+    [false, 'with 3D'],
+  ])('opens a site whose 3D is decor only, %s, %s', async (has3dDecorOnly, drawn) => {
+    const body =
+      '<p></p><script>document.querySelector("p").textContent = document.createElement("canvas").getContext("webgl") ? "with 3D" : "without 3D"</script>';
+    const screen = { name: 'home', address: '/', data: ['usual'], shows: `text=${drawn}` } as const;
+    expect((await walkPage(body, { screens: [screen], has3dDecorOnly })).faults).toEqual([]);
   });
 
   it('measures a page that draws no frame', async () => {

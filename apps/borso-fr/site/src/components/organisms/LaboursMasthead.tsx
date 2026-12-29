@@ -35,7 +35,7 @@ export function LaboursMasthead({
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-        <h1 className="m-0 font-labours-serif text-[28px] leading-[0.95] font-normal tracking-[-0.03em] text-labours-ink italic labours-stack:text-[56px]">
+        <h1 className="m-0 font-labours-serif type-28 leading-[0.95] font-normal tracking-[-0.03em] text-labours-ink italic labours-stack:type-56">
           {t('twelve-labours.title.first-line')} {t('twelve-labours.title.second-line')}
           <span className="text-labours-accent not-italic">.</span>
         </h1>
