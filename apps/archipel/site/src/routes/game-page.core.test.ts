@@ -14,9 +14,10 @@ function stageOf(game: GamePageFacts['game'], token: string | null = 'token') {
 
 // @FollowsBlueprint test-pure-unit
 describe('selectGamePageStage', () => {
-  it('waits for a game it has not read, and misses one it could not read', () => {
+  it('waits for a game it has not read, and tells one it could not read from one that is gone', () => {
     expect(stageOf({ data: undefined, error: null })).toStrictEqual({ kind: 'loading' });
-    expect(stageOf({ data: undefined, error: CUT })).toStrictEqual({ kind: 'missing' });
+    expect(stageOf({ data: undefined, error: CUT })).toStrictEqual({ kind: 'unread' });
+    expect(stageOf({ data: undefined, error: GONE })).toStrictEqual({ kind: 'missing' });
   });
 
   it('keeps the game through a failed refresh, until the server no longer knows it', () => {

@@ -481,6 +481,16 @@ const HISTORY_SCREENS: readonly WalkedScreen[] = [
     data: WITH_ROWS,
   }),
   {
+    name: 'game, failed',
+    isFailed: true,
+    address: `/${CODE}`,
+    device: SEATED,
+    answers: refusing('GET /api/games/:code', UNAVAILABLE, 'unexpected-failure'),
+    data: ['usual'],
+    steps: [AFTER_THE_RETRY],
+    shows: '[role=alert]',
+  },
+  {
     name: 'summary, failed',
     isFailed: true,
     address: `/history/${CODE}`,

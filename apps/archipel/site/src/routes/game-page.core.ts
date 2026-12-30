@@ -12,6 +12,7 @@ export interface GamePageFacts {
 export type GamePageStage =
   | { readonly kind: 'loading' }
   | { readonly kind: 'missing' }
+  | { readonly kind: 'unread' }
   | { readonly kind: 'invitation' | 'lobby' | 'victory' | 'table'; readonly cache: GameCache };
 
 const NOT_FOUND_STATUS = 404;
@@ -24,7 +25,7 @@ function isGameGone(failure: unknown): boolean {
 export function selectGamePageStage(facts: GamePageFacts): GamePageStage {
   const { data: cache, error } = facts.game;
   if (isGameGone(error)) return { kind: 'missing' };
-  if (cache === undefined) return error === null ? { kind: 'loading' } : { kind: 'missing' };
+  if (cache === undefined) return error === null ? { kind: 'loading' } : { kind: 'unread' };
   if (cache.status === 'finished') return { kind: 'victory', cache };
   if (cache.status !== 'lobby') return { kind: 'table', cache };
   const isInvited = isInvitationShown(facts.token, facts.hasAnsweredInvitation);

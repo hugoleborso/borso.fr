@@ -12,6 +12,7 @@ import { forgetSeat, saveSeatToken } from '@site/lib/device-profile.store';
 import { FIXTURE_CODE, makeFixtureCache, makeFixtureView } from '@site/lib/game-cache.test-utils';
 import { type Query, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import i18next from 'i18next';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -145,8 +146,8 @@ function hasFailed(query: Query): boolean {
   return query.state.status === 'error' && query.state.data !== undefined;
 }
 
-async function openThenLose(page: ReactNode, path: string, status: number) {
-  const connection = { isLost: false };
+async function openPage(page: ReactNode, path: string, status: number, isLost: boolean) {
+  const connection = { isLost };
   vi.stubGlobal('fetch', async (input: string | URL | Request) => {
     const { pathname } = new URL(input instanceof Request ? input.url : input, 'http://test');
     const isRefused = connection.isLost && pathname === path;
@@ -156,9 +157,16 @@ async function openThenLose(page: ReactNode, path: string, status: number) {
         : Response.json(ANSWERS[pathname] ?? {}),
     );
   });
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, retryDelay: 0 } },
+  });
   render(<QueryClientProvider client={client}>{page}</QueryClientProvider>);
   await waitFor(() => expect(client.isFetching()).toBe(0));
+  return { client, connection };
+}
+
+async function openThenLose(page: ReactNode, path: string, status: number) {
+  const { client, connection } = await openPage(page, path, status, false);
   return async () => {
     connection.isLost = true;
     await act(async () => {
@@ -171,8 +179,7 @@ async function openThenLose(page: ReactNode, path: string, status: number) {
   };
 }
 
-// @FollowsBlueprint test-component-render
-describe('a screen whose refresh fails over what it has already read', () => {
+function prepareDevice() {
   beforeEach(async () => {
     await i18next.changeLanguage('fr');
     saveSeatToken(FIXTURE_CODE, 'token');
@@ -183,6 +190,11 @@ describe('a screen whose refresh fails over what it has already read', () => {
     vi.unstubAllGlobals();
     forgetSeat(FIXTURE_CODE);
   });
+}
+
+// @FollowsBlueprint test-component-render
+describe('a screen whose refresh fails over what it has already read', () => {
+  prepareDevice();
 
   it.each(CASES)('keeps $name as it was', async ({ page, path, kept }) => {
     const loseTheRefresh = await openThenLose(page, path, SERVER_FAILURE);
@@ -197,5 +209,19 @@ describe('a screen whose refresh fails over what it has already read', () => {
     const loseTheRefresh = await openThenLose(page, GAME_PATH, NOT_FOUND);
     await loseTheRefresh();
     expect(screen.getByText(say('missing', { ns: 'lobby' }))).toBeTruthy();
+  });
+});
+
+describe('a screen whose first reading fails', () => {
+  prepareDevice();
+
+  it.each(CASES)('says so for $name, and reads it on a retry', async ({ page, path, kept }) => {
+    const { connection } = await openPage(page, path, SERVER_FAILURE, true);
+    const retry = await screen.findByRole('button', { name: say('retry', { ns: 'replay' }) });
+    expect(screen.getByRole('alert').textContent).not.toBe('');
+    connection.isLost = false;
+    await userEvent.click(retry);
+    await waitFor(() => expect(document.body.textContent).toContain(kept));
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

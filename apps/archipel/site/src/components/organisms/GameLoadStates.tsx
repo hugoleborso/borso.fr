@@ -33,3 +33,28 @@ export function GameMissing() {
     </PageShell>
   );
 }
+
+interface GameUnreadProps {
+  readonly onRetry: () => void;
+}
+
+export function GameUnread({ onRetry }: GameUnreadProps) {
+  const { t } = useTranslation('replay');
+  return (
+    <PageShell>
+      <div
+        role="alert"
+        className="flex flex-1 flex-col items-center justify-center gap-4 px-2 text-center text-balance"
+      >
+        <p className="text-ink text-lg font-medium">{t('failed')}</p>
+        <TableButton tone="paper" size="bar" onPress={onRetry}>
+          {t('retry')}
+        </TableButton>
+      </div>
+      <TableButton tone="primary" size="action" onPress={() => navigateTo({ name: 'home' })}>
+        <GameIcon concept="ui.home" size={22} />
+        {t('home', { ns: 'lobby' })}
+      </TableButton>
+    </PageShell>
+  );
+}

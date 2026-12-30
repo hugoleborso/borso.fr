@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARRAY_TYPES } from './array-types.core';
+import { ARRAY_TYPES } from './array-types.utils';
 
 // @FollowsBlueprint test-pure-unit
 describe('the array types both clients read', () => {

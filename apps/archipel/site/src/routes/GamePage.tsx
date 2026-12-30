@@ -1,4 +1,4 @@
-import { GameLoading, GameMissing } from '@site/components/organisms/GameLoadStates';
+import { GameLoading, GameMissing, GameUnread } from '@site/components/organisms/GameLoadStates';
 import { GameScreen } from '@site/components/organisms/GameScreen';
 import { JoinScreen } from '@site/components/organisms/JoinScreen';
 import { LobbyScreen } from '@site/components/organisms/LobbyScreen';
@@ -41,6 +41,7 @@ export function GamePage({ code }: GamePageProps) {
   const stage = selectGamePageStage({ game, token, hasAnsweredInvitation });
   if (stage.kind === 'loading') return <GameLoading />;
   if (stage.kind === 'missing') return <GameMissing />;
+  if (stage.kind === 'unread') return <GameUnread onRetry={() => void game.refetch()} />;
   const { cache } = stage;
   const joinAsGuest = () => {
     setToken(loadSeatToken(code));
