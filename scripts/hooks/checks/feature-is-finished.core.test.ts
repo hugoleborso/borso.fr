@@ -146,7 +146,7 @@ describe('featureIsFinished', () => {
     },
   );
 
-  it.each(['Pragma', 'Bloqué : ', 'Un [Done] x'])(
+  it.each(['Pragma', '[Bloqué] ', 'Un [Done] x'])(
     'does not take « %s » for the ending',
     (title) => {
       expect(judge([merge(7), KAIZEN, CHECK, rename(title)]).verdict).toEqual(block(NO_TITLE));
@@ -173,7 +173,7 @@ describe('featureIsFinished', () => {
   });
 
   it('takes no other tool for the check or the title', () => {
-    const note = call('mcp__claude-code-remote__send_later', { title: 'Bloqué : x' });
+    const note = call('mcp__claude-code-remote__send_later', { title: '[Bloqué] x' });
 
     expect(judge([merge(7), KAIZEN, note]).verdict).toEqual(block(NO_CHECK, NO_TITLE));
   });

@@ -10,11 +10,20 @@ and that page says what the main session does before and after. The script
 holds everything else, once: the stages, each brief, the model and isolation
 of each agent, and the outcomes.
 
-[`kaizen.js`](./kaizen.js) analyses one defect and writes no product code. Four
-stations follow each other: facts, causes, solutions, page. A reviewer who did
-not write the piece stands after each one, sends it back with a question and
-never with the answer, and stops the run at the third refusal.
-[`stations.md`](../skills/dantotsu/stations.md) holds what each one refuses.
+[`kaizen.js`](./kaizen.js) takes frictions to tested solutions. One agent groups
+them and another corrects the groups. Each group then has one agent for its
+causes and its solutions, and one challenger. One agent implements every
+accepted solution, and another tests them.
+[`stations.md`](../skills/dantotsu/stations.md) numbers the checkpoints each
+challenge grades.
+
+- The challenger answers every checkpoint, because the schema requires each
+  number. A broken causal chain sends back the chain alone.
+- The tester sends a solution back to its implementation or to its cause.
+- An analyst who finds two causes keeps one and hands the other frictions to a
+  new analyst.
+- The third refusal stops the run before anything else is built.
+
 `scripts/kaizen-workflow.test.ts` replays its order.
 
 ## How `feature-pipeline.js` is built

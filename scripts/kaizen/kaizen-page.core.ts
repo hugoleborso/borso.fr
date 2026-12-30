@@ -1,0 +1,357 @@
+import { z } from 'zod';
+
+const REPOSITORY = 'https://github.com/hugoleborso/borso.fr/blob';
+const LINES_SHOWN_AROUND = 12;
+const FEWEST_OPTIONS = 3;
+const NBSP = '\u00A0';
+
+const words = z.string().trim().min(1);
+const codeSchema = z.strictObject({
+  path: words,
+  commit: z.string().regex(/^[0-9a-f]{7,40}$/u),
+  from: z.number().int().positive(),
+  to: z.number().int().positive(),
+});
+const percent = z.number().min(0).max(100);
+const markSchema = z.strictObject({ left: percent, top: percent, width: percent, height: percent });
+const evidenceSchema = z.union([
+  z.strictObject({ says: words, picture: words, mark: markSchema.optional() }),
+  z.strictObject({ says: words, log: words }),
+]);
+const pointSchema = z.strictObject({
+  says: words,
+  code: codeSchema,
+  seen: words,
+  expected: words,
+  readWith: words,
+  isLineOfDefect: z.boolean().default(false),
+});
+const replayedSchema = z.strictObject({ before: evidenceSchema, after: evidenceSchema });
+
+export const kaizenSchema = z.strictObject({
+  title: words,
+  impact: z.strictObject({
+    seen: evidenceSchema,
+    expected: evidenceSchema,
+    gestures: z.array(words).min(1),
+    figures: z.array(z.strictObject({ says: words, measuredWith: words })).min(1),
+  }),
+  chain: z
+    .array(z.array(pointSchema).min(1))
+    .min(2)
+    .refine(
+      (rows) => rows.flat().filter(({ isLineOfDefect }) => isLineOfDefect).length === 1,
+      'the chain has one line of defect, no more and no less',
+    ),
+  trigger: z.strictObject({ says: words, replay: words }),
+  root: z.strictObject({
+    thought: words,
+    actually: words,
+    kind: z.enum(['Man', 'Machine', 'Method', 'Material']),
+    proof: words,
+    source: words,
+  }),
+  detection: z.array(z.strictObject({ layer: words, reason: words })).min(1),
+  options: z
+    .array(z.strictObject({ name: words, seenAt: words, result: words }))
+    .min(FEWEST_OPTIONS),
+  correction: z.strictObject({
+    says: words,
+    diff: words,
+    replayed: replayedSchema.nullable(),
+  }),
+  eradication: z.strictObject({
+    says: words,
+    gone: words,
+    diff: words,
+    planted: z.strictObject({ command: words, answer: words }).nullable(),
+    siblings: z.strictObject({ command: words, found: z.array(words) }),
+    outOfOurHands: z.array(words),
+  }),
+  visibleChanges: z.array(replayedSchema.extend({ app: words, says: words })),
+  check: z.strictObject({
+    measure: words,
+    command: words,
+    today: words,
+    expected: words,
+    afterDays: z.number().int().positive(),
+  }),
+});
+
+export type Kaizen = z.infer<typeof kaizenSchema>;
+type Code = z.infer<typeof codeSchema>;
+type Evidence = z.infer<typeof evidenceSchema>;
+type Point = z.infer<typeof pointSchema>;
+
+export interface KaizenSources {
+  readonly readCode: (code: Pick<Code, 'path' | 'commit'>) => string;
+  readonly readBeside: (name: string) => string;
+  readonly readPicture: (name: string) => string;
+}
+
+export interface SourcedKaizen {
+  readonly kaizen: Kaizen;
+  readonly sources: KaizenSources;
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll('« ', `«${NBSP}`)
+    .replaceAll(' »', `${NBSP}»`);
+}
+
+function renderLines(
+  lines: readonly string[],
+  readKind: (line: string, index: number) => string,
+): string {
+  const rendered = lines.map(
+    (line, index) => `<i class="${readKind(line, index)}">${escapeHtml(line) || ' '}</i>`,
+  );
+  return `<pre tabindex="0">${rendered.join('')}</pre>`;
+}
+
+function dropSharedIndent(lines: readonly string[]): readonly string[] {
+  const indents = lines.filter((line) => line.trim() !== '').map((line) => line.search(/\S/u));
+  const shared = Math.min(...indents);
+  return lines.map((line) => line.slice(shared));
+}
+
+function renderCode(code: Code, sources: KaizenSources): string {
+  const lines = sources.readCode(code).split('\n');
+  if (code.from > code.to || code.to > lines.length) {
+    throw new Error(
+      `${code.path} has ${String(lines.length)} lines at ${code.commit}, so ${String(code.from)} to ${String(code.to)} cannot be cut from it`,
+    );
+  }
+  const start = Math.max(0, code.from - 1 - LINES_SHOWN_AROUND);
+  const around = lines.slice(start, code.to + LINES_SHOWN_AROUND);
+  const isCut = (index: number) => start + index + 1 >= code.from && start + index < code.to;
+  const link = `${REPOSITORY}/${code.commit}/${code.path}#L${String(code.from)}-L${String(code.to)}`;
+  const nameStart = code.path.lastIndexOf('/') + 1;
+  const name = `${code.path.slice(nameStart)}:${String(code.from)}`;
+  const cut = renderLines(dropSharedIndent(lines.slice(code.from - 1, code.to)), () => '');
+  const context = renderLines(dropSharedIndent(around), (_line, index) =>
+    isCut(index) ? 'cut' : '',
+  );
+  return `<a class="path" href="${escapeHtml(link)}"><b>${escapeHtml(name)}</b><span>${escapeHtml(code.path.slice(0, nameStart))}</span></a>${cut}<details><summary>Le code autour</summary>${context}</details>`;
+}
+
+const DIFF_HEADER =
+  /^(?:diff --git |index |new file mode |deleted file mode |--- (?:a\/|\/dev\/null))/u;
+const DIFF_FILE = '+++ b/';
+
+function readDiffKind(line: string): string {
+  if (line.startsWith('@@') || line.startsWith(DIFF_FILE)) return 'hunk';
+  if (line.startsWith('-')) return 'gone';
+  return line.startsWith('+') ? 'added' : '';
+}
+
+function renderDiff(name: string, sources: KaizenSources): string {
+  const lines = sources
+    .readBeside(name)
+    .trimEnd()
+    .split('\n')
+    .filter((line) => !DIFF_HEADER.test(line));
+  return renderLines(lines, readDiffKind);
+}
+
+function renderMark(mark: z.infer<typeof markSchema> | undefined): string {
+  if (mark === undefined) return '';
+  const { left, top, width, height } = mark;
+  return `<div class="mark" style="left:${String(left)}%;top:${String(top)}%;width:${String(width)}%;height:${String(height)}%"></div>`;
+}
+
+function renderEvidence(evidence: Evidence, sources: KaizenSources): string {
+  const shown =
+    'picture' in evidence
+      ? `<div class="shot"><img alt="${escapeHtml(evidence.says)}" src="${sources.readPicture(evidence.picture)}">${renderMark(evidence.mark)}</div>`
+      : renderLines(sources.readBeside(evidence.log).trimEnd().split('\n'), () => '');
+  return `${shown}<p>${escapeHtml(evidence.says)}</p>`;
+}
+
+function renderPair(
+  [firstName, first]: readonly [string, Evidence],
+  [secondName, second]: readonly [string, Evidence],
+  sources: KaizenSources,
+): string {
+  return `<div class="pair"><div><h4 class="bad">${firstName}</h4>${renderEvidence(first, sources)}</div><div><h4 class="good">${secondName}</h4>${renderEvidence(second, sources)}</div></div>`;
+}
+
+function renderPoint(point: Point, sources: KaizenSources): string {
+  const mark = point.isLineOfDefect ? '<span class="here">La ligne du défaut</span>' : '';
+  return `<div class="node${point.isLineOfDefect ? ' line' : ''}">${mark}<b>${escapeHtml(point.says)}</b>${renderCode(point.code, sources)}<div class="two"><div><small>Obtenu</small>${escapeHtml(point.seen)}</div><div><small>Attendu</small>${escapeHtml(point.expected)}</div></div><p class="with">Lu avec ${escapeHtml(point.readWith)}</p></div>`;
+}
+
+const renderItem = (title: string, text: string): string =>
+  `<li><b>${escapeHtml(title)}</b><span class="why">${escapeHtml(text)}</span></li>`;
+
+const renderList = (items: readonly string[]): string => `<ul class="items">${items.join('')}</ul>`;
+
+function renderImpact({ kaizen, sources }: SourcedKaizen): string {
+  const { seen, expected, gestures, figures } = kaizen.impact;
+  return `${renderPair(['Obtenu', seen], ['Attendu', expected], sources)}<h4>Ses gestes</h4><ol class="items">${gestures
+    .map((gesture) => `<li>${escapeHtml(gesture)}</li>`)
+    .join(
+      '',
+    )}</ol><h4>Mesuré</h4>${renderList(figures.map(({ says, measuredWith }) => renderItem(says, measuredWith)))}`;
+}
+
+function renderCause({ kaizen, sources }: SourcedKaizen): string {
+  const { root, chain, trigger, detection } = kaizen;
+  const why = '<div class="up">↑ parce que</div>';
+  const rows = chain.map(
+    (row) =>
+      `<div class="row-of">${row.map((point) => renderPoint(point, sources)).join('')}</div>`,
+  );
+  return `<div class="root"><p><b>On croyait</b><br>${escapeHtml(root.thought)}</p><p><b>En fait</b><br>${escapeHtml(root.actually)}</p></div><details><summary>La preuve</summary><p>${escapeHtml(root.proof)}</p><p class="with">${escapeHtml(root.source)}</p></details><div class="node"><b>${escapeHtml(kaizen.impact.seen.says)}</b></div>${why}${rows.join(why)}${why}<div class="node start"><b>${escapeHtml(trigger.says)}</b><p class="with">Se rejoue avec ${escapeHtml(trigger.replay)}</p></div><h4>Pourquoi personne ne l’a vu</h4>${renderList(detection.map(({ layer, reason }) => renderItem(layer, reason)))}`;
+}
+
+function renderCorrection({ kaizen, sources }: SourcedKaizen): string {
+  const { says, diff, replayed } = kaizen.correction;
+  const pictures =
+    replayed === null
+      ? ''
+      : renderPair(['Avant', replayed.before], ['Après', replayed.after], sources);
+  return `<p>${escapeHtml(says)}</p>${renderDiff(diff, sources)}${pictures}<details><summary>Les options essayées</summary>${renderList(kaizen.options.map(({ name, seenAt, result }) => renderItem(name, `${result} (${seenAt})`)))}</details>`;
+}
+
+function renderEradication({ kaizen, sources }: SourcedKaizen): string {
+  const { says, gone, diff, planted, siblings, outOfOurHands } = kaizen.eradication;
+  const { measure, today, expected, afterDays } = kaizen.check;
+  const replanted =
+    planted === null
+      ? ''
+      : `<h4>Le défaut réécrit ailleurs</h4><pre tabindex="0"><i>$ ${escapeHtml(planted.command)}</i><i class="gone">${escapeHtml(planted.answer)}</i></pre>`;
+  const left =
+    outOfOurHands.length === 0
+      ? ''
+      : `<h4>Hors de nos mains</h4>${renderList(outOfOurHands.map((one) => `<li>${escapeHtml(one)}</li>`))}`;
+  return `<p>${escapeHtml(says)}</p><h4>Ce qui disparaît</h4><p>${escapeHtml(gone)}</p>${renderDiff(diff, sources)}${replanted}<h4>Les cas semblables</h4>${renderList(
+    [
+      ...siblings.found.map((one) => `<li>${escapeHtml(one)}</li>`),
+      `<li class="with">${escapeHtml(siblings.command)}</li>`,
+    ],
+  )}${left}<h4>Vérifié dans ${String(afterDays)} jours</h4>${renderList([renderItem(measure, `${today} aujourd’hui, ${expected} attendu`)])}`;
+}
+
+const VIEWS = [
+  ['Problème', renderImpact],
+  ['Cause', renderCause],
+  ['Correction', renderCorrection],
+  ['Éradication', renderEradication],
+] as const;
+
+function renderVisibleChanges({ kaizen, sources }: SourcedKaizen): string {
+  return kaizen.visibleChanges
+    .map(
+      ({ app, says, before, after }) =>
+        `<li><b>${escapeHtml(app)}</b><p>${escapeHtml(says)}</p>${renderPair(['Avant', before], ['Après', after], sources)}</li>`,
+    )
+    .join('');
+}
+
+function renderBody(all: readonly SourcedKaizen[]): string {
+  const summary = all
+    .map(
+      ({ kaizen }, index) =>
+        `<li><button class="pick-one" data-p="${String(index)}"><b>${String(index + 1)}. ${escapeHtml(kaizen.title)}</b><span class="why">${escapeHtml(kaizen.root.actually)}</span></button></li>`,
+    )
+    .join('');
+  const options = all
+    .map(
+      ({ kaizen }, index) =>
+        `<option value="${String(index)}">${String(index + 1)}. ${escapeHtml(kaizen.title)}</option>`,
+    )
+    .join('');
+  const views = VIEWS.map(
+    ([name, render]) =>
+      `<div class="sub" data-n="${name}"><h3>${name}</h3><div class="chain" tabindex="0">${all
+        .map((one, index) => `<div class="one" data-of="${String(index)}">${render(one)}</div>`)
+        .join('')}</div></div>`,
+  ).join('');
+  const changes = all.map(renderVisibleChanges).join('');
+  const visible =
+    changes === ''
+      ? ''
+      : `<section class="tab" id="visible" data-tab="Changements visibles" data-open="0"><div class="top"><h2>Ce que tu verras changer</h2></div><ul class="list" tabindex="0">${changes}</ul></section>`;
+  return `<section class="tab" id="resume" data-tab="Résumé" data-open="0"><div class="top"><h2>Les problèmes et leur cause</h2></div><ul class="list" tabindex="0">${summary}</ul></section><section class="tab" id="causes" data-tab="Analyses" data-open="0"><select id="choice" aria-label="Problème">${options}</select><div class="seg"></div><div class="subs">${views}</div></section>${visible}`;
+}
+
+const STYLE = `
+      #choice { min-height: 44px; flex: none; width: 100%; font: 600 16px Geist, system-ui, sans-serif; color: var(--ink); background: var(--raised); border: 1px solid var(--rule2); border-radius: 10px; padding: 0 10px; text-overflow: ellipsis; }
+      .one { display: grid; gap: 10px; font-size: 15px; line-height: 1.4; }
+      h4 { margin: 8px 0 0; font-size: 14px; font-weight: 600; }
+      h4.bad { color: var(--bad); } h4.good { color: var(--good); }
+      .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .pair h4 { margin: 0 0 6px; } .pair img { width: 100%; } .pair p { font-size: 14px; margin-top: 6px; }
+      pre { margin: 6px 0 0; font: 12px/1.55 ui-monospace, Menlo, monospace; background: var(--sunk); border-radius: 8px; padding: 8px 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+      pre i { display: block; font-style: normal; }
+      pre .gone { color: var(--bad); } pre .added { color: var(--good); } pre .hunk { color: var(--soft); } pre .cut { background: var(--wsoft); }
+      .path { display: block; margin-top: 6px; font: 13px/1.4 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+      .path span { display: block; font-size: 12px; color: var(--soft); }
+      .with { font-size: 13px; color: var(--soft); overflow-wrap: anywhere; }
+      .two div { overflow-wrap: anywhere; } .node .with { margin-top: 6px; }
+      .row-of { display: grid; gap: 8px; } .node.start { border-style: dashed; }
+      .root { background: var(--ink); color: var(--paper); border-radius: 12px; padding: 12px 14px; }
+      .root p + p { margin-top: 8px; }
+      .items li { padding: 8px 0; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere; } .items b { display: block; font-weight: 600; }
+      ol.items { list-style: decimal inside; }
+      .pick-one { display: block; width: 100%; min-height: 44px; padding: 0; text-align: left; }
+      summary { min-height: 44px; display: flex; align-items: center; color: var(--accent); cursor: pointer; font-size: 14px; }
+      summary::before { content: '›'; margin-right: 8px; } details[open] > summary::before { content: '⌄'; }
+      @media (min-width: 1000px) { .row-of { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } #causes .subs { --cols: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: minmax(0, 1fr); } #visible li { max-width: 760px; } }
+`;
+
+const SCRIPT = `
+      {
+        const choice = document.getElementById('choice');
+        const see = (index) => {
+          choice.value = index;
+          for (const one of document.querySelectorAll('.one')) one.hidden = one.dataset.of !== String(index);
+          for (const view of document.querySelectorAll('#causes .chain')) view.scrollTop = 0;
+        };
+        choice.addEventListener('change', () => see(choice.value));
+        document.getElementById('resume').addEventListener('click', (event) => {
+          const picked = event.target.closest('[data-p]');
+          if (!picked) return;
+          see(picked.dataset.p);
+          document.getElementById('t-causes').click();
+        });
+        see(0);
+      }
+`;
+
+function replaceBetween(text: string, [start, end]: readonly [string, string], by: string): string {
+  const from = text.indexOf(start);
+  const to = text.indexOf(end, from);
+  if ([from, to].includes(-1)) throw new Error(`page-shell.html no longer holds ${start}`);
+  return `${text.slice(0, from)}${by}${text.slice(to)}`;
+}
+
+// @FollowsBlueprint core-projection
+export function renderKaizenPage(
+  shell: string,
+  page: { readonly subject: string; readonly state: string },
+  all: readonly SourcedKaizen[],
+): string {
+  const subject = escapeHtml(page.subject);
+  const replacements: readonly (readonly [string, string, string])[] = [
+    ['<section class="tab"', '</main>', renderBody(all)],
+    ['<title>TITLE', '</title>', `<title>${subject}`],
+    ['<h1>SUBJECT', '</h1>', `<h1>${subject}`],
+    ['<span>STATE', '</span>', `<span>${escapeHtml(page.state)}`],
+  ];
+  return replacements
+    .reduce((html, [start, end, by]) => replaceBetween(html, [start, end], by), shell)
+    .replace('</style>', () => `${STYLE}</style>`)
+    .replace('</body>', () => `<script>${SCRIPT}</script></body>`);
+}
+
+export function describeRefusal(error: z.ZodError): string {
+  return error.issues
+    .map(({ path, message }) => `${path.map(String).join('.') || 'kaizen.json'}: ${message}`)
+    .join('\n');
+}

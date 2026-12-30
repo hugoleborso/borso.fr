@@ -15,7 +15,15 @@ type Workflow = (
 
 const SCRIPT_PATH = '.claude/workflows/kaizen.js';
 const BODY_START = '\nconst input';
-const ARGS = { slug: 'a-defect', defect: 'a bar', branch: 'claude/topic', workDir: '/work' };
+const STATIONS_PATH = '.claude/skills/dantotsu/stations.md';
+const ARGS = {
+  frictions: [
+    { id: 'f1', what: 'a bar in the middle', source: 'Sentry' },
+    { id: 'f2', what: 'a slow list', source: 'the log' },
+  ],
+  branch: 'claude/topic',
+  workDir: '/work',
+};
 
 function isWorkflowModule(loaded: unknown): loaded is { readonly run: Workflow } {
   return typeof loaded === 'object' && loaded !== null && 'run' in loaded;
@@ -35,56 +43,157 @@ async function loadWorkflow(): Promise<Workflow> {
 }
 
 const workflow = await loadWorkflow();
-const REFUSED = {
-  verdict: 'REFUSED',
-  refused: [{ line: 'no test held it', rule: 'absence of a solution', ask: 'what ran?' }],
-};
+const BAR = { slug: 'bar', title: 'the bar', shared: 'its height', frictions: ['f1'] };
+const LIST = { slug: 'list', title: 'the list', shared: 'its query', frictions: ['f2'] };
+const BOTH = { ...BAR, frictions: ['f1', 'f2'] };
+const CHAIN_AND_SOLUTION = [
+  ...Array.from({ length: 9 }, (_, index) => `C${String(index + 1)}`),
+  ...Array.from({ length: 7 }, (_, index) => `S${String(index + 1)}`),
+];
+const TEST = ['T1', 'T2', 'T3', 'T4'];
 
-async function replay(refusedLabels: readonly string[], args: unknown = ARGS) {
+function grade(ids: readonly string[], broken: readonly string[] = []) {
+  return Object.fromEntries(
+    ids.map((id) => [
+      id,
+      { grade: broken.includes(id) ? 'broken' : 'holds', line: '', ask: `why ${id}?` },
+    ]),
+  );
+}
+
+const review = (...broken: readonly string[]) => ({
+  checkpoints: grade(CHAIN_AND_SOLUTION, broken),
+  notes: [],
+});
+const verdict = (sendBackTo: string, ...broken: readonly string[]) => ({
+  checkpoints: grade(TEST, broken),
+  sendBackTo,
+});
+const passes = verdict('nobody');
+
+const DEFAULTS: readonly (readonly [string, unknown])[] = [
+  ['Group', { groups: [BAR, LIST], changes: [] }],
+  ['Challenge groups', { groups: [BAR, LIST], changes: [] }],
+  ['Analyse', { status: 'done', summary: '', blockedBy: '', handedOver: [] }],
+  ['Challenge', review()],
+  ['Implement', { status: 'done', sha: 'abc', summary: '', blockedBy: '' }],
+  ['Test', { bar: passes, list: passes }],
+];
+
+async function replay(answers: Readonly<Record<string, unknown>> = {}, args: unknown = ARGS) {
   const dispatches: { readonly label: string; readonly prompt: string }[] = [];
   const outcome = await workflow(
-    async (prompt, { label }) => {
-      dispatches.push({ label: String(label), prompt });
-      if (!String(label).startsWith('Review')) return { status: 'done', summary: '' };
-      return refusedLabels.includes(String(label)) ? REFUSED : { verdict: 'PASS', refused: [] };
+    async (prompt, options) => {
+      const label = String(options['label']);
+      dispatches.push({ label, prompt });
+      if (label in answers) return answers[label];
+      return DEFAULTS.find(([start]) => label.startsWith(start))?.[1];
     },
     () => undefined,
     () => undefined,
     args,
   );
-  return { outcome, dispatches, labels: dispatches.map(({ label }) => label) };
+  const readPrompt = (label: string) => dispatches.find((one) => one.label === label)?.prompt;
+  return { outcome, readPrompt, labels: dispatches.map(({ label }) => label) };
 }
 
 // @FollowsBlueprint test-pure-unit
 describe('the kaizen workflow', () => {
-  it('puts a reviewer after each station, before the next one starts', async () => {
-    const { outcome, labels } = await replay([]);
-    expect(labels).toEqual(
-      ['Facts', 'Causes', 'Solutions', 'Page'].flatMap((name) => [`${name} 1`, `Review ${name} 1`]),
-    );
+  it('challenges the groups, then each analysis, and tests what one agent built', async () => {
+    const { outcome, labels } = await replay();
+    expect(labels).toEqual([
+      'Group',
+      'Challenge groups',
+      'Analyse bar 1',
+      'Analyse list 1',
+      'Challenge bar 1',
+      'Challenge list 1',
+      'Implement 1',
+      'Test 1',
+    ]);
+    expect(outcome).toEqual({
+      outcome: 'ready-for-the-operator',
+      sha: 'abc',
+      pieces: ['/work/bar/kaizen.json', '/work/list/kaizen.json'],
+    });
+  });
+
+  it('analyses the groups as the challenger leaves them', async () => {
+    const { labels } = await replay({
+      'Challenge groups': { groups: [BOTH], changes: ['one height'] },
+      'Test 1': { bar: passes },
+    });
+    expect(labels).not.toContain('Analyse list 1');
+  });
+
+  it('gives a friction no group took an analysis of its own', async () => {
+    const { labels } = await replay({
+      'Challenge groups': { groups: [BAR], changes: [] },
+      'Test 1': { bar: passes, 'friction-f2': passes },
+    });
+    expect(labels).toContain('Analyse friction-f2 1');
+  });
+
+  it('sends back the chain alone when both the chain and the solution are broken', async () => {
+    const { readPrompt } = await replay({ 'Challenge bar 1': review('C3', 'S1') });
+    expect(readPrompt('Analyse bar 2')).toContain('why C3?');
+    expect(readPrompt('Analyse bar 2')).not.toContain('why S1?');
+  });
+
+  it('sends back a solution that misses the root once the chain stands', async () => {
+    const { readPrompt } = await replay({ 'Challenge bar 1': review('S1') });
+    expect(readPrompt('Analyse bar 2')).toContain('why S1?');
+  });
+
+  it('hands the frictions of another cause to another agent', async () => {
+    const { labels, outcome } = await replay({
+      'Challenge groups': { groups: [BOTH], changes: [] },
+      'Analyse bar 1': { status: 'done', summary: '', blockedBy: '', handedOver: [LIST] },
+    });
+    expect(labels).toContain('Analyse list 1');
     expect(outcome).toMatchObject({ outcome: 'ready-for-the-operator' });
   });
 
-  it('sends a refused piece back with the question of its reviewer', async () => {
-    const { dispatches, labels } = await replay(['Review Causes 1']);
-    expect(labels.slice(2, 6)).toEqual([
-      'Causes 1',
-      'Review Causes 1',
-      'Causes 2',
-      'Review Causes 2',
-    ]);
-    expect(dispatches[4]?.prompt).toContain('what ran?');
+  it('stops before any code when an analysis is refused three times', async () => {
+    const refused = review('C7');
+    const { outcome, labels } = await replay({
+      'Challenge bar 1': refused,
+      'Challenge bar 2': refused,
+      'Challenge bar 3': refused,
+    });
+    expect(outcome).toMatchObject({ outcome: 'stopped', station: 'Analyse' });
+    expect(labels).not.toContain('Implement 1');
   });
 
-  it('stops before any solution when the causes are refused three times', async () => {
-    const refused = [1, 2, 3].map((round) => `Review Causes ${round}`);
-    const { outcome, labels } = await replay(refused);
-    expect(outcome).toMatchObject({ outcome: 'stopped', station: 'Causes' });
-    expect(labels).not.toContain('Solutions 1');
+  it('sends a badly built solution back to the implementation alone', async () => {
+    const { labels, readPrompt } = await replay({
+      'Test 1': { bar: verdict('implementation', 'T3'), list: passes },
+    });
+    expect(labels.slice(8)).toEqual(['Implement 2', 'Test 2']);
+    expect(readPrompt('Implement 2')).toContain('why T3?');
   });
 
-  it('starts nothing without a defect', async () => {
-    const { outcome, labels } = await replay([], { ...ARGS, defect: '' });
+  it('sends a defect that still finds a way back to its cause', async () => {
+    const { labels, readPrompt } = await replay({
+      'Test 1': { bar: verdict('cause', 'T2'), list: passes },
+    });
+    expect(labels.slice(8)).toEqual(['Analyse bar 1', 'Challenge bar 1', 'Implement 2', 'Test 2']);
+    expect(readPrompt('Implement 2')).toContain('why T2?');
+  });
+
+  it('stops at the third refusal of the tester', async () => {
+    const refused = { bar: verdict('implementation', 'T1'), list: passes };
+    const { outcome } = await replay({ 'Test 1': refused, 'Test 2': refused, 'Test 3': refused });
+    expect(outcome).toMatchObject({ outcome: 'stopped', station: 'Test' });
+  });
+
+  it('grades exactly the checkpoints the document numbers', () => {
+    const numbered = [...readFileSync(STATIONS_PATH, 'utf8').matchAll(/^- \*\*([CST]\d)\*\*/gmu)];
+    expect(numbered.map(([, id]) => id)).toEqual([...CHAIN_AND_SOLUTION, ...TEST]);
+  });
+
+  it('starts nothing without a friction', async () => {
+    const { outcome, labels } = await replay({}, { ...ARGS, frictions: [] });
     expect(outcome).toMatchObject({ outcome: 'not-ready' });
     expect(labels).toEqual([]);
   });

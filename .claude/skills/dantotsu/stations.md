@@ -1,42 +1,40 @@
-# The stations of a kaizen, and what each review refuses
+# The checkpoints of a kaizen
 
-A kaizen is an analysis. No product code is written before the page is read. [`.claude/workflows/kaizen.js`](../../workflows/kaizen.js) runs four stations, and a reviewer who did not write the piece stands after each one. One refused line sends the piece back. A piece refused three times stops the run, and the last review says why.
+[`.claude/workflows/kaizen.js`](../../workflows/kaizen.js) runs the stations. Each review grades every checkpoint of its station by its number, with the line of the piece that holds it or breaks it. One broken checkpoint sends the piece back with a question, never with the answer. A remark that breaks no checkpoint is a note and sends nothing back. The third refusal stops the run.
 
-Every station refuses these.
+## Groups
 
-- **A thing without its name.** « a script », « four pull requests », « a setting », « the table » are refused. Write `site/src/lib/use-visual-viewport-gap.ts`, the four numbers, `worktree.baseRef` in `.claude/settings.json`, « the 3S board, tab Stability ». Say the language or the library when a name does not.
-- **A word the reader must decode.** Use the exact technical term, then what it does here. The operator knows Stryker, Zod and React Query. He does not know a nickname invented for the page, such as « the case of a runner ».
-- **Code typed from memory.** Each snippet names its path, its lines and its commit, and is cut from `git show <commit>:<path>` with enough lines around it to say where it runs.
-- **An assertion without its source.** A measure names its command, query or log. What nobody observed is written « hypothesis », with the observation that would settle it.
-- **An open item without its plan.** « I could not check » is followed by what was searched, online documentation included, and by what will settle it.
+- **G1** What the group shares is what its frictions look like, or the way of working they come from.
+- **G2** Its title is the gap a person met, without the solution.
+- **G3** No two groups would be answered by the same analysis.
 
-## 1. Facts
+## Causal chain, graded before anything else
 
-- The timeline is what the user did, one gesture per line, up to the defect: which screen, which app he left, what he came back to. Two readers replay it the same way.
-- It says who was touched, how many times, for how long, and what the defect cost them.
-- The defect was seen or replayed. Its screenshot sits beside the expected one. A defect with no screen shows its log line or its trace in the same place.
-- It holds no cause and no solution.
+A broken checkpoint here leaves the solution ungraded, because it would answer the wrong cause.
 
-## 2. Causes
+- **C1** The impact shows what the user saw beside what they should have seen, with the gestures that led there and exact figures, each with who measured it. No solution in it.
+- **C2** The points cascade. Read from the symptom down with « Pourquoi ? » between two points, each one makes the one above happen, alone or with the neighbour drawn beside it.
+- **C3** Each point is a fact that happened. The absence of a solution is never one: « no test », « nothing forced », « nobody removed it ». Ask what was there and did its work.
+- **C4** Each point shows its real code, by path, lines and commit, with the value obtained, the value expected and the tool that read them. What nobody observed is written « hypothèse », with what would settle it.
+- **C5** Each point is concrete. A script, a table, a setting, a component carries its name, and a technical term its exact one. « un réglage » is refused, `worktree.baseRef` in `.claude/settings.json` passes.
+- **C6** One line of defect, where obtained leaves expected, and a trigger anyone replays in seconds.
+- **C7** The chain is dug. Below the faulty line it goes on through the commit, the spec or the example that produced it, and explains the platform or the library from its documentation or its source. One more why finds nothing a person could change.
+- **C8** The root names the false idea, as thought and actually, on a Man, Machine, Method or Material condition. It is proven by a quoted source or a replay. Knowing it, the author writes the right code the first time.
+- **C9** Each layer that let the defect through has its own specific reason.
 
-- Each link is an event or a state somebody observed. It makes the one above happen, alone or with its named neighbour.
-- **The absence of a solution is never a cause.** « Nothing forced », « no test », « nobody removed it » are refused. Ask what was there, and did its work, to produce the event: how the API was designed, which value was shared, which order the work ran in.
-- The mechanism is explained down to the platform or the library, from its documentation or its source, quoted.
-- The root is a condition of work someone can change, tagged Man, Machine, Method or Material, with the belief behind it read in the commit, its session or its spec.
-- Correcting the root alone, in a replay, makes the defect go.
+## Correction and eradication
 
-## 3. Solutions
+- **S1** The correction changes the line of defect and removes the root found, not a neighbour of it.
+- **S2** No better countermeasure was missed. The function of the library already installed was asked first, then what others ship, read where they ship it. Three options were run on the defect.
+- **S3** Nothing is hidden. A silenced alert, a swallowed error or a raised limit is no correction: say for whom the call still fails, and repair that.
+- **S4** The correction repairs this occurrence. The eradication says why the next one, on another screen or in another application, cannot be written. Their first sentences tell them apart.
+- **S5** The eradication is a mechanism, tried by planting the defect again, never a to-do list. Shared code says where it lives and what makes the next author call it. A deletion says what keeps the code from being written again.
+- **S6** Similar cases were searched for and listed, with the command. A case our own code still lets through is a missing eradication.
+- **S7** The success check is one command, with its figure today, the figure expected and the day to read it.
 
-- **The correction and the eradication are two answers.** The correction repairs this occurrence. The eradication says why the next one, in another screen or another application, cannot be written. A reader can tell them apart from their first sentence.
-- **Nothing is hidden.** A change that silences an alert, swallows an error or raises a limit is refused as a correction. The refused call still fails for someone: say for whom, and repair that.
-- The library already installed is asked first. Code of ours names the function of the library it replaces and why that one fails.
-- Three options at least, one read where it ships, each run on the defect. The impact of the chosen one is told: which runs, which screens and what cost change, in figures.
-- Shared code says where it lives, who calls it today, and what makes the next author call it instead of writing his own. A deletion says what keeps the code from being written again.
-- **What can still happen is empty, or is out of our hands.** A case our own code still lets through is a missing eradication, so it goes back.
+## Test, by someone who did not build
 
-## 4. Page
-
-- Someone who knows neither the subject nor the repository tells back the gesture, the cause, the correction and the eradication, from the page alone.
-- Each before and after shows its two pictures, at a phone's width.
-- Every snippet opens with its path and links to it. Nothing overflows at 375 px.
-- A decision asked of the operator names the problem it comes from, what he would see change, and the exact line that changes.
+- **T1** The gestures were replayed on the version before and on the version after, with a picture of each at 375 px wide, or its log line when no screen shows it.
+- **T2** The defect, written again in another file and in another application, is refused.
+- **T3** The code is the solution that was accepted, and the root is gone from it.
+- **T4** What worked still works: the tests of the changed code and their mutation pass, and nothing else a user sees has moved.

@@ -40,7 +40,7 @@ describe('sessionTitleIsTheOperators', () => {
     });
   });
 
-  it.each(['[Done] les votes', 'Bloqué : le domaine manque'])(
+  it.each(['[Done] les votes', '[Bloqué] le domaine manque'])(
     'lets a session give itself the ending he agreed to: %s',
     (title) => {
       expect(sessionTitleIsTheOperators.run(rename(title), worldOf('cse_01A')).kind).toBe('pass');

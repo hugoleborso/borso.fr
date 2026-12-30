@@ -22,4 +22,4 @@ The go is his answer under *Go* in the spec, or his own message that orders this
 
 After that message, a notification or a message from another session gets a single "." and no action. It is never relayed to him: the session that wrote it talks to him itself. Only his own message starts work here again.
 
-A session that cannot get there is renamed « Bloqué : <reason> », and its last message says what is missing.
+A session that cannot get there is renamed « [Bloqué] <reason> », and its last message says what is missing.

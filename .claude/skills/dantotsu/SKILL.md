@@ -7,7 +7,7 @@ description: Use when the user asks for a Dantotsu, a root-cause analysis (RCA),
 
 Find the belief that made the faulty code feel right and the work condition that made it safe to hold, then remove that condition. Read [`standard.md`](./standard.md) first.
 
-The analysis is work of its own, done before any product code. Run the saved workflow `kaizen` on the defect, one run per defect. [`stations.md`](./stations.md) holds its four stations and what each review refuses. Write the entry from the pieces it accepted.
+The analysis is work of its own, done before any product code. The saved workflow `kaizen` runs it, on one defect or on many. [`stations.md`](./stations.md) holds the checkpoints each challenge grades. Write the entry from the piece it accepted.
 
 ## Two modes
 

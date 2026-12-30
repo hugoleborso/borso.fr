@@ -1,159 +1,270 @@
 export const meta = {
   name: 'kaizen',
-  description: 'Analyse one defect to its root cause, with a reviewer after each station',
+  description: 'Take frictions to tested solutions, with a challenge after each station',
   whenToUse:
-    'One defect to understand before any fix. Pass { slug, defect, evidence, operatorWords, branch, workDir } as args. It writes no product code and ends on the piece the page is built from.',
+    "Frictions, defects or the operator's comments to analyse and solve. Pass { frictions: [{ id, what, source }], operatorWords, branch, workDir } as args. It ends on the pieces of the page he challenges, before any merge.",
   phases: [
-    { title: 'Facts', detail: 'what the user did and saw, replayed, then reviewed' },
-    { title: 'Causes', detail: 'the causal chain down to a condition of work, then reviewed' },
-    { title: 'Solutions', detail: 'options run on the defect, then reviewed' },
-    { title: 'Page', detail: 'the words of the page, then read by someone who knows nothing' },
+    { title: 'Group', detail: 'one agent groups the frictions, another challenges the groups' },
+    { title: 'Analyse', detail: 'one agent per group, causes then solutions, and one challenger' },
+    { title: 'Implement', detail: 'one agent for every accepted solution' },
+    { title: 'Test', detail: 'one agent, which can send back to the implementation or the cause' },
   ],
 };
 
 const input = args || {};
-const {
-  slug = '',
-  defect = '',
-  evidence = '',
-  operatorWords = [],
-  branch = '',
-  workDir = '',
-} = input;
-if ([slug, defect, branch, workDir].includes('')) {
-  return { outcome: 'not-ready', reason: 'Pass slug, defect, branch and workDir.' };
+const { frictions = [], operatorWords = [], branch = '', workDir = '' } = input;
+if (frictions.length === 0 || branch === '' || workDir === '') {
+  return { outcome: 'not-ready', reason: 'Pass frictions, branch and workDir.' };
 }
 
-const ROUNDS = 3;
-const STANDARD = '.claude/skills/dantotsu/standard.md';
+const REFUSALS = 3;
 const STATIONS = '.claude/skills/dantotsu/stations.md';
+const CHAIN = ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9'];
+const SOLUTION = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7'];
+const TEST = ['T1', 'T2', 'T3', 'T4'];
 
-const PIECE = {
+const TEXT = { type: 'string' };
+const LINES = { type: 'array', items: TEXT };
+const record = (properties) => ({
   type: 'object',
-  properties: {
-    status: { type: 'string', enum: ['done', 'blocked'] },
-    summary: { type: 'string' },
-    blockedBy: { type: 'string' },
-  },
-  required: ['status', 'summary'],
+  properties,
+  required: Object.keys(properties),
+});
+const GROUPS = {
+  type: 'array',
+  items: record({ slug: TEXT, title: TEXT, shared: TEXT, frictions: LINES }),
 };
-const REVIEW = {
-  type: 'object',
-  properties: {
-    verdict: { type: 'string', enum: ['PASS', 'REFUSED'] },
-    refused: {
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: {
-          line: { type: 'string', description: 'the line of the piece, quoted' },
-          rule: { type: 'string', description: 'the rule of stations.md it breaks' },
-          ask: { type: 'string', description: 'the question the author must answer' },
-        },
-        required: ['line', 'rule', 'ask'],
-      },
-    },
-  },
-  required: ['verdict', 'refused'],
-};
+const GROUPING = record({ groups: GROUPS, changes: LINES });
+const PIECE = record({
+  status: { type: 'string', enum: ['done', 'blocked'] },
+  summary: TEXT,
+  blockedBy: TEXT,
+  handedOver: GROUPS,
+});
+const WORK = record({
+  status: { type: 'string', enum: ['done', 'blocked'] },
+  sha: TEXT,
+  summary: TEXT,
+  blockedBy: TEXT,
+});
+const grades = (ids) =>
+  record(
+    Object.fromEntries(
+      ids.map((id) => [
+        id,
+        record({
+          grade: { type: 'string', enum: ['holds', 'broken', 'not-judged'] },
+          line: { type: 'string', description: 'the line of the piece that holds or breaks it' },
+          ask: { type: 'string', description: 'when broken, the question its author must answer' },
+        }),
+      ]),
+    ),
+  );
+const REVIEW = record({ checkpoints: grades([...CHAIN, ...SOLUTION]), notes: LINES });
 
-const COMMON = `Defect: ${defect}
-Evidence known so far: ${evidence}
-What the operator said, his words win over everything else:
-${operatorWords.map((words) => `- « ${words} »`).join('\n')}
+function listBroken(checkpoints, ids) {
+  return ids
+    .filter((id) => checkpoints[id].grade !== 'holds')
+    .map((id) => ({ checkpoint: id, line: checkpoints[id].line, ask: checkpoints[id].ask }));
+}
 
-Your worktree starts on main, not on this session's branch ${branch}. Before you read or change anything, run \`git reset --hard ${branch}\` in it. You then read the branch's files, and \`scripts/kaizen.sh log\` writes to that branch's log.
+function listRefused({ checkpoints }) {
+  const chain = listBroken(checkpoints, CHAIN);
+  return chain.length > 0 ? chain : listBroken(checkpoints, SOLUTION);
+}
+
+const words = operatorWords.map((said) => `- « ${said} »`).join('\n') || '- nothing yet';
+const COMMON = `What the operator said, his words win over everything else:
+${words}
+
 Claude Code's worktree guard reads the text of each Bash call and refuses one that mentions git beside anything else, such as a pipe, a loop, a heredoc or a second command. Run each git command alone on its line, and put multi-step work in a script file you run with \`bash <file>\`.
-Keep each Bash call to one or two reads. Write every file inside ${workDir}, never in the repository, and commit nothing. Production is read only: SELECT, get, list and describe calls, never a write, a deploy or a load test against it.
-Read whole, first: ${STATIONS}, then ${STANDARD}.`;
+Keep each Bash call to one or two reads. Production is read only: SELECT, get, list and describe calls, never a write, a deploy or a load test against it.
+Read whole, first: ${STATIONS}, then .claude/skills/dantotsu/standard.md.`;
+const startFrom = (commit) =>
+  `Your worktree starts on main. Before you read or change anything, run \`git reset --hard ${commit}\` in it.`;
+const ONLY_WORK_DIR = `Write every file you keep inside ${workDir}. Commit nothing.`;
 
-const STATION = [
-  {
-    title: 'Facts',
-    file: '1-facts.md',
-    work: 'Write station 1. Go and see: the traces, the logs, the metrics, the database, the version that was live, and the screen replayed locally with scripts/dev-server.sh. Save each picture and each raw answer beside the file and name it in the text. Return blocked only when no path you have reaches the fact, and name the paths tried.',
-    judge:
-      'Replay the timeline in your head gesture by gesture and say where you had to guess. Rerun two of its measures.',
-  },
-  {
-    title: 'Causes',
-    file: '2-causes.md',
-    work: 'Write station 2 from the facts: the drawing of the causal chain, each node with its actual and expected value and its source, then the root and the belief behind it. Read the code at the version that failed, the commit that wrote it, its spec and its session. Read the documentation or the source of the platform or library that took part. Prove the root by a replay outside production where that alone changes. Write no solution.',
-    judge:
-      'Read each « because » aloud and refuse any that is the absence of a solution. Ask why once more under the root. List up to eight other ways the same belief can show, each one a case that can be run, in `ways`, at the end of your review file.',
-  },
-  {
-    title: 'Solutions',
-    file: '3-solutions.md',
-    work: 'Write station 3 from the causes and from the ways its review lists. Build each option in your worktree as a prototype, run it on the defect and on each way, and keep its diff as a file in the work folder. Search what the installed libraries, the platform and large products offer, and open the pages. Write the correction and the eradication as two sections, each with its diff cut from the prototype, its measured impact and its cost. Ship nothing.',
-    judge:
-      'Refuse a correction that hides the problem, an eradication that a new screen or a new application escapes, and any case of our own code left under what can still happen. Look for the simpler answer in the library already installed.',
-  },
-];
+const show = (value) => JSON.stringify(value, null, 1);
+const byId = new Map(frictions.map((friction) => [friction.id, friction]));
 
-const paths = (count) => STATION.slice(0, count).map(({ file }) => `${workDir}/${file}`);
+function keepEachFrictionOnce(groups, ids) {
+  const left = new Set(ids);
+  const kept = groups
+    .map((group) => ({ ...group, frictions: group.frictions.filter((id) => left.delete(id)) }))
+    .filter((group) => group.frictions.length > 0);
+  const forgotten = [...left].map((id) => ({
+    slug: `friction-${id}`,
+    title: byId.get(id).what,
+    shared: 'no group took it',
+    frictions: [id],
+  }));
+  return [...kept, ...forgotten];
+}
 
-async function passStation({ title, file, work, judge, reviewer }, index) {
-  phase(title);
-  const piece = `${workDir}/${file}`;
-  const read = paths(index).flatMap((path) => [path, `${path}.review.md`]);
-  let review = null;
-  for (let round = 1; round <= ROUNDS; round += 1) {
-    const sentBack = review
-      ? `The reviewer refused your piece. Answer each point in the piece itself, by going to see again and never by rewording:\n${JSON.stringify(review.refused, null, 1)}`
-      : '';
+async function group() {
+  phase('Group');
+  const brief = `${COMMON}\n${startFrom(branch)} ${ONLY_WORK_DIR}\n\nThe frictions:\n${show(frictions)}\n\n`;
+  const first = await agent(
+    `${brief}Group them. A group holds what looks alike or comes from the same way of working, so that one analysis answers all of it. Open each source before you place a friction. Leave \`changes\` empty.`,
+    { label: 'Group', phase: 'Group', schema: GROUPING, isolation: 'worktree' },
+  );
+  if (first === null) return null;
+  const challenged = await agent(
+    `${brief}Another agent made these groups:\n${show(first.groups)}\n\nChallenge them against the checkpoints of *Groups*: open the sources yourself, look for one way of working under two groups and for two under one. Return the groups as they must be, and one line per change in \`changes\`.`,
+    { label: 'Challenge groups', phase: 'Group', schema: GROUPING, isolation: 'worktree' },
+  );
+  if (challenged === null) return null;
+  log(`${challenged.groups.length} groups, ${challenged.changes.length} changed`);
+  return keepEachFrictionOnce(challenged.groups, [...byId.keys()]);
+}
+
+const folders = new Set();
+function openFolder(subject) {
+  let slug = subject.slug;
+  while (folders.has(slug)) slug = `${slug}-bis`;
+  folders.add(slug);
+  return { ...subject, slug, piece: `${workDir}/${slug}/kaizen.json` };
+}
+
+function readHandedOver(subject, handedOver) {
+  const own = new Set(subject.frictions);
+  const others = handedOver
+    .map((other) => ({ ...other, frictions: other.frictions.filter((id) => own.delete(id)) }))
+    .filter((other) => other.frictions.length > 0);
+  return own.size === 0
+    ? { subject, others: [] }
+    : { subject: { ...subject, frictions: [...own] }, others };
+}
+
+async function analyse(opened, commit, sentBackByTest) {
+  let subject = opened;
+  let refused = sentBackByTest;
+  let studies = [];
+  const settle = async (result) => [{ ...result, subject }, ...(await Promise.all(studies)).flat()];
+  for (let round = 1; round <= REFUSALS; round += 1) {
+    const about = `${COMMON}\n${startFrom(commit)} ${ONLY_WORK_DIR}\n\nThe group « ${subject.title} », which shares: ${subject.shared}\n${show(subject.frictions.map((id) => byId.get(id)))}\n\n`;
+    const sentBack =
+      refused.length > 0
+        ? `\nThe piece was refused on these checkpoints. Answer each one by going to see again, never by rewording:\n${show(refused)}`
+        : '';
     const written = await agent(
-      `${COMMON}\nPieces already accepted, with their reviews: ${read.join(', ') || 'none'}.\n\n${work}\nWrite the piece at ${piece}. ${sentBack}`,
-      { label: `${title} ${round}`, phase: title, schema: PIECE, isolation: 'worktree' },
+      `${about}Find its root cause, then its solutions. An analysis comes first: go and see the traces, the logs, the database, the version that was live, and replay the gestures with scripts/dev-server.sh. Read the code at the version that failed, the commit that wrote it, its spec and its session. Only once the chain stands, build each option as a prototype in your worktree, run it on the defect, and keep its diff as a file.
+Write the piece at ${subject.piece}, in French, in the shape scripts/kaizen/kaizen-page.core.ts declares, with its pictures and diffs beside it. \`pnpm exec tsx scripts/kaizen/kaizen-page.ts check ${subject.piece}\` must accept it: it cuts each snippet from git itself.
+When some of these frictions turn out to have another cause, analyse one cause and return the others in \`handedOver\`. Another agent takes them. Return blocked only when no path you have reaches a fact, and name the paths tried.${sentBack}`,
+      {
+        label: `Analyse ${subject.slug} ${round}`,
+        phase: 'Analyse',
+        schema: PIECE,
+        isolation: 'worktree',
+      },
     );
     if (written === null || written.status === 'blocked') {
-      return {
-        isAccepted: false,
-        station: title,
-        reason: written ? written.blockedBy : 'no answer',
-      };
+      return settle({ isAccepted: false, reason: written ? written.blockedBy : 'no answer' });
     }
-    review = await agent(
-      `${COMMON}\nPieces already accepted: ${read.join(', ') || 'none'}.\n\nYou did not write ${piece}. Judge it against the rules every station refuses and those of station ${index + 1}, strictly: one broken rule is REFUSED. ${judge} Say what is wrong and what to ask, never the answer. Write your review at ${piece}.review.md.`,
+    const handed = readHandedOver(subject, written.handedOver);
+    subject = handed.subject;
+    studies = [...studies, ...handed.others.map((other) => analyse(openFolder(other), commit, []))];
+    const review = await agent(
+      `${about}You did not write ${subject.piece}. Read it with its pictures and its diffs, and grade each checkpoint of *Causal chain* and *Correction and eradication*, strictly.
+Start with the chain. Read each « pourquoi » aloud, open each snippet at its commit, rerun two of its measures, and ask why once more under the root. When a checkpoint of the chain is broken, grade the S ones not-judged. When the chain stands, judge the solutions as an experienced tech lead: look yourself for a better countermeasure, and check that the one chosen removes the root that was found.
+It answers these frictions: ${subject.frictions.join(', ')}. Write your review at ${workDir}/${subject.slug}/review-${round}.md.`,
       {
-        label: `Review ${title} ${round}`,
-        phase: title,
+        label: `Challenge ${subject.slug} ${round}`,
+        phase: 'Analyse',
         schema: REVIEW,
         isolation: 'worktree',
-        ...reviewer,
+        agentType: 'dantotsu-reviewer',
       },
     );
-    if (review === null) return { isAccepted: false, station: title, reason: 'no review' };
-    log(`${title}, round ${round}: ${review.verdict}, ${review.refused.length} refused`);
-    if (review.verdict === 'PASS') return { isAccepted: true };
+    if (review === null) return settle({ isAccepted: false, reason: 'no review' });
+    refused = listRefused(review);
+    log(
+      `${subject.slug}, round ${round}: ${refused.map((one) => one.checkpoint).join(' ') || 'accepted'}`,
+    );
+    if (refused.length === 0) return settle({ isAccepted: true });
   }
-  return {
-    isAccepted: false,
-    station: title,
-    reason: 'refused three times',
-    refused: review.refused,
-  };
+  return settle({ isAccepted: false, reason: 'refused three times', refused });
 }
 
-const EXPERT = { agentType: 'dantotsu-reviewer' };
-for (const [index, station] of STATION.entries()) {
-  const result = await passStation({ ...station, reviewer: EXPERT }, index);
-  if (!result.isAccepted) return { outcome: 'stopped', ...result, pieces: paths(index + 1) };
-}
+const stop = (station, details) => ({ outcome: 'stopped', station, ...details });
 
-const page = await passStation(
-  {
-    title: 'Page',
-    file: '4-page.md',
-    work: 'Write station 4 in French, for a phone: the words of the tabs Problème, Cause, Correction and Éradication of .claude/skills/after-task-kaizen/page.md, with the picture and the snippet each one shows, named by path, lines and commit. Add nothing the accepted pieces do not hold.',
-    judge:
-      'Read 4-page.md before anything else. Write what you understood of the gesture, the cause, the correction and the eradication, then compare with the accepted pieces. A difference, or a sentence read twice, is REFUSED.',
-    reviewer: {},
-  },
-  STATION.length,
-);
-return {
-  outcome: page.isAccepted ? 'ready-for-the-operator' : 'stopped',
-  ...page,
-  pieces: [...paths(STATION.length), `${workDir}/4-page.md`],
-};
+const groups = await group();
+if (groups === null) return stop('Group', { reason: 'no answer' });
+
+phase('Analyse');
+let studied = (
+  await Promise.all(groups.map((subject) => analyse(openFolder(subject), branch, [])))
+).flat();
+let head = branch;
+let toRepair = [];
+
+for (let round = 1; round <= REFUSALS; round += 1) {
+  const stuck = studied.filter(({ isAccepted }) => !isAccepted);
+  if (stuck.length > 0) return stop('Analyse', { stuck });
+  const pieces = studied.map(({ subject }) => subject.piece);
+
+  phase('Implement');
+  const built = await agent(
+    `${COMMON}\n${startFrom(head)}\n\nImplement the accepted solutions of these pieces, correction and eradication, all of them in one line of commits: ${pieces.join(', ')}. Each holds its cause, its chosen option and the diff of its prototype. When two of them change the same code, keep what both ask. Follow docs/standards/ and write the dantotsu each piece asks for, from docs/dantotsus/_template.md. Commit in your worktree, push nothing, and return your last commit in \`sha\`.${
+      toRepair.length > 0
+        ? `\nThe tester refused this. Repair the cause of each point:\n${show(toRepair)}`
+        : ''
+    }`,
+    { label: `Implement ${round}`, phase: 'Implement', schema: WORK, isolation: 'worktree' },
+  );
+  if (built === null || built.status === 'blocked') {
+    return stop('Implement', { reason: built ? built.blockedBy : 'no answer' });
+  }
+  head = built.sha;
+
+  phase('Test');
+  const slugs = studied.map(({ subject }) => subject.slug);
+  const verdicts = await agent(
+    `${COMMON}\n${startFrom(head)} Commit nothing.\n\nYou built none of this. Test and challenge each solution on commit ${head}, against the checkpoints of *Test*: ${pieces.join(', ')}. Replay the gestures of each piece on ${branch} and on ${head}, plant each defect again in another file and in another application, and look for the way through it.
+Put the pictures and the final diffs beside each piece, name them in it, and check it with \`pnpm exec tsx scripts/kaizen/kaizen-page.ts check <piece>\`.
+For each one, \`sendBackTo\` is \`nobody\` when every checkpoint holds, \`implementation\` when the code misses the accepted solution, \`cause\` when the solution is in place and the defect still finds a way.`,
+    {
+      label: `Test ${round}`,
+      phase: 'Test',
+      schema: record(
+        Object.fromEntries(
+          slugs.map((slug) => [
+            slug,
+            record({
+              checkpoints: grades(TEST),
+              sendBackTo: { type: 'string', enum: ['nobody', 'implementation', 'cause'] },
+            }),
+          ]),
+        ),
+      ),
+      isolation: 'worktree',
+    },
+  );
+  if (verdicts === null) return stop('Test', { reason: 'no answer' });
+
+  const refused = studied
+    .map(({ subject }) => ({
+      subject,
+      sendBackTo: verdicts[subject.slug].sendBackTo,
+      broken: listBroken(verdicts[subject.slug].checkpoints, TEST),
+    }))
+    .filter(({ sendBackTo, broken }) => sendBackTo !== 'nobody' || broken.length > 0);
+  log(`Test, round ${round}: ${refused.length} of ${studied.length} refused`);
+  if (refused.length === 0) return { outcome: 'ready-for-the-operator', sha: head, pieces };
+  if (round === REFUSALS)
+    return stop('Test', { reason: 'refused three times', refused, sha: head });
+
+  toRepair = refused.map(({ subject, broken }) => ({ piece: subject.piece, broken }));
+  const backToCause = new Set(
+    refused.filter(({ sendBackTo }) => sendBackTo === 'cause').map(({ subject }) => subject.slug),
+  );
+  const again = refused.filter(({ subject }) => backToCause.has(subject.slug));
+  if (again.length > 0) phase('Analyse');
+  const reopened = await Promise.all(
+    again.map(({ subject, broken }) => analyse(subject, head, broken)),
+  );
+  studied = [
+    ...studied.filter(({ subject }) => !backToCause.has(subject.slug)),
+    ...reopened.flat(),
+  ];
+}

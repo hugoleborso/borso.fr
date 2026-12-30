@@ -26,47 +26,20 @@ Read whole: the open Sentry issues of the applications, the friction log (`git d
 
 A decision after the go is a row, caused in the spec. A cause in a log is a hypothesis.
 
-## 2. Causal tree
+## 2. Run the workflow
 
-A defect a person met goes through the saved workflow `kaizen`, one run each, before any product code ([`stations.md`](../dantotsu/stations.md)). Its root joins the tree.
+Each row becomes a friction, `{ id, what, source }`: what was seen and where, never its cause. Run the saved workflow `kaizen` on all of them at once, with the operator's own words in `operatorWords`. It groups them, analyses each group to its root, builds the solutions and tests them, and a challenger who did not write the piece stands after each station. [`stations.md`](../dantotsu/stations.md) holds what each one refuses.
 
-Draw one indented tree: each level answers "why?" to its parent, and rows sharing a cause meet at it. 
+It ends in one of two ways:
 
-« I did not check » is no cause, and a rule to check is tape. Ask what made the wrong line the easiest. A root that explains one row is too low.
+- `ready-for-the-operator`, with the commit and one `kaizen.json` per group. Bring the commit onto the branch with `git merge --ff-only`.
+- `stopped`, at the third refusal. Rename the session « [Bloqué] <reason> », and tell him which checkpoint broke and what each round answered. A stop is a defect of the workflow, so it is a friction of the next kaizen.
 
-Before any solution, hand the tree, alone in a file, to the `dantotsu-reviewer` agent. Done when it finds no deeper why and lists the ways each belief can show.
+A solution as large as a feature is routed with `/route`, for every application.
 
-## 3. Read the structure
+**Decision** is one per row of the inventory: `refactor: <name>`, `dantotsu: <slug>`, `knowledge: <slug>`, `merge into <slug>`, `fixed: <commit>` or `no-op: <reason>`. A cause left in place is never a no-op, and a case that stopped showing is not a cause gone.
 
-For each root, answer with paths:
-
-- **Where does the rule live?** Every place that states, copies or checks it.
-- **Who should own it?** The one place that makes the others unnecessary.
-- **What has already been stuck on it?** The dantotsus, hooks, knowledge entries and earlier inventories of the same zone.
-- **What does it look like in a year**, and what goes?
-
-## 4. Compare the options
-
-Never start from an idea of your own.
-
-- Read, through `web-fetch`, how large products solve it: their engineering blogs, their published code, then the libraries. A search summary is no source.
-- Build theirs, yours and leaving it as it is. Run them all on the defect and on harder cases, within the oldest browsers `browser-floor.config.ts` names.
-
-Done when the dantotsu's *Options* table shows one that holds on every case, or names the case none holds.
-
-## 5. Change the shape
-
-Decide alone. Delete what let the defect in. Else write the rule in the one place every application goes through, a theme, a type, a shared module. When none holds it, go down: a lint, a document. A root already treated starts one level above the countermeasure that failed.
-
-Change how the thing is made, never only how it is measured. If the application still holds the defect with every check deleted, the change is tape.
-
-- A deep change is a feature: run it through `/route` here, for every application.
-- A real defect gets a dantotsu, a vendor surprise a knowledge entry.
-- Run the change on each way listed. A countermeasure and an eradication that follow two rules treat two causes.
-
-**Decision** is one per row: `refactor: <name>`, `dantotsu: <slug>`, `knowledge: <slug>`, `merge into <slug>`, `fixed: <commit>` or `no-op: <reason>`. A cause left in place is never a no-op, and a case that stopped showing is not a cause gone.
-
-## 6. Ship
+## 3. Ship
 
 Write the cost row `docs/quality/feature-cost.md` asks for, and set to `accepted` each ADR the merge added.:
 
@@ -74,8 +47,11 @@ Write the cost row `docs/quality/feature-cost.md` asks for, and set to `accepted
 
 Fill [`template.md`](./template.md) as the body, titled `docs: lessons from PR #<N>`. `kaizen-merge.yml` merges that title once clean and deploys what changed. Open a strategic one as a draft.
 
-## 7. Show him the strategic ones only
+## 4. Show him the strategic ones only
 
 The others ship, then archive this session with no message. A kaizen is strategic when it changes a screen, how several applications are organised, or a rule he set, can lose production data, treats a root that came back, or adds a question, a wait or a CI run. Publish that one as a private artifact, per [`page.md`](./page.md).
 
-The last message is the link, with no question. Test each objection he makes in the code, then correct both, or show him the evidence. He archives the session.
+The last message is the link, with no question.
+
+- **He challenges.** Each of his comments is a friction, in his words. Run them through the workflow again, then update the page.
+- **He validates.** Schedule the `check` of each `kaizen.json` with `create_trigger`, `afterDays` from the merge, then merge. A check that misses its figure is a friction too.

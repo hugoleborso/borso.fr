@@ -1,0 +1,744 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the page of the kaizens > draws a whole kaizen, then one with nothing optional 1`] = `
+"<html>
+<head>
+<title>Kaizen &lt;1>
+</title>
+<style>.tab {}
+      #choice { min-height: 44px; flex: none; width: 100%; font: 600 16px Geist, system-ui, sans-serif; color: var(--ink); background: var(--raised); border: 1px solid var(--rule2); border-radius: 10px; padding: 0 10px; text-overflow: ellipsis; }
+      .one { display: grid; gap: 10px; font-size: 15px; line-height: 1.4; }
+      h4 { margin: 8px 0 0; font-size: 14px; font-weight: 600; }
+      h4.bad { color: var(--bad); } h4.good { color: var(--good); }
+      .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .pair h4 { margin: 0 0 6px; } .pair img { width: 100%; } .pair p { font-size: 14px; margin-top: 6px; }
+      pre { margin: 6px 0 0; font: 12px/1.55 ui-monospace, Menlo, monospace; background: var(--sunk); border-radius: 8px; padding: 8px 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+      pre i { display: block; font-style: normal; }
+      pre .gone { color: var(--bad); } pre .added { color: var(--good); } pre .hunk { color: var(--soft); } pre .cut { background: var(--wsoft); }
+      .path { display: block; margin-top: 6px; font: 13px/1.4 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+      .path span { display: block; font-size: 12px; color: var(--soft); }
+      .with { font-size: 13px; color: var(--soft); overflow-wrap: anywhere; }
+      .two div { overflow-wrap: anywhere; } .node .with { margin-top: 6px; }
+      .row-of { display: grid; gap: 8px; } .node.start { border-style: dashed; }
+      .root { background: var(--ink); color: var(--paper); border-radius: 12px; padding: 12px 14px; }
+      .root p + p { margin-top: 8px; }
+      .items li { padding: 8px 0; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere; } .items b { display: block; font-weight: 600; }
+      ol.items { list-style: decimal inside; }
+      .pick-one { display: block; width: 100%; min-height: 44px; padding: 0; text-align: left; }
+      summary { min-height: 44px; display: flex; align-items: center; color: var(--accent); cursor: pointer; font-size: 14px; }
+      summary::before { content: '›'; margin-right: 8px; } details[open] > summary::before { content: '⌄'; }
+      @media (min-width: 1000px) { .row-of { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } #causes .subs { --cols: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: minmax(0, 1fr); } #visible li { max-width: 760px; } }
+</style>
+</head>
+<body>
+<h1>Kaizen &lt;1>
+</h1>
+<span>à relire</span>
+<main>
+<section class="tab" id="resume" data-tab="Résumé" data-open="0">
+<div class="top">
+<h2>Les problèmes et leur cause</h2>
+</div>
+<ul class="list" tabindex="0">
+<li>
+<button class="pick-one" data-p="0">
+<b>1. La barre est à 252 px du bas</b>
+<span class="why">un calcul inutile</span>
+</button>
+</li>
+<li>
+<button class="pick-one" data-p="1">
+<b>2. Le second</b>
+<span class="why">un calcul inutile</span>
+</button>
+</li>
+</ul>
+</section>
+<section class="tab" id="causes" data-tab="Analyses" data-open="0">
+<select id="choice" aria-label="Problème">
+<option value="0">1. La barre est à 252 px du bas</option>
+<option value="1">2. Le second</option>
+</select>
+<div class="seg">
+</div>
+<div class="subs">
+<div class="sub" data-n="Problème">
+<h3>Problème</h3>
+<div class="chain" tabindex="0">
+<div class="one" data-of="0">
+<div class="pair">
+<div>
+<h4 class="bad">Obtenu</h4>
+<div class="shot">
+<img alt="la barre" src="data:bar.png">
+<div class="mark" style="left:1%;top:32%;width:98%;height:12%">
+</div>
+</div>
+<p>la barre</p>
+</div>
+<div>
+<h4 class="good">Attendu</h4>
+<pre tabindex="0">
+<i class="">log of run.log</i>
+<i class=""> </i>
+<i class="">end</i>
+</pre>
+<p>le journal</p>
+</div>
+</div>
+<h4>Ses gestes</h4>
+<ol class="items">
+<li>Il quitte Pragma.</li>
+<li>Il revient.</li>
+</ol>
+<h4>Mesuré</h4>
+<ul class="items">
+<li>
+<b>6 pertes</b>
+<span class="why">Sentry</span>
+</li>
+</ul>
+</div>
+<div class="one" data-of="1">
+<div class="pair">
+<div>
+<h4 class="bad">Obtenu</h4>
+<div class="shot">
+<img alt="la barre" src="data:bar.png">
+<div class="mark" style="left:1%;top:32%;width:98%;height:12%">
+</div>
+</div>
+<p>la barre</p>
+</div>
+<div>
+<h4 class="good">Attendu</h4>
+<pre tabindex="0">
+<i class="">log of run.log</i>
+<i class=""> </i>
+<i class="">end</i>
+</pre>
+<p>le journal</p>
+</div>
+</div>
+<h4>Ses gestes</h4>
+<ol class="items">
+<li>Il quitte Pragma.</li>
+<li>Il revient.</li>
+</ol>
+<h4>Mesuré</h4>
+<ul class="items">
+<li>
+<b>6 pertes</b>
+<span class="why">Sentry</span>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sub" data-n="Cause">
+<h3>Cause</h3>
+<div class="chain" tabindex="0">
+<div class="one" data-of="0">
+<div class="root">
+<p>
+<b>On croyait</b>
+<br>un cas oublié</p>
+<p>
+<b>En fait</b>
+<br>un calcul inutile</p>
+</div>
+<details>
+<summary>La preuve</summary>
+<p>rejoué</p>
+<p class="with">WebKit</p>
+</details>
+<div class="node">
+<b>la barre</b>
+</div>
+<div class="up">↑ parce que</div>
+<div class="row-of">
+<div class="node line">
+<span class="here">La ligne du défaut</span>
+<b>La barre lit une variable.</b>
+<a class="path" href="https://github.com/hugoleborso/borso.fr/blob/da55aaf21/apps/pragma/bar.tsx#L19-L22">
+<b>bar.tsx:19</b>
+<span>apps/pragma/</span>
+</a>
+<pre tabindex="0">
+<i class="">line19</i>
+<i class=""> </i>
+<i class="">line21</i>
+<i class=""> line22</i>
+</pre>
+<details>
+<summary>Le code autour</summary>
+<pre tabindex="0">
+<i class="">line7</i>
+<i class=""> line8</i>
+<i class="">line9</i>
+<i class=""> line10</i>
+<i class="">line11</i>
+<i class=""> line12</i>
+<i class="">line13</i>
+<i class=""> line14</i>
+<i class="">line15</i>
+<i class=""> line16</i>
+<i class="">line17</i>
+<i class=""> line18</i>
+<i class="cut">line19</i>
+<i class="cut"> </i>
+<i class="cut">line21</i>
+<i class="cut"> line22</i>
+<i class="">line23</i>
+<i class=""> line24</i>
+<i class="">line25</i>
+<i class=""> line26</i>
+<i class="">line27</i>
+<i class=""> line28</i>
+<i class="">line29</i>
+<i class=""> line30</i>
+<i class="">line31</i>
+<i class=""> line32</i>
+<i class="">line33</i>
+<i class=""> line34</i>
+</pre>
+</details>
+<div class="two">
+<div>
+<small>Obtenu</small>bottom: 252px</div>
+<div>
+<small>Attendu</small>bottom: 0px</div>
+</div>
+<p class="with">Lu avec Sentry</p>
+</div>
+</div>
+<div class="up">↑ parce que</div>
+<div class="row-of">
+<div class="node">
+<b>La barre lit une variable.</b>
+<a class="path" href="https://github.com/hugoleborso/borso.fr/blob/da55aaf21/apps/pragma/bar.tsx#L19-L22">
+<b>bar.tsx:19</b>
+<span>apps/pragma/</span>
+</a>
+<pre tabindex="0">
+<i class="">line19</i>
+<i class=""> </i>
+<i class="">line21</i>
+<i class=""> line22</i>
+</pre>
+<details>
+<summary>Le code autour</summary>
+<pre tabindex="0">
+<i class="">line7</i>
+<i class=""> line8</i>
+<i class="">line9</i>
+<i class=""> line10</i>
+<i class="">line11</i>
+<i class=""> line12</i>
+<i class="">line13</i>
+<i class=""> line14</i>
+<i class="">line15</i>
+<i class=""> line16</i>
+<i class="">line17</i>
+<i class=""> line18</i>
+<i class="cut">line19</i>
+<i class="cut"> </i>
+<i class="cut">line21</i>
+<i class="cut"> line22</i>
+<i class="">line23</i>
+<i class=""> line24</i>
+<i class="">line25</i>
+<i class=""> line26</i>
+<i class="">line27</i>
+<i class=""> line28</i>
+<i class="">line29</i>
+<i class=""> line30</i>
+<i class="">line31</i>
+<i class=""> line32</i>
+<i class="">line33</i>
+<i class=""> line34</i>
+</pre>
+</details>
+<div class="two">
+<div>
+<small>Obtenu</small>bottom: 252px</div>
+<div>
+<small>Attendu</small>bottom: 0px</div>
+</div>
+<p class="with">Lu avec Sentry</p>
+</div>
+<div class="node">
+<b>Sa voisine.</b>
+<a class="path" href="https://github.com/hugoleborso/borso.fr/blob/da55aaf21/apps/pragma/bar.tsx#L19-L22">
+<b>bar.tsx:19</b>
+<span>apps/pragma/</span>
+</a>
+<pre tabindex="0">
+<i class="">line19</i>
+<i class=""> </i>
+<i class="">line21</i>
+<i class=""> line22</i>
+</pre>
+<details>
+<summary>Le code autour</summary>
+<pre tabindex="0">
+<i class="">line7</i>
+<i class=""> line8</i>
+<i class="">line9</i>
+<i class=""> line10</i>
+<i class="">line11</i>
+<i class=""> line12</i>
+<i class="">line13</i>
+<i class=""> line14</i>
+<i class="">line15</i>
+<i class=""> line16</i>
+<i class="">line17</i>
+<i class=""> line18</i>
+<i class="cut">line19</i>
+<i class="cut"> </i>
+<i class="cut">line21</i>
+<i class="cut"> line22</i>
+<i class="">line23</i>
+<i class=""> line24</i>
+<i class="">line25</i>
+<i class=""> line26</i>
+<i class="">line27</i>
+<i class=""> line28</i>
+<i class="">line29</i>
+<i class=""> line30</i>
+<i class="">line31</i>
+<i class=""> line32</i>
+<i class="">line33</i>
+<i class=""> line34</i>
+</pre>
+</details>
+<div class="two">
+<div>
+<small>Obtenu</small>bottom: 252px</div>
+<div>
+<small>Attendu</small>bottom: 0px</div>
+</div>
+<p class="with">Lu avec Sentry</p>
+</div>
+</div>
+<div class="up">↑ parce que</div>
+<div class="node start">
+<b>Revenir dans la page.</b>
+<p class="with">Se rejoue avec pnpm replay</p>
+</div>
+<h4>Pourquoi personne ne l’a vu</h4>
+<ul class="items">
+<li>
+<b>Tests</b>
+<span class="why">hauteurs imaginées</span>
+</li>
+</ul>
+</div>
+<div class="one" data-of="1">
+<div class="root">
+<p>
+<b>On croyait</b>
+<br>un cas oublié</p>
+<p>
+<b>En fait</b>
+<br>un calcul inutile</p>
+</div>
+<details>
+<summary>La preuve</summary>
+<p>rejoué</p>
+<p class="with">WebKit</p>
+</details>
+<div class="node">
+<b>la barre</b>
+</div>
+<div class="up">↑ parce que</div>
+<div class="row-of">
+<div class="node line">
+<span class="here">La ligne du défaut</span>
+<b>La barre lit une variable.</b>
+<a class="path" href="https://github.com/hugoleborso/borso.fr/blob/da55aaf21/apps/pragma/bar.tsx#L19-L22">
+<b>bar.tsx:19</b>
+<span>apps/pragma/</span>
+</a>
+<pre tabindex="0">
+<i class="">line19</i>
+<i class=""> </i>
+<i class="">line21</i>
+<i class=""> line22</i>
+</pre>
+<details>
+<summary>Le code autour</summary>
+<pre tabindex="0">
+<i class="">line7</i>
+<i class=""> line8</i>
+<i class="">line9</i>
+<i class=""> line10</i>
+<i class="">line11</i>
+<i class=""> line12</i>
+<i class="">line13</i>
+<i class=""> line14</i>
+<i class="">line15</i>
+<i class=""> line16</i>
+<i class="">line17</i>
+<i class=""> line18</i>
+<i class="cut">line19</i>
+<i class="cut"> </i>
+<i class="cut">line21</i>
+<i class="cut"> line22</i>
+<i class="">line23</i>
+<i class=""> line24</i>
+<i class="">line25</i>
+<i class=""> line26</i>
+<i class="">line27</i>
+<i class=""> line28</i>
+<i class="">line29</i>
+<i class=""> line30</i>
+<i class="">line31</i>
+<i class=""> line32</i>
+<i class="">line33</i>
+<i class=""> line34</i>
+</pre>
+</details>
+<div class="two">
+<div>
+<small>Obtenu</small>bottom: 252px</div>
+<div>
+<small>Attendu</small>bottom: 0px</div>
+</div>
+<p class="with">Lu avec Sentry</p>
+</div>
+</div>
+<div class="up">↑ parce que</div>
+<div class="row-of">
+<div class="node">
+<b>La barre lit une variable.</b>
+<a class="path" href="https://github.com/hugoleborso/borso.fr/blob/da55aaf21/apps/pragma/bar.tsx#L19-L22">
+<b>bar.tsx:19</b>
+<span>apps/pragma/</span>
+</a>
+<pre tabindex="0">
+<i class="">line19</i>
+<i class=""> </i>
+<i class="">line21</i>
+<i class=""> line22</i>
+</pre>
+<details>
+<summary>Le code autour</summary>
+<pre tabindex="0">
+<i class="">line7</i>
+<i class=""> line8</i>
+<i class="">line9</i>
+<i class=""> line10</i>
+<i class="">line11</i>
+<i class=""> line12</i>
+<i class="">line13</i>
+<i class=""> line14</i>
+<i class="">line15</i>
+<i class=""> line16</i>
+<i class="">line17</i>
+<i class=""> line18</i>
+<i class="cut">line19</i>
+<i class="cut"> </i>
+<i class="cut">line21</i>
+<i class="cut"> line22</i>
+<i class="">line23</i>
+<i class=""> line24</i>
+<i class="">line25</i>
+<i class=""> line26</i>
+<i class="">line27</i>
+<i class=""> line28</i>
+<i class="">line29</i>
+<i class=""> line30</i>
+<i class="">line31</i>
+<i class=""> line32</i>
+<i class="">line33</i>
+<i class=""> line34</i>
+</pre>
+</details>
+<div class="two">
+<div>
+<small>Obtenu</small>bottom: 252px</div>
+<div>
+<small>Attendu</small>bottom: 0px</div>
+</div>
+<p class="with">Lu avec Sentry</p>
+</div>
+<div class="node">
+<b>Sa voisine.</b>
+<a class="path" href="https://github.com/hugoleborso/borso.fr/blob/da55aaf21/apps/pragma/bar.tsx#L19-L22">
+<b>bar.tsx:19</b>
+<span>apps/pragma/</span>
+</a>
+<pre tabindex="0">
+<i class="">line19</i>
+<i class=""> </i>
+<i class="">line21</i>
+<i class=""> line22</i>
+</pre>
+<details>
+<summary>Le code autour</summary>
+<pre tabindex="0">
+<i class="">line7</i>
+<i class=""> line8</i>
+<i class="">line9</i>
+<i class=""> line10</i>
+<i class="">line11</i>
+<i class=""> line12</i>
+<i class="">line13</i>
+<i class=""> line14</i>
+<i class="">line15</i>
+<i class=""> line16</i>
+<i class="">line17</i>
+<i class=""> line18</i>
+<i class="cut">line19</i>
+<i class="cut"> </i>
+<i class="cut">line21</i>
+<i class="cut"> line22</i>
+<i class="">line23</i>
+<i class=""> line24</i>
+<i class="">line25</i>
+<i class=""> line26</i>
+<i class="">line27</i>
+<i class=""> line28</i>
+<i class="">line29</i>
+<i class=""> line30</i>
+<i class="">line31</i>
+<i class=""> line32</i>
+<i class="">line33</i>
+<i class=""> line34</i>
+</pre>
+</details>
+<div class="two">
+<div>
+<small>Obtenu</small>bottom: 252px</div>
+<div>
+<small>Attendu</small>bottom: 0px</div>
+</div>
+<p class="with">Lu avec Sentry</p>
+</div>
+</div>
+<div class="up">↑ parce que</div>
+<div class="node start">
+<b>Revenir dans la page.</b>
+<p class="with">Se rejoue avec pnpm replay</p>
+</div>
+<h4>Pourquoi personne ne l’a vu</h4>
+<ul class="items">
+<li>
+<b>Tests</b>
+<span class="why">hauteurs imaginées</span>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sub" data-n="Correction">
+<h3>Correction</h3>
+<div class="chain" tabindex="0">
+<div class="one" data-of="0">
+<p>Fixée.</p>
+<pre tabindex="0">
+<i class="hunk">+++ b/x.ts</i>
+<i class="hunk">@@ -1 +1 @@ function draw()</i>
+<i class="gone">-old</i>
+<i class="added">+new</i>
+<i class=""> same</i>
+</pre>
+<div class="pair">
+<div>
+<h4 class="bad">Avant</h4>
+<div class="shot">
+<img alt="la barre" src="data:bar.png">
+</div>
+<p>la barre</p>
+</div>
+<div>
+<h4 class="good">Après</h4>
+<div class="shot">
+<img alt="la barre" src="data:bar.png">
+</div>
+<p>la barre</p>
+</div>
+</div>
+<details>
+<summary>Les options essayées</summary>
+<ul class="items">
+<li>
+<b>a</b>
+<span class="why">reste (chez nous)</span>
+</li>
+<li>
+<b>b</b>
+<span class="why">reste (chez nous)</span>
+</li>
+<li>
+<b>c</b>
+<span class="why">reste (chez nous)</span>
+</li>
+</ul>
+</details>
+</div>
+<div class="one" data-of="1">
+<p>Fixée.</p>
+<pre tabindex="0">
+<i class="hunk">+++ b/x.ts</i>
+<i class="hunk">@@ -1 +1 @@ function draw()</i>
+<i class="gone">-old</i>
+<i class="added">+new</i>
+<i class=""> same</i>
+</pre>
+<details>
+<summary>Les options essayées</summary>
+<ul class="items">
+<li>
+<b>a</b>
+<span class="why">reste (chez nous)</span>
+</li>
+<li>
+<b>b</b>
+<span class="why">reste (chez nous)</span>
+</li>
+<li>
+<b>c</b>
+<span class="why">reste (chez nous)</span>
+</li>
+</ul>
+</details>
+</div>
+</div>
+</div>
+<div class="sub" data-n="Éradication">
+<h3>Éradication</h3>
+<div class="chain" tabindex="0">
+<div class="one" data-of="0">
+<p>Plus de calcul.</p>
+<h4>Ce qui disparaît</h4>
+<p>la variable</p>
+<pre tabindex="0">
+<i class="hunk">+++ b/x.ts</i>
+<i class="hunk">@@ -1 +1 @@ function draw()</i>
+<i class="gone">-old</i>
+<i class="added">+new</i>
+<i class=""> same</i>
+</pre>
+<h4>Le défaut réécrit ailleurs</h4>
+<pre tabindex="0">
+<i>$ pnpm check</i>
+<i class="gone">refusé</i>
+</pre>
+<h4>Les cas semblables</h4>
+<ul class="items">
+<li>Pragma seule</li>
+<li class="with">rg viewport</li>
+</ul>
+<h4>Hors de nos mains</h4>
+<ul class="items">
+<li>iOS</li>
+</ul>
+<h4>Vérifié dans 14 jours</h4>
+<ul class="items">
+<li>
+<b>pertes</b>
+<span class="why">6 aujourd’hui, 0 attendu</span>
+</li>
+</ul>
+</div>
+<div class="one" data-of="1">
+<p>Plus de calcul.</p>
+<h4>Ce qui disparaît</h4>
+<p>la variable</p>
+<pre tabindex="0">
+<i class="hunk">+++ b/x.ts</i>
+<i class="hunk">@@ -1 +1 @@ function draw()</i>
+<i class="gone">-old</i>
+<i class="added">+new</i>
+<i class=""> same</i>
+</pre>
+<h4>Les cas semblables</h4>
+<ul class="items">
+<li>Pragma seule</li>
+<li class="with">rg viewport</li>
+</ul>
+<h4>Vérifié dans 14 jours</h4>
+<ul class="items">
+<li>
+<b>pertes</b>
+<span class="why">6 aujourd’hui, 0 attendu</span>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="tab" id="visible" data-tab="Changements visibles" data-open="0">
+<div class="top">
+<h2>Ce que tu verras changer</h2>
+</div>
+<ul class="list" tabindex="0">
+<li>
+<b>Pragma</b>
+<p>La barre reste.</p>
+<div class="pair">
+<div>
+<h4 class="bad">Avant</h4>
+<div class="shot">
+<img alt="la barre" src="data:bar.png">
+</div>
+<p>la barre</p>
+</div>
+<div>
+<h4 class="good">Après</h4>
+<div class="shot">
+<img alt="la barre" src="data:bar.png">
+</div>
+<p>la barre</p>
+</div>
+</div>
+</li>
+<li>
+<b>Pragma</b>
+<p>La liste aussi.</p>
+<div class="pair">
+<div>
+<h4 class="bad">Avant</h4>
+<div class="shot">
+<img alt="la barre" src="data:bar.png">
+</div>
+<p>la barre</p>
+</div>
+<div>
+<h4 class="good">Après</h4>
+<div class="shot">
+<img alt="la barre" src="data:bar.png">
+</div>
+<p>la barre</p>
+</div>
+</div>
+</li>
+</ul>
+</section>
+</main>
+<script>first</script>
+<script>hashchange</script>
+<script>
+      {
+        const choice = document.getElementById('choice');
+        const see = (index) => {
+          choice.value = index;
+          for (const one of document.querySelectorAll('.one')) one.hidden = one.dataset.of !== String(index);
+          for (const view of document.querySelectorAll('#causes .chain')) view.scrollTop = 0;
+        };
+        choice.addEventListener('change', () => see(choice.value));
+        document.getElementById('resume').addEventListener('click', (event) => {
+          const picked = event.target.closest('[data-p]');
+          if (!picked) return;
+          see(picked.dataset.p);
+          document.getElementById('t-causes').click();
+        });
+        see(0);
+      }
+</script>
+</body>
+</html>"
+`;
