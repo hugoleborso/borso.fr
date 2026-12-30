@@ -16,15 +16,15 @@ const OFFLINE = new TypeError('Failed to fetch');
 
 // @FollowsBlueprint test-pure-unit
 describe('sendAbout', () => {
-  it('sends the variables, clears the failure on screen and hands over the answer', async () => {
+  it('sends the variables, takes off its own earlier refusal and hands over the answer', async () => {
     const { screen, report } = openScreen();
     sendAbout(report, { send: refuse(OFFLINE), variables: null, about: 'Alice' });
     await vi.waitFor(() => expect(screen.failure?.about).toEqual(['Alice']));
 
     const mutateAsync = vi.fn(async () => await Promise.resolve('saved'));
     const [onSent, onRefused] = [vi.fn(), vi.fn()];
-    const variables = { runnerSlug: 'bruno' };
-    sendAbout(report, { send: { mutateAsync }, variables, about: 'Bruno', onSent, onRefused });
+    const variables = { runnerSlug: 'alice' };
+    sendAbout(report, { send: { mutateAsync }, variables, about: 'Alice', onSent, onRefused });
 
     expect(screen.failure).toBeNull();
     expect(mutateAsync).toHaveBeenCalledWith(variables);
@@ -45,6 +45,16 @@ describe('sendAbout', () => {
     expect(onRefused.mock.calls).toEqual([
       [expect.objectContaining({ about: ['Alice'] }), OFFLINE],
     ]);
+  });
+
+  it('keeps a lost send on screen when another subject is sent after it', async () => {
+    const { screen, report } = openScreen();
+    sendAbout(report, { send: refuse(OFFLINE), variables: null, about: 'Alice' });
+    await vi.waitFor(() => expect(screen.failure?.about).toEqual(['Alice']));
+
+    sendAbout(report, { send: refuse(OFFLINE), variables: null, about: 'Bruno' });
+    expect(screen.failure?.about).toEqual(['Alice']);
+    await vi.waitFor(() => expect(screen.failure?.about).toEqual(['Alice', 'Bruno']));
   });
 
   it('gives the reason its screen asks for', async () => {

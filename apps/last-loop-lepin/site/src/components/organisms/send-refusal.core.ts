@@ -44,6 +44,22 @@ export function joinNamedFailure(
   return failure === null ? null : joinRefusals(shown, failure);
 }
 
+const REASONS_THAT_ASK_TO_TRY_AGAIN: ReadonlySet<AdminErrorKey> = new Set<AdminErrorKey>([
+  'self-punch.no-connection',
+  'registration.error.generic',
+  'follow.failed',
+]);
+
+export function selectRefusalsStillToRetry(
+  shown: AdminErrorMessage | null,
+  sentAbout: string,
+): AdminErrorMessage | null {
+  if (shown?.about === undefined) return null;
+  if (!REASONS_THAT_ASK_TO_TRY_AGAIN.has(shown.key)) return null;
+  const about = shown.about.filter((name) => name !== sentAbout);
+  return about.length === 0 ? null : { ...shown, about };
+}
+
 const LONGEST_LIST_OF_CHANGED_NAMES = 40;
 const NAME_SEPARATOR = ', ';
 

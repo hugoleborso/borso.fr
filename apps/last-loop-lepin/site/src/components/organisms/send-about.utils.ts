@@ -4,6 +4,7 @@ import {
   buildRefusal,
   joinRefusals,
   type SelectReason,
+  selectRefusalsStillToRetry,
   selectSendReason,
 } from './send-refusal.core';
 
@@ -40,7 +41,7 @@ export function sendAbout<Variables>(
     onRefused,
   }: SendAbout<Variables>,
 ): void {
-  reportFailure(null);
+  reportFailure((shown) => selectRefusalsStillToRetry(shown, about));
   void send.mutateAsync(variables).then(onSent, (error: unknown) => {
     const refusal = buildRefusal(error, about, selectReason);
     reportFailure((shown) => joinRefusals(shown, refusal));

@@ -36,7 +36,7 @@ describe('useFollowStars', () => {
     refusedRunners.clear();
   });
 
-  it('names each runner whose follow was refused, until the next try', async () => {
+  it('names each runner whose follow was refused, until his own next try', async () => {
     refusedRunners.add('alice').add('bruno');
     const stars = openStars();
     expect(stars.current.refusal).toBeNull();
@@ -55,6 +55,10 @@ describe('useFollowStars', () => {
     refusedRunners.clear();
     act(() => {
       stars.current.toggle(ALICE, false);
+    });
+    expect(stars.current.refusal?.about).toEqual(['Bruno']);
+    act(() => {
+      stars.current.toggle(BRUNO, false);
     });
     expect(stars.current.refusal).toBeNull();
   });

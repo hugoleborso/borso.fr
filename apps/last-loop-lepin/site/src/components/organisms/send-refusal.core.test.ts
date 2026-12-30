@@ -6,6 +6,7 @@ import {
   joinNamedFailure,
   joinRefusals,
   nameFailure,
+  selectRefusalsStillToRetry,
   selectSendReason,
   selectShownNames,
 } from './send-refusal.core';
@@ -105,5 +106,35 @@ describe('joinNamedFailure', () => {
     const alice = refuseSend('Alice');
     expect(joinNamedFailure(refuseSend('Dan'), alice)?.about).toEqual(['Dan', 'Alice']);
     expect(joinNamedFailure(alice, null)).toBeNull();
+  });
+});
+
+describe('selectRefusalsStillToRetry', () => {
+  const lost = buildRefusal(new TypeError('Failed to fetch'), 'Alice', selectSendReason);
+  const both = joinRefusals(lost, { ...lost, about: ['Bruno'] });
+
+  it.each([
+    ['a lost connection', new TypeError('Failed to fetch'), selectSendReason],
+    ['a server error', new ApiError(500, null), selectSendReason],
+    ['a follow', new ApiError(500, null), () => 'follow.failed' as const],
+  ])('keeps %s on screen while another subject is sent', (_cause, error, selectReason) => {
+    const refusal = buildRefusal(error, 'Alice', selectReason);
+    expect(selectRefusalsStillToRetry(refusal, 'Bruno')).toEqual(refusal);
+  });
+
+  it('takes off the subject being sent again, and that one alone', () => {
+    expect(selectRefusalsStillToRetry(both, 'Alice')).toEqual({ ...lost, about: ['Bruno'] });
+    expect(selectRefusalsStillToRetry(lost, 'Alice')).toBeNull();
+  });
+
+  it('leaves out a refusal no new try would change, or that names nobody', () => {
+    const final = buildRefusal(
+      new ApiError(409, { error: 'already-punched-this-loop' }),
+      'Alice',
+      selectSendReason,
+    );
+    expect(selectRefusalsStillToRetry(final, 'Bruno')).toBeNull();
+    expect(selectRefusalsStillToRetry(ORGANISER_SIGN_OUT_FAILURE, 'Bruno')).toBeNull();
+    expect(selectRefusalsStillToRetry(null, 'Bruno')).toBeNull();
   });
 });
