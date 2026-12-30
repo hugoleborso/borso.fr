@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../lib/api-error';
-import { ORGANISER_SIGN_OUT_FAILURE, selectPasswordResetError } from './admin-errors.core';
+import { ORGANISER_SIGN_OUT_FAILURE } from './admin-errors.core';
 import {
   buildRefusal,
-  joinNamedFailure,
   joinRefusals,
-  nameFailure,
   selectRefusalsStillToRetry,
   selectSendReason,
   selectShownNames,
@@ -51,14 +49,6 @@ describe('buildRefusal', () => {
   });
 });
 
-describe('nameFailure', () => {
-  it('names a failure that has no subject yet, and nothing when nothing failed', () => {
-    const failure = selectPasswordResetError(new Error('offline'));
-    expect(nameFailure(failure, 'Alice')).toEqual({ ...failure, about: ['Alice'] });
-    expect(nameFailure(null, 'Alice')).toBeNull();
-  });
-});
-
 const refuseSend = (about: string, error: Error = new TypeError('Failed to fetch')) =>
   buildRefusal(error, about, selectSendReason);
 
@@ -101,14 +91,6 @@ describe('selectShownNames', () => {
   });
 });
 
-describe('joinNamedFailure', () => {
-  it('joins the failure on screen, and clears it when there is no failure any more', () => {
-    const alice = refuseSend('Alice');
-    expect(joinNamedFailure(refuseSend('Dan'), alice)?.about).toEqual(['Dan', 'Alice']);
-    expect(joinNamedFailure(alice, null)).toBeNull();
-  });
-});
-
 describe('selectRefusalsStillToRetry', () => {
   const lost = buildRefusal(new TypeError('Failed to fetch'), 'Alice', selectSendReason);
   const both = joinRefusals(lost, { ...lost, about: ['Bruno'] });
@@ -117,6 +99,7 @@ describe('selectRefusalsStillToRetry', () => {
     ['a lost connection', new TypeError('Failed to fetch'), selectSendReason],
     ['a server error', new ApiError(500, null), selectSendReason],
     ['a follow', new ApiError(500, null), () => 'follow.failed' as const],
+    ['a new password', new ApiError(500, null), () => 'admin.password-reset.failed' as const],
   ])('keeps %s on screen while another subject is sent', (_cause, error, selectReason) => {
     const refusal = buildRefusal(error, 'Alice', selectReason);
     expect(selectRefusalsStillToRetry(refusal, 'Bruno')).toEqual(refusal);

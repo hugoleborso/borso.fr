@@ -494,7 +494,7 @@ describe('a write the network refuses', () => {
     await sendNewPassword();
     await tap(french.admin.tab.punch);
     await loseNetwork();
-    expect(await readAlert()).toBe(french.admin['password-reset'].failed);
+    expect(await readAlert()).toBe(`alice@example.test · ${french.admin['password-reset'].failed}`);
   });
 
   it('says without an edition that a new password was not set, until the next try', async () => {
@@ -506,7 +506,7 @@ describe('a write the network refuses', () => {
     await tap(french.admin.tab.registrations);
     await sendNewPassword();
     await loseNetwork();
-    expect(await readAlert()).toBe(french.admin['password-reset'].failed);
+    expect(await readAlert()).toBe(`alice@example.test · ${french.admin['password-reset'].failed}`);
     await tap(french.admin['password-reset'].submit);
     expect(screen.queryByRole('alert')).toBeNull();
   });
@@ -516,7 +516,7 @@ describe('a write the network refuses', () => {
     await openNewPassword();
     await sendNewPassword();
     await loseNetwork();
-    expect(await readAlert()).toBe(french.admin['password-reset'].failed);
+    expect(await readAlert()).toBe(`alice@example.test · ${french.admin['password-reset'].failed}`);
     await tap(french.admin.lock.submit);
     await loseNetwork();
     expect(await readAlert()).toBe(GENERIC_FAILURE);

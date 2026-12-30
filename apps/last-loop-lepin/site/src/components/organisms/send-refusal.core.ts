@@ -12,13 +12,6 @@ export function selectSendReason(error: unknown): AdminErrorKey {
   return selectCauseKey(error) ?? selectRegistrationErrorKey(error);
 }
 
-export function nameFailure(
-  failure: AdminErrorMessage | null,
-  about: string,
-): AdminErrorMessage | null {
-  return failure === null ? null : { ...failure, about: [about] };
-}
-
 // @FollowsBlueprint core-error-to-key
 export function buildRefusal(
   error: unknown,
@@ -37,17 +30,11 @@ export function joinRefusals(
   return { ...reason, about: [...new Set([...shown.about, ...refusal.about])] };
 }
 
-export function joinNamedFailure(
-  shown: AdminErrorMessage | null,
-  failure: AdminErrorMessage | null,
-): AdminErrorMessage | null {
-  return failure === null ? null : joinRefusals(shown, failure);
-}
-
 const REASONS_THAT_ASK_TO_TRY_AGAIN: ReadonlySet<AdminErrorKey> = new Set<AdminErrorKey>([
   'self-punch.no-connection',
   'registration.error.generic',
   'follow.failed',
+  'admin.password-reset.failed',
 ]);
 
 export function selectRefusalsStillToRetry(

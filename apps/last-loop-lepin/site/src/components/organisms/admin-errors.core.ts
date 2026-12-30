@@ -4,7 +4,7 @@ import { EDITION_PART_CHANGED_ERROR } from '@domain/edition-merge.core';
 import { BIB_TAKEN_REASON } from '@domain/runner-limits.core';
 import { ApiError } from '../../lib/api-error';
 import type { PhotoRejection } from './runner-form.core';
-import { type PasswordResetErrorKey, selectPasswordResetErrorKey } from './password-reset.core';
+import type { PasswordResetErrorKey } from './password-reset.core';
 import type { RegistrationErrorKey } from './registration-status.core';
 import { RunnerPhotoRejectedError, RunnerPhotoUploadFailedError } from './runner-photo.errors';
 import type { SelfPunchFailureKey } from './self-punch.core';
@@ -248,22 +248,6 @@ export function selectRunnerCreateError(error: unknown): AdminErrorMessage {
   if (isBibTaken(error)) return buildMessage('admin.runners.bib-taken');
   if (readStatus(error) === CONFLICT_STATUS) return buildMessage('admin.runners.slug-taken');
   return fallbackMessage(error);
-}
-
-export interface SheetRefusal {
-  readonly requestId: string;
-  readonly failure: AdminErrorMessage | null;
-}
-
-export function selectSheetFailure(
-  refusal: SheetRefusal | null,
-  openRequestId: string,
-): AdminErrorMessage | null {
-  return refusal?.requestId === openRequestId ? refusal.failure : null;
-}
-
-export function selectPasswordResetError(error: unknown): AdminErrorMessage {
-  return buildMessage(selectPasswordResetErrorKey(error));
 }
 
 export function selectSettingsSaveError(error: unknown): AdminErrorMessage {

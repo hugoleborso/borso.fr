@@ -8,8 +8,6 @@ import {
   selectEditionDeleteError,
   selectEditionSaveError,
   selectEditionWriteError,
-  selectPasswordResetError,
-  selectSheetFailure,
   selectRunnerCreateError,
   selectSettingsSaveError,
 } from './admin-errors.core';
@@ -178,27 +176,6 @@ const LOST_ACCESS: readonly (readonly [string, Error, string])[] = [
 
 const refuseSend = (about: string, error: Error = new TypeError('Failed to fetch')) =>
   buildRefusal(error, about, selectSendReason);
-
-describe('selectSheetFailure', () => {
-  const failure = selectPasswordResetError(new Error('offline'));
-
-  it('says in the sheet what the sheet did last', () => {
-    expect(selectSheetFailure({ requestId: 'alice', failure }, 'alice')).toBe(failure);
-  });
-
-  it('keeps out what another sheet did', () => {
-    expect(selectSheetFailure({ requestId: 'alice', failure }, 'bob')).toBeNull();
-    expect(selectSheetFailure(null, 'alice')).toBeNull();
-  });
-});
-
-describe('selectPasswordResetError', () => {
-  it('says that no account has this address', () => {
-    expect(selectPasswordResetError(new ApiError(404, null)).key).toBe(
-      'admin.password-reset.not-found',
-    );
-  });
-});
 
 function refuseSettings(stationName: string | null, part = 'stations') {
   return new ApiError(409, { error: 'edition-part-changed', changed: [{ part, stationName }] });

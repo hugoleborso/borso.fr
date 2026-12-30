@@ -650,6 +650,10 @@ const organiser = (edition: Edition | null): Answers => ({
   ...answerAccount(ORGANISER),
 });
 const RACING_ORGANISER = organiser(buildEdition('live'));
+const LONGEST_EMAIL = `${'w'.repeat(64)}@${`${'w'.repeat(60)}.`.repeat(3)}example`.slice(
+  0,
+  MAXIMUM_EMAIL_LENGTH,
+);
 const PREPARING_ORGANISER = organiser(buildEdition('setup'));
 const adminTab = (name: string): string => `css=main nav button:text-is("${name}")`;
 const EVERY_RUNNER_OUT = standings({
@@ -843,6 +847,24 @@ const ADMIN_SCREENS: readonly WalkedScreen[] = [
   admin('registrations password', [adminTab('Inscrits'), button('Mot de passe')], {
     data: ['usual'],
   }),
+  admin(
+    'registrations password refused',
+    [
+      adminTab('Inscrits'),
+      button('Mot de passe'),
+      { field: 'main input[type=email]', text: LONGEST_EMAIL },
+      { field: 'main input:not([type=email])', text: 'motdepasse-provisoire' },
+      button('Définir'),
+    ],
+    {
+      shows: 'role=alert',
+      data: ['usual'],
+      answers: {
+        ...RACING_ORGANISER,
+        'POST /api/admin/password-accounts/reset': () => refuse(500),
+      },
+    },
+  ),
   admin('registrations reset', [adminTab('Inscrits')], {
     data: PRESENT,
     sheets: [dialogOf('new password', button('Nouveau mot de passe'))],

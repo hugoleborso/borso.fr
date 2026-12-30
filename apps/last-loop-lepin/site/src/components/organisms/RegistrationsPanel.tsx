@@ -15,10 +15,9 @@ import type { AdminRegistrationRowDto, RaceEditionDto } from '../../lib/race.typ
 import { Button } from '../atoms/Button';
 import { SegmentedChoice } from '../atoms/SegmentedChoice';
 import { Show } from '../atoms/Show';
-import { BottomSheet } from '../molecules/BottomSheet';
 import { WhenRead } from '../molecules/WhenRead';
-import { type AdminErrorMessage, type SheetRefusal, selectSheetFailure } from './admin-errors.core';
-import { joinNamedFailure, nameFailure, selectShownNames } from './send-refusal.core';
+import type { AdminErrorMessage } from './admin-errors.core';
+import { selectShownNames } from './send-refusal.core';
 import { selectSeatStatusLabelKey } from './registration-status.core';
 import {
   countRegistrations,
@@ -30,9 +29,8 @@ import {
   selectActionVariant,
   selectRowDisplayName,
 } from './registrations-panel.core';
-import { RefusalText } from './RefusalText';
 import { PasswordResetCard } from './PasswordResetCard';
-import { PasswordResetForm } from './PasswordResetForm';
+import { PasswordResetSheet } from './PasswordResetSheet';
 import { type ReportFailure, sendAbout } from './send-about.utils';
 import { selectKindLabelKey } from './shotgun-card.core';
 
@@ -69,7 +67,6 @@ export function RegistrationsPanel({
   const markWithdrawn = useAdminRegistrationAction(edition.slug, 'withdrawn');
   const [view, setView] = useState<'list' | 'password'>('list');
   const [resettingRequestId, setResettingRequestId] = useState<string | null>(null);
-  const [sheetRefusal, setSheetRefusal] = useState<SheetRefusal | null>(null);
   const requestsBeingActedOn = useRequestsBeingActedOn();
   const mutationByAction = { paid: markPaid, refunded: markRefunded, withdrawn: markWithdrawn };
   const rows = registrations.data?.registrations ?? EMPTY_ROWS;
@@ -219,8 +216,6 @@ export function RegistrationsPanel({
                       <Button
                         size="small"
                         onClick={() => {
-                          onFailureChange(null);
-                          setSheetRefusal(null);
                           setResettingRequestId(row.requestId);
                         }}
                       >
@@ -253,35 +248,14 @@ export function RegistrationsPanel({
         {rows
           .filter((row) => row.requestId === resettingRequestId)
           .map((row) => (
-            <BottomSheet
+            <PasswordResetSheet
               key={row.requestId}
-              title={t('admin.password-reset.row-action')}
-              closeLabel={t('common.action.close')}
+              row={row}
+              onFailureChange={onFailureChange}
               onClose={() => {
                 setResettingRequestId(null);
               }}
-            >
-              <p className="m-0 break-words font-semibold">
-                {selectRowDisplayName(row, t('admin.registrations.unclaimed'))}
-              </p>
-              <PasswordResetForm
-                idPrefix={`password-reset-${row.requestId}`}
-                email={row.email}
-                asksEmail={false}
-                onFailureChange={(failed) => {
-                  const refusal = nameFailure(
-                    failed,
-                    selectRowDisplayName(row, t('admin.registrations.unclaimed')),
-                  );
-                  setSheetRefusal({ requestId: row.requestId, failure: refusal });
-                  onFailureChange((shown) => joinNamedFailure(shown, refusal));
-                }}
-              />
-              <RefusalText
-                failure={selectSheetFailure(sheetRefusal, row.requestId)}
-                isNamedAround
-              />
-            </BottomSheet>
+            />
           ))}
       </Show>
     </>
