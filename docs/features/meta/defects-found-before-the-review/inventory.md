@@ -25,6 +25,10 @@ maintainer inherits checks that were tried on the defects they refuse.
 | 12 | Six hooks judged the folder a command starts in, and not the one its `cd` reaches | a clean pull request refused in this session, for the uncommitted files of another checkout | dantotsu: the-case-stopped-showing-and-its-cause-stayed |
 | 13 | 9 merges landed on a red `main` in December | the runs of `full-suite` and the merges of December, read on 2026-12-29 | dantotsu: the-inspection-that-came-after-the-merge, a proposal for the operator |
 | 14 | 40 Sentry alerts open, 31 of them already repaired | each alert read in Sentry or in the sessions that saw it, 2026-12-29 | dantotsu: the-alerts-that-went-quiet-counted-as-solved |
+| 15 | 357 decisions taken outside a pure file, in eight applications, the shared package, `infra/` and one script | `oxlint` with the rule and no exemption, 2026-12-29 | dantotsu: a-name-moved-no-decision |
+| 16 | 17 places of six applications replaced a page already read by an error when its refresh failed. An Archipel game in progress could read as one that does not exist | each query state read while row 15 was converted | dantotsu: a-name-moved-no-decision |
+| 17 | Talos's sign-in page showed its title alone once the first reading of the session had failed. The openings search of Borsouvertures lost its button to show every opening when the text typed was one accent | the same conversion | dantotsu: a-name-moved-no-decision |
+| 18 | Ten adapters moved to `packages/shared` left their external systems undeclared in the maps. Four other dependencies had never been declared | `scripts/architecture/architecture-graph.ts --check-externals`, 2026-12-30 | the check follows the shared modules an application imports |
 
 ## Behaviours
 
@@ -37,6 +41,11 @@ maintainer inherits checks that were tried on the defects they refuse.
    - A configuration at the root of an application, a stylesheet, or a table that imports from its application is accepted.
 7. A hook judges a command in the checkout its `cd` reaches. A move it cannot read, as `cd ~/x`, leaves it on the last folder it could read.
    - For a merge, the checkout the call starts in is judged too, because the merge ends the container that holds both.
+8. A calculation that combines two facts or orders two amounts, outside a `.core.ts` or a `.utils.ts`, is refused whatever name holds it. What each screen and each API answers is unchanged, rows 16 and 17 aside.
+9. In every application, a refresh that fails leaves on screen the page already read. A first reading that fails still shows its error and a way to try again.
+10. Talos's sign-in page offers « Réessayer » when the first reading of the session failed.
+11. The openings search of Borsouvertures keeps its button to show every opening when the text typed holds no letter.
+12. The offline changes of Pragma leave in order, keep what the server refused to be told, and come back after a reload, as before their code moved.
 
 ## Success
 
