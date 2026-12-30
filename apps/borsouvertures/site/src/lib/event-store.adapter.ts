@@ -17,8 +17,11 @@ class TransactionAbortedError extends Error {
 }
 
 function isAbortWithoutReason(failure: unknown): boolean {
-  if (!(failure instanceof Error)) return false;
-  return failure.cause instanceof TransactionAbortedError && failure.cause.reason === null;
+  return (
+    failure instanceof Error &&
+    failure.cause instanceof TransactionAbortedError &&
+    failure.cause.reason === null
+  );
 }
 
 function requestDatabase<Event>(

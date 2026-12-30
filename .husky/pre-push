@@ -246,7 +246,7 @@ done
 start_gate knip pnpm exec knip --preprocessor ./scripts/knip/skip-untracked-files.ts
 
 # The manifests against the @DependsOnExternal tags (PR #464 met it in CI).
-if echo "$changed" | grep -qE '^(apps/|scripts/architecture/manifests/)'; then
+if echo "$changed" | grep -qE '^(apps/|packages/shared/|scripts/architecture/)'; then
   start_gate architecture-externals pnpm exec tsx scripts/architecture/architecture-graph.ts --check-externals
 fi
 

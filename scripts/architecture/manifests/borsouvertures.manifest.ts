@@ -62,6 +62,16 @@ export const borsouverturesManifest: ArchitectureManifest = {
   ],
   externals: [
     {
+      id: 'browser-local-storage',
+      icon: '💾',
+      name: 'localStorage',
+      technology: 'Browser storage API',
+      description:
+        'Holds the chosen language, the trainer state, the device identifier and how far each review stream was synchronised.',
+      boundary: 'browser-platform',
+      access: 'open',
+    },
+    {
       id: 'aws-dsql',
       icon: '🗄️',
       name: 'Aurora DSQL',
