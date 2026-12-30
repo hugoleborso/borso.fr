@@ -203,7 +203,7 @@ describe('stretchTexts', () => {
     const stretched = stretchTexts(
       {
         songs: [
-          { title: 'My Song', id: 'a' },
+          { title: 'My Song', id: 'a 1' },
           { title: 'Song', id: 'b' },
         ],
         note: '',
@@ -213,7 +213,7 @@ describe('stretchTexts', () => {
     );
     expect(stretched).toEqual({
       songs: [
-        { title: 'MySongAnticonstitutionnellemen', id: 'a' },
+        { title: 'MySongAnticonstitutionnellemen', id: 'a 1' },
         { title: 'Song Maximilien-Alexandre Gran', id: 'b' },
       ],
       note: '',
