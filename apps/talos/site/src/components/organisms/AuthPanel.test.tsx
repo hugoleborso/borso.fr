@@ -158,6 +158,24 @@ describe('the sign-in panel', () => {
     expect(screen.getByRole('button', label)).toBeTruthy();
   });
 
+  it('offers to read the session again when its first read failed', async () => {
+    let isServerDown = true;
+    fetchStub = stubFetch(
+      async () =>
+        await Promise.resolve(
+          isServerDown ? Response.error() : jsonResponse({ signedIn: false, registered: true }),
+        ),
+    );
+    renderPanel();
+    const retry = await screen.findByRole('button', { name: 'Réessayer' });
+    isServerDown = false;
+    fireEvent.click(retry);
+    expect(
+      await screen.findByRole('button', { name: 'Se connecter avec une passkey' }),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull();
+  });
+
   it('says the passkey is refused when signing in with it is', async () => {
     fetchStub = serveAuth({ registered: true, refusedPath: LOGIN_PATH, status: 401 });
     renderPanel();

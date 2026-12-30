@@ -7,8 +7,8 @@ import { Button } from '../atoms/Button';
 import { CenteredScreen } from '../atoms/CenteredScreen';
 import { Input } from '../atoms/Input';
 import { Notice } from '../atoms/Notice';
-import { Spinner } from '../atoms/Spinner';
 import { Tondo } from '../atoms/Tondo';
+import { QueryState } from '../molecules/QueryState';
 import { ApiError } from '../../lib/api.client';
 import { isPasskeySupported } from '../../lib/passkey.adapter';
 import {
@@ -128,7 +128,9 @@ export function AuthPanel(): JSX.Element {
             <Tondo title={t('auth.title')} />
           </h1>
         </div>
-        {session.isPending ? <Spinner label={t('common.loading')} /> : null}
+        {session.data === undefined ? (
+          <QueryState isPending={session.isPending} onRetry={() => void session.refetch()} />
+        ) : null}
         {isSupported ? null : <Notice tone="danger">{t('auth.unsupported')}</Notice>}
         {Step === null ? null : (
           <Step
