@@ -529,12 +529,6 @@
       }
     },
     {
-      "files": ["apps/last-loop-lepin/{api/src,domain,site/src}/**/*.{ts,tsx}"],
-      "rules": {
-        "borso/conditions-live-in-pure-functions": ["error", "without-named-decisions"]
-      }
-    },
-    {
       "files": [
         "apps/*/api/src/**/*.ts",
         "apps/*/domain/**/*.ts",

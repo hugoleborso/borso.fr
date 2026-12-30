@@ -78,3 +78,7 @@ export function countWaiting(
   return [...madeAtById.values()].filter((madeAt) => !isOnline || now - madeAt >= LATE_AFTER_MS)
     .length;
 }
+
+export function isMadeAfter(number: number, lastBefore: number): boolean {
+  return number > lastBefore;
+}

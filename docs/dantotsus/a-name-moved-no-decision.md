@@ -5,7 +5,7 @@ detected-at: review
 severity: high
 related-pr: '#40'
 fix-commits: [self]
-eradication-kind: check
+eradication-kind: removed
 eradication-paths: [lint-rules/decisions.js, lint-rules/conditions-live-in-pure-functions.js, .oxlintrc.json, apps/last-loop-lepin/site/src/components/organisms/PunchPanel.tsx]
 time-to-detect: 143 days
 tags: [purity, testing, react, lint-rules, blueprints, mutation]
@@ -68,17 +68,25 @@ The first version of the rule and the one of this morning were both run on
 
 ## Countermeasure
 
-Last Loop first. Its 53 places are at 0, with no exception written. 43 were
-real decisions (one reader). Stryker catches every defect it plants in the
-changed lines of the pure files. `pnpm screens` finds nothing on 157 screens.
+Eight applications held 345 such places, the shared package, `infra/` and one
+script 12 more. All are at 0, with no exception written. Each screen or
+service reads its facts and asks one pure function for its view. Stryker
+catches every defect it plants in the changed lines of the pure files.
+
+Reading the screens this way showed defects no test held. Seventeen places in
+six applications hid what they had read when a refresh failed. The openings
+search hid its « show all » button, and Talos's sign-in page had no way out of
+a failed first read. Each now has a test.
 
 ## Eradication
 
-The exemption is gone where the option is on. Two facts combined, or two
-amounts ordered, are refused outside a pure file, whatever holds their name.
-The model screen reads everything, asks one function for its view, and draws it.
-The line-by-line test command, its two settings files and the « Case » lines
-are deleted.
+The rule has no option and no exemption for a name any more. Two facts
+combined, or two amounts ordered, are refused outside a pure file, in the whole
+repository. The model screen reads everything, asks one function for its view,
+and draws it.
+
+**Gone:** the exemption of 8 August, the line-by-line test command with its two settings files, and the « Case » lines of the specifications.
+**Search:** `node_modules/.bin/oxlint`, no finding of `conditions-live-in-pure-functions` over the whole repository, and no `eslint-disable` added for it
 
 **Reference:** the commit adding this file.
 
@@ -96,4 +104,3 @@ are deleted.
 | A business limit held in a schema, `.max(80)` | `lint-rules/conditions-live-in-pure-functions.js`, read. It sees no comparison | passes |
 | A pure function that decides wrong, with a test that agrees | `pnpm exec stryker run`, which starts from the code | passes |
 | A button connected to nothing | removing one of the team page left 1,010 tests green, `pnpm --filter last-loop-lepin run test:core` | passes |
-| The seven other applications, 293 places | `node_modules/.bin/oxlint`, with the option on | passes |

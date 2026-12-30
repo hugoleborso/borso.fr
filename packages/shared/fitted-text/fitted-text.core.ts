@@ -83,6 +83,10 @@ export function computeShare(ink: Span, boxes: readonly Span[]): number {
   return widest <= ROUNDING_PX || boxes.some(isHidden) ? 1 : (width - widest) / width;
 }
 
+export function isLeftToShrink(text: { readonly share: number; readonly isCut: boolean }): boolean {
+  return text.share < 1 && !text.isCut;
+}
+
 export function shrink(fontSize: string, already: number, share: number): FittedSize {
   const next = Math.max(LEAST_SHARE, already * share);
   const pixels = (Number.parseFloat(fontSize) / already) * next;

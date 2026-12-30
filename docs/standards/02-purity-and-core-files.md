@@ -135,12 +135,6 @@ answers yes or no, or a comparison.
   wants it.
 - React's own `Suspense` and error boundary fallbacks.
 
-Combined facts and ordered amounts are refused in the applications whose glob
-carries `without-named-decisions` in `.oxlintrc.json`. An application joins by
-adding its glob to that `files` list, once its findings are at zero. The option
-goes once every application is on it, with the exemption of named combinations
-in `lint-rules/decisions.js`.
-
 ## Choosing between core and utils
 
 Both suffixes carry the same purity requirement and the same coverage gate, and
@@ -289,8 +283,7 @@ CI. **Mutation runs in CI** on the pull request, and once before it opens. See
   file.
 - `oxlint:borso/conditions-live-in-pure-functions` fails on a condition outside
   a `.core.ts` or `.utils.ts` file that does not match the exemption list above.
-  With `without-named-decisions` it also fails on two facts combined and two
-  amounts ordered, whatever name holds them.
+  Two facts combined, or two amounts ordered, fail whatever name holds them.
 - `oxlint:borso/no-adapter-import-in-pure-module` rejects an `.adapter.ts`
   import from a `.core.ts` or `.utils.ts`, which is the one way a pure file
   reaches the network while both pure gates still score full marks.

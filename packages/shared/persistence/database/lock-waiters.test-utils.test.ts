@@ -5,7 +5,7 @@ import {
   type LockingDatabase,
   type StatementRunner,
   waitForLockWaiters,
-} from './lock-waiters.adapter';
+} from './lock-waiters.test-utils';
 
 const POLL_MILLISECONDS = 10;
 const DEADLINE_MILLISECONDS = 10_000;

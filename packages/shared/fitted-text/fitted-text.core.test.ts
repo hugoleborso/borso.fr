@@ -6,6 +6,7 @@ import {
   isHidden,
   isInlineDisplay,
   isLargeText,
+  isLeftToShrink,
   isMoved,
   isTilted,
   joinSpans,
@@ -149,6 +150,16 @@ describe('layRooms', () => {
   it('stops at a box on the move', () => {
     const rooms = layRooms([box(0, 90), box(200, 290, ['0px', '0px'], false), box(0, 100)]);
     expect(rooms).toHaveLength(2);
+  });
+});
+
+describe('isLeftToShrink', () => {
+  it.each([
+    { share: 0.9, isCut: false, expected: true },
+    { share: 0.9, isCut: true, expected: false },
+    { share: 1, isCut: false, expected: false },
+  ])('answers $expected for a share of $share, cut with dots: $isCut', ({ expected, ...text }) => {
+    expect(isLeftToShrink(text)).toBe(expected);
   });
 });
 

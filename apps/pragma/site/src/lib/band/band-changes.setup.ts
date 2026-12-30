@@ -39,6 +39,7 @@ import {
   describeNewChange,
   type RefusedChange,
 } from './refused-changes.core';
+import { isMadeAfter } from './waiting-changes.core';
 import { showRefusedAgain } from './refused-changes.setup';
 import { planSendAgain } from './told-refusals.core';
 
@@ -257,7 +258,7 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
     },
     whenNextKept: async () => {
       const lastBefore = lastNumber;
-      await whenHeard(keptNumbers, (number) => number > lastBefore);
+      await whenHeard(keptNumbers, (number) => isMadeAfter(number, lastBefore));
     },
     listWaitingKeys: async () =>
       (await executor.peekOutbox()).map(({ idempotencyKey }) => idempotencyKey),

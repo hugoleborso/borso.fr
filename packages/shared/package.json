@@ -8,7 +8,7 @@
     "./persistence/browser/stored-value": "./persistence/browser/stored-value.core.ts",
     "./persistence/database/change-conflict": "./persistence/database/change-conflict.core.ts",
     "./persistence/database/conflict-abort": "./persistence/database/conflict-abort.core.ts",
-    "./persistence/database/lock-waiters": "./persistence/database/lock-waiters.adapter.ts",
+    "./persistence/database/lock-waiters": "./persistence/database/lock-waiters.test-utils.ts",
     "./persistence/database/seen-change": "./persistence/database/seen-change.core.ts",
     "./persistence/database/local-schema": "./persistence/database/local-schema.setup.ts",
     "./persistence/database/database-reader": "./persistence/database/database-reader.client.ts",

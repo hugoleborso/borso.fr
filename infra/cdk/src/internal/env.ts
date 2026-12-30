@@ -5,6 +5,8 @@ const PR_NUMBER_ENV = 'PR_NUMBER';
 const ACCOUNT_ENV = 'CDK_DEFAULT_ACCOUNT';
 const ACCOUNT_FALLBACK_ENV = 'AWS_ACCOUNT_ID';
 const DEFAULT_STAGE: Stage = 'prod';
+const STAGES: ReadonlySet<string> = new Set<Stage>(['prod', 'preview', 'integ', 'dev']);
+const POSITIVE_INTEGER_PATTERN = /^[1-9]\d*$/u;
 
 // @FollowsBlueprint environment-reader
 export function requireEnv(name: string): string {
@@ -33,14 +35,13 @@ export function requireDeployStage(): Exclude<Stage, 'dev'> {
 }
 
 function isStage(value: string): value is Stage {
-  return value === 'prod' || value === 'preview' || value === 'integ' || value === 'dev';
+  return STAGES.has(value);
 }
 
 export function requirePrNumber(): number {
   const raw = requireEnv(PR_NUMBER_ENV);
-  const asNumber = Number(raw);
-  if (!Number.isInteger(asNumber) || asNumber <= 0) {
+  if (!POSITIVE_INTEGER_PATTERN.test(raw)) {
     throw new Error(`${PR_NUMBER_ENV} must be a positive integer, got '${raw}'.`);
   }
-  return asNumber;
+  return Number(raw);
 }

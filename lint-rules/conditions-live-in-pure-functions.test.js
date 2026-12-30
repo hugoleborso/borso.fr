@@ -47,7 +47,6 @@ createRuleTester(serviceFile, { jsx: false }).run('conditions-live-in-pure-funct
     'function get(id: string) { if (id === null) { throw new NotFoundError(); } return load(id); }',
     'function get(id: string) { if (id === null) throw new NotFoundError(); return load(id); }',
     'function get(id: string) { if (cache.has(id)) { return cache.get(id); } return load(id); }',
-    'function rank(runner: Runner) { if (runner.laps > runner.required) return "finisher"; return "running"; }',
 
     'function mount() { if (rootElement) { createRoot(rootElement).render(tree); } }',
     'function mount() { if (this.enabled) { start(); } }',
@@ -66,7 +65,6 @@ createRuleTester(serviceFile, { jsx: false }).run('conditions-live-in-pure-funct
 
     'const limit = requested ?? DEFAULT_LIMIT;',
     'const label = runner.nickname || runner.firstName;',
-    'const isReady = isLoaded && isParsed;',
   ],
   invalid: [
     {
@@ -215,7 +213,6 @@ createRuleTester(componentFile).run('conditions-live-in-pure-functions (componen
     'const Row = () => <span>{props.showTransitionWarningBefore ? <TransitionWarning gap={props.gap} /> : null}</span>;',
     'const Row = () => <span>{props.canEdit && <EditButton onClick={props.onEdit} />}</span>;',
     'const Row = () => <span>{props.entry.isStale && <StaleBadge entry={props.entry} />}</span>;',
-    'const Row = () => <span>{props.shouldWarn || props.wasSkipped ? <Warning entry={entry} /> : null}</span>;',
 
     'const Row = () => <span>{isConcert && session.capacity !== null ? <Seats session={session} /> : null}</span>;',
     'const Row = () => <span>{isConcert && !editingConcert ? <ConcertPanel session={session} /> : null}</span>;',
@@ -254,10 +251,8 @@ createRuleTester(componentFile).run('conditions-live-in-pure-functions (componen
 
 const readsAsDecision = (code) => ({
   code,
-  options: ['without-named-decisions'],
   errors: [{ messageId: 'moveToPureFunction' }],
 });
-const readsAsNoDecision = (code) => ({ code, options: ['without-named-decisions'] });
 
 createRuleTester(componentFile).run(
   'conditions-live-in-pure-functions (a name does not move a decision)',
@@ -285,7 +280,7 @@ createRuleTester(componentFile).run(
       'const Row = () => <Dot dotClassName={laps > required ? "bg-red" : "bg-blue"} />;',
       'const Row = () => <span>{isBusy && <Spinner />}</span>;',
       'function read(row: Row) { if (row.kind === "late") { return null; } return row; }',
-    ].map(readsAsNoDecision),
+    ],
     invalid: [
       'const isPending = registerPunch.isPending || recordPassage.isPending;',
       'const canPunch = !isLocked && !isPending;',
@@ -319,5 +314,5 @@ createRuleTester(componentFile).run(
 createRuleTester(coreFile, { jsx: false }).run(
   'conditions-live-in-pure-functions (a pure file combines facts)',
   rule,
-  { valid: [readsAsNoDecision('export const canPunch = isOpen && !isLocked;')], invalid: [] },
+  { valid: ['export const canPunch = isOpen && !isLocked;'], invalid: [] },
 );

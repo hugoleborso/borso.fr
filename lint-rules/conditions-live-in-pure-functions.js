@@ -19,8 +19,6 @@ const MESSAGE =
   'code touches. A test of null, undefined or a type, one fact on its own, and a guard clause on ' +
   'one fact are exempt. See docs/standards/02-purity-and-core-files.md.';
 
-const WITHOUT_NAMED_DECISIONS = 'without-named-decisions';
-
 function onlyPicksAClass(node) {
   let current = node.parent;
   while (current !== undefined && current !== null && current.type !== 'JSXOpeningElement') {
@@ -60,6 +58,10 @@ function isRenderedByJsx(node) {
   return isInsideJsx(node);
 }
 
+function isNamedDecision(node) {
+  return decidesOnFacts(node) && !onlyPicksAClass(node) && !waitsForIdentifiers(node);
+}
+
 // @FollowsBlueprint lint-rule
 /** @type {import('eslint').Rule.RuleModule} */
 export default {
@@ -69,24 +71,13 @@ export default {
       description:
         'Require every business decision to live in a pure `.core.ts` or `.utils.ts` file.',
     },
-    schema: [{ enum: [WITHOUT_NAMED_DECISIONS] }],
+    schema: [],
     messages: { moveToPureFunction: MESSAGE },
   },
   create(context) {
     const { filename, sourceCode } = context;
     if (isPureFile(filename) || isTestPath(filename)) {
       return {};
-    }
-
-    const areNamedDecisionsRefused = context.options[0] === WITHOUT_NAMED_DECISIONS;
-
-    function isNamedDecision(node) {
-      return (
-        areNamedDecisionsRefused &&
-        decidesOnFacts(node) &&
-        !onlyPicksAClass(node) &&
-        !waitsForIdentifiers(node)
-      );
     }
 
     function report(node) {

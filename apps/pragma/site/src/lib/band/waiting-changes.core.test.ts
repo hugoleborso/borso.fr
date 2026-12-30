@@ -6,6 +6,7 @@ import {
   isAnyStillWaiting,
   isWakeDue,
   readStoredChange,
+  isMadeAfter,
 } from './waiting-changes.core';
 
 const KNOWN = new Set(['songs']);
@@ -111,5 +112,15 @@ describe('fillStoredChange', () => {
     ['holds a row it cannot read', store({ mutations: [created('encoded')] })],
   ])('returns as it was kept a change that %s', (_case, text) => {
     expect(fillStoredChange(text)).toBe(text);
+  });
+});
+
+describe('isMadeAfter', () => {
+  it.each([
+    { number: 3, expected: true },
+    { number: 2, expected: false },
+    { number: 1, expected: false },
+  ])('answers $expected for change $number after change 2', ({ number, expected }) => {
+    expect(isMadeAfter(number, 2)).toBe(expected);
   });
 });
