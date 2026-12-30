@@ -11,7 +11,7 @@ To update, download both files at a newer commit, read them whole, and change th
 
 - It covers what the operator reads: each artifact, each message, each notification. A document for agents follows `/writing-for-agents`.
 - Its examples are English and the operator reads French. The patterns hold in both.
-- A sentence is unclear to him when it is not concrete, never because it is technical. Give him the real thing, which is the file, the function, the value or the line of code. Everyday words make a sentence worse each time they take one of these out. « Dans une colonne de hauteur fixe, la partie qui s'étire paie pour tout ce qu'on ajoute » holds nothing he can see or open. « Dans `GameScreen.tsx`, `BoardStage` rend sa hauteur à chaque bandeau ajouté dans sa colonne » holds two. What is on his screen takes the name he sees there.
+- A sentence is unclear to him when it is not concrete, never because it is technical. Say what happened, in the order it happened: the event, the element that reacted under its exact name, and its value before and after. A name alone is not enough. « `BoardStage` rend sa hauteur à chaque bandeau ajouté dans sa colonne » names a component and still leaves him to guess what a « bandeau » is and what the board does. Write « Une offre d'échange arrive. `GameDock` s'affiche sous `BoardStage`, et `BoardStage` passe de 824 à 700 px de haut ». What is on his screen takes the name he sees there.
 - A comparison shows its difference when the page opens, with no button to press first. Mark on the picture what changed.
 
 ## The page he reads

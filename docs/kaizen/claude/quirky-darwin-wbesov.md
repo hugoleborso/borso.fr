@@ -113,3 +113,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-30 13:54] `main` five causes handed over by four analyses were given to nobody, because their friction line was not the bare id or was the only one of the group (where: .claude/workflows/kaizen.js, readHandedOver)
 - [2026-12-30 18:16] `main` the page drew its code and its diffs by hand, no library had been searched, and the operator asked why (where: scripts/kaizen/kaizen-page.core.ts)
 - [2026-12-30 18:16] `main` the operator refused a chain that ended on a test of the agents instead of on why the two documents were written (where: the kaizen page of 30 December, tab Cause)
+- [2026-12-30 18:29] `main` the model sentence of the rule on clear sentences, « BoardStage rend sa hauteur à chaque bandeau ajouté », was itself unclear to the operator (where: .claude/skills/humanizer/PROVENANCE.md:14)
