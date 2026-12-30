@@ -1,11 +1,11 @@
-import { selectErrorReportingSettings } from '@domain/error-reporting.core';
+import { selectErrorReportingSettings } from '@borso/shared/observability/error-reporting';
 import { handle } from '@hono/aws-lambda';
 import { createApp } from './app';
 import {
   reportHandlerFailures,
   startErrorReporting,
 } from './helpers/observability/error-reporting.adapter';
-import { readErrorReportingInputs } from './helpers/observability/error-reporting.environment';
+import { readErrorReportingInputs } from '@borso/shared/observability/error-reporting-inputs';
 
 startErrorReporting(selectErrorReportingSettings(readErrorReportingInputs()));
 

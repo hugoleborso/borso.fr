@@ -15,6 +15,7 @@ createRuleTester(lambda, { jsx: false }).run('entrypoint-runs-in-wide-event', ru
     'export async function handler() { return await runInWideEvent({}, run); }',
     'const app = createApp(); export const handler = handle(app);',
     'const app = createApp(); export const handler = reportHandlerFailures(handle(app));',
+    'export const handler = reportHandlerFailures(buildSocketAnswer(runInWideEvent, buildSocketReply));',
     'export const started = startServer();',
     'const handler = handle(app); export { handler };',
     'async function answer() { return await runInWideEvent({}, run); } export { answer as handler };',

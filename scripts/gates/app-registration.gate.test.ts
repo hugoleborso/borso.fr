@@ -57,8 +57,9 @@ describe('app-registration, on a database client', () => {
     expect(countRefusals({ [CLIENT_PATH]: `${RETRYING_CLIENT}\n${BARE_CLIENT}` })).toBe(1);
   });
 
-  it('passes an app whose client calls no Drizzle at all', () => {
-    expect(countRefusals({ [CLIENT_PATH]: 'export const client = postgres(url);' })).toBe(0);
+  it('passes a client the shared package builds', () => {
+    const built = 'export const { getDatabase } = buildDatabaseReader(schema);';
+    expect(countRefusals({ [CLIENT_PATH]: built })).toBe(0);
   });
 });
 

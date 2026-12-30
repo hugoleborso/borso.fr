@@ -35,8 +35,8 @@ import { BOT_REST_MILLISECONDS } from '../play/bot-pace.core';
 import { usePickIndex } from '../play/random-outcome.setup';
 import { pickIndexAtRandom } from '../play/random-outcome.adapter';
 import { runInWideEvent } from '../helpers/observability/wide-event.setup';
-import { useConnectionPoster } from './connection-poster.setup';
-import { GONE_STATUS_CODE } from './socket-route.core';
+import { useConnectionPoster } from '@borso/shared/realtime/connection-poster';
+import { GONE_STATUS_CODE } from '@borso/shared/realtime/broadcast';
 
 const messageSchema = z.looseObject({
   kind: z.enum(['view', 'table', 'presence', 'reaction', 'rematch', 'group']),

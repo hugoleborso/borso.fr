@@ -1,5 +1,5 @@
 import type { DatabaseExecutor } from '../database/client';
-import { recordProductEvent } from '../helpers/observability/product-event.adapter';
+import { recordProductEvent } from '@borso/shared/observability/product-event';
 import { didClaimInspirationWithin } from '../inspirations/inspirations.service';
 import type {
   SketchClipCreateInput,

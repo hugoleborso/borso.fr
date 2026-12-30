@@ -63,4 +63,8 @@ describe('selectBrowserReportingSettings, for the hosts that receive trace heade
     ).toBe(false);
     expect(isMatchedByAny(targets, 'https://api.example.com/api/search')).toBe(false);
   });
+
+  it('sends trace headers nowhere for a site that calls no API of its own', () => {
+    expect(selectTracePropagationTargets(null, PROD_ORIGIN)).toEqual([]);
+  });
 });

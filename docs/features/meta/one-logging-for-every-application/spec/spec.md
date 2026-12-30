@@ -37,10 +37,10 @@ interface WideEventReporting {
    Mois des darons does.
 6. A query that fails on Talos writes its statement and the driver's code. None
    of its values reaches the logs or Sentry.
-7. A new application file with a function, a class or a table of values,
+7. An application file with a function, a class or a table of values,
    identical to one of another application or of `packages/shared`, is refused at the commit and in
    CI, unless it is a table that imports from its own application, where the
-   same words name another file. `--list` prints the copies that exist, read from the files.
+   same words name another file.
 8. A browser error and a page load on Archipel's site reach Sentry with the tag
    `app: archipel`, on a stage that has a Sentry address.
 9. The one-time token of a password reset link never leaves with them.

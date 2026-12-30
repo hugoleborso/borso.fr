@@ -1,4 +1,4 @@
-import { ApiError } from './api-failure.core';
+import { ApiError } from '@borso/shared/http/api-failure';
 
 const BAD_REQUEST = 400;
 const INVALID_REQUEST_CODE = 'authorization-request-invalid';

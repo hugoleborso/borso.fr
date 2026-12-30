@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { GameSettings } from '@domain/game-settings.types';
 import { GameError } from '../helpers/errors/game-error.types';
-import { recordProductEvent } from '../helpers/observability/product-event.adapter';
+import { recordProductEvent } from '@borso/shared/observability/product-event';
 import { describeGameEvent } from '../play/game-event.core';
 import { broadcastRematch } from '../realtime/realtime.service';
 import {

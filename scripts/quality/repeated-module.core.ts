@@ -36,16 +36,14 @@ function readOwner(path: string): string {
 }
 
 export function listRepeatedModules(
-  checkedPaths: readonly string[],
   tracked: readonly TrackedFile[],
   readText: (path: string) => string,
 ): readonly RepeatedModule[] {
-  const checked = new Set(checkedPaths.filter((path) => FILE_IN_A_FOLDER_OF_AN_APP.test(path)));
   const pathsByContent = Map.groupBy(tracked, ({ contentId }) => contentId);
   return [...pathsByContent.values()]
     .flatMap((holders) =>
       holders
-        .filter(({ path }) => checked.has(path))
+        .filter(({ path }) => FILE_IN_A_FOLDER_OF_AN_APP.test(path))
         .map(({ path }) => ({
           path,
           heldBy: holders

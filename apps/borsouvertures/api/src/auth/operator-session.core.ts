@@ -1,6 +1,6 @@
 import type { SignInRefusal } from '@domain/sign-in.core';
 import { z } from 'zod';
-import { parseJsonOrNull } from '../helpers/json/json.core';
+import { parseJsonOrNull } from '@borso/shared/json/json';
 
 const operatorSessionPayloadSchema = z.object({
   credentialId: z.guid(),

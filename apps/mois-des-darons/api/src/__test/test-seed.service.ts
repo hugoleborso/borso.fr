@@ -7,7 +7,7 @@ import { planSeedMonth, type SeedProofPhoto } from './test-seed.core';
 import { deleteAllDomainRows, insertSeedMonth, saveSeedMember } from './test-seed.repository';
 
 export { readRequestNow } from '../helpers/clock/request-clock.environment';
-export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
+export { refuseInvalidInput } from '../helpers/errors/invalid-input.setup';
 
 export interface SeedSummary {
   readonly now: string;

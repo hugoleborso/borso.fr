@@ -1,8 +1,8 @@
 import { MONKEY_AVATARS } from '@domain/monkey.core';
 import { describe, expect, it } from 'vitest';
 import fr from '../i18n/fr.json';
-import { DISPLAYED_ERROR_CODES } from './error-codes.core';
 import {
+  DISPLAYED_ERROR_CODES,
   ERROR_KEYS,
   LANGUAGE_KEYS,
   RULE_KEYS,

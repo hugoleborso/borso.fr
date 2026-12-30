@@ -7,17 +7,6 @@ const API_BASE: string =
     ? RAW_API_BASE.replace(/\/$/, '')
     : '';
 
-export class ApiError extends Error {
-  override readonly name = 'ApiError';
-  readonly status: number;
-  readonly code: string;
-  constructor(status: number, code: string) {
-    super(code);
-    this.status = status;
-    this.code = code;
-  }
-}
-
 // @FollowsBlueprint typed-api-client
 export const api = hc<AppRouter>(API_BASE === '' ? '/' : API_BASE, {
   init: { credentials: 'include' },

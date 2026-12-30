@@ -1,7 +1,7 @@
 import type { TodoList } from '@domain/todo-list.core';
 import { isoDateSchema, type ReadyStep, type Todo, type TodoChanges } from '@domain/todo.core';
 import { z } from 'zod';
-import { parseJsonOrNull } from '../helpers/json/json.core';
+import { parseJsonOrNull } from '@borso/shared/json/json';
 
 // @FollowsBlueprint core-decision
 export function describeTodoChange(list: TodoList, changes: TodoChanges, text: string): string {

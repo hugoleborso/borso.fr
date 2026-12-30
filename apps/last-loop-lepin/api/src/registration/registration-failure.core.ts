@@ -1,4 +1,4 @@
-import type { TaggedFailure } from '../helpers/observability/error-reporting.core';
+import type { TaggedFailure } from '../helpers/observability/tagged-failure.types';
 import type { RegistrationRefusal } from './registration.types';
 
 const SHOTGUN_TAG = 'shotgun';

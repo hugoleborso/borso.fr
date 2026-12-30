@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { openAsModalDialog } from '../../lib/modal-dialog.adapter';
+import { openAsModalDialog } from '@borso/shared/modal-dialog/modal-dialog';
 
 export interface SheetProps {
   readonly label: string;

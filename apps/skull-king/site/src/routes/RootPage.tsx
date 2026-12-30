@@ -16,7 +16,7 @@ import {
 import { useGameSocket } from '@site/lib/game-socket.hook';
 import { useConfig, useGame, useMovePhase, type PhaseMove } from '@site/lib/queries/game.queries';
 import { isTableStillAt } from '@site/lib/table-place.core';
-import { readRejectionCode } from '@site/lib/rejection-code.core';
+import { readRejectionCode } from '@borso/shared/http/rejection-code';
 import { Button } from '@site/components/atoms/Button';
 import { ErrorNote } from '@site/components/atoms/ErrorNote';
 import { Glyph } from '@site/components/atoms/Glyph';

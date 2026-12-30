@@ -1,8 +1,8 @@
 import { findSocketSubject } from '../games/games.service';
 import type { GameView } from '../games/games.types';
 import { normalizeJoinCode } from '@domain/join-code.core';
-import { postToConnection } from './broadcast.adapter';
-import { resolveConnectionPoster } from './connection-poster.setup';
+import { postToConnection } from '@borso/shared/realtime/broadcast';
+import { resolveConnectionPoster } from '@borso/shared/realtime/connection-poster';
 import {
   forgetConnection,
   listConnectionsForGame,

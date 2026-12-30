@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { openAsModalDialog } from '../../lib/modal-dialog.adapter';
+import { openAsModalDialog } from '@borso/shared/modal-dialog/modal-dialog';
 import { formatCoveredKilometres } from '../../lib/formatters.utils';
 import { initialsAvatar } from '../../lib/initials.utils';
 import { type NameSize, selectNameSize } from '../../lib/name-size.utils';

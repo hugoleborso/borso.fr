@@ -38,10 +38,9 @@ export function listPathsOfThisBranch(
 }
 
 const ADDED_SINCE_FLAG = '--added-since=';
-export type RenameDetection = '--find-renames' | '--find-renames=100%';
 
-export function listAddedPaths(renameDetection: RenameDetection): string[] {
-  const addedFiles = ['--diff-filter=A', renameDetection];
+export function listAddedPaths(): string[] {
+  const addedFiles = ['--diff-filter=A', '--find-renames'];
   const baseReference = process.argv
     .find((argument) => argument.startsWith(ADDED_SINCE_FLAG))
     ?.slice(ADDED_SINCE_FLAG.length);

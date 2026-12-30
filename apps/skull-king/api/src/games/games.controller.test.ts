@@ -25,11 +25,10 @@ import {
   TABLE_OF_FOUR,
   writeEntry,
 } from '../../../test/game-utils';
-import { GONE_STATUS_CODE } from '../realtime/broadcast.adapter';
-import { useConnectionPoster } from '../realtime/connection-poster.setup';
+import { GONE_STATUS_CODE } from '@borso/shared/realtime/broadcast';
+import { useConnectionPoster } from '@borso/shared/realtime/connection-poster';
 import { insertGameUnlessCodeTaken, runInOneTransaction } from './games.repository';
 import { buildSocketReply } from '../realtime/realtime.service';
-import { answerSocketEvent } from '../main.websocket';
 
 const broadcastSchema = z.object({ kind: z.literal('game'), game: gameViewSchema });
 
@@ -771,7 +770,7 @@ describe('the live channel', () => {
       body: JSON.stringify({ joinCode: created.joinCode, playerId: seatId(created, 0), bid: 1 }),
     };
 
-    const reply = await answerSocketEvent(commandOnTheSocket);
+    const reply = await buildSocketReply(commandOnTheSocket);
 
     const after = await readGameView(created.joinCode);
     expect(reply.statusCode).toBe(200);

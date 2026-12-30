@@ -1,7 +1,7 @@
 import { composeClockCookie } from '../helpers/clock/request-clock.core';
 
 export { CLOCK_COOKIE_NAME } from '../helpers/clock/request-clock.environment';
-export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
+export { refuseInvalidInput } from '../helpers/errors/invalid-input.setup';
 
 export interface MovedClock {
   readonly now: string;

@@ -31,7 +31,7 @@ one before it reached the others. The operator ordered the causes removed.
 
 **The logging, the request tracing, the route name and the allowed origin live
 once in `packages/shared/`, and `scripts/quality/check-repeated-modules.ts`
-refuses an added application file identical to another application's.** A module
+refuses an application file identical to another application's.** A module
 receives what belongs to the application as an argument, here its name and the
 functions that write to its Sentry. This reverses the per-application copies of
 ADR-2026-11-11T1318 and ADR-2026-11-11T1903. The event, its fields, the sample
@@ -46,9 +46,8 @@ refuses the copy.
 - `+` A correction to the wide event edits one file, and the eight APIs run it.
 - `+` The check compares the content ids git already holds, so it needs no list
   and reads only the files it is about to refuse.
-- `+` `scripts/quality/check-repeated-modules.ts --list` prints the copies that
-  exist, read from the index. It refuses none of them, so they leave when
-  someone needs to correct them.
+- `+` The check reads every application, not only the files a branch adds, so a
+  copy that reaches `main` another way is refused too.
 - `-` A change to the logging makes the eight applications deploy together.
 - `-` A copy with one word changed is not identical, and passes.
 - `-` Someone starting an application has to move what it shares with another
@@ -59,7 +58,7 @@ refuses the copy.
 
 ## Alternatives considered
 
-### Option A — one module in the shared package, and a check on added files (chosen)
+### Option A — one module in the shared package, and a check on every file (chosen)
 
 - **Raised by:** operator
 - **Summary:** As in *Decision*.

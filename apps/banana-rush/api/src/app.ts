@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
-import { buildConfigRouter } from './config/config.controller';
+import { buildConfigRouter } from '@borso/shared/realtime/public-config';
 import { buildGamesRouter } from './games/games.controller';
 import { selectErrorResponse } from './helpers/errors/error-response.core';
 import { reportUnexpectedFailure } from './helpers/observability/error-reporting.adapter';

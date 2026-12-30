@@ -1,6 +1,6 @@
 import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { buildPseudoKey } from '@domain/pseudo.core';
-import { findParameter } from '../helpers/secrets/parameter-store.adapter';
+import { readSecureParameter } from '@borso/shared/secrets/parameter-store';
 import { readFirstAdminSetting } from './first-admin.environment';
 
 const CACHE_MILLISECONDS = 60_000;
@@ -16,8 +16,8 @@ async function findPseudoInParameter(parameterName: string): Promise<string | nu
   const readAt = Date.now();
   const cached = cachedPseudos.get(parameterName);
   if (cached !== undefined && readAt < cached.expiresAt) return cached.pseudo;
-  const pseudo = await findParameter(parameterName);
-  if (pseudo === null) return null;
+  const pseudo = await readSecureParameter(parameterName);
+  if (pseudo === undefined) return null;
   cachedPseudos.set(parameterName, { pseudo, expiresAt: readAt + CACHE_MILLISECONDS });
   return pseudo;
 }

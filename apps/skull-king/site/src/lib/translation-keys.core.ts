@@ -1,7 +1,10 @@
 import type { PiratePart } from '@domain/pirate-avatar.core';
 import type { PlayerColor } from '@domain/player-mark.core';
 import type { BonusKind } from '@domain/scoring.core';
-import { DISPLAYED_ERROR_CODES } from './error-codes.core';
+import { UNKNOWN_FAILURE_CODE } from '@borso/shared/http/api-failure';
+import { GAME_ERROR_CODES } from '@domain/game-error.core';
+
+export const DISPLAYED_ERROR_CODES = [...GAME_ERROR_CODES, UNKNOWN_FAILURE_CODE] as const;
 
 export const PIRATE_PART_KEYS = {
   skin: 'pirate.parts.skin',

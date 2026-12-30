@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import frenchCommon from '../i18n/fr/common.json';
-import { ApiError } from './api-failure.core';
+import { ApiError } from '@borso/shared/http/api-failure';
 import { UnreadablePhotoError } from './photo-size.core';
 import { selectRefusalLabelKey } from './refusal-label.core';
 

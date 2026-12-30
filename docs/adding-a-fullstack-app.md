@@ -5,15 +5,14 @@ yours.** It is the reference, it is deployed, and every claim below was read out
 of it rather than remembered. A file identical to one of another application is
 refused at the commit, so for each file you would copy:
 
-1. If `packages/shared/` exports it, import it. `packages/shared/package.json`
-   lists what it exports.
+1. If `packages/shared/` exports it, call it with your application's values. The
+   database client, the logging, the error reporting and the service worker are
+   each one short file that does this. `packages/shared/package.json` lists
+   what it exports.
 2. If it says nothing of the application, move it to `packages/shared/`, then
    import it from both. What does belong to one application, such as its name,
    becomes an argument.
 3. Otherwise write yours, from its blueprint (`scripts/blueprint.sh show <layer>`).
-
-`node --import ./scripts/typescript-resolve.mjs scripts/quality/check-repeated-modules.ts --list`
-prints the files applications still hold in several copies.
 
 What this page holds is the part reading an application cannot give you, which is the list of places
 outside the application that have to learn its name.
@@ -128,7 +127,7 @@ The deploy workflows discover applications from the workspace with
 
 - `cd apps/<slug> && pnpm install && pnpm dev` works on a fresh checkout.
 - Nothing imports a sibling application. Shared code comes from `@borso/shared`
-  and `@borso/infra`, and no added file repeats another application's
+  and `@borso/infra`, and no file repeats another application's
   (`scripts/quality/check-repeated-modules.ts`).
 - `pnpm --filter @borso-app/<slug> run synth` produces both stacks.
 - The preview URL renders, and closing the pull request tears down the

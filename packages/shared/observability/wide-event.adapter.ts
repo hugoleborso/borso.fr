@@ -15,6 +15,7 @@ import {
 } from './wide-event.core';
 import { readDeployedVersion } from './wide-event.environment';
 
+export { selectRequestOutcome } from './wide-event.core';
 export type { WideEventFields, WideEventValue } from './wide-event.core';
 
 interface WideEventScope {

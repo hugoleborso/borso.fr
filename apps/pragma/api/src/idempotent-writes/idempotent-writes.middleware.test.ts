@@ -12,7 +12,7 @@ import {
 import { testDatabase, truncateAllTables } from '../../../test/database-utils';
 import { createApp } from '../app';
 import { removeMember } from '../members/members.service';
-import { useConnectionPoster } from '../realtime/connection-poster.setup';
+import { useConnectionPoster } from '@borso/shared/realtime/connection-poster';
 import { realtimeConnectionTable } from '../realtime/realtime.schema';
 import { taskTable } from '../tasks/tasks.schema';
 import { buildIdempotentWriteGate } from './idempotent-writes.middleware';

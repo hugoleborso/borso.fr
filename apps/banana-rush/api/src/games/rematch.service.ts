@@ -13,14 +13,14 @@ import {
 import { findGameById, type GameRow, listPlayers, updatePlayerToken } from './games.repository';
 import { type RematchOutcome, startRematchUnlessAnnounced } from './game-creation.repository';
 import type { GameView, SeatedPlayer } from './games.types';
-import { hashPlayerToken } from './player-token.utils';
+import { hashTokenHex } from '@borso/shared/crypto/token-hash';
 import { buildRematchSeats, refuseRematch, selectSeatForAvatar } from './rematch.core';
 import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 async function seatRematch(game: GameRow, now: Date): Promise<void> {
   const players = await listPlayers(game.id);
   const seats = buildRematchSeats(players).map((seat) => ({
-    tokenHash: hashPlayerToken(randomUUID()),
+    tokenHash: hashTokenHex(randomUUID()),
     nickname: seat.nickname,
     avatar: seat.avatar,
     stashBananas: seat.stashBananas,
@@ -80,7 +80,7 @@ export async function claimRematchSeat(joinCode: string, token: string): Promise
   if (seatId === null) throw new GameError('not-a-player');
 
   const playerToken = randomUUID();
-  const claimed = await updatePlayerToken(seatId, hashPlayerToken(playerToken));
+  const claimed = await updatePlayerToken(seatId, hashTokenHex(playerToken));
   if (claimed === null) throw new GameError('not-a-player');
 
   return { game: await describeGame(rematch, claimed.id), playerId: claimed.id, playerToken };

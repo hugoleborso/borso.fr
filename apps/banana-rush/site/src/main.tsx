@@ -9,7 +9,7 @@ import { AppErrorBoundary } from './components/organisms/AppErrorBoundary';
 import './i18n/i18n.setup';
 import './styles/tokens.css';
 import { queryClient } from './lib/query-client.setup';
-import { registerServiceWorker } from './sw/service-worker.setup';
+import { registerServiceWorker } from '@borso/shared/service-worker/service-worker';
 
 keepLargeTextInItsBox();
 
@@ -29,4 +29,4 @@ createRoot(rootElement).render(
   </StrictMode>,
 );
 
-registerServiceWorker();
+registerServiceWorker(import.meta.env.DEV);

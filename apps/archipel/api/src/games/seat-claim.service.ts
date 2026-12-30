@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { SeatIndex } from '@domain/game-settings.types';
 import { chooseSeatColour } from '@domain/seat-colour.core';
 import type { DatabaseExecutor } from '../database/client';
-import { recordProductEvent } from '../helpers/observability/product-event.adapter';
+import { recordProductEvent } from '@borso/shared/observability/product-event';
 import { describeGameEvent } from '../play/game-event.core';
 import {
   findOpenSeat,
@@ -26,7 +26,7 @@ import {
   retryGameWrite,
 } from './games.service';
 import type { SeatPlayer } from './lobby.service';
-import { hashPlayerToken } from './player-token.utils';
+import { hashTokenHex } from '@borso/shared/crypto/token-hash';
 import { findSeatOfPlayer, issueSeatToken } from './seat-token.repository';
 import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
@@ -118,7 +118,7 @@ export async function joinGame(
           executor,
           game,
           input.nickname,
-          hashPlayerToken(seatToken),
+          hashTokenHex(seatToken),
           now,
           player,
         );
@@ -155,7 +155,7 @@ export async function openOwnSeat(
     async () =>
       await runInOneTransaction(async (executor) => {
         const game = await getGameOrRefuse(executor, code);
-        const tokenHash = hashPlayerToken(seatToken);
+        const tokenHash = hashTokenHex(seatToken);
         const seat = await openSeatStillHeld(executor, game.code, playerId, tokenHash, now);
         return { seat, loaded: await loadGame(executor, game) };
       }),

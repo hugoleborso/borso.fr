@@ -2,8 +2,8 @@
 
 import type { RoundPhase } from '@domain/round.core';
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ApiError } from '../api.client';
-import { readFailureCode } from '../api-failure.core';
+import { api } from '../api.client';
+import { ApiError, readFailureCode } from '@borso/shared/http/api-failure';
 import {
   addPendingEdit,
   dropPendingEdit,

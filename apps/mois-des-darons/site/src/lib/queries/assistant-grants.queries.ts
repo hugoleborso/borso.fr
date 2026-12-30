@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferRequestType, InferResponseType } from 'hono/client';
 import { api, refuseUnlessAccepted } from '../api.client';
-import { ApiError } from '../api-failure.core';
+import { ApiError } from '@borso/shared/http/api-failure';
 import {
   readConsentRequest,
   refuseExpiredRequest,

@@ -1,4 +1,4 @@
-import { recordProductEvent } from '../helpers/observability/product-event.adapter';
+import { recordProductEvent } from '@borso/shared/observability/product-event';
 import { deleteSketchOfDeletedComposition } from '../sketches/sketches.service';
 import { createCatalogueSongWithin } from '../songs/songs.service';
 import {

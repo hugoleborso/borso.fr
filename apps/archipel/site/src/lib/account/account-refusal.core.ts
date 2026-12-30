@@ -1,4 +1,4 @@
-import { ApiError } from '../api-failure.core';
+import { ApiError } from '@borso/shared/http/api-failure';
 
 export type AccountRefusalKey =
   | 'refusal.sign-in-refused'

@@ -2,7 +2,8 @@
  * @DependsOnExternal sentry
  */
 
-import { type ErrorReportingSettings, withoutPrivateContent } from '@domain/error-reporting.core';
+import type { ErrorReportingSettings } from '@borso/shared/observability/error-reporting';
+import { withoutPrivateContent } from '@domain/error-reporting.core';
 import { redactErrorEvent } from '@borso/shared/observability/failed-query';
 import * as Sentry from '@sentry/aws-serverless';
 import { isReportableFailure } from '../errors/error-response.core';

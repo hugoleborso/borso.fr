@@ -5,7 +5,7 @@ import type { GameView } from '@site/lib/game-view.core';
 import { canClaimSeat } from '@site/lib/my-games.core';
 import { useClaimSeat, useMe } from '@site/lib/queries/account.queries';
 import { useChangePlayer } from '@site/lib/queries/game.queries';
-import { readRejectionCode } from '@site/lib/rejection-code.core';
+import { readRejectionCode } from '@borso/shared/http/rejection-code';
 import { saveLastPirate } from '@site/lib/roster.store';
 import { Button } from '../atoms/Button';
 import { ErrorNote } from '../atoms/ErrorNote';

@@ -2,7 +2,7 @@
 
 import type { AppRouter } from '@api/app';
 import { hc, type InferRequestType, type InferResponseType } from 'hono/client';
-import { ApiError, readFailureCode } from './api-failure.core';
+import { ApiError, readFailureCode } from '@borso/shared/http/api-failure';
 
 const RAW_API_BASE: unknown = import.meta.env.VITE_API_BASE;
 const API_BASE: string =

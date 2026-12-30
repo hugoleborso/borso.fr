@@ -8,7 +8,7 @@ import { resolvePhotoStore } from './photo-store.setup';
 import type { PhotoOwnership } from './photo.types';
 
 export { readRequestNow } from '../helpers/clock/request-clock.environment';
-export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
+export { refuseInvalidInput } from '../helpers/errors/invalid-input.setup';
 
 const ADDRESS_LIFETIME_SECONDS = 300;
 

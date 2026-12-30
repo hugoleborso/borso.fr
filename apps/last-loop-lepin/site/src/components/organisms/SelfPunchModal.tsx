@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { openAsModalDialog } from '../../lib/modal-dialog.adapter';
+import { openAsModalDialog } from '@borso/shared/modal-dialog/modal-dialog';
 import { useSignedInAccount } from '../../lib/queries/auth';
 import type { SelfPunchVariables } from '../../lib/queries/punches';
 import { useMyRegistration } from '../../lib/queries/registration.queries';

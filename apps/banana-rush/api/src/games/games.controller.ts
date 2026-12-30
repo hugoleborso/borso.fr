@@ -16,7 +16,8 @@ import {
   startGame,
 } from './games.service';
 import { claimRematchSeat, startRematch } from './rematch.service';
-import { readPlayerToken, requirePlayerToken } from './player-token.middleware';
+import { readBearerToken } from '@borso/shared/http/bearer-token';
+import { requirePlayerToken } from './player-token.middleware';
 
 const CREATED = 201;
 
@@ -29,7 +30,7 @@ export function buildGamesRouter() {
     })
     .get('/:code', zValidator('param', joinCodeParamSchema), async (context) => {
       const { code } = context.req.valid('param');
-      const game = await readGame(code, readPlayerToken(context));
+      const game = await readGame(code, readBearerToken(context.req.header('authorization')));
       return context.json({ game });
     })
     .post(
@@ -75,7 +76,11 @@ export function buildGamesRouter() {
     })
     .post('/:code/resolve', zValidator('param', joinCodeParamSchema), async (context) => {
       const { code } = context.req.valid('param');
-      const game = await resolveExpiredRound(code, readPlayerToken(context), new Date());
+      const game = await resolveExpiredRound(
+        code,
+        readBearerToken(context.req.header('authorization')),
+        new Date(),
+      );
       return context.json({ game });
     });
 }

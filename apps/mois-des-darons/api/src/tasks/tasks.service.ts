@@ -4,7 +4,7 @@ import type { TaskLimit } from '@domain/competition.types';
 import { assertCompetitionIsOpen } from '../helpers/competition/competition-gate.core';
 import { CompetitionRefusalError } from '../helpers/errors/competition-refusal.types';
 import type { DatabaseExecutor } from '../database/client';
-import { recordProductEvent } from '../helpers/observability/product-event.adapter';
+import { recordProductEvent } from '@borso/shared/observability/product-event';
 import { alertAdmins } from '../notifications/notifications.service';
 import { projectTask, type TaskReading, type TaskView } from './task-view.core';
 import { didUpdateTaskLimit, findTaskRow, insertTask, listTaskRows } from './tasks.repository';
@@ -20,7 +20,7 @@ import {
 } from './votes.repository';
 
 export { readRequestNow } from '../helpers/clock/request-clock.environment';
-export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
+export { refuseInvalidInput } from '../helpers/errors/invalid-input.setup';
 
 export async function listTasks(reading: TaskReading): Promise<readonly TaskView[]> {
   const [tasks, votes] = await Promise.all([listTaskRows(), listVoteRows()]);

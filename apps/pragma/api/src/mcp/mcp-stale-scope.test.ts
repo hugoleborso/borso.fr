@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { callTool, prepareAssistantBand, useAssistantToolSuite } from '../../../test/mcp-utils';
-import { useConnectionPoster } from '../realtime/connection-poster.setup';
+import { useConnectionPoster } from '@borso/shared/realtime/connection-poster';
 import { realtimeConnectionTable } from '../realtime/realtime.schema';
 import { testDatabase } from '../../../test/database-utils';
 

@@ -1,8 +1,8 @@
 /** @Feature account */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ApiError } from '../api.client';
-import { readFailureCode } from '../api-failure.core';
+import { api } from '../api.client';
+import { ApiError, readFailureCode } from '@borso/shared/http/api-failure';
 import { startPasskeyEnrolment, startPasskeyLogin } from '../passkey.adapter';
 import type { RosterPlayer } from '../roster.core';
 import { useOptimisticGameWrite } from './game.queries';

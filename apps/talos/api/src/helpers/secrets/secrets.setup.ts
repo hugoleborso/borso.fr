@@ -1,4 +1,4 @@
-import { readSecureParameter } from './parameter-store.client';
+import { readSecureParameter } from '@borso/shared/secrets/parameter-store';
 
 export type SecretName =
   | 'vapid-public'

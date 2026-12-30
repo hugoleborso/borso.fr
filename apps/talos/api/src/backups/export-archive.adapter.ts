@@ -1,4 +1,4 @@
-import { readSecureParameter } from '../helpers/secrets/parameter-store.client';
+import { readSecureParameter } from '@borso/shared/secrets/parameter-store';
 import { putJsonObject } from '../helpers/storage/object-store.client';
 import {
   buildExportPageUrl,

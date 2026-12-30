@@ -96,4 +96,4 @@ prints no file.
 | Way | Run | Result |
 | --- | --- | --- |
 | the statement and the driver code to the logs and to Sentry, and nothing the batch says | `apps/talos/api/src/agent/agent-changes-failure.test.ts`, which fails once `error.message` is written again | refused |
-| A correction typed in one copy of the files left copied, in [Eight copies of one logging module](./eight-copies-of-one-logging-module.md) | `git show --stat 001fb2786`, which edits the copies by hand the day after | passes |
+| A correction typed in one copy of the files left copied, in [Applications: 44 groups of identical files live in several applications instead of 0](./a-new-application-was-a-copied-folder.md) | `git show --stat 001fb2786`, which edits the copies by hand the day after | passes |

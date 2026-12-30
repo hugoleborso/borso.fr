@@ -11,7 +11,7 @@ import {
   reportTaggedFailure,
   type TaggedFailure,
 } from '../helpers/observability/error-reporting.adapter';
-import { recordProductEvent } from '../helpers/observability/product-event.adapter';
+import { recordProductEvent } from '@borso/shared/observability/product-event';
 import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import {
   classifyTokenAnswer,

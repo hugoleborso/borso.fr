@@ -8,7 +8,7 @@ import {
   readJson,
 } from '../../../test/auth-utils';
 import { testDatabase, truncateAllTables } from '../../../test/database-utils';
-import { useConnectionPoster } from '../realtime/connection-poster.setup';
+import { useConnectionPoster } from '@borso/shared/realtime/connection-poster';
 import { realtimeConnectionTable } from '../realtime/realtime.schema';
 import { bandLinkTable } from './band-links.schema';
 

@@ -114,7 +114,7 @@ const RULES: readonly Rule[] = [
             line.includes('drizzle(') && !/drizzle\(.*retryingConflictAbortsOf\(/u.test(line),
         ),
     why: (slug) =>
-      `${slug}'s database client hands its connection to Drizzle without retryingConflictAbortsOf. Write drizzle(retryingConflictAbortsOf(client, waitFor), { schema }), from @borso/shared/persistence/database/conflict-abort. See docs/dantotsus/the-read-every-deploy-could-break.md`,
+      `${slug}'s database client hands its connection to Drizzle without retryingConflictAbortsOf. Build the client with buildDatabaseReader(schema), from @borso/shared/persistence/database/database-reader. See docs/dantotsus/the-read-every-deploy-could-break.md`,
   },
   {
     isBroken: ({ slug, has, read }) =>
@@ -126,7 +126,7 @@ const RULES: readonly Rule[] = [
     isBroken: (application) =>
       application.hasSite && !(isReportingStarted(application) && isReportedOnlyAs(application)),
     why: (slug) =>
-      `${slug}'s site never starts its error reporting under its own name. Make import './observability/error-reporting.setup' the first import of the script ${PAGE} loads first, and call startErrorReporting from @borso/shared/observability/browser-reporting there with app: '${slug}'. See docs/dantotsus/archipels-site-sent-no-event-to-sentry.md`,
+      `${slug}'s site never starts its error reporting under its own name. Make import './observability/error-reporting.setup' the first import of the script ${PAGE} loads first, and call startErrorReporting from @borso/shared/observability/browser-reporting there with app: '${slug}'. See docs/dantotsus/a-new-application-was-a-copied-folder.md`,
   },
   {
     isBroken: ({ title, heroText }) => !heroText.toLowerCase().includes(title.toLowerCase()),

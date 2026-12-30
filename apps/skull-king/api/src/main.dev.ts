@@ -3,8 +3,8 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import { createApp } from './app';
 import { findGameIdForSocket } from './games/games.service';
 import { normalizeJoinCode } from '@domain/join-code.core';
-import { useConnectionPoster } from './realtime/connection-poster.setup';
-import { sendWhenOpen } from './realtime/local-socket.core';
+import { useConnectionPoster } from '@borso/shared/realtime/connection-poster';
+import { sendToAcceptedSocket } from '@borso/shared/realtime/local-socket';
 import { forgetConnection, rememberConnection } from './realtime/realtime.repository';
 
 const DEFAULT_API_PORT = 3006;
@@ -17,9 +17,9 @@ const socketPort = Number(process.env.SOCKET_PORT ?? DEFAULT_SOCKET_PORT);
 const socketsByConnectionId = new Map<string, WebSocket>();
 
 useConnectionPoster({
-  postToConnection: ({ ConnectionId, Data }) => {
-    sendWhenOpen(socketsByConnectionId.get(ConnectionId), Data);
-    return Promise.resolve(undefined);
+  postToConnection: async ({ ConnectionId, Data }) => {
+    sendToAcceptedSocket(socketsByConnectionId.get(ConnectionId), Data);
+    return await Promise.resolve({});
   },
 });
 

@@ -33,7 +33,6 @@
     "build:puzzles": "tsx scripts/build-puzzles.setup.ts"
   },
   "dependencies": {
-    "@aws-sdk/dsql-signer": "catalog:",
     "@borso/infra": "workspace:*",
     "@borso/shared": "workspace:*",
     "@hono/aws-lambda": "catalog:",

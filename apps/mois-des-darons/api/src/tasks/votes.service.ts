@@ -1,7 +1,7 @@
 import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import type { Vote } from '@domain/competition.types';
 import { assertCompetitionIsOpen } from '../helpers/competition/competition-gate.core';
-import { recordProductEvent } from '../helpers/observability/product-event.adapter';
+import { recordProductEvent } from '@borso/shared/observability/product-event';
 import { decideFirstPointsAt, selectFirstPointsAt } from './first-points.core';
 import type { TaskReading, TaskView } from './task-view.core';
 import { getTask } from './tasks.service';

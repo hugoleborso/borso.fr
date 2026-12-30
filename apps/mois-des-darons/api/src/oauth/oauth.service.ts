@@ -28,7 +28,7 @@ import {
 import type { ClientRegistration, ConsentDecisionInput } from './oauth.schema';
 import { buildBearerChallenge, readBearerToken } from './token.core';
 
-export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
+export { refuseInvalidInput } from '../helpers/errors/invalid-input.setup';
 
 const JSON_CONTENT_TYPE = 'application/json';
 const FORM_CONTENT_TYPE = 'application/x-www-form-urlencoded';

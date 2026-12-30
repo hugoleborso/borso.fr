@@ -131,9 +131,9 @@ jobs:
       # Every module packages/shared exports is imported by two apps or more,
       # outside their tests. Mirrors the pre-commit hook.
       - run: pnpm exec tsx scripts/quality/check-shared-package-admission.ts
-      # A file the branch adds is no copy of another application's. The hook
-      # reads the staged additions and a runner has none, as for the blueprints.
-      - run: pnpm exec tsx scripts/quality/check-repeated-modules.ts ${{ github.event_name == 'pull_request' && format('--added-since=origin/{0}', github.base_ref) || '' }}
+      # No application holds a copy of another one's file, or of a module of
+      # packages/shared. Mirrors the pre-commit hook.
+      - run: pnpm exec tsx scripts/quality/check-repeated-modules.ts
       - run: pnpm exec tsx scripts/standards/convention-drift.ts --check
       # Every @DependsOnExternal tag names a system its app's architecture
       # manifest declares, and every declared system is tagged. The wiki run

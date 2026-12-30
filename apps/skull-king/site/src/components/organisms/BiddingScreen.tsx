@@ -4,7 +4,7 @@ import { selectBidStepEdit, selectCountSteps, stepBid } from '@site/lib/count-st
 import { selectEntry, selectRound, sumBids } from '@site/lib/game-scores.core';
 import type { GameView } from '@site/lib/game-view.core';
 import { type PhaseMove, useReadLatestEntry, useWriteEntry } from '@site/lib/queries/game.queries';
-import { readRejectionCode } from '@site/lib/rejection-code.core';
+import { readRejectionCode } from '@borso/shared/http/rejection-code';
 import clsx from 'clsx';
 import { Button } from '../atoms/Button';
 import { ErrorNote } from '../atoms/ErrorNote';

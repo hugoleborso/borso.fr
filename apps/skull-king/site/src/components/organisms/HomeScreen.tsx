@@ -8,7 +8,7 @@ import { buildGameSearch } from '@site/lib/game-address.core';
 import { sortNewestFirst } from '@site/lib/my-games.core';
 import { useMe, useMyGames } from '@site/lib/queries/account.queries';
 import { useCreateGame } from '@site/lib/queries/game.queries';
-import { readRejectionCode } from '@site/lib/rejection-code.core';
+import { readRejectionCode } from '@borso/shared/http/rejection-code';
 import { selectCreateErrorKey } from '@site/lib/translation-keys.core';
 import {
   canSeatAnother,

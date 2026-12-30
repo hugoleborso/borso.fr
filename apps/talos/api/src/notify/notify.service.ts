@@ -1,7 +1,7 @@
 import { authorizeAgent } from '../agent/agent.service';
 import { areSecretsEqual } from '../helpers/crypto/secret-comparison.utils';
 import { TalosError } from '../helpers/errors/talos-error.types';
-import { readBearerToken } from '../helpers/http/bearer-token.core';
+import { readBearerToken } from '@borso/shared/http/bearer-token';
 import { readTalosSecret } from '../helpers/secrets/secrets.setup';
 import {
   type DeliveryReport,

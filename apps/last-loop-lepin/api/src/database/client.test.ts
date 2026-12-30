@@ -6,38 +6,9 @@ import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import postgres from 'postgres';
 import { retryingConflictAbortsOf } from '@borso/shared/persistence/database/conflict-abort';
-import { getDatabase, resetDatabaseForTests } from './client';
-
-// @FollowsBlueprint test-node-adapter
-describe('database/client', () => {
-  it('throws a clear error when no connection env is configured', () => {
-    const databaseUrl = process.env.DATABASE_URL;
-    const dsqlEndpoint = process.env.DSQL_ENDPOINT;
-    delete process.env.DATABASE_URL;
-    delete process.env.DSQL_ENDPOINT;
-    resetDatabaseForTests();
-    try {
-      expect(() => getDatabase()).toThrow(/Database not configured/);
-    } finally {
-      if (databaseUrl !== undefined) process.env.DATABASE_URL = databaseUrl;
-      if (dsqlEndpoint !== undefined) process.env.DSQL_ENDPOINT = dsqlEndpoint;
-      resetDatabaseForTests();
-    }
-  });
-
-  it('returns a singleton client across calls when DATABASE_URL is set', () => {
-    const first = getDatabase();
-    const second = getDatabase();
-    expect(first).toBe(second);
-  });
-
-  it('rebuilds the client after resetDatabaseForTests()', () => {
-    const first = getDatabase();
-    resetDatabaseForTests();
-    const second = getDatabase();
-    expect(second).not.toBe(first);
-  });
-});
+import { buildDatabaseReader } from '@borso/shared/persistence/database/database-reader';
+import { getDatabase } from './client';
+import * as schema from './schema';
 
 const CREATE_PROBE = sql.raw(`
   CREATE OR REPLACE FUNCTION schema_changed_once() RETURNS integer AS $$
@@ -50,6 +21,7 @@ const CREATE_PROBE = sql.raw(`
   $$ LANGUAGE plpgsql
 `);
 
+// @FollowsBlueprint test-back-e2e
 describe('a statement that loses to a deploy migration (back-e2e)', () => {
   beforeAll(async () => {
     await getDatabase().execute(sql.raw('CREATE SEQUENCE IF NOT EXISTS schema_change_probe'));
@@ -102,12 +74,10 @@ function readDsqlPoolSize(): number {
   vi.stubEnv('DSQL_ENDPOINT', 'cluster.dsql.test');
   vi.stubEnv('DSQL_SCHEMA', 'prod');
   vi.stubEnv('DSQL_ROLE', 'app');
-  resetDatabaseForTests();
   try {
-    return getDatabase().$client.options.max;
+    return buildDatabaseReader(schema).getDatabase().$client.options.max;
   } finally {
     vi.unstubAllEnvs();
-    resetDatabaseForTests();
   }
 }
 

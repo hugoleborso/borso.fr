@@ -6,8 +6,8 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { api, ApiError } from '../api.client';
-import { readFailureCode } from '../api-failure.core';
+import { api } from '../api.client';
+import { ApiError, readFailureCode } from '@borso/shared/http/api-failure';
 import type { BroadcastGame } from '../game-broadcast.core';
 import { saveSeat } from '../player-session.store';
 

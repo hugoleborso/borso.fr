@@ -10,8 +10,9 @@ import {
 } from '@borso/shared/account-handling/account-handling';
 import { sharedAccountHandlingTables } from '@borso/shared/account-handling/account-handling-schema';
 import { INPUT_BOUNDS } from '@domain/input-bounds.core';
-import { answerOAuthRequestWith } from '../oauth/oauth-request.adapter';
+import { answerOAuthRequest as answerBetterAuthOAuthRequest } from '@borso/shared/oauth/oauth-request';
 import { buildOAuthServerPlugin, type OAuthServerPlugin } from '../oauth/oauth-server.adapter';
+import { AUTHORIZATION_CODE_LIFETIME_MS } from '../oauth/oauth-server.core';
 import { isCookieSecure, readAccountOrigins } from './accounts.environment';
 import { lendAccountHandlingDatabase } from './accounts.repository';
 import { authUserTable, type SignInInput, type SignUpInput } from './accounts.schema';
@@ -140,7 +141,11 @@ export async function endSession(requestHeaders: Headers): Promise<readonly stri
 }
 
 export async function answerOAuthRequest(request: Request): Promise<Response> {
-  return await answerOAuthRequestWith(await loadAccountHandling(), request);
+  return await answerBetterAuthOAuthRequest(
+    await loadAccountHandling(),
+    request,
+    AUTHORIZATION_CODE_LIFETIME_MS,
+  );
 }
 
 export async function decideAssistantConsent(

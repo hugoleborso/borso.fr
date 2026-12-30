@@ -38,57 +38,56 @@ describe('readTrackedFiles', () => {
 });
 
 describe('listRepeatedModules', () => {
-  it('refuses an added file identical to the one of another application', () => {
-    expect(listRepeatedModules([COPY], [held(PRAGMA), held(COPY)], readBehaviour)).toEqual([
+  it('refuses the identical files of two applications, each naming the other', () => {
+    expect(listRepeatedModules([held(PRAGMA), held(COPY)], readBehaviour)).toEqual([
+      { path: PRAGMA, heldBy: [COPY] },
       { path: COPY, heldBy: [PRAGMA] },
     ]);
   });
 
-  it('refuses an added file that repeats a module of packages/shared', () => {
-    expect(listRepeatedModules([COPY], [held(SHARED), held(COPY)], readBehaviour)).toEqual([
+  it('refuses a file that repeats a module of packages/shared, and never the module', () => {
+    expect(listRepeatedModules([held(SHARED), held(COPY)], readBehaviour)).toEqual([
       { path: COPY, heldBy: [SHARED] },
     ]);
   });
 
   it('passes a file whose content nobody else holds', () => {
-    expect(listRepeatedModules([COPY], [held(PRAGMA, 'b2'), held(COPY)], readBehaviour)).toEqual(
-      [],
-    );
+    expect(listRepeatedModules([held(PRAGMA, 'b2'), held(COPY)], readBehaviour)).toEqual([]);
   });
 
-  it('refuses a file copied from the API of an application to its site', () => {
+  it('refuses a file the API of an application and its site both hold', () => {
     const site = 'apps/ninth/site/src/logging.adapter.ts';
 
-    expect(listRepeatedModules([site], [held(site), held(COPY)], readBehaviour)).toEqual([
+    expect(listRepeatedModules([held(site), held(COPY)], readBehaviour)).toEqual([
       { path: site, heldBy: [COPY] },
+      { path: COPY, heldBy: [site] },
     ]);
   });
 
   it('passes two identical files of one side of an application', () => {
     const sibling = 'apps/ninth/api/src/other/logging.adapter.ts';
 
-    expect(listRepeatedModules([COPY], [held(sibling), held(COPY)], readBehaviour)).toEqual([]);
+    expect(listRepeatedModules([held(sibling), held(COPY)], readBehaviour)).toEqual([]);
   });
 
-  it('passes a file added outside the folders of an application, where a tool wants its own', () => {
-    const config = 'apps/ninth/vitest.config.ts';
-    const tracked = [held('apps/pragma/vitest.config.ts'), held(config), held(SHARED)];
+  it('passes a file outside the folders of an application, where a tool wants its own', () => {
+    const tracked = [
+      held('apps/pragma/vitest.config.ts'),
+      held('apps/ninth/vitest.config.ts'),
+      held(SHARED),
+    ];
 
-    expect(listRepeatedModules([config, SHARED], tracked, readBehaviour)).toEqual([]);
-  });
-
-  it('passes an added path the index does not hold', () => {
-    expect(listRepeatedModules([COPY], [held(PRAGMA)], readBehaviour)).toEqual([]);
+    expect(listRepeatedModules(tracked, readBehaviour)).toEqual([]);
   });
 
   it.each([
-    ['refuses', 'class Log {}', 1],
-    ['refuses', 'export const log = () => 1;', 1],
-    ['refuses, though it is a table of data,', '// Limits.\nexport const LIMITS = { a: 1 };', 1],
+    ['refuses', 'class Log {}', 2],
+    ['refuses', 'export const log = () => 1;', 2],
+    ['refuses, though it is a table of data,', '// Limits.\nexport const LIMITS = { a: 1 };', 2],
     [
       'refuses, though it is a table that imports from a package,',
       "import type { ParseKeys } from 'i18next';\nexport const WORDS = { a: 'b' };",
-      1,
+      2,
     ],
     ['passes', "import {\n  A,\n} from '../a';\nexport const WORDS = { a: A };", 0],
     ['passes', "import { A } from '@domain/a.core';\nexport const WORDS = { a: A };", 0],
@@ -111,7 +110,7 @@ describe('listRepeatedModules', () => {
     ['passes', "import './start';\nstart({ app: 'x' });", 0],
     ['passes', 'type Subclass = Functional;', 0],
   ])('%s the repeated file %j', (_verdict, text, count) => {
-    expect(listRepeatedModules([COPY], [held(PRAGMA), held(COPY)], () => text)).toHaveLength(count);
+    expect(listRepeatedModules([held(PRAGMA), held(COPY)], () => text)).toHaveLength(count);
   });
 });
 

@@ -3,9 +3,9 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import { createApp } from './app';
 import { findGameByJoinCode, findPlayerByTokenHash } from './games/games.repository';
 import { normalizeJoinCode } from '@domain/join-code.core';
-import { hashPlayerToken } from './games/player-token.utils';
-import { useConnectionPoster } from './realtime/connection-poster.setup';
-import { sendWhenOpen } from './realtime/local-socket.core';
+import { hashTokenHex } from '@borso/shared/crypto/token-hash';
+import { useConnectionPoster } from '@borso/shared/realtime/connection-poster';
+import { sendToAcceptedSocket } from '@borso/shared/realtime/local-socket';
 import { forgetConnection, rememberConnection } from './realtime/realtime.repository';
 
 const DEFAULT_API_PORT = 3002;
@@ -17,9 +17,9 @@ const socketPort = Number(process.env.SOCKET_PORT ?? DEFAULT_SOCKET_PORT);
 const socketsByConnectionId = new Map<string, WebSocket>();
 
 useConnectionPoster({
-  postToConnection: ({ ConnectionId, Data }) => {
-    sendWhenOpen(socketsByConnectionId.get(ConnectionId), Data);
-    return Promise.resolve(undefined);
+  postToConnection: async ({ ConnectionId, Data }) => {
+    sendToAcceptedSocket(socketsByConnectionId.get(ConnectionId), Data);
+    return await Promise.resolve({});
   },
 });
 
@@ -37,7 +37,7 @@ socketServer.on('connection', (socket, request) => {
     if (game === null) return;
     const token = query.get('token');
     const player =
-      token === null ? null : await findPlayerByTokenHash(game.id, hashPlayerToken(token));
+      token === null ? null : await findPlayerByTokenHash(game.id, hashTokenHex(token));
     await rememberConnection({ connectionId, gameId: game.id, playerId: player?.id ?? null });
   })();
 

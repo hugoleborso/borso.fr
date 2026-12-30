@@ -2,7 +2,10 @@ import postgres from 'postgres';
 import { z } from 'zod';
 import { createApp } from '@api/app';
 import { CLASSIC_SETTINGS } from './game-utils';
-import { createSoftwareAuthenticator, type SoftwareAuthenticator } from './software-authenticator';
+import {
+  createSoftwareAuthenticator,
+  type SoftwareAuthenticator,
+} from '@borso/shared/account-handling/software-authenticator.test-utils';
 
 export const SITE_ORIGIN = 'http://localhost:5181';
 const RELYING_PARTY_ID = 'localhost';

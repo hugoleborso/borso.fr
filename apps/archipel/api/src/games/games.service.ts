@@ -32,9 +32,9 @@ import {
 } from './games.repository';
 import { findSeatByTokenHash } from './seat-token.repository';
 import { normalizeJoinCode } from '@domain/join-code.core';
-import { hashPlayerToken } from './player-token.utils';
+import { hashTokenHex } from '@borso/shared/crypto/token-hash';
 
-export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
+export { refuseInvalidInput } from '../helpers/errors/invalid-input.setup';
 
 export const MAXIMUM_SEATS = 6;
 const CONFLICT_RETRIES = MAXIMUM_SEATS - 1;
@@ -85,7 +85,7 @@ export async function findTokenSeat(
   token: string | null,
 ): Promise<SeatRow | null> {
   if (token === null) return null;
-  const seat = await findSeatByTokenHash(executor, code, hashPlayerToken(token));
+  const seat = await findSeatByTokenHash(executor, code, hashTokenHex(token));
   addWideEventFields({ 'game.is_token_known': seat !== null, 'game.seat_index': seat?.seatIndex });
   return seat;
 }

@@ -22,7 +22,7 @@ import {
 } from './members.repository';
 
 export { readRequestNow } from '../helpers/clock/request-clock.environment';
-export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
+export { refuseInvalidInput } from '../helpers/errors/invalid-input.setup';
 export type { BoardMember, MemberView } from './member-view.core';
 
 export interface AdminRightChange {

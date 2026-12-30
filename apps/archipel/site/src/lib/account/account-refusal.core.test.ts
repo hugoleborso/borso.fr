@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ApiError } from '../api-failure.core';
+import { ApiError } from '@borso/shared/http/api-failure';
 import { selectRefusalKey } from './account-refusal.core';
 
 function namedError(name: string): Error {

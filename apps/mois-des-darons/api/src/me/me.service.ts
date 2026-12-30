@@ -15,7 +15,7 @@ import { projectMeForTool } from './me-tool.core';
 
 export { defineTool } from '../mcp/mcp.service';
 export { readRequestNow } from '../helpers/clock/request-clock.environment';
-export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
+export { refuseInvalidInput } from '../helpers/errors/invalid-input.setup';
 
 export interface MeView {
   readonly member: MemberView | null;

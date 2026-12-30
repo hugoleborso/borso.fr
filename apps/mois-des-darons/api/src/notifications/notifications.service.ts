@@ -32,7 +32,7 @@ import {
 import type { PushSubscriptionInput } from './notifications.schema';
 
 export { readRequestNow } from '../helpers/clock/request-clock.environment';
-export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
+export { refuseInvalidInput } from '../helpers/errors/invalid-input.setup';
 
 const PUSH_SEND_DEADLINE_MILLISECONDS = 5_000;
 const PUSH_SOCKET_TIMEOUT_MILLISECONDS = 3_000;

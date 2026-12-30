@@ -6,7 +6,7 @@ import postgres from 'postgres';
 import type { PlayerColor, PlayerIcon } from '@domain/player-mark.core';
 import { type BonusCounts, NO_BONUS } from '@domain/scoring.core';
 import { setup as applyMigrations } from './setup-postgres';
-import { createSoftwareAuthenticator } from './software-authenticator';
+import { createSoftwareAuthenticator } from '@borso/shared/account-handling/software-authenticator.test-utils';
 
 const JOIN_CODE = 'BRIG';
 const CURRENT_ROUND = 5;

@@ -3,8 +3,8 @@ import { PLAYER_COLORS } from '@domain/player-mark.core';
 import { BONUS_KINDS } from '@domain/scoring.core';
 import { describe, expect, it } from 'vitest';
 import en from '../i18n/en.json';
-import { DISPLAYED_ERROR_CODES } from './error-codes.core';
 import {
+  DISPLAYED_ERROR_CODES,
   BONUS_KEYS,
   COLOR_KEYS,
   PIRATE_PART_KEYS,

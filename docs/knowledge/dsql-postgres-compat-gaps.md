@@ -159,8 +159,8 @@ caller's IAM principal.
 WITH LOGIN`, grants it the stage's schema and tables, and maps each
 Lambda role with `AWS IAM GRANT`. See
 `infra/cdk/src/internal/migration-runner/database-role.utils.ts`.
-`DsqlSchema.grantConnect()` attaches `dsql:DbConnect`, and each app's
-`api/src/database/client.ts` signs with `getDbConnectAuthToken()` as
+`DsqlSchema.grantConnect()` attaches `dsql:DbConnect`, and the database
+reader of `packages/shared/persistence/database/` signs with `getDbConnectAuthToken()` as
 `DSQL_ROLE`. The history is in
 [`docs/dantotsus/dsql-grant-mismatched-runtime-auth.md`](../dantotsus/dsql-grant-mismatched-runtime-auth.md).
 

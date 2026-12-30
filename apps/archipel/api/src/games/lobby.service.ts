@@ -43,10 +43,10 @@ import {
   selectViewer,
 } from './games.service';
 import { buildJoinCode } from './join-code.utils';
-import { hashPlayerToken } from './player-token.utils';
+import { hashTokenHex } from '@borso/shared/crypto/token-hash';
 import { describeGameEvent } from '../play/game-event.core';
 import { drawFractionAtRandom } from '../play/random-outcome.adapter';
-import { recordProductEvent } from '../helpers/observability/product-event.adapter';
+import { recordProductEvent } from '@borso/shared/observability/product-event';
 import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 const JOIN_CODE_ATTEMPTS = 8;
@@ -127,7 +127,7 @@ export async function createGame(
           seatIndex: HOST_SEAT,
           kind: 'human',
           playerId: player.playerId,
-          tokenHash: hashPlayerToken(seatToken),
+          tokenHash: hashTokenHex(seatToken),
           nickname: input.nickname,
           colour: player.colour ?? HOST_COLOUR,
           claimedAt: now,

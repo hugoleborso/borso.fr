@@ -9,7 +9,7 @@ import { listPlayedGames, listPlayedSeats, listTableSeats } from './history.repo
 import type { HistoryCursor, HistoryPage, StatisticsAnswer } from './history.types';
 import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
-export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
+export { refuseInvalidInput } from '../helpers/errors/invalid-input.setup';
 
 export const HISTORY_PAGE_SIZE = 20;
 const EMPTY_HISTORY: HistoryPage = { games: [], next: null };

@@ -10,7 +10,7 @@ import {
   type PortraitOwner,
   selectApiBase,
 } from './api-address.core';
-import { ApiError, readFailureCode } from './api-failure.core';
+import { ApiError, readFailureCode } from '@borso/shared/http/api-failure';
 
 const API_BASE = selectApiBase(import.meta.env.VITE_API_BASE);
 

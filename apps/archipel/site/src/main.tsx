@@ -9,7 +9,7 @@ import { queryClient } from './lib/query-client.setup';
 import { prepareBoardImages } from './lib/board/figure-images.store';
 import { unlockTableSoundOnGestures } from './lib/table-sound.adapter';
 import './styles/tokens.css';
-import { registerServiceWorker } from './sw/service-worker.setup';
+import { registerServiceWorker } from '@borso/shared/service-worker/service-worker';
 
 keepLargeTextInItsBox();
 
@@ -29,5 +29,5 @@ createRoot(rootElement).render(
   </StrictMode>,
 );
 
-registerServiceWorker();
+registerServiceWorker(import.meta.env.DEV);
 unlockTableSoundOnGestures();

@@ -4,10 +4,9 @@ import {
   reportTaggedFailure,
 } from '../helpers/observability/error-reporting.adapter';
 import { buildItemRequest } from './read-batch.core';
-import { addWideEventFields } from '@borso/shared/observability/wide-event';
-import { selectRequestOutcome } from '@borso/shared/observability/wide-event-outcome';
+import { addWideEventFields, selectRequestOutcome } from '@borso/shared/observability/wide-event';
 
-export { parseJsonOrNull } from '../helpers/json/json.core';
+export { parseJsonOrNull } from '@borso/shared/json/json';
 
 const CONTENT_TYPE_HEADER = 'content-type';
 const ETAG_HEADER = 'etag';

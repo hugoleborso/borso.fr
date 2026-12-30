@@ -29,8 +29,8 @@ function createRepository() {
     writeFileSync(join(directory, path), content);
     git('add', path);
   };
-  const check = (...options: string[]) =>
-    spawnSync(TSX, [GATE, '--root', directory, ...options], {
+  const check = () =>
+    spawnSync(TSX, [GATE, '--root', directory], {
       cwd: REPOSITORY_ROOT,
       encoding: 'utf8',
       timeout: SPAWN_TIMEOUT_MILLISECONDS,
@@ -47,7 +47,7 @@ afterEach(() => {
 
 // @FollowsBlueprint test-pure-unit
 describe('check-repeated-modules', () => {
-  it('refuses a staged file copied from another application, and names it', () => {
+  it('refuses a file staged in a second application, and names both', () => {
     const { stage, check } = createRepository();
     stage(COPY, BEHAVIOUR);
 
@@ -57,34 +57,13 @@ describe('check-repeated-modules', () => {
     expect(stderr).toContain(`${COPY} is identical to ${HELD}`);
   });
 
-  it('refuses a committed copy when the pull request names its base', () => {
+  it('refuses a copy that is already committed', () => {
     const { git, stage, check } = createRepository();
-    git('checkout', '-q', '-b', 'ninth');
     stage(COPY, BEHAVIOUR);
     git('commit', '-q', '-m', 'ninth');
 
-    expect(check('--added-since=main').status).toBe(1);
+    expect(check().status).toBe(1);
   });
-
-  it.each([[], ['--added-since=main']])(
-    'refuses a copy when the same change deletes a file that looks like it',
-    (...options) => {
-      const { git, stage, check } = createRepository();
-      const longBehaviour = 'export const step = (n: number): number => n + 1;\n'.repeat(20);
-      stage(HELD, longBehaviour);
-      stage('apps/talos/api/src/old.ts', `${longBehaviour}export const old = 1;\n`);
-      git('commit', '-q', '-m', 'talos');
-      git('checkout', '-q', '-b', 'ninth');
-      git('rm', '-q', 'apps/talos/api/src/old.ts');
-      stage(COPY, longBehaviour);
-      if (options.length > 0) git('commit', '-q', '-m', 'ninth');
-
-      const { status, stderr } = check(...options);
-
-      expect(status).toBe(1);
-      expect(stderr).toContain(COPY);
-    },
-  );
 
   it('passes a file moved from one application to another', () => {
     const { git, check } = createRepository();
@@ -92,14 +71,5 @@ describe('check-repeated-modules', () => {
     git('mv', HELD, COPY);
 
     expect(check().status).toBe(0);
-  });
-
-  it('lists the copies that exist, and refuses none of them', () => {
-    const { git, stage, check } = createRepository();
-    stage(COPY, BEHAVIOUR);
-    git('commit', '-q', '-m', 'ninth');
-
-    expect(check().status).toBe(0);
-    expect(check('--list').stdout).toBe(`${COPY} ${HELD}\n`);
   });
 });

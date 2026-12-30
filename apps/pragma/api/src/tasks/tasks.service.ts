@@ -1,6 +1,6 @@
 import type { z } from 'zod';
 import type { DeletionOutcome } from '../helpers/persistence/deletion.core';
-import { recordProductEvent } from '../helpers/observability/product-event.adapter';
+import { recordProductEvent } from '@borso/shared/observability/product-event';
 import { didClaimMemberWithin } from '../members/members.service';
 import { didClaimSessionWithin } from '../sessions/sessions.service';
 import { didClaimSongWithin, getSongs, resolveSongId } from '../songs/songs.service';

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PLAYER_NAME_MAX_LENGTH } from '@domain/player-mark.core';
 import { useCreateAccount, useSignIn, useSignOut } from '@site/lib/queries/account.queries';
-import { readRejectionCode } from '@site/lib/rejection-code.core';
+import { readRejectionCode } from '@borso/shared/http/rejection-code';
 import { type RosterPlayer, trimPlayerName } from '@site/lib/roster.core';
 import { Button } from '../atoms/Button';
 import { ErrorNote } from '../atoms/ErrorNote';

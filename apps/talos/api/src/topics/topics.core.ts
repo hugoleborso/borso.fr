@@ -1,7 +1,7 @@
 import { stripMarkdownExtension } from '@domain/markdown-page.core';
 import { readWeather, type Weather } from '@domain/weather.core';
 import { z } from 'zod';
-import { parseJsonOrNull } from '../helpers/json/json.core';
+import { parseJsonOrNull } from '@borso/shared/json/json';
 
 export interface Topic {
   readonly page: string;

@@ -29,8 +29,6 @@
   "dependencies": {
     "@aws-sdk/client-backup": "catalog:",
     "@aws-sdk/client-s3": "catalog:",
-    "@aws-sdk/client-ssm": "catalog:",
-    "@aws-sdk/dsql-signer": "catalog:",
     "@borso/infra": "workspace:*",
     "@borso/shared": "workspace:*",
     "@fontsource/atkinson-hyperlegible-mono": "5.3.1",

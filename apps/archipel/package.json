@@ -28,8 +28,6 @@
     "test:mutation": "stryker run"
   },
   "dependencies": {
-    "@aws-sdk/client-apigatewaymanagementapi": "catalog:",
-    "@aws-sdk/dsql-signer": "catalog:",
     "@borso/infra": "workspace:*",
     "@borso/shared": "workspace:*",
     "@fontsource/figtree": "5.3.1",

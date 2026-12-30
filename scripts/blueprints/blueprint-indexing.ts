@@ -194,7 +194,7 @@ function listSubjectDrift(followers: readonly FollowerReference[]): string[] {
 }
 
 function listNewFilesWithoutMarker(scan: BlueprintScan): string[] {
-  return listUnmarkedNewFiles(listAddedPaths('--find-renames'), {
+  return listUnmarkedNewFiles(listAddedPaths(), {
     scannedPaths: scan.sourceFiles.map((file) => path.relative(REPOSITORY_ROOT, file.absolutePath)),
     markedPaths: new Set([...scan.blueprints, ...scan.followers].map((entry) => entry.filePath)),
     blueprints: scan.blueprints,

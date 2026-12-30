@@ -9,8 +9,8 @@ import {
   reportUnhandledError,
   startErrorReporting,
 } from './helpers/observability/error-reporting.adapter';
-import { selectErrorReportingSettings } from './helpers/observability/error-reporting.core';
-import { readErrorReportingInputs } from './helpers/observability/error-reporting.environment';
+import { selectErrorReportingSettings } from '@borso/shared/observability/error-reporting';
+import { readErrorReportingInputs } from '@borso/shared/observability/error-reporting-inputs';
 import { runInWideEvent } from './helpers/observability/wide-event.setup';
 import { sweepRegistrations } from './registration/registration-sweep.service';
 

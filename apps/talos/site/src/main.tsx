@@ -19,11 +19,11 @@ import './styles/tokens.css';
 import { shouldOpenThisLoad, isMotionReduced } from './lib/opening.adapter';
 import { queryClient } from './lib/query-client.setup';
 import { preloadScreensWhenIdle } from './screen-loaders.setup';
-import { registerServiceWorker } from './sw/service-worker.setup';
+import { registerServiceWorker } from '@borso/shared/service-worker/service-worker';
 
 keepLargeTextInItsBox();
 
-registerServiceWorker();
+registerServiceWorker(import.meta.env.DEV);
 preloadScreensWhenIdle();
 
 const playsOpening = shouldOpenThisLoad(isMotionReduced());

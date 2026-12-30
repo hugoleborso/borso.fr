@@ -26,7 +26,7 @@ import {
   createSoftwareAuthenticator,
   type KeyAlgorithm,
   type SoftwareAuthenticator,
-} from '../../../test/software-authenticator';
+} from '@borso/shared/account-handling/software-authenticator.test-utils';
 
 const RELYING_PARTY_ID = 'localhost';
 const SITE_ORIGIN = 'http://localhost:5178';

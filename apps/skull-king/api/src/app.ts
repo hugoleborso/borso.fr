@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { buildAccountsRouter } from './accounts/accounts.controller';
 import { readSiteOrigin } from './accounts/accounts.environment';
-import { buildConfigRouter } from './config/config.controller';
+import { buildConfigRouter } from '@borso/shared/realtime/public-config';
 import { buildGamesRouter } from './games/games.controller';
 import { selectErrorResponse } from './helpers/errors/error-response.core';
 import { selectAllowedOrigin } from '@borso/shared/http/allowed-origin';

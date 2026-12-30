@@ -5,7 +5,7 @@ import {
   assertCompetitionIsRunning,
 } from '../helpers/competition/competition-gate.core';
 import { CompetitionRefusalError } from '../helpers/errors/competition-refusal.types';
-import { recordProductEvent } from '../helpers/observability/product-event.adapter';
+import { recordProductEvent } from '@borso/shared/observability/product-event';
 import { getMember } from '../members/members.service';
 import { assertPhotoCanBeUsed, mintPhotoReadAddress } from '../photos/photos.service';
 import type { TaskReading } from '../tasks/task-view.core';
@@ -28,7 +28,7 @@ import type { SuccessDeclaration, SuccessListToolInput } from './successes.schem
 
 export { defineTool } from '../mcp/mcp.service';
 export { readRequestNow } from '../helpers/clock/request-clock.environment';
-export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
+export { refuseInvalidInput } from '../helpers/errors/invalid-input.setup';
 
 async function getSuccessRow(successId: string): Promise<StoredSuccess> {
   addWideEventFields({ 'success.id': successId });

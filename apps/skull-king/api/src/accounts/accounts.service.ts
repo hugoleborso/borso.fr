@@ -19,7 +19,7 @@ import type { RegistrationInput } from './accounts.schema';
 import { type AccountRow, findAccount, findPasskeyOrigin } from './accounts.repository';
 import { type AuthenticationResponse, readAuthenticationResponse } from './passkey.core';
 
-export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
+export { refuseInvalidInput } from '../helpers/errors/invalid-input.setup';
 
 export interface AccountView {
   readonly id: string;

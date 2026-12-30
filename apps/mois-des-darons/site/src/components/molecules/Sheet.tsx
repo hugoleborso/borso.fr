@@ -1,7 +1,7 @@
 import { clsx } from 'clsx';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { openAsModalDialog } from '../../lib/modal-dialog.adapter';
+import { openAsModalDialog } from '@borso/shared/modal-dialog/modal-dialog';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
 import { selectTaskTitleFit, type TaskTitleFit } from '../atoms/task-title.core';

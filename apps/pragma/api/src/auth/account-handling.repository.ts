@@ -4,7 +4,8 @@ import {
   readOAuthRefusalCode,
 } from '@borso/shared/account-handling/account-handling-error';
 import { sharedAccountHandlingTables } from '@borso/shared/account-handling/account-handling-schema';
-import { answerOAuthRequest as answerBetterAuthOAuthRequest } from '../oauth/oauth-request.adapter';
+import { answerOAuthRequest as answerBetterAuthOAuthRequest } from '@borso/shared/oauth/oauth-request';
+import { AUTHORIZATION_CODE_LIFETIME_MS } from '../oauth/oauth-server.core';
 import { ensureOAuthResource } from './oauth-resource.repository';
 import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { getDatabase } from '../database/client';
@@ -252,7 +253,7 @@ export async function decideAssistantConsent(input: {
 export async function answerOAuthRequest(request: Request): Promise<Response> {
   const auth = await getAccountHandling();
   await ensureResourceOfThisStage();
-  return await answerBetterAuthOAuthRequest(auth, request);
+  return await answerBetterAuthOAuthRequest(auth, request, AUTHORIZATION_CODE_LIFETIME_MS);
 }
 
 export interface IssuedSessionToken {

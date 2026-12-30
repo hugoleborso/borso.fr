@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { openAsModalDialog } from '../../lib/modal-dialog.adapter';
+import { openAsModalDialog } from '@borso/shared/modal-dialog/modal-dialog';
 import { Icon } from '../atoms/Icon';
 
 const DIALOG_CLASS =

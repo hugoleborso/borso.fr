@@ -1,9 +1,4 @@
-import { QueryClient } from '@tanstack/react-query';
+import { buildQueryClient } from '@borso/shared/query-cache/query-client';
 
 // @FollowsBlueprint browser-edge-module
-export const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: { retry: false, refetchOnWindowFocus: false },
-    mutations: { retry: 0, networkMode: 'always' },
-  },
-});
+export const queryClient = buildQueryClient({ retry: false, refetchOnWindowFocus: false });

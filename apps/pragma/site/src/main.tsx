@@ -24,11 +24,11 @@ import { startTakeQueue } from './lib/take-queue.setup';
 import { keepFocusedFieldAboveKeyboard } from './lib/keyboard-reveal.adapter';
 import { watchScreenPlacement } from './lib/screen-placement.adapter';
 import { liftSheetsAboveKeyboard } from './lib/visual-viewport.adapter';
-import { registerServiceWorker } from './sw/service-worker.setup';
+import { registerServiceWorker } from '@borso/shared/service-worker/service-worker';
 
 keepLargeTextInItsBox();
 
-registerServiceWorker();
+registerServiceWorker(import.meta.env.DEV);
 startTakeQueue();
 captureInstallPrompt();
 startLiveInvalidation();

@@ -1,14 +1,14 @@
-const REPORTING_STAGES = ['preview', 'integ', 'prod'] as const;
-
-const TRACE_SAMPLE_RATE = 1;
+import {
+  isConfiguredText,
+  type ReportingProject,
+  selectReportingProject,
+} from '../error-reporting.core';
 
 const API_PATH_PREFIX = '/api/';
 
 const TRAILING_SLASHES = /\/+$/;
 
 const REGULAR_EXPRESSION_SYNTAX = /[.*+?^${}()|[\]\\/]/g;
-
-type ReportingStage = (typeof REPORTING_STAGES)[number];
 
 export interface BrowserReportingInputs {
   readonly dsn: unknown;
@@ -17,19 +17,8 @@ export interface BrowserReportingInputs {
   readonly pageOrigin: string;
 }
 
-export interface BrowserReportingSettings {
-  readonly dsn: string;
-  readonly environment: ReportingStage;
-  readonly tracesSampleRate: number;
+export interface BrowserReportingSettings extends ReportingProject {
   readonly tracePropagationTargets: readonly RegExp[];
-}
-
-function isReportingStage(stage: unknown): stage is ReportingStage {
-  return REPORTING_STAGES.some((reportingStage) => reportingStage === stage);
-}
-
-function isConfiguredText(value: unknown): value is string {
-  return typeof value === 'string' && value.length > 0;
 }
 
 function escapeForRegularExpression(text: string): string {
@@ -41,6 +30,7 @@ function selectApiOrigin(apiBase: unknown, pageOrigin: string): string {
 }
 
 function selectTracePropagationTargets(apiBase: unknown, pageOrigin: string): readonly RegExp[] {
+  if (apiBase === null) return [];
   const apiOrigin = selectApiOrigin(apiBase, pageOrigin);
   return [new RegExp(`^${escapeForRegularExpression(`${apiOrigin}${API_PATH_PREFIX}`)}`)];
 }
@@ -49,11 +39,10 @@ function selectTracePropagationTargets(apiBase: unknown, pageOrigin: string): re
 export function selectBrowserReportingSettings(
   inputs: BrowserReportingInputs,
 ): BrowserReportingSettings | undefined {
-  if (!isConfiguredText(inputs.dsn) || !isReportingStage(inputs.stage)) return undefined;
+  const project = selectReportingProject(inputs.dsn, inputs.stage);
+  if (project === undefined) return undefined;
   return {
-    dsn: inputs.dsn,
-    environment: inputs.stage,
-    tracesSampleRate: TRACE_SAMPLE_RATE,
+    ...project,
     tracePropagationTargets: selectTracePropagationTargets(inputs.apiBase, inputs.pageOrigin),
   };
 }

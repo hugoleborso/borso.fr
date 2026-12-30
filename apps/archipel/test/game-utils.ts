@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import type { Action } from '@domain/action.types';
 import { createApp } from '@api/app';
-import { PLAYER_TOKEN_HEADER, PLAYER_TOKEN_SCHEME } from '@api/games/player-token.middleware';
 
 const app = createApp();
 
@@ -93,7 +92,7 @@ export async function request(
 ): Promise<Response> {
   const headers: Record<string, string> = { 'content-type': 'application/json' };
   if (options.token !== undefined && options.token !== null) {
-    headers[PLAYER_TOKEN_HEADER] = `${PLAYER_TOKEN_SCHEME} ${options.token}`;
+    headers.authorization = `Bearer ${options.token}`;
   }
   return await app.request(path, {
     method,

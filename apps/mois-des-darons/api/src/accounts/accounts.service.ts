@@ -1,7 +1,7 @@
 import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { readAccountHandlingErrorCode } from '@borso/shared/account-handling/account-handling-error';
 import { CompetitionRefusalError } from '../helpers/errors/competition-refusal.types';
-import { recordProductEvent } from '../helpers/observability/product-event.adapter';
+import { recordProductEvent } from '@borso/shared/observability/product-event';
 import { getMember, type MemberView } from '../members/members.service';
 import {
   type AttemptBudget,
@@ -23,7 +23,7 @@ import { countAccountAttempt, didReplacePassword } from './accounts.repository';
 import type { SignInInput, SignUpInput } from './accounts.schema';
 import { hasCookieNamed } from './session-cookie.core';
 
-export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
+export { refuseInvalidInput } from '../helpers/errors/invalid-input.setup';
 export { answerOAuthRequest, decideAssistantConsent } from './account-handling.adapter';
 
 const COOKIE_HEADER = 'cookie';

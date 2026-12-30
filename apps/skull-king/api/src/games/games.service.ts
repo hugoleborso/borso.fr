@@ -42,7 +42,7 @@ import type { GameView } from './games.types';
 import { buildJoinCode } from './join-code.utils';
 import { addWideEventFields, countInWideEvent } from '@borso/shared/observability/wide-event';
 
-export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
+export { refuseInvalidInput } from '../helpers/errors/invalid-input.setup';
 
 const FIRST_ROUND = 1;
 const OPENING_PHASE: RoundPhase = 'bidding';

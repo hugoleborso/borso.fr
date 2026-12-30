@@ -11,7 +11,7 @@ import { GameBoard } from '@site/components/organisms/GameBoard';
 import { RoundRecap } from '@site/components/organisms/RoundRecap';
 import { JoinGameForm } from '@site/components/organisms/JoinGameForm';
 import { LobbyPanel } from '@site/components/organisms/LobbyPanel';
-import { readRejectionCode } from '@site/lib/rejection-code.core';
+import { readRejectionCode } from '@borso/shared/http/rejection-code';
 import { useGameSocket } from '@site/lib/game-socket.hook';
 import { loadSeat } from '@site/lib/player-session.store';
 import {

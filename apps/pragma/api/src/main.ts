@@ -4,8 +4,8 @@ import {
   isStreakReminderEvent,
   type StreakReminderEvent,
 } from './helpers/lambda-event/lambda-event.core';
-import { selectErrorReportingSettings } from './helpers/observability/error-reporting.core';
-import { readErrorReportingInputs } from './helpers/observability/error-reporting.environment';
+import { selectErrorReportingSettings } from '@borso/shared/observability/error-reporting';
+import { readErrorReportingInputs } from '@borso/shared/observability/error-reporting-inputs';
 import {
   flushErrorReports,
   reportUnhandledError,

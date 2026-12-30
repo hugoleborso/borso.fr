@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
-import { parseJsonOrNull } from '../helpers/json/json.core';
+import { parseJsonOrNull } from '@borso/shared/json/json';
 
 const STATE_LIFETIME_MINUTES = 10;
 export const SPOTIFY_STATE_TTL_MS = STATE_LIFETIME_MINUTES * 60 * 1000;

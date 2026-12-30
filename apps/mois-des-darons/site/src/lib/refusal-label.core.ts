@@ -1,5 +1,5 @@
 import type { CompetitionRefusalCode } from '@domain/competition-refusal-codes.types';
-import { ApiError } from './api-failure.core';
+import { ApiError } from '@borso/shared/http/api-failure';
 import { UnreadablePhotoError } from './photo-size.core';
 
 type RefusalLabelKey =

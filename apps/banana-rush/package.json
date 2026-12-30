@@ -27,8 +27,6 @@
     "test:mutation": "stryker run"
   },
   "dependencies": {
-    "@aws-sdk/client-apigatewaymanagementapi": "catalog:",
-    "@aws-sdk/dsql-signer": "catalog:",
     "@borso/infra": "workspace:*",
     "@borso/shared": "workspace:*",
     "@fontsource-variable/nunito": "5.3.1",

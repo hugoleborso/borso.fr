@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ApiError } from '../lib/api-failure.core';
+import { ApiError } from '@borso/shared/http/api-failure';
 import { selectConsentView } from './consent.core';
 
 const EXPIRED = new ApiError(400, 'authorization-request-invalid');

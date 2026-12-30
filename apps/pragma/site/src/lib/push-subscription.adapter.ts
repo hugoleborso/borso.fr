@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 import type { NotificationPermissionState } from '../components/organisms/notifications-offer.core';
-import { decodeBase64Url } from './vapid-key.utils';
+import { decodeBase64Url } from '@borso/shared/notifications/vapid-key';
 
 interface BrowserPushSubscription {
   readonly toJSON: () => PushSubscriptionJSON;

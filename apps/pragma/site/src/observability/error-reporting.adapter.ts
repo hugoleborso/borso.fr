@@ -20,7 +20,7 @@ import type {
   ScreenPlacementMeasurement,
 } from '../lib/screen-placement.core';
 import type { TakeStepFailure } from '../lib/take-queue.core';
-import type { ErrorReportingSettings } from './error-reporting.core';
+import type { BrowserReportingSettings } from '@borso/shared/observability/browser-reporting-settings';
 
 type ReportingOptions = NonNullable<Parameters<typeof Sentry.init>[0]>;
 
@@ -57,7 +57,7 @@ function readDisplayMode(): 'standalone' | 'browser' {
 }
 
 // @FollowsBlueprint adapter-external-service
-export function startErrorReporting(settings: ErrorReportingSettings | undefined): void {
+export function startErrorReporting(settings: BrowserReportingSettings | undefined): void {
   if (settings === undefined) return;
   Sentry.init({
     dsn: settings.dsn,

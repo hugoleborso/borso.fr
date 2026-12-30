@@ -1,7 +1,7 @@
 import { PageShell } from '@site/components/atoms/PageShell';
 import { IconButton } from '@site/components/molecules/IconButton';
 import { useEscapeKey } from '@site/lib/escape-key.hook';
-import { openAsModalDialog } from '@site/lib/modal-dialog.adapter';
+import { openAsModalDialog } from '@borso/shared/modal-dialog/modal-dialog';
 import { useTranslation } from 'react-i18next';
 
 interface RulesViewerProps {

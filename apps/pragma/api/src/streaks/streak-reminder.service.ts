@@ -1,5 +1,5 @@
 import { parisCalendarDay } from '@domain/paris-day.core';
-import { recordProductEvent } from '../helpers/observability/product-event.adapter';
+import { recordProductEvent } from '@borso/shared/observability/product-event';
 import { parisWallTimeOf } from '../helpers/paris-time/paris-time.core';
 import { readPushAudience, sendPersonalPush } from '../notifications/notifications.service';
 import {

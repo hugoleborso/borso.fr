@@ -1,10 +1,8 @@
-import { selectErrorReportingSettings } from './error-reporting.core';
-import { readErrorReportingInputs } from './error-reporting.environment';
+import { startErrorReporting } from '@borso/shared/observability/browser-reporting-loaded-later';
 
-const settings = selectErrorReportingSettings(readErrorReportingInputs());
-
-if (settings !== undefined) {
-  void import('./error-reporting.adapter').then(({ startErrorReporting }) => {
-    startErrorReporting(settings);
-  });
-}
+// @FollowsBlueprint start-site-error-reporting
+startErrorReporting({
+  app: 'borsouvertures',
+  dsn: import.meta.env.VITE_SENTRY_DSN,
+  stage: import.meta.env.VITE_STAGE,
+});
