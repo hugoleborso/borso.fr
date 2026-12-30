@@ -166,6 +166,7 @@ function answerFor(pathname: string, world: World): unknown {
     '/api/admin/registrations': { registrations: [] },
     [`/api/editions/${SLUG}/registration`]: { registration: world.settings ?? SETTINGS },
     '/api/me/registration': { registration: world.registration ?? null },
+    '/api/me/profile': { profile: null },
     [`/api/editions/${SLUG}/runners`]: { runners: world.ranked.map((entry) => entry.runner) },
     [`/api/editions/${SLUG}/runners/alice/punches`]: { punches: [PUNCH] },
     [`/api/admin/editions/${SLUG}/settings`]:
@@ -452,7 +453,7 @@ describe('a write the network refuses', () => {
     await tap(french.admin['did-not-finish']['withdraw-action']);
     await tap(openedSince);
     await loseNetwork();
-    expect(await readAlert()).toBe(ALICE_NO_CONNECTION);
+    expect(await screen.findByText(ALICE_NO_CONNECTION)).toBeDefined();
   });
 
   it.each([french.admin.tab.setup, french.admin.tab.runners])(
@@ -667,7 +668,7 @@ describe('a write the network refuses', () => {
     expect(screen.queryAllByText(read).length).toBeGreaterThanOrEqual(before);
     expect(screen.queryByText(loading)).toBeNull();
     expect(screen.queryByText(french.archives['standings-unavailable'])).toBeNull();
-    expect(screen.queryByText(french.spectator['server-unreachable'])).toBeNull();
+    expect(screen.queryByText(french.registration.error.generic)).toBeNull();
   });
 
   it('keeps the registrations when a later read fails', async () => {
@@ -723,7 +724,7 @@ describe('a write the network refuses', () => {
       openWithoutNetworkForWrites(page, { ...FINISHED_RACE, unread: [CURRENT_EDITION, STANDINGS] });
       expect(await screen.findByText(loading)).toBeDefined();
       expect(
-        await screen.findByText(french.spectator['server-unreachable'], {}, { timeout: 3000 }),
+        await screen.findByText(french.registration.error.generic, {}, { timeout: 3000 }),
       ).toBeDefined();
       expect(screen.queryByText(loading)).toBeNull();
     },

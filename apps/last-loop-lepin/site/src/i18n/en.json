@@ -34,7 +34,6 @@
     "privacy": "Privacy"
   },
   "spectator": {
-    "server-unreachable": "The server is not answering right now. Try again in a moment.",
     "location": "Lépin-le-Lac",
     "no-announced-edition": "No edition announced",
     "race-over": "Race over",
@@ -511,7 +510,7 @@
     "to-sign": "Sign the release",
     "read-link": "Read the rules",
     "title": "Rules and release",
-    "unavailable": "The rules could not be loaded. Reload the page.",
+    "unavailable": "The rules could not be loaded.",
     "version": "Version {{version}} · {{hash}}",
     "translation-title": "English translation",
     "translation-note": "For information only. You sign the French text above.",

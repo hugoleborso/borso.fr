@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeRateWaitMs } from './rate-slot.core';
+import { computeRateWaitMs } from './rate-slot.utils';
 
 // @FollowsBlueprint test-pure-unit
 describe('computeRateWaitMs', () => {

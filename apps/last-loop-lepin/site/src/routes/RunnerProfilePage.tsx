@@ -86,7 +86,7 @@ export function RunnerProfilePage({ editionSlug, runnerSlug }: RunnerProfilePage
       </Show>
       <Show when={isLoadingRunnerProfile(isMissing, runner.data !== undefined)}>
         <Screen width="cards">
-          <Card>
+          <Card className="group-has-[[data-first-read-failed]]/app:hidden">
             <CardBody className="text-ink-3">{t('common.loading')}</CardBody>
           </Card>
         </Screen>

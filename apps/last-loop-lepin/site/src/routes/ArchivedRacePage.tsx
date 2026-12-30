@@ -218,7 +218,7 @@ export function ArchivedRacePage({ editionSlug }: ArchivedRacePageProps) {
           </ButtonLink>
         </div>
       </Show>
-      <RaceReadState isReading={read === 'reading'} hasFailed={read === 'failed'} />
+      <RaceReadState isReading={read === 'reading'} />
       {listPresent(finished).map((raceEdition) =>
         listPresent(finalStandings).map((final) =>
           listPresent(events.data ?? null).map((loadedEvents) => (

@@ -19,6 +19,7 @@ import { TeamJoinForm } from '../components/organisms/TeamJoinForm';
 import { TeamRoster } from '../components/organisms/TeamRoster';
 import type { RegistrationDto, TeamDto } from '../lib/race.types';
 import { selectSignInOffer, selectTeamSeat, type TeamSeat } from './team-join.core';
+import { isNotFoundError } from '../lib/api-error.utils';
 import { listPresent } from '../lib/optional.utils';
 import { useSignedInAccount } from '../lib/queries/auth';
 import { usePublicRegistrationSettings } from '../lib/queries/edition-settings.queries';
@@ -141,7 +142,7 @@ export function TeamJoinPage({ teamCode }: TeamJoinPageProps) {
           {t('account.password.sign-in')}
         </Button>
       </Show>
-      <Show when={team.isLoadingError}>
+      <Show when={isNotFoundError(team.error)}>
         <PageHeading eyebrow={t('team.join-eyebrow')} title={t('team.join-not-found')} />
         <ErrorText>{t(selectRegistrationErrorKey(team.error))}</ErrorText>
       </Show>

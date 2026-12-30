@@ -8,7 +8,7 @@ import {
   expiredBarSearchCacheKeys,
   mapNominatimToBarSearchHits,
 } from './bar-search.core';
-import { computeRateWaitMs } from '../helpers/rate-slot/rate-slot.core';
+import { computeRateWaitMs } from '../helpers/rate-slot/rate-slot.utils';
 import { addWideEventFields, measureOutboundCall } from '@borso/shared/observability/wide-event';
 
 const NOMINATIM_BASE_URL = 'https://nominatim.openstreetmap.org/search';

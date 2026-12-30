@@ -13,7 +13,6 @@ import {
   isRunnerProfileRefusal,
   isTeamFull,
   requiresWaiverSignature,
-  selectFailedReadKey,
   selectRegistrationErrorKey,
   selectUnclaimedStatusLabelKey,
   selectRegistrationPath,
@@ -151,26 +150,6 @@ describe('formatEuros', () => {
   it('drops the cents on a round amount and keeps them otherwise', () => {
     expect(formatEuros(4_000, 'fr').replaceAll(/\s/gu, ' ')).toBe('40 €');
     expect(formatEuros(4_050, 'en')).toBe('€40.50');
-  });
-});
-
-describe('selectFailedReadKey', () => {
-  const answered = { data: { edition: null }, error: null };
-  const waiting = { data: undefined, error: null };
-  const lost = { data: undefined, error: new TypeError('Failed to fetch') };
-
-  it('names the first read that failed with nothing to show', () => {
-    const refused = { data: undefined, error: new ApiError(401, null) };
-    expect(selectFailedReadKey(false, [answered, refused, lost])).toBe('admin.session-expired');
-  });
-
-  it('names nothing while a read waits, or when a second read failed after an answer', () => {
-    const failedAgain = { data: { edition: null }, error: new ApiError(500, null) };
-    expect(selectFailedReadKey(false, [answered, waiting, failedAgain])).toBeNull();
-  });
-
-  it('names nothing to a runner who has to sign in first', () => {
-    expect(selectFailedReadKey(true, [lost])).toBeNull();
   });
 });
 

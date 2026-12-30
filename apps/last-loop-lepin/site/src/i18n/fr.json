@@ -34,7 +34,6 @@
     "privacy": "Confidentialité"
   },
   "spectator": {
-    "server-unreachable": "Le serveur ne répond pas pour l'instant. Réessayez dans un instant.",
     "location": "Lépin-le-Lac",
     "no-announced-edition": "Aucune édition annoncée",
     "race-over": "Course terminée",
@@ -511,7 +510,7 @@
     "to-sign": "Signe la décharge",
     "read-link": "Lire le règlement",
     "title": "Règlement et décharge",
-    "unavailable": "Le règlement n'a pas pu se charger. Recharge la page.",
+    "unavailable": "Le règlement n'a pas pu se charger.",
     "version": "Version {{version}} · {{hash}}",
     "translation-title": "English translation",
     "translation-note": "Pour information. Tu signes le texte français ci-dessus.",

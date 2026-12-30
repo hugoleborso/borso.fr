@@ -136,6 +136,28 @@ describe('FailureNotice', () => {
     await waitFor(() => expect(readAlerts()).toEqual([]));
   });
 
+  it('reads again what it says could not be loaded, and nothing else', async () => {
+    const readAgain = vi.fn<() => Promise<unknown>>(refuseRead);
+    const readOnce = vi.fn(async () => await Promise.resolve([]));
+    await client.query({ queryKey: ['bars'], queryFn: readOnce });
+    render(around(client, <SongsScreen read={readAgain} />));
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    const readsBefore = readAgain.mock.calls.length;
+    readAgain.mockResolvedValue([]);
+    fireEvent.click(retry);
+    await screen.findByText('success');
+    expect(readAlerts()).toEqual([]);
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(readAgain).toHaveBeenCalledTimes(readsBefore + 1);
+    expect(readOnce).toHaveBeenCalledOnce();
+  });
+
+  it('offers no other try for a record that is gone', async () => {
+    render(around(client, <SongsScreen read={readDeletedSong} />));
+    await screen.findByRole('alert');
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+  });
+
   it('tells a failed read over a saved copy', async () => {
     client.setQueryData(SONGS_KEY, [], { updatedAt: 1 });
     render(around(client, <SongsScreen read={refuseRead} />));

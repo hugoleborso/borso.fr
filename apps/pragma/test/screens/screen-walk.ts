@@ -30,6 +30,7 @@ import {
   PLAYLIST_ANSWERS,
   UNKNOWN_SONG_ANSWERS,
   UNREAD_ANSWERS,
+  UNREAD_SLOTS_ANSWERS,
 } from './states.fixture';
 
 type Listed = Omit<WalkedScreen, 'name' | 'address'> & {
@@ -336,6 +337,7 @@ const STATE_SCREENS: readonly Listed[] = [
     route,
     ...failed('unread', UNREAD_ANSWERS),
   })),
+  { route: '/sessions/slots', ...failed('unread', UNREAD_SLOTS_ANSWERS) },
   {
     route: '/catalog/:songId',
     ...failed('unknown song', UNKNOWN_SONG_ANSWERS),

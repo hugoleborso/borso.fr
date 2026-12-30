@@ -137,6 +137,17 @@ describe('the changes of the band', () => {
     expect(phone.listTitles()).toEqual(['Karma', 'Maniac']);
   });
 
+  it('makes the reads of a changed list that are kept outside the lists read again', async () => {
+    await open();
+    phone.queryClient.setQueryData(['songs', 'near'], []);
+    phone.queryClient.setQueryData(['bars', 'near'], []);
+    await phone.editSong('song-1', { title: 'Karma' }).answered;
+    await vi.waitFor(() =>
+      expect(phone.queryClient.getQueryState(['songs', 'near'])?.isInvalidated).toBe(true),
+    );
+    expect(phone.queryClient.getQueryState(['bars', 'near'])?.isInvalidated).toBe(false);
+  });
+
   it('sends nothing for a form saved with nothing changed', async () => {
     await open();
     await expect(phone.editSong('song-1', { title: 'Creep' }).answered).resolves.toBeNull();

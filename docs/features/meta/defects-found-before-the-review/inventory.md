@@ -29,6 +29,8 @@ maintainer inherits checks that were tried on the defects they refuse.
 | 16 | 17 places of six applications replaced a page already read by an error when its refresh failed. An Archipel game in progress could read as one that does not exist | each query state read while row 15 was converted | dantotsu: a-name-moved-no-decision |
 | 17 | Talos's sign-in page showed its title alone once the first reading of the session had failed. The openings search of Borsouvertures lost its button to show every opening when the text typed was one accent | the same conversion | dantotsu: a-name-moved-no-decision |
 | 18 | Ten adapters moved to `packages/shared` left their external systems undeclared in the maps. Four other dependencies had never been declared | `scripts/architecture/architecture-graph.ts --check-externals`, 2026-12-30 | the check follows the shared modules an application imports |
+| 19 | A first reading that failed left no way to try again: blank account and organiser pages in Last Loop, a game said not to exist in Archipel, a sentence with no button in Pragma | the three technical reviews of 2026-12-30, in `validation/` | the retry of each reading is held by a test of its application |
+| 20 | Talos measured a long name once per letter to cut each line of its graph. On one core with the longest names, the page answered nothing for 10 s in 7 runs of 7, and in none of 5 after | a red `screens (talos)` of CI, then a CPU profile | a test bounds the number of measures |
 
 ## Behaviours
 
@@ -41,8 +43,9 @@ maintainer inherits checks that were tried on the defects they refuse.
    - A configuration at the root of an application, a stylesheet, or a table that imports from its application is accepted.
 7. A hook judges a command in the checkout its `cd` reaches. A move it cannot read, as `cd ~/x`, leaves it on the last folder it could read.
    - For a merge, the checkout the call starts in is judged too, because the merge ends the container that holds both.
-8. A calculation that combines two facts or orders two amounts, outside a `.core.ts` or a `.utils.ts`, is refused whatever name holds it. A fact is a value named as a claim, as standard 02 defines it. What each screen and each API answers is unchanged, rows 16 and 17 aside.
-9. In every application, a refresh that fails leaves on screen the page already read. A first reading that fails still shows its error and a way to try again.
+8. A calculation that combines two facts or orders two amounts, outside a `.core.ts` or a `.utils.ts`, is refused whatever name holds it. A fact is a value named as a claim, as standard 02 defines it. What each screen and each API answers is unchanged, rows 16, 17, 19 and 20 aside.
+9. In every application, a refresh that fails leaves on screen the page already read. A first reading that fails shows its error and a way to try again.
+   - A reading the page can do without, such as an alert switch, says nothing. A record that is gone offers no other try.
 10. Talos's sign-in page offers « Réessayer » when the first reading of the session failed.
 11. The openings search of Borsouvertures keeps its button to show every opening when the text typed holds no letter.
 12. The offline changes of Pragma leave in order, keep what the server refused to be told, and come back after a reload, as before their code moved.

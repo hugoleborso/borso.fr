@@ -6,8 +6,9 @@ import { api, readApiError } from '../api';
 export const runnerKeys = {
   all: ['runners'] as const,
   roster: (editionSlug: string) => [...runnerKeys.all, 'roster', editionSlug] as const,
+  details: () => [...runnerKeys.all, 'detail'] as const,
   detail: (editionSlug: string, runnerSlug: string) =>
-    [...runnerKeys.all, 'detail', editionSlug, runnerSlug] as const,
+    [...runnerKeys.details(), editionSlug, runnerSlug] as const,
 };
 
 export interface CreateRunnerVariables {

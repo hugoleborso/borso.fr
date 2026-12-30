@@ -33,6 +33,7 @@ export interface FailureNoticeStore {
   readonly isNetworkFailing: () => boolean;
   readonly readFailedRead: () => FailedReadKey | null;
   readonly readFailedChange: () => FailedChangeKey | null;
+  readonly readAgain: () => void;
   readonly dismissFailedChanges: () => void;
 }
 
@@ -194,6 +195,9 @@ function createFailureNoticeStore(client: QueryClient): FailureNoticeStore {
     readFailedRead: () =>
       selectFailedReadKey(client.getQueryCache().getAll().flatMap(listQueryFailures)),
     readFailedChange: () => selectUntoldChange(failedChanges, saidChanges),
+    readAgain: () => {
+      void client.refetchQueries({ predicate: (query) => listQueryFailures(query).length > 0 });
+    },
     dismissFailedChanges: () => {
       failedChanges = [];
       tellListeners();

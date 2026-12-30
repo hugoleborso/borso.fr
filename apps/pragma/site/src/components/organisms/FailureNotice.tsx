@@ -8,6 +8,7 @@ import {
   noteBandRefusalShown,
   sendBandRefusalAgain,
 } from '../../lib/band/band.setup';
+import type { FailedReadKey } from '../../lib/failure-notice.core';
 import {
   failureNoticeOf,
   hasSceneNotice,
@@ -19,10 +20,10 @@ import {
   reserveRoomForFailureNotice,
   reserveRoomForSceneNotice,
 } from '../../lib/page-header-room.adapter';
-import { composeClassName } from '../atoms/class-name.utils';
+import { Button } from '../atoms/Button';
 import { IconButton } from '../atoms/IconButton';
 import { RefusedChanges } from '../molecules/RefusedChanges';
-import { type FailurePlace, isFailureStripShown } from './failure-strip.core';
+import { type FailurePlace, isFailureStripShown, isReadAgainOffered } from './failure-strip.core';
 
 export interface FailureNoticeProps {
   readonly place?: FailurePlace;
@@ -42,6 +43,28 @@ const LOOK_BY_PLACE = {
     takePlace: standInForPageNotice,
   },
 } as const satisfies Readonly<Record<FailurePlace, object>>;
+
+interface FailedReadProps {
+  readonly failedReadKey: FailedReadKey;
+  readonly onReadAgain: () => void;
+}
+
+function FailedRead({ failedReadKey, onReadAgain }: FailedReadProps): JSX.Element {
+  const { t } = useTranslation();
+  const isOffered = isReadAgainOffered(failedReadKey);
+  return (
+    <div className="flex items-center gap-2 pr-1 pl-4">
+      <p role="alert" className={LINE_CLASS}>
+        {t(failedReadKey)}
+      </p>
+      {isOffered ? (
+        <Button variant="quiet" size="sm" icon="refresh" onClick={onReadAgain}>
+          {t('common.readAgain')}
+        </Button>
+      ) : null}
+    </div>
+  );
+}
 
 // @FollowsBlueprint organism-query-owning
 export function FailureNotice({ place = 'over-page' }: FailureNoticeProps): JSX.Element {
@@ -73,9 +96,7 @@ export function FailureNotice({ place = 'over-page' }: FailureNoticeProps): JSX.
           className="flex flex-col border-b border-rule bg-danger-soft pt-[env(safe-area-inset-top)] text-meta text-danger low-phone:text-label"
         >
           {failedReadKey === null ? null : (
-            <p role="alert" className={composeClassName(LINE_CLASS, 'px-4')}>
-              {t(failedReadKey)}
-            </p>
+            <FailedRead failedReadKey={failedReadKey} onReadAgain={notice.readAgain} />
           )}
           <RefusedChanges
             refused={refused}

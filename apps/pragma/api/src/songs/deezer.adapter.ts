@@ -13,7 +13,7 @@ import {
   readDeezerPreviewUrl,
 } from './deezer.core';
 import { rankExternalHits } from './search-ranking.core';
-import { computeRateWaitMs } from '../helpers/rate-slot/rate-slot.core';
+import { computeRateWaitMs } from '../helpers/rate-slot/rate-slot.utils';
 import { addWideEventFields, measureOutboundCall } from '@borso/shared/observability/wide-event';
 
 const DEEZER_SEARCH_URL = 'https://api.deezer.com/search';

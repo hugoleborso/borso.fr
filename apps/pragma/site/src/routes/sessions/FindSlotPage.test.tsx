@@ -10,6 +10,7 @@ import {
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
 import { BAND_CALENDAR_ID, bandCalendarSubscribeAddress } from '../../lib/band-calendar.utils';
+import { FailureNotice } from '../../components/organisms/FailureNotice';
 import { FindSlotPage } from './FindSlotPage';
 import { SessionsPage } from './SessionsPage';
 import { BandProvider } from '../../lib/band/band-provider.test-utils';
@@ -105,6 +106,31 @@ describe('finding a slot', () => {
     await renderAt(<FindSlotPage />, '/sessions/slots');
     await waitFor(() => expect(screen.queryByText('Loading…')).toBeNull());
     expect(screen.queryByRole('list', { name: 'Next free slots' })).toBeNull();
+  });
+
+  it('reads the slots again on demand when their first reading failed', async () => {
+    let areSlotsRefused = true;
+    stub?.restore();
+    stub = stubFetch((request) =>
+      Promise.resolve(
+        areSlotsRefused && new URL(request.url).pathname === '/api/free-slots'
+          ? jsonResponse({ error: 'unexpected-failure' }, 500)
+          : answerApi(request),
+      ),
+    );
+    await renderAt(
+      <>
+        <FailureNotice />
+        <FindSlotPage />
+      </>,
+      '/sessions/slots',
+    );
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    areSlotsRefused = false;
+    fireEvent.click(retry);
+    const slots = await screen.findByRole('list', { name: 'Next free slots' });
+    expect(within(slots).getAllByRole('listitem')).toHaveLength(SLOTS.length);
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('offers a secondary subscription to the band calendar in its header', async () => {

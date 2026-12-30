@@ -16,6 +16,7 @@ import { Button } from '../atoms/Button';
 import { SegmentedChoice } from '../atoms/SegmentedChoice';
 import { Show } from '../atoms/Show';
 import { BottomSheet } from '../molecules/BottomSheet';
+import { WhenRead } from '../molecules/WhenRead';
 import { type AdminErrorMessage, type SheetRefusal, selectSheetFailure } from './admin-errors.core';
 import { nameFailure, selectShownNames } from './send-refusal.core';
 import { selectSeatStatusLabelKey } from './registration-status.core';
@@ -110,11 +111,11 @@ export function RegistrationsPanel({
       </Show>
       <Show when={view === 'list'}>
         <Show when={!isRefusalLong}>
-          <p className="m-0 shrink-0 font-mono text-[11px] short:leading-tight uppercase tabular-nums text-ink-3">
-            {registrations.data === undefined
-              ? t('common.loading')
-              : t('admin.registrations.counts', { ...counts })}
-          </p>
+          <WhenRead isRead={registrations.data !== undefined}>
+            <p className="m-0 shrink-0 font-mono text-[11px] short:leading-tight uppercase tabular-nums text-ink-3">
+              {t('admin.registrations.counts', { ...counts })}
+            </p>
+          </WhenRead>
         </Show>
         <Show when={registrations.data !== undefined && rows.length === 0}>
           <p className="m-0 text-ink-3">{t('admin.registrations.empty')}</p>

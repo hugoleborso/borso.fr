@@ -12,7 +12,9 @@ import { ButtonLink } from '../atoms/ButtonLink';
 import { Icon } from '../atoms/Icon';
 import { Show } from '../atoms/Show';
 import { formatRank } from '../molecules/leaderboard-chip.utils';
+import { RetryNote } from '../molecules/RetryNote';
 import { StandingMark } from '../molecules/StandingMark';
+import { isFirstReadFailed } from './first-read-failure.core';
 
 const STANDING_ICON_SIZE_PX = 44;
 
@@ -60,10 +62,16 @@ export function ArchivedEditionCard({ edition, locale }: ArchivedEditionCardProp
             </span>
           </div>
         </div>
-        <Show when={archive.isLoadingError}>
-          <p className="m-0 border-t-2 border-dashed border-ink px-4 py-3 text-ink-3">
-            {t('archives.standings-unavailable')}
-          </p>
+        <Show when={isFirstReadFailed(archive)}>
+          <div className="border-t-2 border-dashed border-ink px-4 py-3 snug:py-1">
+            <RetryNote
+              sentence={t('archives.standings-unavailable')}
+              isReadingAgain={archive.isFetching}
+              onReadAgain={() => {
+                void archive.refetch();
+              }}
+            />
+          </div>
         </Show>
         <ol
           aria-label={t('archives.podium-label', { edition: edition.displayName })}

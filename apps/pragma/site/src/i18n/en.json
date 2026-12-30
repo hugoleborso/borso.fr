@@ -292,6 +292,7 @@
     "search": "Search",
     "searchFailed": "The search could not be reached. Try again in a moment.",
     "sendAgain": "Send again",
+    "readAgain": "Try again",
     "showRefused": "Show",
     "waitingChanges_one": "{{count}} change waiting to be sent",
     "waitingChanges_other": "{{count}} changes waiting to be sent",

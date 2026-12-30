@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { listPresent } from '../../lib/optional.utils';
 import type { RaceEditionDto, RankedRunnerDto, StationDto } from '../../lib/race.types';
 import { Show } from '../atoms/Show';
+import { WhenRead } from '../molecules/WhenRead';
 import { TabButton } from '../atoms/TabButton';
 import { CourseMap } from './CourseMap';
 import { ElevationProfile } from './ElevationProfile';
@@ -107,9 +108,11 @@ export function CourseCard({
         <Show when={selected === 'runner'}>
           {runner}
           <Show when={runner?.length === 0}>
-            <p className="m-0 p-3 text-ink-3">
-              {t(areRunnersRead ? 'course-card.no-runner' : 'common.loading')}
-            </p>
+            <div className="p-3">
+              <WhenRead isRead={areRunnersRead}>
+                <p className="m-0 text-ink-3">{t('course-card.no-runner')}</p>
+              </WhenRead>
+            </div>
           </Show>
         </Show>
       </div>

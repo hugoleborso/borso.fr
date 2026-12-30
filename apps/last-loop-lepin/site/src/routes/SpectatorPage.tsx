@@ -124,10 +124,7 @@ export function SpectatorPage() {
 
   return (
     <>
-      <RaceReadState
-        isReading={currentEdition.isPending}
-        hasFailed={currentEdition.isLoadingError}
-      />
+      <RaceReadState isReading={currentEdition.isPending} />
       <Show when={isShowingAnnouncement(currentEdition.data !== undefined, edition)}>
         <EditionAnnouncement
           edition={edition}

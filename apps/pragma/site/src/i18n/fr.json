@@ -292,6 +292,7 @@
     "search": "Chercher",
     "searchFailed": "La recherche n'a pas répondu. Réessaie dans un instant.",
     "sendAgain": "Renvoyer",
+    "readAgain": "Réessayer",
     "showRefused": "Voir",
     "waitingChanges_one": "{{count}} modification en attente d'envoi",
     "waitingChanges_other": "{{count}} modifications en attente d'envoi",

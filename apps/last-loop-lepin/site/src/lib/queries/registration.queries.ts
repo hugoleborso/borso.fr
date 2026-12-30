@@ -21,7 +21,8 @@ export const registrationKeys = {
   unclaimed: (editionSlug: string) => [...registrationKeys.all, 'unclaimed', editionSlug] as const,
   profile: () => [...registrationKeys.all, 'profile'] as const,
   waiver: () => [...registrationKeys.all, 'waiver'] as const,
-  team: (code: string) => [...registrationKeys.all, 'team', code] as const,
+  teams: () => [...registrationKeys.all, 'team'] as const,
+  team: (code: string) => [...registrationKeys.teams(), code] as const,
   admin: (editionSlug: string) => [...registrationKeys.all, 'admin', editionSlug] as const,
   adminAction: () => [...registrationKeys.all, 'admin-action'] as const,
 };

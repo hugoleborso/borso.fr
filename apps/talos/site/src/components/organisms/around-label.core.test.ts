@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   buildLabelFont,
   isOverlapping,
@@ -55,6 +55,17 @@ describe('wrapLabel', () => {
       'c',
     ]);
   });
+
+  it.each([0, 60])(
+    'measures each letter of an endless word a few times, in a room of %i',
+    (room) => {
+      const LETTERS = 1_000;
+      const HALVINGS = Math.ceil(Math.log2(LETTERS)) + 1;
+      const measured = vi.fn(measureText);
+      wrapLabel({ title: 'a'.repeat(LETTERS), role: '', dateLine: '' }, room, measured);
+      expect(measured.mock.calls.length).toBeLessThan(LETTERS * HALVINGS + LETTERS);
+    },
+  );
 
   it('shortens a name past its fourth line, inside the same room, and keeps one of four lines', () => {
     const label = { title: 'Anna Bella Carla Diana', role: '', dateLine: '' };

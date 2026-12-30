@@ -14,7 +14,9 @@ export function WhenRead({ isRead, children }: WhenReadProps) {
     <>
       <Show when={isRead}>{children}</Show>
       <Show when={!isRead}>
-        <p className="m-0 text-ink-3">{t('common.loading')}</p>
+        <p className="m-0 text-ink-3 group-has-[[data-first-read-failed]]/app:hidden">
+          {t('common.loading')}
+        </p>
       </Show>
     </>
   );

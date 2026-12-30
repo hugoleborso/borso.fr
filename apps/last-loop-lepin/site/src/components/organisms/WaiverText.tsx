@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { listPresent } from '../../lib/optional.utils';
 import { useCurrentWaiver } from '../../lib/queries/registration.queries';
-import { ErrorText } from '../atoms/ErrorText';
 import { MonoNote } from '../atoms/MonoNote';
 import { Show } from '../atoms/Show';
+import { RetryNote } from '../molecules/RetryNote';
+import { isFirstReadFailed } from './first-read-failure.core';
 
 const SHORT_HASH_LENGTH = 12;
 
@@ -14,8 +15,14 @@ export function WaiverText() {
 
   return (
     <>
-      <Show when={waiver.isLoadingError}>
-        <ErrorText>{t('waiver.unavailable')}</ErrorText>
+      <Show when={isFirstReadFailed(waiver)}>
+        <RetryNote
+          sentence={t('waiver.unavailable')}
+          isReadingAgain={waiver.isFetching}
+          onReadAgain={() => {
+            void waiver.refetch();
+          }}
+        />
       </Show>
       {listPresent(waiver.data?.waiver).map((current) => (
         <article key={current.version} className="flex flex-col gap-4">

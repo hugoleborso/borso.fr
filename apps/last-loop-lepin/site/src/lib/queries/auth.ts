@@ -16,16 +16,16 @@ export interface TestSignInVariables {
   readonly displayName: string;
 }
 
-type CachedSignedInAccount = InferResponseType<typeof api.api.auth.me.$get>;
+export type SignedInAccountAnswer = InferResponseType<typeof api.api.auth.me.$get>;
 
 export async function writeTheSignedInAccount(
   queryClient: QueryClient,
-  account: CachedSignedInAccount['account'],
+  account: SignedInAccountAnswer['account'],
 ): Promise<void> {
   await queryClient.cancelQueries({ queryKey: authKeys.signedInAccount() });
   queryClient.removeQueries({ queryKey: registrationKeys.everyMine() });
   queryClient.removeQueries({ queryKey: registrationKeys.profile() });
-  queryClient.setQueryData<CachedSignedInAccount>(authKeys.signedInAccount(), { account });
+  queryClient.setQueryData<SignedInAccountAnswer>(authKeys.signedInAccount(), { account });
 }
 
 export function useSignInConfiguration() {
