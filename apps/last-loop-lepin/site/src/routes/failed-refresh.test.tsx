@@ -154,12 +154,21 @@ function hasFailed(query: Query): boolean {
   return query.state.status === 'error' && query.state.data !== undefined;
 }
 
-async function openThenLose(page: React.ReactNode, path: string, answers: object) {
+function refuseConnection(): Response {
+  throw new TypeError('Failed to fetch');
+}
+
+async function openThenLose(
+  page: React.ReactNode,
+  path: string,
+  answers: object,
+  fail: () => Response = refuseConnection,
+) {
   const everyAnswer: Readonly<Record<string, unknown>> = { ...ANSWERS, ...answers };
   const connection = { isLost: false };
   vi.stubGlobal('fetch', async (input: string | URL | Request) => {
     const { pathname } = new URL(input instanceof Request ? input.url : input, 'http://test');
-    if (connection.isLost && pathname === path) throw new TypeError('Failed to fetch');
+    if (connection.isLost && pathname === path) return Promise.resolve(fail());
     return Promise.resolve(Response.json(everyAnswer[pathname] ?? {}));
   });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -198,6 +207,16 @@ describe('a page whose refresh fails over what it has already read', () => {
       expect(document.body.textContent).toBe(before);
     },
   );
+
+  it('keeps the team on screen, and does not say it unknown, once the server no longer finds it', async () => {
+    const loseTheTeam = await openThenLose(teamJoin.page, TEAM_PATH, {}, () =>
+      Response.json({ error: 'team-not-found' }, { status: 404 }),
+    );
+    expect(await screen.findByText('Les Lacustres')).toBeDefined();
+    await loseTheTeam();
+    expect(screen.getByText('Les Lacustres')).toBeDefined();
+    expect(screen.queryByText(english.team['join-not-found'])).toBeNull();
+  });
 
   it('keeps what a runner has typed in the shotgun form', async () => {
     const loseTheRefresh = await openThenLose(<ShotgunPage />, REGISTRATION_PATH, {});

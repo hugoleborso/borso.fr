@@ -269,9 +269,7 @@ describe('a page whose first reading fails', () => {
 
   it('names a lost connection', async () => {
     openAt('/compte', {}, { [ACCOUNT]: 0 });
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      english['self-punch']['no-connection'],
-    );
+    expect((await screen.findByRole('alert')).textContent).toBe(english.common['unread-offline']);
   });
 
   it('keeps the sentence and holds the button while it reads again', async () => {

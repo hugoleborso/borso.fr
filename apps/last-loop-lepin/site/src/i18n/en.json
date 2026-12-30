@@ -2,6 +2,7 @@
   "common": {
     "loading": "Loading…",
     "unread": "Loading failed.",
+    "unread-offline": "No connection.",
     "empty-value": "—",
     "choose-file": "Choose a file",
     "ex-aequo": "ex aequo",

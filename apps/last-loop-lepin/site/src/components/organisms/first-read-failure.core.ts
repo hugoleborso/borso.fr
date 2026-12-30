@@ -97,11 +97,16 @@ export function isFirstReadFailed(read: {
   return !hasRead(read) && read.errorUpdateCount > 0;
 }
 
-export type FirstReadKey = RegistrationErrorKey | 'common.unread';
+export type FirstReadKey = RegistrationErrorKey | 'common.unread' | 'common.unread-offline';
+
+const KEY_BESIDE_THE_BUTTON: Partial<Record<RegistrationErrorKey, FirstReadKey>> = {
+  'registration.error.generic': 'common.unread',
+  'self-punch.no-connection': 'common.unread-offline',
+};
 
 function selectSentenceKey(error: unknown): FirstReadKey {
   const key = selectRegistrationErrorKey(error);
-  return key === 'registration.error.generic' ? 'common.unread' : key;
+  return KEY_BESIDE_THE_BUTTON[key] ?? key;
 }
 
 // @FollowsBlueprint core-message-selection

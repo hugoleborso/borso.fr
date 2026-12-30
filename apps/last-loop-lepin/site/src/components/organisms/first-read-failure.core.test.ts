@@ -61,7 +61,7 @@ describe('selectFirstReadFailure', () => {
         [waitingRead(MINE), lost, failedRead(ACCOUNT)],
         pageAt('account'),
       ),
-    ).toBe('self-punch.no-connection');
+    ).toBe('common.unread-offline');
   });
 
   it('names nothing when a later read fails over an answer', () => {

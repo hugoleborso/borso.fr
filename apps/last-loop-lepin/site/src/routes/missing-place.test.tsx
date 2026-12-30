@@ -57,7 +57,7 @@ const STATES = [
     state: 'the account cannot be read',
     path: ACCOUNT_PATH,
     answer: loseConnection,
-    select: (texts: typeof english) => texts['self-punch']['no-connection'],
+    select: (texts: typeof english) => texts.common['unread-offline'],
   },
   {
     state: 'the place cannot be read',
