@@ -106,3 +106,6 @@
 2026-12-30	knowledge-triggers	context	1
 2026-12-30	notification-gets-no-reply	context	1
 2026-12-30	worktree-dependencies	context	6
+2026-12-30	no-discarding-reset	refuse	1
+2026-12-30	notification-gets-no-reply	context	10
+2026-12-30	session-start	context	1

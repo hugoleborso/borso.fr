@@ -100,6 +100,7 @@ and draws it.
 | const isPending = registerPunch.isPending \|\| recordPassage.isPending; | `node_modules/.bin/oxlint`, on a component with that line | refused |
 | Two amounts compared, stored in a `const`, passed as a property or returned by a hook | `node_modules/.bin/oxlint`, on a component with each | refused |
 | Two amounts compared in a guard clause, a filter, an object or the key of a table | `node_modules/.bin/oxlint`, on a component with each | refused |
+| Two booleans whose names claim nothing, `a.late && a.done`, or facts put in a list, `[isA, isB].every(Boolean)` | `node_modules/.bin/oxlint`, on a component with each | passes |
 | A fallback that decides, `q.count ?? 0` | `lint-rules/conditions-live-in-pure-functions.js`, run on it | passes |
 | A business limit held in a schema, `.max(80)` | `lint-rules/conditions-live-in-pure-functions.js`, read. It sees no comparison | passes |
 | A pure function that decides wrong, with a test that agrees | `pnpm exec stryker run`, which starts from the code | passes |

@@ -41,7 +41,7 @@ maintainer inherits checks that were tried on the defects they refuse.
    - A configuration at the root of an application, a stylesheet, or a table that imports from its application is accepted.
 7. A hook judges a command in the checkout its `cd` reaches. A move it cannot read, as `cd ~/x`, leaves it on the last folder it could read.
    - For a merge, the checkout the call starts in is judged too, because the merge ends the container that holds both.
-8. A calculation that combines two facts or orders two amounts, outside a `.core.ts` or a `.utils.ts`, is refused whatever name holds it. What each screen and each API answers is unchanged, rows 16 and 17 aside.
+8. A calculation that combines two facts or orders two amounts, outside a `.core.ts` or a `.utils.ts`, is refused whatever name holds it. A fact is a value named as a claim, as standard 02 defines it. What each screen and each API answers is unchanged, rows 16 and 17 aside.
 9. In every application, a refresh that fails leaves on screen the page already read. A first reading that fails still shows its error and a way to try again.
 10. Talos's sign-in page offers « Réessayer » when the first reading of the session failed.
 11. The openings search of Borsouvertures keeps its button to show every opening when the text typed holds no letter.

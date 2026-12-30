@@ -21,6 +21,7 @@ describe('selectSendReason', () => {
     [400, 'race-not-started', 'admin.punch.loop-not-started'],
     [400, 'race-finished', 'self-punch.rejected.race-finished'],
     [409, 'already-punched-this-loop', 'admin.punch.already-punched'],
+    [409, 'already-passed', 'admin.punch.already-punched'],
     [400, 'already-out', 'admin.punch.already-out'],
     [400, 'runner-not-in-race', 'admin.punch.runner-not-in-edition'],
     [400, 'unknown-station', 'admin.punch.station-gone'],
