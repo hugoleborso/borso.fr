@@ -13,7 +13,7 @@ import type { OpenSheet } from '@site/components/organisms/GameSheets';
 import { HandRow } from '@site/components/organisms/HandRow';
 import { TableSideColumn } from '@site/components/organisms/TableSideColumn';
 import { RushOfferBar } from '@site/components/organisms/rush/RushOfferBar';
-import { selectBuildAccess } from '@site/lib/build-access.core';
+import { selectActionRowPlace, selectBuildAccess } from '@site/lib/build-access.core';
 import type { BuildChoice, BuildTileState } from '@site/lib/build-choices.core';
 import { useCardAim } from '@site/lib/card-aim.hook';
 import * as cities from '@site/lib/cities-screen.core';
@@ -123,6 +123,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
       setChosenBuild(nextBuild);
     });
 
+  const actionRowPlace = selectActionRowPlace(isWide, isSpectating);
   const actionRow = (
     <GameActionRow
       mode={mode}
@@ -257,7 +258,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
             )}
           </GameFloats>
         </div>
-        {isWide ? null : actionRow}
+        {actionRowPlace === 'under-the-board' ? actionRow : null}
         <div className="contents lg:flex lg:shrink-0 lg:items-end lg:justify-end lg:gap-1">
           {isSpectating ? null : (
             <div className="contents lg:block lg:min-w-0 lg:flex-1 lg:pb-1.5">
@@ -273,7 +274,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
               />
             </div>
           )}
-          {isWide && !isSpectating ? actionRow : null}
+          {actionRowPlace === 'beside-the-hand' ? actionRow : null}
         </div>
       </div>
       <DecisionSheets view={view} panels={panels} nameOf={nameOf} onSend={send} />

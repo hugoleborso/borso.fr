@@ -1,7 +1,7 @@
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { RobotFace } from '@site/components/atoms/RobotFace';
 import { listShownCards, type LogPart } from '@site/lib/log-entries.core';
-import { fitLine, isLineCrowded, type LineFit, type LogSeat } from '@site/lib/log-line.core';
+import { describeLogLine, type LineFit, type LogSeat } from '@site/lib/log-line.core';
 import { clsx } from 'clsx';
 import type { ReactNode } from 'react';
 import { ConceptIcon } from './ConceptIcon';
@@ -173,10 +173,9 @@ export function LogLine({
   isRefusal = false,
   isCompact = false,
 }: LogLineProps) {
-  const isNamed = actor !== null && !(isRefusal && isCompact);
-  const isSmall = isLineCrowded(parts);
-  const isBetweenSeats = isCompact && parts.some((part) => part.kind === 'seat');
-  const fit = isCompact && !isRefusal && !isBetweenSeats ? fitLine(parts) : null;
+  const view = describeLogLine({ actor, parts, isRefusal, isCompact });
+  const { namedActor, isSmall, isBetweenSeats, fit } = view;
+  const isNamed = namedActor !== null;
   const shownParts = (
     <>
       {(fit?.parts ?? parts).map((part, index) => (
@@ -207,9 +206,9 @@ export function LogLine({
       )}
       title={sentence}
     >
-      {isNamed ? (
+      {namedActor === null ? null : (
         <>
-          <SeatFace colour={actor.colour} isBot={actor.isBot} size={FACE_SIZE} withBust />
+          <SeatFace colour={namedActor.colour} isBot={namedActor.isBot} size={FACE_SIZE} withBust />
           <span
             className={clsx('truncate text-base font-semibold', {
               'min-w-12': isCompact,
@@ -219,10 +218,10 @@ export function LogLine({
             })}
             data-log-name
           >
-            {actor.name}
+            {namedActor.name}
           </span>
         </>
-      ) : null}
+      )}
       {fit === null ? (
         <span
           className={clsx(

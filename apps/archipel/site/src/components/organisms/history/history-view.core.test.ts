@@ -1,6 +1,6 @@
 import type { HistoryEntry } from '@site/lib/history/history.queries';
 import { describe, expect, it } from 'vitest';
-import { listHistoryRows, selectNextModeFilter } from './history-view.core';
+import { describeHistoryScreen, listHistoryRows, selectNextModeFilter } from './history-view.core';
 
 function entry(code: string, overrides: Partial<HistoryEntry> = {}): HistoryEntry {
   return {
@@ -55,5 +55,43 @@ describe('the rows the history screen lists', () => {
     expect(selectNextModeFilter('all')).toBe('classic');
     expect(selectNextModeFilter('classic')).toBe('rush');
     expect(selectNextModeFilter('rush')).toBe('all');
+  });
+});
+
+describe('what the history screen shows', () => {
+  const NOTHING_FAILED = { isLoadingError: false, isFetchNextPageError: false };
+  const describePages = (pages: typeof PAGES | undefined, tab: 'all' | 'groups' = 'all') =>
+    describeHistoryScreen({
+      history: { data: pages && { pages }, ...NOTHING_FAILED },
+      tab,
+      mode: 'all',
+    });
+
+  it('lists the rows of the tab', () => {
+    expect(describePages(PAGES, 'groups')).toStrictEqual({
+      rows: [GROUPED],
+      isFailureShown: false,
+      isNoGameNoted: false,
+    });
+  });
+
+  it('notes that there is no game once the history is read, not before', () => {
+    expect(describePages([]).isNoGameNoted).toBe(true);
+    expect(describePages(undefined)).toStrictEqual({
+      rows: [],
+      isFailureShown: false,
+      isNoGameNoted: false,
+    });
+  });
+
+  it('says so when the first page or the next one could not be read', () => {
+    const facts = { tab: 'all', mode: 'all' } as const;
+    const unread = { data: undefined, ...NOTHING_FAILED, isLoadingError: true };
+    const cut = { data: { pages: PAGES }, ...NOTHING_FAILED, isFetchNextPageError: true };
+    expect(describeHistoryScreen({ ...facts, history: unread }).isFailureShown).toBe(true);
+    expect(describeHistoryScreen({ ...facts, history: cut })).toMatchObject({
+      isFailureShown: true,
+      isNoGameNoted: false,
+    });
   });
 });

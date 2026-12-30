@@ -199,13 +199,13 @@ export function StatisticsScreen({ code, onBack }: StatisticsScreenProps) {
           },
         ]}
       />
-      {statistics.isSuccess ? <StatisticsBody answer={statistics.data} tab={tab} /> : null}
+      {statistics.data === undefined ? null : <StatisticsBody answer={statistics.data} tab={tab} />}
       {statistics.isPending ? (
         <p className="text-ink-soft py-8 text-center" aria-busy="true">
           {t('loading')}
         </p>
       ) : null}
-      {statistics.isError ? (
+      {statistics.isLoadingError ? (
         <div
           role="alert"
           className="flex flex-col items-center gap-2 py-8 text-center text-balance"

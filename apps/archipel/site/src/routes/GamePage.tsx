@@ -6,10 +6,10 @@ import { VictoryScreen } from '@site/components/organisms/VictoryScreen';
 import { loadSeatToken, saveSeatToken } from '@site/lib/device-profile.store';
 import { type RematchStep, selectRematchToJoin } from '@site/lib/rematch-step.core';
 import { useLiveGame } from '@site/lib/live-game.hook';
-import { isInvitationShown } from '@site/lib/lobby-screen.core';
 import { navigateTo } from '@site/lib/navigation.store';
 import { useConfig, useGame, useStartRematch } from '@site/lib/queries/game.queries';
 import { useState } from 'react';
+import { selectGamePageStage } from './game-page.core';
 
 interface GamePageProps {
   readonly code: string;
@@ -38,19 +38,19 @@ export function GamePage({ code }: GamePageProps) {
     rematch.mutate(undefined, { onSuccess: openRematch });
   };
 
-  if (game.isPending) return <GameLoading />;
-  if (game.isError) return <GameMissing />;
-  const cache = game.data;
-  const isInvitation = isInvitationShown(token, hasAnsweredInvitation);
+  const stage = selectGamePageStage({ game, token, hasAnsweredInvitation });
+  if (stage.kind === 'loading') return <GameLoading />;
+  if (stage.kind === 'missing') return <GameMissing />;
+  const { cache } = stage;
   const joinAsGuest = () => {
     setToken(loadSeatToken(code));
     setHasAnsweredInvitation(true);
   };
-  if (cache.status === 'lobby' && isInvitation) {
+  if (stage.kind === 'invitation') {
     return <JoinScreen cache={cache} onJoined={joinAsGuest} />;
   }
-  if (cache.status === 'lobby') return <LobbyScreen cache={cache} token={token} />;
-  if (cache.status === 'finished') {
+  if (stage.kind === 'lobby') return <LobbyScreen cache={cache} token={token} />;
+  if (stage.kind === 'victory') {
     return (
       <VictoryScreen
         cache={cache}

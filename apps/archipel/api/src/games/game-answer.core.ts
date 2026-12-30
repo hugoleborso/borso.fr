@@ -172,11 +172,32 @@ export function refuseSeatCount(
 export function refuseColour(
   seats: readonly StoredSeat[],
   seat: SeatIndex,
-  colour: PlayerColour,
+  colour: PlayerColour | undefined,
 ): GameErrorCode | null {
   return seats.some((stored) => stored.seatIndex !== seat && stored.colour === colour)
     ? 'colour-taken'
     : null;
+}
+
+export interface LobbyChangeRequest {
+  readonly seat: SeatIndex;
+  readonly hostSeat: SeatIndex;
+  readonly seats: readonly StoredSeat[];
+  readonly seatCount: number;
+  readonly changesSettings: boolean;
+  readonly bots: readonly BotSeatChoice[] | undefined;
+  readonly colour: PlayerColour | undefined;
+}
+
+export function refuseLobbyChange(request: LobbyChangeRequest): GameErrorCode | null {
+  const { seat, seats, seatCount, bots, colour } = request;
+  const isHostChange = request.changesSettings || bots !== undefined;
+  if (isHostChange && seat !== request.hostSeat) return 'not-host';
+  return (
+    refuseSeatCount(seats, seatCount, bots !== undefined) ??
+    (bots === undefined ? null : refuseBotSeats(bots, listHumanSeats(seats), seatCount)) ??
+    refuseColour(seats, seat, colour)
+  );
 }
 
 export function withRefusal(

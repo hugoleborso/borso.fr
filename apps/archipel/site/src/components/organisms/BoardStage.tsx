@@ -16,6 +16,7 @@ import { selectOwnColour } from '@site/lib/panel-status.core';
 import { type RefusedSpot, selectReplayedShake } from '@site/lib/refused-spot.core';
 import type { PressManner } from '@site/lib/board/board-targets.core';
 import type { PlannedBuild } from '@site/lib/planned-builds.core';
+import { selectWatchLabelKey } from '@site/lib/watchers.core';
 import { useIsWideTable } from '@site/lib/wide-table.hook';
 import type { SeatPaint } from '@site/styles/player-colours.utils';
 import { clsx } from 'clsx';
@@ -86,7 +87,7 @@ export function BoardStage(props: BoardStageProps) {
   const rollRevision = roll?.revision ?? null;
   const [restedRevision, setRestedRevision] = useState(rollRevision);
   const isTumbling = roll !== null && rollRevision !== restedRevision;
-  const isWatched = props.isSpectating || props.spectatorCount > 0;
+  const watchLabelKey = selectWatchLabelKey(props.isSpectating, props.spectatorCount);
   return (
     <div className="relative min-h-0 flex-1">
       <div className={clsx('h-full w-full', selectReplayedShake(refusal))}>
@@ -112,18 +113,16 @@ export function BoardStage(props: BoardStageProps) {
         onOpenMenu={props.onOpenMenu}
         onOpenReactions={props.onOpenReactions}
       />
-      {isWatched ? (
+      {watchLabelKey === null ? null : (
         <span
           className="bg-panel/90 text-ink absolute bottom-2 left-2 flex h-8 items-center gap-1 rounded-full px-2 text-sm"
           role="status"
-          aria-label={
-            props.isSpectating ? t('spectating') : t('spectators', { count: props.spectatorCount })
-          }
+          aria-label={t(watchLabelKey, { count: props.spectatorCount })}
         >
           <GameIcon concept="ui.spectator" size={16} />
           <span>{props.spectatorCount}</span>
         </span>
-      ) : null}
+      )}
       {isTumbling ? (
         <TumblingDice
           key={`tumble-${roll.revision}`}

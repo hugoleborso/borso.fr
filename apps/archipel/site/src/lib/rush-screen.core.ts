@@ -7,6 +7,8 @@ import {
   selectOwnSeat,
   type VoteTally,
 } from './game-screen.core';
+import { listShownCards, type ShownCard } from './log-entries.core';
+import { isOfferCrowded } from './log-line.core';
 
 // @FollowsBlueprint core-view-projection
 export function countRushVotes(view: SeatView): VoteTally {
@@ -52,6 +54,37 @@ export function canAcceptOffer(view: SeatView, offer: TradeOffer): boolean {
       action.offer === offer.id &&
       action.answer.kind === 'accept',
   );
+}
+
+export interface RushOfferFacts {
+  readonly offer: TradeOffer;
+  readonly offerCount: number;
+  readonly isSending: boolean;
+  readonly canAccept: boolean;
+}
+
+export interface RushOfferView {
+  readonly given: readonly ShownCard[];
+  readonly asked: readonly ShownCard[];
+  readonly isCounted: boolean;
+  readonly hasLongSide: boolean;
+  readonly isAcceptHeld: boolean;
+  readonly waitingCount: number | null;
+}
+
+const MOST_LARGE_KINDS_A_SIDE = 2;
+
+export function describeRushOffer(facts: RushOfferFacts): RushOfferView {
+  const given = listShownCards(facts.offer.give);
+  const asked = listShownCards(facts.offer.receive);
+  return {
+    given,
+    asked,
+    isCounted: isOfferCrowded([...given, ...asked]),
+    hasLongSide: Math.max(given.length, asked.length) > MOST_LARGE_KINDS_A_SIDE,
+    isAcceptHeld: facts.isSending || !facts.canAccept,
+    waitingCount: facts.offerCount > 1 ? facts.offerCount : null,
+  };
 }
 
 export interface GameLength {

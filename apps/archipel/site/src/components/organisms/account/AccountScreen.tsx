@@ -37,8 +37,7 @@ export function AccountScreen({ search, onBack, onLeaveLink }: AccountScreenProp
   const player = playerRead.data ?? null;
   const view = selectAccountView({
     resetToken,
-    readStatus: playerRead.status,
-    isGuest: player?.isGuest ?? null,
+    player: playerRead,
     panel,
   });
   const nickname = player?.nickname ?? '';

@@ -1,10 +1,13 @@
 import type { ActionRecord } from '@domain/action.types';
+import { makeFixtureSettings } from '@site/components/organisms/board-fixtures.core';
+import type { ReplaySource } from '@site/lib/replay/replay-answer.core';
 import { describe, expect, it } from 'vitest';
 import {
   findNextMark,
   findSeat,
   listAppliedCountsAfterRevisions,
   listSeatColours,
+  selectReplayStage,
 } from './replay-view.core';
 
 const SEATS = [
@@ -42,5 +45,39 @@ describe('what the replay screen derives from a game', () => {
     expect(marks).toStrictEqual([2, 4]);
     expect(findNextMark(marks, 2)).toBe(4);
     expect(findNextMark(marks, 4)).toBeNull();
+  });
+});
+
+const SOURCE: ReplaySource = {
+  code: 'KX7PQ',
+  settings: makeFixtureSettings('base'),
+  records: [recordAt(1)],
+};
+const ANSWER = { seats: SEATS, statistics: { keyMoments: [{ revision: 2 }, { revision: 4 }] } };
+const UNREAD = { data: undefined, isLoadingError: false };
+const FAILED = { data: undefined, isLoadingError: true };
+
+function read<Data>(data: Data) {
+  return { data, isLoadingError: false };
+}
+
+describe('selectReplayStage', () => {
+  it('plays once both the records and the seats are read', () => {
+    expect(selectReplayStage(read(SOURCE), read(ANSWER))).toStrictEqual({
+      kind: 'player',
+      source: SOURCE,
+      seats: SEATS,
+      keyRevisions: [2, 4],
+    });
+  });
+
+  it('waits for the half that is missing', () => {
+    expect(selectReplayStage(read(SOURCE), UNREAD)).toStrictEqual({ kind: 'loading' });
+    expect(selectReplayStage(UNREAD, read(ANSWER))).toStrictEqual({ kind: 'loading' });
+  });
+
+  it('fails when either half could not be read', () => {
+    expect(selectReplayStage(FAILED, UNREAD)).toStrictEqual({ kind: 'failed' });
+    expect(selectReplayStage(read(SOURCE), FAILED)).toStrictEqual({ kind: 'failed' });
   });
 });

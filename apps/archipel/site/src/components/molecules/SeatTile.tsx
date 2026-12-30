@@ -8,6 +8,8 @@ import { selectPanelStatusIcon } from '@site/lib/panel-status.core';
 import {
   isNamedLook,
   type CountsRoom,
+  type DiscRoom,
+  selectDiscRoom,
   type SeatLook,
   type StripSeat,
 } from '@site/lib/seat-strip.core';
@@ -65,8 +67,10 @@ const CARDS_CLASS: Readonly<Record<CountsRoom['cards'], string>> = {
   tight: 'gap-0.5 text-xs',
   packed: 'gap-px text-[0.6875rem]',
 };
-const CROWDED_DISC_SIZE = 23;
-const PACKED_DISC_SIZE = 22;
+const TIGHT_DISC_SIZES: Readonly<Record<Exclude<DiscRoom, 'roomy'>, number>> = {
+  crowded: 23,
+  packed: 22,
+};
 const CROWDED_RING_ROOM_CLASS = 'mx-px first:ml-0 last:mr-0 narrow:mx-[3px]';
 const POINTS_CLASS: Readonly<Record<CountsRoom['points'], string>> = {
   line: 'min-w-6 text-right type-23 [text-box:trim-both_cap_alphabetic]',
@@ -180,8 +184,7 @@ export function SeatTile({
 }: SeatTileProps) {
   const isUnder = look === 'open-over-name';
   const isNamed = isNamedLook(look);
-  const isPackedMark = room.isPacked && !isNamed;
-  const roomyDiscSize = isCrowded && !isNamed ? CROWDED_DISC_SIZE : DISC_SIZES[look];
+  const discRoom = selectDiscRoom(look, room, isCrowded);
   const roomyWidth = look === 'below' ? 'w-15 shrink-0 narrow:w-12' : 'w-15 shrink-0';
   const closedWidth = isCrowded ? 'w-11 shrink-0 narrow:w-10.5' : roomyWidth;
   const crowdedLift = room.isPacked ? null : 'pb-1';
@@ -207,12 +210,15 @@ export function SeatTile({
       )}
     >
       <span
-        className={clsx('flex shrink-0', isPackedMark ? '[--status-drop:0px]' : MARK_CLASS[look])}
+        className={clsx(
+          'flex shrink-0',
+          discRoom === 'packed' ? '[--status-drop:0px]' : MARK_CLASS[look],
+        )}
       >
         <SeatMark
           panel={panel}
           look={look}
-          size={isPackedMark ? PACKED_DISC_SIZE : roomyDiscSize}
+          size={discRoom === 'roomy' ? DISC_SIZES[look] : TIGHT_DISC_SIZES[discRoom]}
         />
       </span>
       {isNamed ? (

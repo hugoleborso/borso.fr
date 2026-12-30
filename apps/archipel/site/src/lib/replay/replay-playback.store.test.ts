@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createPlaybackStore, selectNextSpeed } from './replay-playback.store';
+import { createPlaybackStore } from './replay-playback.store';
 
 // @FollowsBlueprint test-pure-unit
 describe('the playback a replay screen subscribes to', () => {
@@ -57,9 +57,5 @@ describe('the playback a replay screen subscribes to', () => {
     expect(store.read().applied).toBe(10);
     store.seek(-3);
     expect(store.read().applied).toBe(0);
-  });
-
-  it('cycles through the speeds', () => {
-    expect([selectNextSpeed(1), selectNextSpeed(2), selectNextSpeed(4)]).toStrictEqual([2, 4, 1]);
   });
 });

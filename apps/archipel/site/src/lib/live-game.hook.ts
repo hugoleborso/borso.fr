@@ -9,9 +9,10 @@ import {
   buildSocketAddress,
   ENTRY_TIMEOUT_MILLISECONDS,
   isLogBehind,
-  isPageShown,
   LOG_CATCH_UP_MILLISECONDS,
   RECONNECT_DELAY_MILLISECONDS,
+  shouldCatchUp,
+  shouldReconnect,
 } from './live-game.core';
 import { fetchGame, gameKeys, requestAdvance } from './queries/game.queries';
 import { announceReaction } from './reaction.store';
@@ -111,7 +112,8 @@ export function useLiveGame(socketUrl: string | null, code: string, token: strin
       });
       opened.addEventListener('close', () => {
         clearTimeout(entryTimer);
-        if (isClosed || isParked || socket !== opened) return;
+        const isLatest = socket === opened;
+        if (!shouldReconnect({ isGameLeft: isClosed, isPageParked: isParked, isLatest })) return;
         reconnectTimer = setTimeout(() => {
           open();
           refetch();
@@ -126,7 +128,7 @@ export function useLiveGame(socketUrl: string | null, code: string, token: strin
     };
 
     const onVisibilityChange = () => {
-      if (isParked || !isPageShown(document.visibilityState)) return;
+      if (!shouldCatchUp(isParked, document.visibilityState)) return;
       catchUp();
     };
 

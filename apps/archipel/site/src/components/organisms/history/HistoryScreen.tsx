@@ -11,8 +11,8 @@ import { Funnel, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  describeHistoryScreen,
   type HistoryTab,
-  listHistoryRows,
   type ModeFilter,
   selectNextModeFilter,
 } from './history-view.core';
@@ -32,7 +32,7 @@ export function HistoryScreen({ onBack, onOpenSummary, onOpenGame }: HistoryScre
   const [tab, setTab] = useState<HistoryTab>('all');
   const [mode, setMode] = useState<ModeFilter>('all');
   const isFiltered = mode !== 'all';
-  const rows = listHistoryRows(history.data?.pages ?? [], tab, mode);
+  const view = describeHistoryScreen({ history, tab, mode });
   const open = (entry: HistoryEntry) => {
     const isFinished = entry.status === 'finished';
     if (isFinished) onOpenSummary(entry.code);
@@ -74,7 +74,7 @@ export function HistoryScreen({ onBack, onOpenSummary, onOpenGame }: HistoryScre
           },
         ]}
       />
-      {history.isError ? (
+      {view.isFailureShown ? (
         <div
           role="alert"
           className="flex flex-col items-center gap-2 py-8 text-center text-balance"
@@ -85,11 +85,11 @@ export function HistoryScreen({ onBack, onOpenSummary, onOpenGame }: HistoryScre
           </TableButton>
         </div>
       ) : null}
-      {history.isSuccess && rows.length === 0 ? (
+      {view.isNoGameNoted ? (
         <p className="text-ink-soft py-8 text-center text-balance">{t('empty')}</p>
       ) : null}
       <ul className="flex flex-col gap-[5px]" aria-busy={history.isPending}>
-        {rows.map((entry) => (
+        {view.rows.map((entry) => (
           <HistoryRow
             key={entry.code}
             entry={entry}

@@ -25,6 +25,8 @@ import {
   selectAnswerStatus,
   type StoredSeat,
   withRefusal,
+  type LobbyChangeRequest,
+  refuseLobbyChange,
 } from './game-answer.core';
 
 const ABSENCE: AbsenceSummary = {
@@ -318,5 +320,52 @@ describe('describeGameFacts', () => {
       'game.group_id': 'group-1',
     });
     expect(JSON.stringify(facts)).not.toMatch(/ABCD|WXYZ/u);
+  });
+});
+
+const BOT_CHOICE = { seat: 3, level: 'beginner', style: 'merchant' } as const;
+
+function change(overrides: Partial<LobbyChangeRequest> = {}): LobbyChangeRequest {
+  return {
+    seat: 0,
+    hostSeat: 0,
+    seats: [HOST, GUEST, BOT],
+    seatCount: 4,
+    changesSettings: false,
+    bots: undefined,
+    colour: undefined,
+    ...overrides,
+  };
+}
+
+describe('refuseLobbyChange', () => {
+  it('accepts a change that asks for nothing refused', () => {
+    expect(refuseLobbyChange(change())).toBeNull();
+    expect(refuseLobbyChange(change({ changesSettings: true, bots: [BOT_CHOICE] }))).toBeNull();
+    expect(refuseLobbyChange(change({ seat: 1, colour: 'green' }))).toBeNull();
+  });
+
+  it('keeps the settings and the bots to the host, before any other refusal', () => {
+    expect(refuseLobbyChange(change({ seat: 1, changesSettings: true }))).toBe('not-host');
+    expect(refuseLobbyChange(change({ seat: 1, bots: [] }))).toBe('not-host');
+    expect(refuseLobbyChange(change({ seat: 1, bots: [], seatCount: 1, colour: 'red' }))).toBe(
+      'not-host',
+    );
+  });
+
+  it('refuses a table too small for a kept bot, not for one being replaced', () => {
+    expect(refuseLobbyChange(change({ changesSettings: true, seatCount: 2 }))).toBe(
+      'seat-not-open',
+    );
+    expect(refuseLobbyChange(change({ seatCount: 2, bots: [] }))).toBeNull();
+  });
+
+  it('refuses a bot on the seat of a human', () => {
+    expect(refuseLobbyChange(change({ bots: [{ ...BOT_CHOICE, seat: 1 }] }))).toBe('seat-not-open');
+  });
+
+  it('refuses a colour another seat wears, after a seat that is not open', () => {
+    expect(refuseLobbyChange(change({ seat: 1, colour: 'red' }))).toBe('colour-taken');
+    expect(refuseLobbyChange(change({ seatCount: 1, colour: 'blue' }))).toBe('seat-not-open');
   });
 });

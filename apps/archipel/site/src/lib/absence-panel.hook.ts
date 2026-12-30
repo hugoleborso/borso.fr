@@ -1,5 +1,6 @@
 import type { AbsenceSummary } from '@domain/views/live-message.types';
 import { useState } from 'react';
+import { answerAbsence, keepAbsence, NO_ABSENCE_KEPT } from './absence-sheet.core';
 
 interface AbsencePanel {
   readonly isOpen: boolean;
@@ -9,22 +10,13 @@ interface AbsencePanel {
 
 // @FollowsBlueprint hook-stateful-helper
 export function useAbsencePanel(current: AbsenceSummary | null, isAway: boolean): AbsencePanel {
-  const [kept, setKept] = useState<AbsenceSummary | null>(null);
-  // Stryker disable next-line BooleanLiteral: equivalent mutant, keeping a summary sets this to false, and with none kept the reset changes nothing.
-  const [isAnswered, setIsAnswered] = useState(false);
-  const isNews = isAway && current !== null && current !== kept;
-  const isOver = !isAway && isAnswered;
-  if (isNews) {
-    setKept(current);
-    setIsAnswered(false);
-  }
-  if (isOver) {
-    setKept(null);
-    setIsAnswered(false);
-  }
+  const [held, setHeld] = useState(NO_ABSENCE_KEPT);
+  const kept = keepAbsence(held, current, isAway);
+  const hasMoved = kept !== held;
+  if (hasMoved) setHeld(kept);
   return {
-    isOpen: isAway || kept !== null,
-    summary: isAway ? current : kept,
-    answer: () => (isAway ? setIsAnswered(true) : setKept(null)),
+    isOpen: isAway || kept.summary !== null,
+    summary: isAway ? current : kept.summary,
+    answer: () => setHeld((latest) => answerAbsence(latest, isAway)),
   };
 }

@@ -1,5 +1,5 @@
 import { TableButton } from '@site/components/atoms/TableButton';
-import type { PlaybackSpeed } from '@site/lib/replay/replay-playback.store';
+import type { PlaybackSpeed } from '@site/lib/replay/replay-playback.core';
 import { FastForward, Pause, Play, SkipBack, StepBack, StepForward } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 

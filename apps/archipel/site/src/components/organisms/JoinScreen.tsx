@@ -17,6 +17,7 @@ import { canOpenLobby } from '@site/lib/game-draft.core';
 import type { GameCache } from '@site/lib/game-cache.core';
 import {
   countSeated,
+  isTableFull,
   listTakenColours,
   selectFreeColour,
   selectHostNickname,
@@ -43,7 +44,7 @@ export function JoinScreen({ cache, onJoined }: JoinScreenProps) {
   );
   const joinGame = useJoinGame(cache.code);
   const { settings } = cache.view;
-  const isFull = countSeated(cache) >= settings.seatCount;
+  const isFull = isTableFull(cache);
 
   return (
     <PageShell>

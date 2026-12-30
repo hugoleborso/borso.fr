@@ -8,7 +8,7 @@ import {
   startFixtureGame,
 } from '@site/components/organisms/board-fixtures.core';
 import { describe, expect, it } from 'vitest';
-import { listBuildChoices, projectBuildTiles } from './build-choices.core';
+import { listBuildChoices, projectBuildRows, projectBuildTiles } from './build-choices.core';
 import { makeFixtureView } from './game-cache.test-utils';
 import { projectPrice } from './missing-cards.core';
 
@@ -165,5 +165,23 @@ describe('projectBuildTiles', () => {
     const tiles = projectBuildTiles(view);
     expect(tiles.some((tile) => tile.isAvailable)).toBe(false);
     expect(tiles.slice(0, 3).map((tile) => tile.left)).toStrictEqual([null, null, null]);
+  });
+});
+
+describe('projectBuildRows', () => {
+  const view = makeFixtureView({ phase: 'main', setup: null, turn: TURN });
+
+  it('adds to each tile whether it can be planned', () => {
+    const [road] = projectBuildTiles(view);
+    const [planned] = projectBuildRows(view, (choice) => choice === road?.choice);
+    expect(planned).toStrictEqual({ ...road, isPlannable: true, isPressable: true });
+  });
+
+  it('presses a tile that can be built, and none that can neither be built nor planned', () => {
+    const rows = projectBuildRows(view, () => false);
+    expect(rows.map((row) => row.isPressable)).toEqual(
+      projectBuildTiles(view).map((tile) => tile.isAvailable),
+    );
+    expect(rows.some((row) => row.isPlannable)).toBe(false);
   });
 });

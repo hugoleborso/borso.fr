@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSocketAddress, isLogBehind, isPageShown } from './live-game.core';
+import { buildSocketAddress, isLogBehind, shouldCatchUp, shouldReconnect } from './live-game.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('buildSocketAddress', () => {
@@ -16,10 +16,25 @@ describe('buildSocketAddress', () => {
   });
 });
 
-describe('isPageShown', () => {
-  it('is true only while the page is visible', () => {
-    expect(isPageShown('visible')).toBe(true);
-    expect(isPageShown('hidden')).toBe(false);
+describe('shouldReconnect', () => {
+  const DROPPED = { isGameLeft: false, isPageParked: false, isLatest: true };
+
+  it('opens a new socket after the latest one dropped', () => {
+    expect(shouldReconnect(DROPPED)).toBe(true);
+    expect(shouldReconnect({ ...DROPPED, isLatest: false })).toBe(false);
+  });
+
+  it('stays closed once the game is left or the page is parked', () => {
+    expect(shouldReconnect({ ...DROPPED, isGameLeft: true })).toBe(false);
+    expect(shouldReconnect({ ...DROPPED, isPageParked: true })).toBe(false);
+  });
+});
+
+describe('shouldCatchUp', () => {
+  it('catches up only while the page is visible and not parked', () => {
+    expect(shouldCatchUp(false, 'visible')).toBe(true);
+    expect(shouldCatchUp(false, 'hidden')).toBe(false);
+    expect(shouldCatchUp(true, 'visible')).toBe(false);
   });
 });
 

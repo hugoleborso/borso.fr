@@ -29,7 +29,7 @@ import { BoardDrawing, type BoardRefusal } from './BoardDrawing';
 import { BoardFrame } from './BoardFrame';
 import { placeBubble } from './board-bubble.core';
 import { locateAddress } from './board-places.core';
-import { findTargetByKey } from './board-scene.core';
+import { findTargetByKey, isSeaVeiled } from './board-scene.core';
 import { useBoardScene } from './board-scene.hook';
 import { pickTappedTarget } from './board-viewport.core';
 import { type BoardTap, useMeasuredViewport } from './board-camera.hook';
@@ -106,9 +106,10 @@ export function Board({
   const secondStep = readSecondStep(choice?.actions ?? []);
   const ownColour = selectOwnColour(view, seatColours);
   const light = lightTurn(view, seatColours);
+  const isVeiled = isSeaVeiled(scene, areImagesReady);
   return (
     <div className="game-surface relative h-full w-full">
-      {areImagesReady && scene.marks.isDimmed ? <SeaVeil /> : null}
+      {isVeiled ? <SeaVeil /> : null}
       <div className="absolute -inset-1 overflow-clip">
         <div className="absolute inset-1" data-board data-testid="board">
           <BoardFrame

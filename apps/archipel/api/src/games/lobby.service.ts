@@ -8,10 +8,8 @@ import { broadcastRematch } from '../realtime/realtime.service';
 import {
   describeGameFacts,
   type GameAnswer,
-  listHumanSeats,
   refuseBotSeats,
-  refuseColour,
-  refuseSeatCount,
+  refuseLobbyChange,
   type SeatedAnswer,
   type StoredGame,
 } from './game-answer.core';
@@ -150,17 +148,20 @@ async function applyLobbyChange(
   now: Date,
 ): Promise<StoredGame> {
   if (!(await didHoldLobby(executor, game.code))) throw new GameError('not-in-lobby');
-  const isHostChange = input.settings !== undefined || input.bots !== undefined;
-  if (isHostChange && seat.seatIndex !== game.hostSeat) throw new GameError('not-host');
   const seats = await listSeats(executor, game.code);
   const settings: GameSettings =
     input.settings === undefined
       ? game.settings
       : { ...input.settings, mapSeed: game.settings.mapSeed };
-  const refusal =
-    refuseSeatCount(seats, settings.seatCount, input.bots !== undefined) ??
-    refuseBotSeats(input.bots ?? [], listHumanSeats(seats), settings.seatCount) ??
-    (input.colour === undefined ? null : refuseColour(seats, seat.seatIndex, input.colour));
+  const refusal = refuseLobbyChange({
+    seat: seat.seatIndex,
+    hostSeat: game.hostSeat,
+    seats,
+    seatCount: settings.seatCount,
+    changesSettings: input.settings !== undefined,
+    bots: input.bots,
+    colour: input.colour,
+  });
   if (refusal !== null) throw new GameError(refusal);
   if (input.colour !== undefined) {
     await updateSeatColour(executor, game.code, seat.seatIndex, input.colour);

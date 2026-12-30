@@ -136,3 +136,29 @@ export function fitLine(whole: readonly LogPart[]): LineFit {
     room: `${measureRow(scale.size, 1) + ROUNDING_PIXELS}px`,
   };
 }
+
+export interface LogLineFacts {
+  readonly actor: LogSeat | null;
+  readonly parts: readonly LogPart[];
+  readonly isRefusal: boolean;
+  readonly isCompact: boolean;
+}
+
+export interface LogLineView {
+  readonly namedActor: LogSeat | null;
+  readonly isSmall: boolean;
+  readonly isBetweenSeats: boolean;
+  readonly fit: LineFit | null;
+}
+
+// @FollowsBlueprint core-view-projection
+export function describeLogLine(facts: LogLineFacts): LogLineView {
+  const { actor, parts, isRefusal, isCompact } = facts;
+  const isBetweenSeats = isCompact && parts.some((part) => part.kind === 'seat');
+  return {
+    namedActor: isRefusal && isCompact ? null : actor,
+    isSmall: isLineCrowded(parts),
+    isBetweenSeats,
+    fit: isCompact && !isRefusal && !isBetweenSeats ? fitLine(parts) : null,
+  };
+}

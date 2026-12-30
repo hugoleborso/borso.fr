@@ -3,6 +3,7 @@ import { TableButton } from '@site/components/atoms/TableButton';
 import { ScreenHeader } from '@site/components/molecules/ScreenHeader';
 import { useGameStatistics, useReplaySource } from '@site/lib/history/history.queries';
 import { useTranslation } from 'react-i18next';
+import { selectReplayStage } from './replay-view.core';
 import { ReplayPlayer } from './ReplayPlayer';
 
 interface ReplayScreenProps {
@@ -15,17 +16,18 @@ export function ReplayScreen({ code, onBack }: ReplayScreenProps) {
   const { t } = useTranslation('replay');
   const source = useReplaySource(code);
   const statistics = useGameStatistics(code);
-  if (source.isSuccess && statistics.isSuccess) {
+  const stage = selectReplayStage(source, statistics);
+  if (stage.kind === 'player') {
     return (
       <ReplayPlayer
-        source={source.data}
-        seats={statistics.data.seats}
-        keyRevisions={statistics.data.statistics.keyMoments.map((moment) => moment.revision)}
+        source={stage.source}
+        seats={stage.seats}
+        keyRevisions={stage.keyRevisions}
         onBack={onBack}
       />
     );
   }
-  const hasFailed = source.isError || statistics.isError;
+  const hasFailed = stage.kind === 'failed';
   return (
     <PageShell>
       <ScreenHeader title={t('title')} backLabel={t('back')} onBack={onBack} />

@@ -14,6 +14,8 @@ import {
   selectCountsRoom,
   selectSeatLook,
   type StripSeat,
+  findDetailedSeat,
+  selectDiscRoom,
 } from './seat-strip.core';
 
 const RUSH: RushState = {
@@ -222,5 +224,28 @@ describe('isClockAmongSeats', () => {
     ['for a spectator', makeFixtureView(RUSHING, { kind: 'spectator' }), false],
   ] as const)('leaves it out of the row %s', (_case, view, isWide) => {
     expect(isClockAmongSeats(view, isWide)).toBe(false);
+  });
+});
+
+describe('selectDiscRoom', () => {
+  it('draws a named seat at its full size, whatever the row', () => {
+    expect(selectDiscRoom('open', { isPacked: true }, true)).toBe('roomy');
+  });
+
+  it('shrinks a closed seat with the row, a packed one most', () => {
+    expect(selectDiscRoom('beside', { isPacked: false }, false)).toBe('roomy');
+    expect(selectDiscRoom('beside', { isPacked: false }, true)).toBe('crowded');
+    expect(selectDiscRoom('below', { isPacked: true }, false)).toBe('packed');
+    expect(selectDiscRoom('below', { isPacked: true }, true)).toBe('packed');
+  });
+});
+
+describe('findDetailedSeat', () => {
+  it('finds the seat whose details are open, never the own one', () => {
+    const other = makeSeat();
+    const { seat } = other.panel;
+    expect(findDetailedSeat([other], seat)).toBe(other);
+    expect(findDetailedSeat([makeSeat({ isOwn: true })], seat)).toBeNull();
+    expect(findDetailedSeat([other], null)).toBeNull();
   });
 });

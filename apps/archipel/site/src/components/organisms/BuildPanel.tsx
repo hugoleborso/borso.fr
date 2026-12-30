@@ -7,7 +7,7 @@ import { ImprovementRow } from '@site/components/organisms/cities/ImprovementRow
 import {
   type BuildChoice,
   type BuildTileState,
-  projectBuildTiles,
+  projectBuildRows,
 } from '@site/lib/build-choices.core';
 import { projectImprovementTracks } from '@site/lib/cities-screen.core';
 import { useEscapeKey } from '@site/lib/escape-key.hook';
@@ -42,7 +42,7 @@ export function BuildPanel({
   const { t } = useTranslation('game');
   useEscapeKey(isWide ? onDismiss : null, 'layer');
   const tracks = projectImprovementTracks(view);
-  const tiles = projectBuildTiles(view);
+  const tiles = projectBuildRows(view, canPlan);
   const content = (
     <>
       {tracks.length === 0 ? null : <ImprovementRow tracks={tracks} onImprove={onImprove} />}
@@ -53,7 +53,6 @@ export function BuildPanel({
         )}
       >
         {tiles.map((tile) => {
-          const isPlannable = canPlan(tile.choice);
           const name = t(selectBuildLabelKey(tile.choice));
           return (
             <BuildRow
@@ -62,11 +61,11 @@ export function BuildPanel({
               colour={ownColour}
               price={tile.price}
               name={name}
-              label={isPlannable ? t('plan.tile', { build: name }) : name}
+              label={tile.isPlannable ? t('plan.tile', { build: name }) : name}
               left={tile.left}
-              isAvailable={tile.isAvailable || isPlannable}
+              isAvailable={tile.isPressable}
               isChosen={chosenBuild === tile.choice}
-              isPlanning={isPlannable}
+              isPlanning={tile.isPlannable}
               onPress={() => onChooseBuild(tile)}
             />
           );

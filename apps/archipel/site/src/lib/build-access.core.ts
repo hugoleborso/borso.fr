@@ -36,3 +36,13 @@ export function selectBuildAccess(view: SeatView, row: ActionRowState): BuildAcc
   const button = selectBuildButtonShape(view, row);
   return { button, isInOwnSeat: button === null, isPanelOpen: row.isPanelAsked };
 }
+
+export type ActionRowPlace = 'under-the-board' | 'beside-the-hand';
+
+export function selectActionRowPlace(
+  isWide: boolean,
+  isSpectating: boolean,
+): ActionRowPlace | null {
+  if (!isWide) return 'under-the-board';
+  return isSpectating ? null : 'beside-the-hand';
+}

@@ -57,3 +57,23 @@ export function describeWinner(
     points: finalPoints[seat.seat] ?? 0,
   };
 }
+
+export interface GroupChoice {
+  readonly canMakeGroup: boolean;
+  readonly isGroupFormShown: boolean;
+  readonly openGroupId: string | null;
+}
+
+export function describeGroupChoice(
+  answer:
+    | { readonly groupOffer: 'make' | 'open' | null; readonly groupId: string | null }
+    | undefined,
+  isGrouping: boolean,
+): GroupChoice {
+  const canMakeGroup = answer?.groupOffer === 'make';
+  return {
+    canMakeGroup,
+    isGroupFormShown: canMakeGroup && isGrouping,
+    openGroupId: answer?.groupOffer === 'open' ? answer.groupId : null,
+  };
+}

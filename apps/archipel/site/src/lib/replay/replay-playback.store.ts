@@ -1,15 +1,11 @@
-const NORMAL_SPEED = 1;
-const DOUBLE_SPEED = 2;
-const QUADRUPLE_SPEED = 4;
-
-export const PLAYBACK_SPEEDS = [NORMAL_SPEED, DOUBLE_SPEED, QUADRUPLE_SPEED] as const;
-export type PlaybackSpeed = (typeof PLAYBACK_SPEEDS)[number];
-
-export interface Playback {
-  readonly applied: number;
-  readonly isPlaying: boolean;
-  readonly speed: PlaybackSpeed;
-}
+import {
+  changeSpeed,
+  openPlayback,
+  type Playback,
+  seekPlayback,
+  startPlayback,
+  stepPlayback,
+} from './replay-playback.core';
 
 export interface PlaybackStore {
   readonly subscribe: (listener: () => void) => () => void;
@@ -22,15 +18,10 @@ export interface PlaybackStore {
 
 const BASE_STEP_MS = 700;
 
-export function selectNextSpeed(speed: PlaybackSpeed): PlaybackSpeed {
-  const index = PLAYBACK_SPEEDS.indexOf(speed);
-  return PLAYBACK_SPEEDS[(index + 1) % PLAYBACK_SPEEDS.length] ?? NORMAL_SPEED;
-}
-
 // @FollowsBlueprint hook-clock-through-an-external-store
 export function createPlaybackStore(recordCount: number, startAt: number): PlaybackStore {
   const listeners = new Set<() => void>();
-  let playback: Playback = { applied: startAt, isPlaying: false, speed: NORMAL_SPEED };
+  let playback: Playback = openPlayback(startAt);
   let timer: ReturnType<typeof setInterval> | null = null;
 
   const publish = (next: Playback) => {
@@ -42,10 +33,9 @@ export function createPlaybackStore(recordCount: number, startAt: number): Playb
     timer = null;
   };
   const advance = () => {
-    const applied = Math.min(recordCount, playback.applied + 1);
-    const isPlaying = applied < recordCount;
-    if (!isPlaying) stopTimer();
-    publish({ ...playback, applied, isPlaying });
+    const next = stepPlayback(playback, recordCount);
+    if (!next.isPlaying) stopTimer();
+    publish(next);
   };
   const startTimer = () => {
     stopTimer();
@@ -62,8 +52,7 @@ export function createPlaybackStore(recordCount: number, startAt: number): Playb
     },
     read: () => playback,
     play: () => {
-      const applied = playback.applied >= recordCount ? 0 : playback.applied;
-      publish({ ...playback, applied, isPlaying: true });
+      publish(startPlayback(playback, recordCount));
       startTimer();
     },
     pause: () => {
@@ -71,10 +60,10 @@ export function createPlaybackStore(recordCount: number, startAt: number): Playb
       publish({ ...playback, isPlaying: false });
     },
     seek: (applied) => {
-      publish({ ...playback, applied: Math.min(recordCount, Math.max(0, Math.round(applied))) });
+      publish(seekPlayback(playback, applied, recordCount));
     },
     cycleSpeed: () => {
-      publish({ ...playback, speed: selectNextSpeed(playback.speed) });
+      publish(changeSpeed(playback));
       if (playback.isPlaying) startTimer();
     },
   };

@@ -65,7 +65,7 @@ export function useTradeDesk(
     table,
     moment,
     offer,
-    canSend: trade.isDraftComplete(draft) && !play.isPending,
+    canSend: trade.canSendDraft(draft, play.isPending),
     bankTrade,
     liftCard: (card) => {
       if (!canLiftHandCards(view)) return;

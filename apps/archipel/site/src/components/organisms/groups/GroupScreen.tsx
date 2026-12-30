@@ -22,7 +22,7 @@ import {
   selectGroupRefusal,
 } from '@site/lib/groups/group-keys.core';
 import { GameIcon } from '@site/components/atoms/GameIcon';
-import type { GroupTab } from './group-view.core';
+import { describeGroupScreen, type GroupTab } from './group-view.core';
 import { GroupMembersPanel } from './GroupMembersPanel';
 
 interface GroupScreenProps {
@@ -55,9 +55,7 @@ export function GroupScreen({
   const nameReplay = useReplayGameName();
   const [tab, setTab] = useState<GroupTab>('leaderboard');
   const [isShowingMembers, setIsShowingMembers] = useState(false);
-  const games = leaderboard.data?.games ?? [];
-  const isLeaderboard = tab === 'leaderboard';
-  const isLeaderboardEmpty = leaderboard.isSuccess && games.length === 0;
+  const view = describeGroupScreen({ group, leaderboard, tab, isShowingMembers });
   const liveGame = group.data?.liveGame ?? null;
   const refusal = selectGroupRefusal(group.error) ?? selectGroupRefusal(leaderboard.error);
   const invite = async () => {
@@ -86,8 +84,6 @@ export function GroupScreen({
       </PageShell>
     );
   }
-  const members = group.data?.members;
-  const isMembersSheetOpen = isShowingMembers && members !== undefined;
   const startFailure = start.isError ? (
     <p role="alert" className="shrink-0 text-center text-sm">
       {t('start.failed')}
@@ -110,7 +106,7 @@ export function GroupScreen({
           </TableButton>
         }
       />
-      {group.isError || leaderboard.isError ? (
+      {view.isFailureShown ? (
         <div
           role="alert"
           className="flex flex-col items-center gap-2 py-8 text-center text-balance"
@@ -156,9 +152,9 @@ export function GroupScreen({
           },
         ]}
       />
-      {isLeaderboard && leaderboard.data !== undefined ? (
+      {view.ranking === null ? null : (
         <TableCard isShrinkable>
-          {leaderboard.data.rows.length === 0 ? (
+          {view.ranking.length === 0 ? (
             <p className="text-ink-soft py-4 text-center text-balance">{t('board.empty')}</p>
           ) : (
             <ol
@@ -166,7 +162,7 @@ export function GroupScreen({
               className="relative flex min-h-0 flex-col gap-1 overflow-y-auto"
               aria-label={t('group.leaderboard')}
             >
-              {leaderboard.data.rows.map((row) => (
+              {view.ranking.map((row) => (
                 <LeaderboardItem
                   key={row.playerId}
                   row={row}
@@ -177,14 +173,14 @@ export function GroupScreen({
             </ol>
           )}
         </TableCard>
-      ) : null}
-      {!isLeaderboard && games.length > 0 ? (
+      )}
+      {view.games.length > 0 ? (
         <ul
           // eslint-disable-next-line borso/no-vertical-scroll-container -- the one list of the tab, the games of the group
           className="relative flex min-h-0 flex-1 flex-col gap-[5px] overflow-y-auto"
           aria-label={t('group.games')}
         >
-          {games.map((game) => (
+          {view.games.map((game) => (
             <GroupGameItem
               key={game.code}
               game={game}
@@ -200,10 +196,10 @@ export function GroupScreen({
           ))}
         </ul>
       ) : null}
-      {!isLeaderboard && isLeaderboardEmpty ? (
+      {view.isNoGameNoted ? (
         <p className="text-ink-soft py-4 text-center text-balance">{t('games.empty')}</p>
       ) : null}
-      {isMembersSheetOpen ? null : startFailure}
+      {view.sheetMembers === null ? startFailure : null}
       <ActionRow>
         <TableButton
           tone="primary"
@@ -218,7 +214,7 @@ export function GroupScreen({
           {t('start.again')}
         </TableButton>
       </ActionRow>
-      {isMembersSheetOpen ? (
+      {view.sheetMembers === null ? null : (
         <SheetPanel
           dim="light"
           label={t('invite.open')}
@@ -243,9 +239,9 @@ export function GroupScreen({
               {translateLobby(selectShareOutcomeLabelKey(shared))}
             </p>
           )}
-          <GroupMembersPanel groupId={groupId} members={members} onLeft={onLeft} />
+          <GroupMembersPanel groupId={groupId} members={view.sheetMembers} onLeft={onLeft} />
         </SheetPanel>
-      ) : null}
+      )}
     </PageShell>
   );
 }

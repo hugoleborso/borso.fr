@@ -109,3 +109,13 @@ export function listTrayCards(
     return { card, count, isHeld: count > 0 };
   }).filter((tray) => tray.isHeld || offered?.includes(tray.card) === true);
 }
+
+export function canSendDraft(draft: TradeDraft, isSending: boolean): boolean {
+  return isDraftComplete(draft) && !isSending;
+}
+
+const MOST_CARDS_BESIDE_THE_LABEL = 5;
+
+export function isTrayRowCrowded(cardCount: number, isDraft: boolean): boolean {
+  return isDraft && cardCount > MOST_CARDS_BESIDE_THE_LABEL;
+}

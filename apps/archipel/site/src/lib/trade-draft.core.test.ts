@@ -16,6 +16,8 @@ import {
   listTrayCards,
   MAXIMUM_RECEIVED_OF_ONE_CARD,
   readBankRate,
+  canSendDraft,
+  isTrayRowCrowded,
 } from './trade-draft.core';
 
 const BANK_WOOD_FOR_ORE = {
@@ -143,5 +145,22 @@ describe('the offer follow-ups', () => {
       offer: 7,
       answer: { kind: 'refuse' },
     });
+  });
+});
+
+describe('canSendDraft', () => {
+  it('sends a whole draft, once', () => {
+    const whole = { give: { wood: 1 }, receive: { ore: 1 } };
+    expect(canSendDraft(whole, false)).toBe(true);
+    expect(canSendDraft(whole, true)).toBe(false);
+    expect(canSendDraft({ ...whole, receive: {} }, false)).toBe(false);
+  });
+});
+
+describe('isTrayRowCrowded', () => {
+  it('crowds the row of a draft from the sixth card', () => {
+    expect(isTrayRowCrowded(5, true)).toBe(false);
+    expect(isTrayRowCrowded(6, true)).toBe(true);
+    expect(isTrayRowCrowded(6, false)).toBe(false);
   });
 });

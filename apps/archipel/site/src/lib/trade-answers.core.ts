@@ -43,3 +43,9 @@ export function readSentAnswer(answer: TradeAnswer | null): SentAnswer {
     hasAccepted: answer?.kind === 'accept',
   };
 }
+
+const MOST_ANSWERS_PER_ROW = 3;
+
+export function requiresTwoAnswerRows(answerCount: number): boolean {
+  return answerCount > MOST_ANSWERS_PER_ROW;
+}
