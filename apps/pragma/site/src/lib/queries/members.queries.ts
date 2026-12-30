@@ -8,6 +8,7 @@ import { type BandRow, joinKey } from '../band/band-lists.setup';
 import { useBandRead } from '../band/band-read.hook';
 import { changeBand, changeBandRow, readBand } from '../band/band.setup';
 import type { ChangeOf } from '../band/refused-changes.core';
+import { type MemberInstrumentAssignment, planAssignment } from './member-instruments.utils';
 import type { Identified } from './repeated-creation.core';
 
 export type ListedMember = BandRow<'members'>;
@@ -17,11 +18,6 @@ type MemberCreateVariables = Identified<
 type MemberUpdateVariables = { id: string } & ChangeOf<
   Pick<Parameters<(typeof api.api.members)[':id']['$put']>[0]['json'], 'firstName' | 'color'>
 >;
-
-export interface MemberInstrumentAssignment {
-  readonly memberId: string;
-  readonly instrumentIds: readonly string[];
-}
 
 // @FollowsBlueprint query-band-read
 export function useMembersList() {
@@ -92,28 +88,16 @@ export function useDeleteMember() {
 // @FollowsBlueprint query-band-change
 export function useAssignMemberInstruments() {
   const { memberInstruments } = readBand().collections;
-  return useBandChange((assignment: MemberInstrumentAssignment) =>
-    changeBand(
+  return useBandChange((assignment: MemberInstrumentAssignment) => {
+    const { memberId } = assignment;
+    const { before, dropped, added } = planAssignment(memberInstruments.toArray, assignment);
+    return changeBand(
       'assignMemberInstruments',
       () => {
-        const { memberId, instrumentIds } = assignment;
-        const dropped = memberInstruments.toArray.filter(
-          (played) => played.memberId === memberId && !instrumentIds.includes(played.instrumentId),
-        );
-        const added = instrumentIds.filter((id) => !memberInstruments.has(joinKey(memberId, id)));
-        for (const { instrumentId } of dropped) {
-          memberInstruments.delete(joinKey(memberId, instrumentId));
-        }
+        for (const id of dropped) memberInstruments.delete(joinKey(memberId, id));
         for (const instrumentId of added) memberInstruments.insert({ memberId, instrumentId });
       },
-      {
-        ...assignment,
-        seen: {
-          instrumentIdsSeen: memberInstruments.toArray
-            .filter((played) => played.memberId === assignment.memberId)
-            .map((played) => played.instrumentId),
-        },
-      },
-    ),
-  );
+      { ...assignment, seen: { instrumentIdsSeen: before } },
+    );
+  });
 }

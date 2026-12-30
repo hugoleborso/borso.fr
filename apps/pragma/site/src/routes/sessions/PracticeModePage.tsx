@@ -55,6 +55,7 @@ import {
   serializePracticePosition,
   type StoredPracticePosition,
 } from './practice-mode.core';
+import { describePracticeReads, selectSongToPractise } from './practice-page.core';
 import { buildPracticePath } from './session-page.core';
 import { recordProductEvent } from '../../observability/product-event.adapter';
 
@@ -132,10 +133,13 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
   const session = sessionQuery.data?.session ?? null;
   const sessionPath = `/sessions/${sessionId}`;
 
-  const setlistsOutcome = selectReadOutcome([setlistsQuery]);
-  const songsOutcome = setlistsOutcome === 'read' ? setlistEntries.outcome : setlistsOutcome;
+  const { isLoading, songsOutcome } = describePracticeReads({
+    session: selectReadOutcome([sessionQuery, songsQuery]),
+    setlists: selectReadOutcome([setlistsQuery]),
+    entries: setlistEntries.outcome,
+  });
 
-  if (selectReadOutcome([sessionQuery, songsQuery]) === 'loading' || songsOutcome === 'loading') {
+  if (isLoading) {
     return (
       <p className="px-4 py-4 text-meta text-ink-soft italic sm:px-9 sm:py-7">
         {t('common.loading')}
@@ -154,13 +158,8 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
   }
 
   const sessionLabel = labelOf(session);
-  const isOffered = isPracticeModeOffered({
-    kind: session.kind,
-    date: session.date,
-    songCount: songs.length,
-    now,
-  });
-  const current = screen.current;
+  const isOffered = isPracticeModeOffered({ ...session, songCount: songs.length, now });
+  const current = selectSongToPractise(screen.current, { isOffered, songsOutcome });
   const noteSheet =
     openNote === null ? null : (
       <PracticeNoteSheet
@@ -171,7 +170,7 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
         onClose={() => setOpenNote(null)}
       />
     );
-  if (!isOffered || current === null || songsOutcome !== 'read') {
+  if (current === null) {
     return (
       <>
         <section className="flex flex-col gap-4 px-4 py-4 sm:px-9 sm:py-7">

@@ -1,6 +1,7 @@
 /** @Feature sessions */
 
-const SECOND_TOUCH_MILLISECONDS = 500;
+import { isPastSecondTouch, isRestOfAbsorbedPress } from './second-touch.core';
+
 const EVENTS_AFTER_THE_PRESS = ['mousedown', 'pointerup', 'mouseup', 'click'] as const;
 
 function absorb(event: Event): void {
@@ -16,7 +17,7 @@ export function absorbSecondTouch(page: Window): void {
   let isPressAbsorbed = false;
 
   const absorbPress = (event: PointerEvent): void => {
-    const isHalfSecondOver = event.timeStamp - leftAt >= SECOND_TOUCH_MILLISECONDS;
+    const isHalfSecondOver = isPastSecondTouch(event.timeStamp, leftAt);
     if (isHalfSecondOver) {
       absorption.abort();
       return;
@@ -25,8 +26,8 @@ export function absorbSecondTouch(page: Window): void {
     absorb(event);
   };
   const absorbRestOfPress = (event: MouseEvent): void => {
-    const isKeyPress = event.type === 'click' && event.detail === 0;
-    if (!isPressAbsorbed || isKeyPress) return;
+    const isAbsorbed = isRestOfAbsorbedPress(event, isPressAbsorbed);
+    if (!isAbsorbed) return;
     absorb(event);
     isPressAbsorbed = event.type !== 'click';
   };

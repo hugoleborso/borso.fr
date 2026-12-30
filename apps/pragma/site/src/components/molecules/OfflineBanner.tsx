@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { PulsingDot } from '../atoms/PulsingDot';
-import { selectOfflineTitle } from './offline-banner.core';
+import { describeOfflineBanner, selectOfflineTitle } from './offline-banner.core';
 
 const PART_SEPARATOR = ' · ';
 
@@ -17,18 +17,19 @@ function joinParts(...parts: readonly (string | null)[]): string {
 
 // @FollowsBlueprint molecule-presentational
 export function OfflineBanner(props: OfflineBannerProps): JSX.Element | null {
-  const { isOnline, waitingCount, lastSyncAt, now } = props;
+  const { isOnline, lastSyncAt, now } = props;
   const { t, i18n } = useTranslation();
-  const hasChangesWaiting = waitingCount > 0;
-  if (isOnline && !hasChangesWaiting) return null;
+  const banner = describeOfflineBanner(isOnline, props.waitingCount);
+  if (banner === null) return null;
+  const { waitingCount } = banner;
   const title = selectOfflineTitle({ lastSyncAt, now, locale: i18n.language });
   const state = isOnline ? null : joinParts(t('common.offlineTitle'), title.shortDate);
   const sentence = joinParts(
     isOnline ? null : t(title.key, title),
-    hasChangesWaiting ? t('common.waitingChanges', { count: waitingCount }) : null,
+    waitingCount === null ? null : t('common.waitingChanges', { count: waitingCount }),
   );
-  const count = hasChangesWaiting ? t('common.waitingCount', { count: waitingCount }) : null;
-  const bareCount = hasChangesWaiting ? String(waitingCount) : null;
+  const count = waitingCount === null ? null : t('common.waitingCount', { count: waitingCount });
+  const bareCount = waitingCount === null ? null : String(waitingCount);
   return (
     <div
       role="status"

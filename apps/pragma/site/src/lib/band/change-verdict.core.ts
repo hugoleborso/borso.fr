@@ -1,3 +1,6 @@
+import { canAnswerEndedSession, isEndedSessionBody } from '../session-end.core';
+import { DELETE_METHOD } from './earlier-change.core';
+
 const SECOND_IN_MILLISECONDS = 1_000;
 const DAY_IN_MILLISECONDS = 24 * 60 * 60 * SECOND_IN_MILLISECONDS;
 const LONGEST_WAIT_IN_DAYS = 14;
@@ -22,11 +25,18 @@ export const SERVER_ERRORS_BEFORE_SETTING_ASIDE = 8;
 
 export interface ServerAnswer {
   readonly status: number;
+  readonly body: unknown;
+}
+
+export interface SentChange {
   readonly serverErrors: number;
-  readonly isDeletionSentAgain: boolean;
+  readonly triesBefore: number;
+  readonly mutations: readonly { readonly type: string }[];
+  readonly earlier: { readonly method: string } | null;
 }
 
 export type ChangeVerdict =
+  | { readonly kind: 'session-ended' }
   | { readonly kind: 'accepted' }
   | { readonly kind: 'refused' }
   | { readonly kind: 'set-aside' }
@@ -45,16 +55,27 @@ function judgeServerError(serverErrors: number): ChangeVerdict {
   return { kind: 'try-again', serverErrors, waitMilliseconds: selectServerErrorWait(serverErrors) };
 }
 
+function isDeletionSentAgain({ triesBefore, mutations, earlier }: SentChange): boolean {
+  const isMaybeSentBefore = triesBefore > 0 || earlier !== null;
+  const isDeletion = mutations[0]?.type === 'delete' || earlier?.method === DELETE_METHOD;
+  return isMaybeSentBefore && isDeletion;
+}
+
+export function isRefusedStatus(status: number): boolean {
+  return status >= FIRST_REFUSED_STATUS;
+}
+
 // @FollowsBlueprint core-decision
-export function judgeAnswer(answer: ServerAnswer): ChangeVerdict {
-  const { status, serverErrors, isDeletionSentAgain } = answer;
+export function judgeAnswer({ status, body }: ServerAnswer, change: SentChange): ChangeVerdict {
+  const { serverErrors } = change;
+  if (canAnswerEndedSession(status) && isEndedSessionBody(body)) return { kind: 'session-ended' };
   if (status === SERVER_ERROR_STATUS) return judgeServerError(serverErrors + 1);
   if (TRANSIENT_STATUSES.has(status)) {
     return { kind: 'try-again', serverErrors, waitMilliseconds: null };
   }
-  const isAlreadyDeleted = isDeletionSentAgain && status === NOT_FOUND_STATUS;
-  const isAccepted = status < FIRST_REFUSED_STATUS || isAlreadyDeleted;
-  return { kind: isAccepted ? 'accepted' : 'refused' };
+  const isAlreadyDeleted = status === NOT_FOUND_STATUS && isDeletionSentAgain(change);
+  const isRefused = isRefusedStatus(status) && !isAlreadyDeleted;
+  return { kind: isRefused ? 'refused' : 'accepted' };
 }
 
 export function isExpired(madeAt: number, now: number): boolean {

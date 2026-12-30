@@ -6,7 +6,11 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../atoms/Button';
 import { Chip } from '../atoms/Chip';
 import { Icon } from '../atoms/Icon';
-import { INSTRUMENT_ICON_GLYPH, selectInstrumentIdsNamedInWords } from './lineup-slots.core';
+import {
+  INSTRUMENT_ICON_GLYPH,
+  isChipFocused,
+  selectInstrumentIdsNamedInWords,
+} from './lineup-slots.core';
 import { MemberChip } from './MemberChip';
 
 export interface InlineLineupMemberRow {
@@ -75,7 +79,7 @@ export function InlineLineupEditor({
                 <Chip
                   key={instrument.id}
                   data-sheet-focus={
-                    isFocusedOnOpen && rowIndex === 0 && instrumentIndex === 0 ? true : undefined
+                    isChipFocused({ isFocusedOnOpen, rowIndex, instrumentIndex }) ? true : undefined
                   }
                   pressed={row.heldInstrumentIds.includes(instrument.id)}
                   onPress={() => onToggle(row.memberId, instrument.id)}

@@ -22,7 +22,12 @@ import {
   type Waiter,
 } from './change-waiter.utils';
 import { openChangeStorage, type StorageFailure } from './change-storage.adapter';
-import { type EarlierChange, HANDED_OVER, selectEarlierRequest } from './earlier-change.core';
+import {
+  type EarlierChange,
+  HANDED_OVER,
+  isMadeBeforeThisOpening,
+  selectEarlierRequest,
+} from './earlier-change.core';
 import { HANDED_OVER_REQUEST } from './earlier-request.setup';
 import { sendFromOtherTab } from './other-tab-send.setup';
 import { openTabNews } from './tab-news.adapter';
@@ -35,9 +40,9 @@ import {
   type RefusedChange,
 } from './refused-changes.core';
 import { showRefusedAgain } from './refused-changes.setup';
+import { planSendAgain } from './told-refusals.core';
 
 const STORED_KEY_PREFIX = 'tx:';
-const SERVER_ERROR_STATUS = 500;
 
 export interface BandChangesSettings extends ChangeRunnerSettings {
   readonly opened: OpenedCollections;
@@ -126,7 +131,7 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
             metadata: transaction.metadata,
             whenDone,
             isHeard: heardKeys.has(idempotencyKey),
-            isRestored: request === HANDED_OVER || !waiters.has(transaction.id),
+            isRestored: isMadeBeforeThisOpening(request, waiters.has(transaction.id)),
             settle: (outcome) => waiters.get(transaction.id)?.settle(outcome),
           });
         },
@@ -254,10 +259,8 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
       const lastBefore = lastNumber;
       await whenHeard(keptNumbers, (number) => number > lastBefore);
     },
-    listWaitingKeys: async () => {
-      const stored = await executor.peekOutbox();
-      return stored.map(({ idempotencyKey }) => idempotencyKey);
-    },
+    listWaitingKeys: async () =>
+      (await executor.peekOutbox()).map(({ idempotencyKey }) => idempotencyKey),
     canWriteOnDisk: () => executor.isOfflineEnabled,
     describeEarlierThings,
     handOver: (change) =>
@@ -275,21 +278,20 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
         change.key,
       ),
     sendAgain: (refused) => {
-      const isMaybeApplied = refused.status === SERVER_ERROR_STATUS;
-      const isRowless = refused.request === HANDED_OVER || refused.mutations.length === 0;
+      const { key, hasRowsToShow } = planSendAgain(refused, crypto.randomUUID());
       const { mutations } = refused;
       const { seeNow } = settings.requests[refused.request] ?? {};
       const change = make(
         {
           request: refused.request,
-          show: isRowless ? null : () => showRefusedAgain(opened.rowsByName, refused),
+          show: hasRowsToShow ? () => showRefusedAgain(opened.rowsByName, refused) : null,
           input: nameWhatIsSeenNow(
             refused.metadata.input,
             seeNow && ((input) => seeNow({ mutations, input }, opened.collections)),
           ),
           noted: { things: refused.metadata.things },
         },
-        isMaybeApplied ? refused.key : crypto.randomUUID(),
+        key,
       );
       refusals.drop(refused.key);
       return change;

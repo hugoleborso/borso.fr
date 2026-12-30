@@ -9,6 +9,7 @@ import {
   resolveImprovementStatus,
 } from '@domain/improvement.core';
 import type { ParseKeys } from 'i18next';
+import type { ReadOutcome } from '../../lib/read-outcome.utils';
 
 export {
   DEFAULT_IMPROVEMENT_KIND,
@@ -88,4 +89,15 @@ export function selectImprovementDeletionEffect(
 // @FollowsBlueprint core-projection
 export function formatFilterLabel(label: string, count: number | null): string {
   return count === null ? label : `${label} (${count})`;
+}
+
+export type ImprovementsMessageKey = 'common.loading' | 'improvements.empty';
+
+// @FollowsBlueprint core-message-selection
+export function selectImprovementsMessageKey(
+  outcome: ReadOutcome,
+  visibleCount: number,
+): ImprovementsMessageKey | null {
+  if (outcome === 'loading') return 'common.loading';
+  return outcome === 'read' && visibleCount === 0 ? 'improvements.empty' : null;
 }

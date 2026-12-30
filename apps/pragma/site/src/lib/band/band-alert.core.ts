@@ -26,8 +26,14 @@ export function selectRefusalAlert(refusal: RefusalToJudge): BandAlert | null {
   return isRestored || isNeverSent ? { kind: 'refused-after-restart', request, status } : null;
 }
 
-export function isOverdue(madeAt: number, now: number): boolean {
-  return now - madeAt > DAY_IN_MILLISECONDS;
+export interface WaitingSince {
+  readonly madeAt: number;
+  readonly isOverdueReported: boolean;
+}
+
+// @FollowsBlueprint core-decision
+export function isNewlyOverdue({ madeAt, isOverdueReported }: WaitingSince, now: number): boolean {
+  return !isOverdueReported && now - madeAt > DAY_IN_MILLISECONDS;
 }
 
 // @FollowsBlueprint core-decision

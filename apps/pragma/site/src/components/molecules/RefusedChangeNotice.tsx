@@ -3,7 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { RefusedChangeActions, type RefusedChangeActionsProps } from './RefusedChangeActions';
 import { RefusalReason } from './RefusalReason';
 import { RefusedChangePlace } from './RefusedChangePlace';
-import { selectNumberLabelKey, selectRefusalSentenceKey } from './refused-change.core';
+import {
+  describeRefusedNotice,
+  selectNumberLabelKey,
+  selectRefusalSentenceKey,
+} from './refused-change.core';
 
 export interface RefusedChangeNoticeProps extends RefusedChangeActionsProps {
   readonly isSentenceAbove?: boolean;
@@ -18,8 +22,7 @@ export function RefusedChangeNotice({
 }: RefusedChangeNoticeProps): JSX.Element {
   const { t } = useTranslation();
   const { change } = actions;
-  const isOnDeleted = change.deleted !== null;
-  const isDeletionTold = isOnDeleted && !isSentenceAbove;
+  const { isDeletionTold, isReasonTold } = describeRefusedNotice(change, isSentenceAbove);
   const numbers = change.typedNumbers.map(
     ({ name, values }) => `${t(selectNumberLabelKey(change.root, name))} ${values.join(', ')}`,
   );
@@ -33,7 +36,7 @@ export function RefusedChangeNotice({
         <p className="m-0">
           {isDeletionTold ? `${t(selectRefusalSentenceKey(change, true))} ` : null}
           <RefusedChangePlace change={change} />
-          {isSentenceAbove || isOnDeleted ? null : <RefusalReason answer={change.refusedWith} />}
+          {isReasonTold ? <RefusalReason answer={change.refusedWith} /> : null}
         </p>
         {typed.length === 0 ? null : (
           <p className="m-0 font-medium text-ink whitespace-pre-line wrap-anywhere">

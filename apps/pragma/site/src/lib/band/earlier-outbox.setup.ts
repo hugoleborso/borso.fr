@@ -5,7 +5,12 @@ import { KEPT_API_ROOTS } from '@domain/kept-write.core';
 import type { DatabaseFactoryLike } from '../indexed-records.adapter';
 import type { BandChanges } from './band-changes.setup';
 import type { StorageFailure } from './change-storage.adapter';
-import { readEarlierNotes, readEarlierOutbox, toRefusedChange } from './earlier-change.core';
+import {
+  isOutboxEmptied,
+  readEarlierNotes,
+  readEarlierOutbox,
+  toRefusedChange,
+} from './earlier-change.core';
 import { openKeptRecords } from './kept-records.adapter';
 import type { RefusedChanges } from './refused-changes.setup';
 
@@ -68,9 +73,11 @@ export async function handOverEarlierOutbox(settings: HandOver): Promise<void> {
   ];
   const removals = copies.map(async ({ key, whenCopied }) => {
     const isCopied = await whenCopied;
-    return isCopied && (await disk.remove(key)).kind === 'done';
+    if (!isCopied) return false;
+    const removal = await disk.remove(key);
+    return removal.kind === 'done';
   });
   const areRemoved = await Promise.all(removals);
-  const isEmptied = areRemoved.every(Boolean) && areRemoved.length === stored.records.length;
+  const isEmptied = isOutboxEmptied(areRemoved, stored.records.length);
   if (isEmptied) forgetNotes();
 }

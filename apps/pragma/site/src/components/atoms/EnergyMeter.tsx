@@ -4,7 +4,7 @@ import type { JSX, KeyboardEvent, PointerEvent } from 'react';
 import { useRef, useState } from 'react';
 import { composeClassName } from './class-name.utils';
 import { buildEnergyLevels, levelFromKey } from './energy-bar.utils';
-import { barHeightRatio, isSlideAlongBars, levelFromTravel } from './energy-meter.utils';
+import { barHeightRatio, followSlide, type SlideGesture } from './energy-meter.utils';
 
 export type EnergyMeterSize = 'compact' | 'wide';
 
@@ -43,14 +43,6 @@ export interface EnergyMeterProps {
   readonly onChange: (level: number) => void;
 }
 
-interface Gesture {
-  readonly pointerId: number;
-  readonly startX: number;
-  readonly startY: number;
-  readonly startLevel: number;
-  readonly isSliding: boolean;
-}
-
 // @FollowsBlueprint atom-plain
 export function EnergyMeter({
   value,
@@ -66,7 +58,7 @@ export function EnergyMeter({
 }: EnergyMeterProps): JSX.Element {
   const layout = LAYOUTS[size];
   const [isAdjusting, setIsAdjusting] = useState<boolean>(false);
-  const gesture = useRef<Gesture | null>(null);
+  const gesture = useRef<SlideGesture | null>(null);
 
   function openGesture(event: PointerEvent<HTMLDivElement>): void {
     gesture.current = {
@@ -81,15 +73,10 @@ export function EnergyMeter({
   }
 
   function continueGesture(event: PointerEvent<HTMLDivElement>): void {
-    const active = gesture.current;
-    if (active?.pointerId !== event.pointerId) return;
-    const across = event.clientX - active.startX;
-    const next = levelFromTravel(active.startLevel, across, minimum, maximum);
-    if (next === null || next === value) return;
-    const isSliding = active.isSliding || isSlideAlongBars(across, event.clientY - active.startY);
-    if (!isSliding) return;
-    gesture.current = { ...active, isSliding };
-    onChange(next);
+    const slide = followSlide(gesture.current, event, { value, minimum, maximum });
+    if (slide === null) return;
+    gesture.current = slide.gesture;
+    onChange(slide.level);
   }
 
   function closeGesture(): void {

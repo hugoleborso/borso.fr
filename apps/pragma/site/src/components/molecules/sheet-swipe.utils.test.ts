@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   followSwipeDown,
-  SWIPE_CLOSE_DISTANCE_PX,
+  isSwipeClosable,
   shouldCloseAfterSwipe,
+  SWIPE_CLOSE_DISTANCE_PX,
 } from './sheet-swipe.utils';
 
 describe('followSwipeDown', () => {
@@ -22,5 +23,14 @@ describe('shouldCloseAfterSwipe', () => {
 
   it('springs back below it', () => {
     expect(shouldCloseAfterSwipe(SWIPE_CLOSE_DISTANCE_PX - 1)).toBe(false);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('isSwipeClosable', () => {
+  it('holds for a sheet that can be dismissed and closed', () => {
+    expect(isSwipeClosable({ isDismissible: true, isCloseDisabled: false })).toBe(true);
+    expect(isSwipeClosable({ isDismissible: true, isCloseDisabled: true })).toBe(false);
+    expect(isSwipeClosable({ isDismissible: false, isCloseDisabled: false })).toBe(false);
   });
 });

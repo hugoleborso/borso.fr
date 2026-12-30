@@ -32,6 +32,7 @@ import { listChannelChoices, selectStageObjectChange } from './gear-channel.core
 import { isStagedGear } from './gear-stage.core';
 import { replaceOpened, selectTypedFields } from '../../lib/form-values.utils';
 import { useNewRecordId } from '../../components/molecules/new-record-id.hook';
+import { isSheetOverStage } from './stage-full-screen.core';
 import { useStageFullScreen } from './stage-full-screen.hook';
 
 const NO_MEMBERS: readonly ListedMember[] = [];
@@ -92,7 +93,7 @@ export function SessionGearPage(): JSX.Element {
   }
 
   const isStaged = isStagedGear(checklist.items);
-  const isSheetOverStage = isStaged && fullScreen.isFullScreen;
+  const isSheetInStage = isSheetOverStage(isStaged, fullScreen.isFullScreen);
   const back = { to: `/sessions/${session.id}?view=details`, label: labelOf(session) };
   const editedItem = openedSheet?.editedItem ?? null;
   const closeSavedSheet = (): void =>
@@ -196,7 +197,7 @@ export function SessionGearPage(): JSX.Element {
           </BottomActions>
         </div>
       )}
-      {isSheetOverStage ? null : <div ref={sheetHost.settleIn} />}
+      {isSheetInStage ? null : <div ref={sheetHost.settleIn} />}
       <UNSAFE_PortalProvider getContainer={() => sheetHost.element}>{sheet}</UNSAFE_PortalProvider>
     </section>
   );

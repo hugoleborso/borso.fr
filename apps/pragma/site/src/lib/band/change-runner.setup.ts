@@ -5,18 +5,11 @@ import type { Query, QueryClient } from '@tanstack/react-query';
 import { ApiError } from '../api.client';
 import { keepRefusalQuiet } from '../kept-refusal.store';
 import { NetworkDropError } from '../read-batch.core';
-import { selectWrittenRootsBehind } from '../queries/query-read-roots.core';
-import { canAnswerEndedSession, isEndedSessionBody } from '../session-end.core';
-import { type BandAlert, isOverdue, selectRefusalAlert } from './band-alert.core';
+import { type BandAlert, isNewlyOverdue, selectRefusalAlert } from './band-alert.core';
 import type { BandCollections, OpenedCollections } from './band-collections.setup';
-import { readBandListName } from './band-lists.core';
+import { judgeReadAgain, type ListsAfterChange, type ReadAgain } from './band-lists.core';
 import { readFromNow } from './confirmed-changes.utils';
-import {
-  DELETE_METHOD,
-  describeEarlierRow,
-  HANDED_OVER,
-  readHandedOver,
-} from './earlier-change.core';
+import { describeEarlierRow, HANDED_OVER, readHandedOver } from './earlier-change.core';
 import { isExpired, judgeAnswer } from './change-verdict.core';
 import { DeadlineError, LONGEST_ANSWER_WAIT_MS, withinDeadline } from './deadline.utils';
 import {
@@ -140,10 +133,7 @@ async function sendOrWait(
   }
 }
 
-interface AnsweredLists {
-  readonly upToDate: ReadonlySet<BandCollectionName>;
-  readonly inDoubt: ReadonlySet<BandCollectionName>;
-}
+type AnsweredLists = Omit<ListsAfterChange, 'written'>;
 
 interface Refusal {
   readonly status: number;
@@ -154,24 +144,17 @@ interface Refusal {
 
 const NO_LISTS: ReadonlySet<BandCollectionName> = new Set();
 
-function isList({ queryKey }: Query): boolean {
-  return readBandListName(queryKey) !== null;
-}
-
 // @FollowsBlueprint machine-singleton
 export function createChangeRunner(settings: ChangeRunnerSettings): RunChange {
   const { queryClient, memberId, opened, requests, refusals } = settings;
 
-  function readAgain(written: string | null, { upToDate, inDoubt }: AnsweredLists): void {
-    const isBehind = ({ queryKey }: Query): boolean => {
-      const name = readBandListName(queryKey);
-      const isInDoubt = name !== null && inDoubt.has(name);
-      const isUpToDate = name !== null && upToDate.has(name);
-      const isWritten = written !== null && selectWrittenRootsBehind(queryKey[0]).includes(written);
-      return isInDoubt || (!isUpToDate && isWritten);
-    };
-    void readFromNow(queryClient, { predicate: (query) => isList(query) && isBehind(query) });
-    void queryClient.invalidateQueries({ predicate: (query) => !isList(query) && isBehind(query) });
+  function readAgain(lists: ListsAfterChange): void {
+    const selectReadsJudged =
+      (kind: ReadAgain) =>
+      ({ queryKey }: Query): boolean =>
+        judgeReadAgain(queryKey, lists) === kind;
+    void readFromNow(queryClient, { predicate: selectReadsJudged('band-list') });
+    void queryClient.invalidateQueries({ predicate: selectReadsJudged('other-read') });
   }
 
   function finish(attempt: ChangeAttempt, outcome: ChangeOutcome, lists: AnsweredLists): void {
@@ -179,7 +162,7 @@ export function createChangeRunner(settings: ChangeRunnerSettings): RunChange {
       attempt.settle(outcome);
       const written = requests[attempt.request]?.written ?? null;
       const root = typeof written === 'function' ? written(attempt.metadata.input) : written;
-      readAgain(root, lists);
+      readAgain({ ...lists, written: root });
     };
     void attempt.whenDone.then(tell, tell);
   }
@@ -239,8 +222,8 @@ export function createChangeRunner(settings: ChangeRunnerSettings): RunChange {
     const isOwnSession = settings.readMemberId() === memberId;
     if (!isOwnSession) throw new ChangeWaitsError(false);
     const metadata = readChangeMetadata(attempt.metadata);
-    const isNewlyOverdue = !metadata.isOverdueReported && isOverdue(metadata.madeAt, Date.now());
-    if (isNewlyOverdue) {
+    const isOverdueNow = isNewlyOverdue(metadata, Date.now());
+    if (isOverdueNow) {
       settings.alert({ kind: 'overdue', request: attempt.request });
       Object.assign(attempt.metadata, { isOverdueReported: true });
     }
@@ -265,16 +248,13 @@ export function createChangeRunner(settings: ChangeRunnerSettings): RunChange {
     });
     const { status } = response;
     const body = await readBody(response);
-    const isSessionEnded = canAnswerEndedSession(status) && isEndedSessionBody(body);
+    const { serverErrors, tries: triesBefore } = metadata;
+    const verdict = judgeAnswer(
+      { status, body },
+      { serverErrors, triesBefore, mutations, earlier },
+    );
+    const isSessionEnded = verdict.kind === 'session-ended';
     if (isSessionEnded) throw new ChangeWaitsError(false);
-    const isMaybeSentBefore = metadata.tries > 0 || earlier !== null;
-    const isDeletion = mutations[0]?.type === 'delete' || earlier?.method === DELETE_METHOD;
-    const isDeletionSentAgain = isMaybeSentBefore && isDeletion;
-    const verdict = judgeAnswer({
-      status,
-      serverErrors: metadata.serverErrors,
-      isDeletionSentAgain,
-    });
     const isWaiting = verdict.kind === 'try-again';
     if (isWaiting) {
       Object.assign(attempt.metadata, { serverErrors: verdict.serverErrors });

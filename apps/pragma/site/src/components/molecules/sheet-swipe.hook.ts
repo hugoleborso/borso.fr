@@ -26,13 +26,12 @@ function releaseSheet(sheet: HTMLElement): void {
 export function useSheetSwipe(isClosable: boolean, onClose: () => void): SheetSwipeHandlers {
   const swipe = useRef<SwipeInProgress | null>(null);
 
-  const endSwipe = (isClosingAllowed: boolean): void => {
+  const endSwipe = (): number => {
     const ended = swipe.current;
     swipe.current = null;
-    if (ended === null) return;
+    if (ended === null) return 0;
     releaseSheet(ended.sheet);
-    const isClosing = isClosingAllowed && shouldCloseAfterSwipe(ended.distancePx);
-    if (isClosing) onClose();
+    return ended.distancePx;
   };
 
   return {
@@ -50,7 +49,10 @@ export function useSheetSwipe(isClosable: boolean, onClose: () => void): SheetSw
       current.distancePx = followSwipeDown(current.startY, touch.clientY);
       current.sheet.style.setProperty('transform', `translateY(${current.distancePx}px)`);
     },
-    onTouchEnd: () => endSwipe(true),
-    onTouchCancel: () => endSwipe(false),
+    onTouchEnd: () => {
+      const isClosing = shouldCloseAfterSwipe(endSwipe());
+      if (isClosing) onClose();
+    },
+    onTouchCancel: () => void endSwipe(),
   };
 }

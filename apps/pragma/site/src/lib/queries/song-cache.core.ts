@@ -159,3 +159,13 @@ export function describeSongUpdate(
     },
   };
 }
+
+export interface PreviewReach {
+  readonly isEnabled: boolean;
+  readonly isOnServer: boolean;
+  readonly isOnline: boolean;
+}
+
+export function canAskSongPreview({ isEnabled, isOnServer, isOnline }: PreviewReach): boolean {
+  return isEnabled && isOnServer && isOnline;
+}

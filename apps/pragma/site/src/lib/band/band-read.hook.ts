@@ -4,25 +4,27 @@ import { ApiError } from '../api.client';
 import { useIsOnline } from '../online-status.hook';
 import { isBandListReadSinceReturn, isBandRowLacking } from './band.setup';
 import type { NamedRow } from './changed-things.setup';
-import { bandListKey, isListRead, isPartMissing, type KeptList } from './band-lists.core';
+import { bandListKey, type KeptList } from './band-lists.core';
+import {
+  type BandRead,
+  describeRowRead,
+  isListIncomplete,
+  joinBandLists,
+  type ListRead,
+  type Owners,
+  selectRowOfPage,
+} from './band-read.core';
+
+export type { BandRead } from './band-read.core';
 
 const NOT_FOUND_STATUS = 404;
 const ROW_GONE = new ApiError(NOT_FOUND_STATUS, 'the row is not in its list', null);
-
-export interface BandRead<Rows> {
-  readonly data: Rows | undefined;
-  readonly isLoading: boolean;
-  readonly errorUpdateCount: number;
-  readonly error: Error | null;
-}
-
-type Owners = string | readonly string[] | undefined;
 
 function useBandLists(
   names: readonly BandCollectionName[],
   owners: Owners,
   isRowLacking: boolean,
-): readonly BandRead<KeptList<unknown>>[] {
+): readonly ListRead[] {
   const queryClient = useQueryClient();
   return useQueries({
     // eslint-disable-next-line borso/no-request-fan-out-in-site -- each query is disabled and watches a list the band already reads, so no request leaves
@@ -33,7 +35,7 @@ function useBandLists(
       return queryOptions<KeptList<unknown>>({
         queryKey,
         enabled: false,
-        meta: { ...meta, isPartMissing: isRowLacking || isPartMissing(kept, owners) },
+        meta: { ...meta, isPartMissing: isListIncomplete({ kept, owners, isRowLacking }) },
       });
     }),
   }).map(({ data, isFetching, errorUpdateCount, error }) => ({
@@ -42,20 +44,6 @@ function useBandLists(
     errorUpdateCount,
     error,
   }));
-}
-
-function joinBandLists<Rows>(
-  lists: readonly BandRead<KeptList<unknown>>[],
-  rows: Rows | undefined,
-  owners: Owners,
-): BandRead<Rows> {
-  const missing = lists.filter(({ data }) => !isListRead(data, owners));
-  return {
-    data: missing.length === 0 ? rows : undefined,
-    isLoading: missing.some(({ isLoading }) => isLoading),
-    errorUpdateCount: Math.max(0, ...missing.map((list) => list.errorUpdateCount)),
-    error: missing.find(({ error }) => error !== null)?.error ?? null,
-  };
 }
 
 // @FollowsBlueprint hook-stateless-callback
@@ -79,18 +67,17 @@ export function useBandRow<Row>(
   { page, ownerId }: RowIdentity = {},
 ): BandRead<Row> {
   const isOnline = useIsOnline();
-  const isLacking = page !== undefined && page.key !== '' && isBandRowLacking(page);
+  const named = selectRowOfPage(page);
+  const isLacking = named !== null && isBandRowLacking(named);
   const lists = useBandLists(names, ownerId, isLacking);
-  const { data, ...read } = joinBandLists(lists, { row }, ownerId);
-  const isAnswered = isOnline && lists.every(({ error }) => error === null);
   const isReadAgain = names.every(isBandListReadSinceReturn);
-  const isMissing = data !== undefined && row === undefined;
-  const isGone = isMissing && (!isLacking || (isAnswered && isReadAgain));
-  const isAwaited = isMissing && isLacking && isAnswered && !isReadAgain;
-  return {
-    ...read,
-    data: data?.row,
-    isLoading: read.isLoading || isAwaited,
-    error: isGone ? ROW_GONE : read.error,
-  };
+  const { read, isGone } = describeRowRead({
+    lists,
+    row,
+    ownerId,
+    isLacking,
+    isOnline,
+    isReadAgain,
+  });
+  return isGone ? { ...read, error: ROW_GONE } : read;
 }

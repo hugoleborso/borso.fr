@@ -1,5 +1,7 @@
 /** @Feature setlists */
 
+import type { ReadOutcome } from './read-outcome.utils';
+
 export interface IndexSession {
   readonly id: string;
   readonly kind: string;
@@ -76,4 +78,9 @@ export function isPracticeSetlist(
     .filter((session) => sessionIds.includes(session.id))
     .map((session) => session.kind);
   return linkedKinds.length > 0 && !linkedKinds.includes(CONCERT_SESSION_KIND);
+}
+
+// @FollowsBlueprint core-decision
+export function isSetlistListShown(outcome: ReadOutcome, rowCount: number): boolean {
+  return outcome === 'read' || rowCount > 0;
 }

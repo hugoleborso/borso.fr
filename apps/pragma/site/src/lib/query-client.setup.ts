@@ -16,7 +16,7 @@ import { onSessionEnded } from './api.client';
 import { readMemberPresence } from './member-presence.setup';
 import { authKeys, isSignedIn, type SessionProbeResult } from './queries/auth.queries';
 import { signedInMemberKeys } from './queries/signed-in-member.queries';
-import { selectProfileMemberId } from './queries/signed-in-member.utils';
+import { selectMemberToRemember } from './queries/signed-in-member.utils';
 import {
   forgetSessionMarker,
   hasSessionMarker,
@@ -24,7 +24,7 @@ import {
   rememberSessionMember,
 } from './session-marker.adapter';
 import { writeKeepingStaleness } from './queries/cache-write.queries';
-import { isLeftUnread } from './queries/read-failure.core';
+import { isJustLeftUnread, isStillLeftUnread } from './queries/read-failure.core';
 import { isReadAgainOnReturn, selectNetworkRetryDelay } from './queries/network-retry.core';
 import {
   isQueryPersisted,
@@ -121,20 +121,22 @@ export const queryCachePersistOptions = {
 const PROFILE_QUERY_HASH = hashKey(signedInMemberKeys.profile());
 
 queryClient.getQueryCache().subscribe((event) => {
-  if (event.type !== 'added' && event.type !== 'updated') return;
   if (event.query.queryHash !== PROFILE_QUERY_HASH) return;
-  const memberId = selectProfileMemberId(event.query.state.data);
-  const isNews = memberId !== null && hasSessionMarker() && readSessionMember() !== memberId;
-  if (!isNews) return;
+  const memberId = selectMemberToRemember(
+    { type: event.type, profile: event.query.state.data },
+    { hasMarker: hasSessionMarker(), memberId: readSessionMember() },
+  );
+  if (memberId === null) return;
   rememberSessionMember(memberId);
   startSessionBand(queryClient);
 });
 
-queryClient.getQueryCache().subscribe(({ type, query: { queryHash, state } }) => {
-  if (type !== 'updated' || !isLeftUnread(state)) return;
+queryClient.getQueryCache().subscribe((event) => {
+  const isUnread = isJustLeftUnread(event);
+  if (!isUnread) return;
   const leftUnread = {
     type: 'active',
-    predicate: (query: Query) => query.queryHash === queryHash && isLeftUnread(query.state),
+    predicate: (query: Query) => isStillLeftUnread(query, event.query.queryHash),
   } as const;
   void Promise.resolve().then(async () => await queryClient.refetchQueries(leftUnread));
 });

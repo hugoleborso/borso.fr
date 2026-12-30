@@ -17,6 +17,7 @@ import {
   classifyTokenAnswer,
   describeAuthorizationServer,
   describeProtectedResource,
+  hasServerFailed,
   judgeClientRegistration,
   nameGrantType,
   readErrorPageRefusal,
@@ -47,7 +48,6 @@ const UNKNOWN_CLIENT = 'unknown';
 const JSON_CONTENT_TYPE = 'application/json';
 const FORM_CONTENT_TYPE = 'application/x-www-form-urlencoded';
 const POST_METHOD = 'POST';
-const FIRST_FAILED_STATUS = 500;
 
 // @FollowsBlueprint service-facade-reexport
 export { readClientAddress } from '@borso/shared/http/client-address';
@@ -178,7 +178,8 @@ export async function revokeToken(
   const response = await answerOAuthRequest(
     buildForwardedRequest(request, FORM_CONTENT_TYPE, toFormBody(form)),
   );
-  if (response.status >= FIRST_FAILED_STATUS) return { kind: 'failed', response };
+  const hasFailed = hasServerFailed(response.status);
+  if (hasFailed) return { kind: 'failed', response };
   if (response.ok) recordProductEvent({ event: 'assistant_grant_revoked', via: 'client' });
   return { kind: 'done' };
 }

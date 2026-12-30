@@ -169,3 +169,9 @@ export function summarizeAssistantGrant(row: AssistantGrantRow, now: Date): Assi
     lastUsedAt: row.lastUsedAt,
   };
 }
+
+const FIRST_FAILED_STATUS = 500;
+
+export function hasServerFailed(status: number): boolean {
+  return status >= FIRST_FAILED_STATUS;
+}

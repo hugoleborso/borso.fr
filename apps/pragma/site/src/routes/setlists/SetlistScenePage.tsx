@@ -43,6 +43,7 @@ import {
   buildScenePills,
   clampSceneIndex,
   computeSceneProgressPercent,
+  describeSceneSteps,
   formatScenePosition,
   resolveSceneIndex,
   selectSceneKeyCommand,
@@ -279,8 +280,7 @@ function SetlistScene({ setlistId }: { readonly setlistId: string }): JSX.Elemen
         {setlistEntries.length === 0 ? null : (
           <SceneTransport
             pills={songsById === undefined ? NO_ROWS : pills}
-            hasPrevious={currentIndex > 0}
-            hasNext={currentIndex < setlistEntries.length - 1}
+            {...describeSceneSteps(currentIndex, setlistEntries.length)}
             onPrevious={() => goToIndex(currentIndex - 1)}
             onNext={() => goToIndex(currentIndex + 1)}
             onSelect={goToIndex}

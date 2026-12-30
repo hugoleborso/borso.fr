@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { selectOfflineTitle } from './offline-banner.core';
+import { describeOfflineBanner, selectOfflineTitle } from './offline-banner.core';
 
 const LATE_EVENING = Date.parse('2026-12-25T22:59:00.000Z');
 const PAST_MIDNIGHT = Date.parse('2026-12-25T23:01:00.000Z');
@@ -26,4 +26,16 @@ describe('selectOfflineTitle', () => {
       });
     },
   );
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('describeOfflineBanner', () => {
+  it.each([
+    [true, 0, null],
+    [true, 1, { waitingCount: 1 }],
+    [false, 0, { waitingCount: null }],
+    [false, 3, { waitingCount: 3 }],
+  ])('with a network %s and %i changes waiting, shows %o', (isOnline, waitingCount, view) => {
+    expect(describeOfflineBanner(isOnline, waitingCount)).toEqual(view);
+  });
 });

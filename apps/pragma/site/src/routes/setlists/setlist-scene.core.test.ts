@@ -4,6 +4,7 @@ import {
   buildScenePills,
   clampSceneIndex,
   computeSceneProgressPercent,
+  describeSceneSteps,
   formatSceneOrdinal,
   formatScenePosition,
   resolveSceneIndex,
@@ -202,5 +203,15 @@ describe('buildSceneHeadline', () => {
       energy: null,
       capo: null,
     });
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('describeSceneSteps', () => {
+  it('stops at both ends of the setlist', () => {
+    expect(describeSceneSteps(0, 3)).toEqual({ hasPrevious: false, hasNext: true });
+    expect(describeSceneSteps(1, 3)).toEqual({ hasPrevious: true, hasNext: true });
+    expect(describeSceneSteps(2, 3)).toEqual({ hasPrevious: true, hasNext: false });
+    expect(describeSceneSteps(0, 1)).toEqual({ hasPrevious: false, hasNext: false });
   });
 });

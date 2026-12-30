@@ -3,7 +3,12 @@ import { isBrowserOnline, subscribeToOnlineStatus } from '../online-status.hook'
 import { NetworkDropError } from '../read-batch.core';
 import type { ChangeRecord } from './kept-records.core';
 import type { StorageFailure } from './change-storage.adapter';
-import { countWaiting, LATE_CHECK_AFTER_MS, readStoredChange } from './waiting-changes.core';
+import {
+  countWaiting,
+  isAnyStillWaiting,
+  LATE_CHECK_AFTER_MS,
+  readStoredChange,
+} from './waiting-changes.core';
 
 export interface WaitingChanges {
   readonly noteStored: (records: readonly ChangeRecord[]) => void;
@@ -69,7 +74,7 @@ export function createWaitingChanges(
           if (isOffline) fail(new NetworkDropError('offline'));
         };
         const check = (): void => {
-          const isAnyWaiting = waitingNow.some((id) => stored.has(id) || made.has(id));
+          const isAnyWaiting = isAnyStillWaiting(waitingNow, stored, made);
           if (!isAnyWaiting) settle(resolve);
         };
         stops.push(news.add(check), failures.add(fail), subscribeToOnlineStatus(failOffline));

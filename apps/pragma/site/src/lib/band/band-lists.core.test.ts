@@ -5,11 +5,15 @@ import {
   FIELDS_ADDED_SINCE_KEPT,
   fillFieldsAddedSince,
   isBandListRead,
+  isListInSync,
   isListRead,
   isPartMissing,
   isReadSince,
   judgePresence,
+  judgeReadAgain,
+  type ListsAfterChange,
   readBandListName,
+  selectListAnswered,
   selectNextConcertId,
 } from './band-lists.core';
 
@@ -178,4 +182,55 @@ describe('fillFieldsAddedSince', () => {
       expect(fillFieldsAddedSince(name, { id: 'kept' })).toEqual({ ...added(), id: 'kept' });
     },
   );
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('selectListAnswered', () => {
+  const query = { queryKey: bandListKey('songs') };
+  const action = { type: 'success' };
+
+  it('names the list the server answered, and none for rows the phone wrote itself', () => {
+    expect(selectListAnswered({ type: 'updated', query, action })).toBe('songs');
+    const written = { ...action, manual: true };
+    expect(selectListAnswered({ type: 'updated', query, action: written })).toBeNull();
+    expect(selectListAnswered({ type: 'updated', query, action: { type: 'fetch' } })).toBeNull();
+    expect(selectListAnswered({ type: 'updated', query })).toBeNull();
+    expect(selectListAnswered({ type: 'added', query, action })).toBeNull();
+    const other = { queryKey: ['auth', 'session'] };
+    expect(selectListAnswered({ type: 'updated', query: other, action })).toBeNull();
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('isListInSync', () => {
+  it('holds for a list whose last read succeeded and that nothing made out of date', () => {
+    expect(isListInSync({ status: 'success', isInvalidated: false })).toBe(true);
+    expect(isListInSync({ status: 'success', isInvalidated: true })).toBe(false);
+    expect(isListInSync({ status: 'error', isInvalidated: false })).toBe(false);
+    expect(isListInSync(undefined)).toBe(false);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('judgeReadAgain', () => {
+  const NONE: ListsAfterChange = { written: null, upToDate: new Set(), inDoubt: new Set() };
+  const SONGS_ONLY = new Set(['songs'] as const);
+  const songs = bandListKey('songs');
+
+  it.each([
+    ['a list the change wrote', songs, { written: 'songs' }, 'band-list'],
+    ['a list already up to date', songs, { written: 'songs', upToDate: SONGS_ONLY }, 'none'],
+    [
+      'a list in doubt, though up to date',
+      songs,
+      { upToDate: SONGS_ONLY, inDoubt: SONGS_ONLY },
+      'band-list',
+    ],
+    ['a list the change did not write', bandListKey('bars'), { written: 'songs' }, 'none'],
+    ['another read the change wrote', ['songs', 'list'], { written: 'songs' }, 'other-read'],
+    ['another read the change did not write', ['bars', 'near'], { written: 'songs' }, 'none'],
+    ['another read after a change of nothing', ['songs', 'list'], {}, 'none'],
+  ] as const)('judges %s', (_what, queryKey, over, expected) => {
+    expect(judgeReadAgain(queryKey, { ...NONE, ...over })).toBe(expected);
+  });
 });

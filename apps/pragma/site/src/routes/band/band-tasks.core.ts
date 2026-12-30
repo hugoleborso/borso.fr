@@ -2,7 +2,12 @@
 
 import { pickFields, selectTypedFields } from '../../lib/form-values.utils';
 import { findKnown, indexRows } from '../../lib/found-row.utils';
-import { countOpenTasks, DEFAULT_TASK_STATUS, type TaskStatus } from '@domain/task-status.core';
+import {
+  countOpenTasks,
+  DEFAULT_TASK_STATUS,
+  isTaskOpen,
+  type TaskStatus,
+} from '@domain/task-status.core';
 
 export interface TaskShape {
   readonly id: string;
@@ -34,6 +39,15 @@ export const TASK_STATUS_LABEL_KEY = {
   doing: 'tasks.statusDoing',
   done: 'tasks.statusDone',
 } as const satisfies Record<TaskStatus, string>;
+
+export interface DueTask {
+  readonly status: TaskStatus;
+  readonly isOverdue: boolean;
+}
+
+export function isDueDateLate(task: DueTask): boolean {
+  return task.isOverdue && isTaskOpen(task);
+}
 
 export const UNASSIGNED_COLUMN_COLOR = '#8a8178';
 

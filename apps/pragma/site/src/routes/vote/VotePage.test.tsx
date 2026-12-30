@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { onlineManager } from '@tanstack/react-query';
-import { waitFor } from '@testing-library/react';
+import { onlineManager, type QueryClient } from '@tanstack/react-query';
+import { act, waitFor } from '@testing-library/react';
 import type { JSX } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { FailureNotice } from '../../components/organisms/FailureNotice';
@@ -15,7 +15,7 @@ import {
   type MountedTree,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
-import { useSuggestSong } from '../../lib/queries/audience.queries';
+import { audienceKeys, useSuggestSong } from '../../lib/queries/audience.queries';
 import { VotePage } from './VotePage';
 
 const A_CONCERT = 'aaaaaaaa-1111-4111-8111-111111111111';
@@ -34,7 +34,7 @@ const CLOSED_ROUND_STATE = {
   },
 };
 
-function openRoundState(ownVotes: readonly string[]) {
+function openRoundState(ownVotes: readonly string[], voteCount = 2) {
   const openedAt = new Date(Date.now() - 5_000).toISOString();
   const closesAt = new Date(Date.now() + 25_000).toISOString();
   return {
@@ -54,7 +54,7 @@ function openRoundState(ownVotes: readonly string[]) {
           title: 'Riff',
           artist: 'The Band',
           status: 'concert_ready',
-          voteCount: 2,
+          voteCount,
           isSuggestion: false,
         },
       ],
@@ -105,10 +105,13 @@ describe('the public vote page', () => {
     fetchStub = null;
   });
 
-  async function renderVotePage(handler: (request: Request) => Promise<Response>): Promise<void> {
+  async function renderVotePage(
+    handler: (request: Request) => Promise<Response>,
+  ): Promise<QueryClient> {
+    const client = createIsolatedQueryClient();
     fetchStub = stubFetch(handler);
     tree = mountWithClient(
-      createIsolatedQueryClient(),
+      client,
       <MemoryRouter initialEntries={[`/vote/${A_CONCERT}`]}>
         <FailureNotice />
         <Routes>
@@ -117,6 +120,7 @@ describe('the public vote page', () => {
       </MemoryRouter>,
     );
     await flushMicrotasks();
+    return client;
   }
 
   function voteRow(): HTMLButtonElement | null {
@@ -239,6 +243,35 @@ describe('the public vote page', () => {
       fetchStub = stubFetch(() => Promise.resolve(jsonResponse(openRoundState([]))));
       onlineManager.setOnline(true);
       await waitFor(() => expect(readAlert()).toBeNull(), { timeout: LONGEST_POLL_AND_RETRY_MS });
+    },
+    2 * LONGEST_POLL_AND_RETRY_MS,
+  );
+
+  it(
+    'keeps counting the votes after the ballot could not be read again',
+    async () => {
+      const server = { voteCount: 2, isMinting: true };
+      const client = await renderVotePage((request) => {
+        if (!request.url.includes('/ballot')) {
+          return Promise.resolve(jsonResponse(openRoundState([], server.voteCount)));
+        }
+        return Promise.resolve(
+          server.isMinting ? jsonResponse({ ballotToken: A_BALLOT }, 201) : jsonResponse({}, 503),
+        );
+      });
+      await flushUntil(() => voteRow()?.textContent.includes('2') === true);
+
+      server.isMinting = false;
+      localStorage.clear();
+      await act(
+        async () => await client.refetchQueries({ queryKey: audienceKeys.ballot(A_CONCERT) }),
+      );
+      expect(client.getQueryState(audienceKeys.ballot(A_CONCERT))?.status).toBe('error');
+
+      server.voteCount = 7;
+      await waitFor(() => expect(voteRow()?.textContent).toContain('7'), {
+        timeout: LONGEST_POLL_AND_RETRY_MS,
+      });
     },
     2 * LONGEST_POLL_AND_RETRY_MS,
   );

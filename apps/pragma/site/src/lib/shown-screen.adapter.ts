@@ -1,9 +1,8 @@
-export type Asker = 'page' | 'sheet';
+import { type Asker, type AskingScreen, isAskingScreenShown } from './shown-screen.core';
 
-export interface ShownScreen {
-  readonly asker: Asker;
-  readonly pathname: string;
-  readonly sheet: Element | null;
+export type { Asker } from './shown-screen.core';
+
+export interface ShownScreen extends AskingScreen {
   readonly isTypedIn: () => boolean;
 }
 
@@ -27,11 +26,11 @@ export function readShownScreen(asker: Asker): ShownScreen {
 }
 
 export function isStillShown(screen: ShownScreen): boolean {
-  if (location.pathname !== screen.pathname || screen.isTypedIn()) return false;
-  if (screen.asker === 'page' || screen.sheet === null) {
-    return [null, screen.sheet].includes(readTopSheet());
-  }
-  return screen.sheet.isConnected;
+  return isAskingScreenShown(screen, {
+    pathname: location.pathname,
+    topSheet: readTopSheet(),
+    isTypedIn: screen.isTypedIn(),
+  });
 }
 
 export function lockForm(): () => void {

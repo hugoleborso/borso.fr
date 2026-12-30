@@ -10,9 +10,9 @@ import {
   decideNextTakeMove,
   EMPTY_AUDIO_FAILURE,
   hasRecordedAudio,
-  isTakeDrainable,
   type QueuedTake,
   selectNextTakeStep,
+  selectNextTakeToSend,
   type SignedTakeUpload,
   type TakeCreateBody,
   type TakeStep,
@@ -159,10 +159,8 @@ export function createTakeQueue<TCreated>(settings: TakeQueueSettings<TCreated>)
     const attempted = new Set<string>();
     for (;;) {
       if (!settings.isOnline()) return;
-      const next = queuedEntries.find(
-        (entry) => isTakeDrainable(entry.take) && !attempted.has(entry.take.id),
-      );
-      if (next === undefined) return;
+      const next = selectNextTakeToSend(queuedEntries, attempted);
+      if (next === null) return;
       attempted.add(next.take.id);
       await send(next);
     }

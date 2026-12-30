@@ -194,17 +194,30 @@ export function selectReplacedRefusals(
   );
 }
 
+// eslint-disable-next-line typescript/no-unnecessary-type-parameters -- a row comes from this collection's own read or change, and nothing at run time tells one row type from another
+export function isRowOf<Row extends object>(value: object): value is Row {
+  return Object.keys(value).length > 0;
+}
+
+export interface RowKey<Row extends object> {
+  readonly keyOf: (row: Row) => string;
+  readonly key: string;
+}
+
 // @FollowsBlueprint core-parse-untrusted
-export function selectAnsweredFields(
+export function selectAnsweredFields<Row extends object>(
   body: unknown,
   row: object,
-  isSameRow: (candidate: object) => boolean,
+  { keyOf, key }: RowKey<Row>,
 ): Record<string, unknown> {
   const nested: readonly unknown[] = Object.values(body ?? {}).flat();
   const candidates = [body, ...nested];
   const answered = candidates.find(
     (candidate): candidate is object =>
-      typeof candidate === 'object' && candidate !== null && isSameRow(candidate),
+      typeof candidate === 'object' &&
+      candidate !== null &&
+      isRowOf<Row>(candidate) &&
+      keyOf(candidate) === key,
   );
   return Object.fromEntries(
     Object.entries(answered ?? {}).filter(([field]) => Object.hasOwn(row, field)),

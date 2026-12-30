@@ -5,34 +5,17 @@ import { useTranslation } from 'react-i18next';
 import { Chip } from '../atoms/Chip';
 import { composeClassName } from '../atoms/class-name.utils';
 import { formatDuration } from './song-duration.utils';
-
-interface SongExternalMetadataPanelProps {
-  readonly album: string;
-  readonly durationSeconds: number | null;
-  readonly deezerTrackId: string | null;
-  readonly tags: readonly string[];
-  readonly isrcs: readonly string[];
-}
+import { hasSongFacts, type SongFacts } from './song-facts.utils';
 
 const FACT_CLASS = 'flex flex-wrap gap-x-2 sm:block';
 const WIDE_FACT_CLASS = composeClassName('col-span-2', FACT_CLASS);
 
 // @FollowsBlueprint molecule-presentational
-export function SongExternalMetadataPanel({
-  album,
-  durationSeconds,
-  deezerTrackId,
-  tags,
-  isrcs,
-}: SongExternalMetadataPanelProps): JSX.Element | null {
+export function SongExternalMetadataPanel(facts: SongFacts): JSX.Element | null {
   const { t } = useTranslation();
-  const hasContent =
-    album.length > 0 ||
-    durationSeconds !== null ||
-    deezerTrackId !== null ||
-    tags.length > 0 ||
-    isrcs.length > 0;
-  if (!hasContent) return null;
+  const isAnyKnown = hasSongFacts(facts);
+  if (!isAnyKnown) return null;
+  const { album, durationSeconds, deezerTrackId, tags, isrcs } = facts;
   const labelClass = 'text-label tracking-wider uppercase text-ink-soft font-medium';
   return (
     <section className="flex shrink-0 flex-col gap-1 rounded-md border border-rule bg-sunk px-3 py-2 sm:gap-2 sm:p-3">

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   isFullScreenToggleShown,
-  isOpenedByPicking,
   isOpenedFromThePage,
+  isPickVisit,
+  isSheetOverStage,
   isStageFullScreen,
   OPENED_BY_PICKING,
   OPENED_FROM_THE_PAGE,
@@ -44,11 +45,22 @@ describe('isOpenedFromThePage', () => {
   );
 });
 
-describe('isOpenedByPicking', () => {
-  it('knows the entry a pick added, which the page added too', () => {
-    expect(isOpenedByPicking(OPENED_BY_PICKING)).toBe(true);
+describe('isPickVisit', () => {
+  const fullScreen = new URLSearchParams('stage=full');
+
+  it('knows the full screen a pick opened, which the page added too', () => {
+    expect(isPickVisit(fullScreen, OPENED_BY_PICKING)).toBe(true);
     expect(isOpenedFromThePage(OPENED_BY_PICKING)).toBe(true);
-    expect(isOpenedByPicking(OPENED_FROM_THE_PAGE)).toBe(false);
+    expect(isPickVisit(fullScreen, OPENED_FROM_THE_PAGE)).toBe(false);
+    expect(isPickVisit(new URLSearchParams(), OPENED_BY_PICKING)).toBe(false);
+  });
+});
+
+describe('isSheetOverStage', () => {
+  it('holds for a sheet opened from a stage in full screen', () => {
+    expect(isSheetOverStage(true, true)).toBe(true);
+    expect(isSheetOverStage(true, false)).toBe(false);
+    expect(isSheetOverStage(false, true)).toBe(false);
   });
 });
 

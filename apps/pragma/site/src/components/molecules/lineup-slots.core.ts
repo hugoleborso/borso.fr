@@ -152,3 +152,26 @@ export function sliceColumnToWidth(
     overflowInstrumentNames,
   };
 }
+
+export const EVERYONE_KEY = 'everyone';
+
+// @FollowsBlueprint core-decision
+export function selectChosenInstrumentIds(
+  instruments: readonly { readonly id: string }[],
+  chosenKeys: ReadonlySet<string | number>,
+  selectedIds: readonly string[],
+): string[] {
+  const isEveryonePicked = chosenKeys.has(EVERYONE_KEY) && selectedIds.length > 0;
+  if (isEveryonePicked) return [];
+  return instruments.map(({ id }) => id).filter((id) => chosenKeys.has(id));
+}
+
+export interface ChipPlace {
+  readonly isFocusedOnOpen: boolean;
+  readonly rowIndex: number;
+  readonly instrumentIndex: number;
+}
+
+export function isChipFocused({ isFocusedOnOpen, rowIndex, instrumentIndex }: ChipPlace): boolean {
+  return isFocusedOnOpen && rowIndex === 0 && instrumentIndex === 0;
+}

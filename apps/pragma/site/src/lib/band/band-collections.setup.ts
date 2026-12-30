@@ -25,7 +25,7 @@ import {
 import { readKeptSessions, whenSessionsAreRead } from './kept-sessions.utils';
 import { stayOpenThroughFailedFirstRead } from './failed-first-read.utils';
 import { rememberLeftRows } from './left-rows.utils';
-import { type KeptMutation, selectAnsweredFields } from './refused-changes.core';
+import { isRowOf, type KeptMutation, selectAnsweredFields } from './refused-changes.core';
 
 const NOT_MODIFIED_STATUS = 304;
 const REGISTRATIONS_KEY = bandListKey('registrations');
@@ -85,11 +85,6 @@ interface Opening {
   readonly rowsByName: Map<BandCollectionName, BandRows>;
 }
 
-// eslint-disable-next-line typescript/no-unnecessary-type-parameters -- a row comes from this collection's own read or change, and nothing at run time tells one row type from another
-function isRowOf<Row extends object>(value: object): value is Row {
-  return Object.keys(value).length > 0;
-}
-
 function describeRows<Row extends object>(
   queryClient: QueryClient,
   queryKey: QueryKey,
@@ -109,11 +104,7 @@ function describeRows<Row extends object>(
     const kept = findKept(key);
     const isGone = type === 'update' && kept === undefined && readKept() !== undefined;
     if (isGone) throw new Error(`a changed row of ${queryKey.join(' ')} left its list`);
-    const answered = selectAnsweredFields(
-      answer,
-      modified,
-      (candidate) => isRowOf<Row>(candidate) && list.keyOf(candidate) === key,
-    );
+    const answered = selectAnsweredFields(answer, modified, { keyOf: list.keyOf, key });
     const sent = kept === undefined ? modified : { ...kept, ...changes };
     const confirmed: object = { ...sent, ...answered };
     const isRow = isRowOf<Row>(confirmed);

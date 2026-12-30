@@ -1,23 +1,39 @@
 import { describe, expect, it } from 'vitest';
-import { isExpired, judgeAnswer, selectServerErrorWait } from './change-verdict.core';
+import {
+  isExpired,
+  isRefusedStatus,
+  judgeAnswer,
+  selectServerErrorWait,
+} from './change-verdict.core';
 
-const FIRST_TRY = { serverErrors: 0, isDeletionSentAgain: false } as const;
+const FIRST_TRY = {
+  serverErrors: 0,
+  triesBefore: 0,
+  mutations: [{ type: 'update' }],
+  earlier: null,
+} as const;
 const DAY_MS = 86_400_000;
 
 // @FollowsBlueprint test-pure-unit
 describe('judgeAnswer', () => {
   it.each([200, 201, 204, 304, 399])('accepts %i', (status) => {
-    expect(judgeAnswer({ status, ...FIRST_TRY })).toEqual({ kind: 'accepted' });
+    expect(judgeAnswer({ status, body: null }, FIRST_TRY)).toEqual({ kind: 'accepted' });
   });
 
   it.each([400, 401, 403, 404, 409, 422, 501])('refuses %i', (status) => {
-    expect(judgeAnswer({ status, ...FIRST_TRY })).toEqual({ kind: 'refused' });
+    expect(judgeAnswer({ status, body: null }, FIRST_TRY)).toEqual({ kind: 'refused' });
+  });
+
+  it('keeps a change for the next sign-in when the session ended, and only then', () => {
+    const body = { error: 'session-required' };
+    expect(judgeAnswer({ status: 401, body }, FIRST_TRY)).toEqual({ kind: 'session-ended' });
+    expect(judgeAnswer({ status: 403, body }, FIRST_TRY)).toEqual({ kind: 'refused' });
   });
 
   it.each([408, 429, 502, 503, 504])(
     'tries %i again without counting it, at the pace of the library',
     (status) => {
-      expect(judgeAnswer({ status, serverErrors: 7, isDeletionSentAgain: false })).toEqual({
+      expect(judgeAnswer({ status, body: null }, { ...FIRST_TRY, serverErrors: 7 })).toEqual({
         kind: 'try-again',
         serverErrors: 7,
         waitMilliseconds: null,
@@ -27,14 +43,14 @@ describe('judgeAnswer', () => {
 
   it('waits longer after each 500 and sets the change aside at the eighth', () => {
     const verdicts = [0, 1, 6].map((serverErrors) =>
-      judgeAnswer({ status: 500, serverErrors, isDeletionSentAgain: false }),
+      judgeAnswer({ status: 500, body: null }, { ...FIRST_TRY, serverErrors }),
     );
     expect(verdicts).toEqual([
       { kind: 'try-again', serverErrors: 1, waitMilliseconds: 1_000 },
       { kind: 'try-again', serverErrors: 2, waitMilliseconds: 2_000 },
       { kind: 'try-again', serverErrors: 7, waitMilliseconds: 64_000 },
     ]);
-    expect(judgeAnswer({ status: 500, serverErrors: 7, isDeletionSentAgain: false })).toEqual({
+    expect(judgeAnswer({ status: 500, body: null }, { ...FIRST_TRY, serverErrors: 7 })).toEqual({
       kind: 'set-aside',
     });
   });
@@ -44,10 +60,39 @@ describe('judgeAnswer', () => {
     expect(waits.reduce((total, wait) => total + wait, 0)).toBe(127_000);
   });
 
-  it('accepts a deletion sent again whose thing is already gone', () => {
-    const answer = { serverErrors: 0, isDeletionSentAgain: true };
-    expect(judgeAnswer({ status: 404, ...answer })).toEqual({ kind: 'accepted' });
-    expect(judgeAnswer({ status: 409, ...answer })).toEqual({ kind: 'refused' });
+  const deletion = { mutations: [{ type: 'delete' }] };
+  const handedOver = { mutations: [], earlier: { method: 'DELETE' } };
+
+  it.each([
+    ['accepts', 'a deletion sent again', 404, { ...deletion, triesBefore: 1 }, 'accepted'],
+    ['accepts', 'a deletion handed over', 404, handedOver, 'accepted'],
+    ['refuses', 'a deletion sent once', 404, deletion, 'refused'],
+    [
+      'refuses',
+      'a deletion sent again, but not gone',
+      409,
+      { ...deletion, triesBefore: 1 },
+      'refused',
+    ],
+    ['refuses', 'an update sent again', 404, { triesBefore: 1 }, 'refused'],
+    [
+      'refuses',
+      'an update handed over',
+      404,
+      { mutations: [], earlier: { method: 'PUT' } },
+      'refused',
+    ],
+    ['refuses', 'a change of no row', 404, { mutations: [], triesBefore: 1 }, 'refused'],
+  ])('%s %s answered %i', (_verdict, _change, status, over, kind) => {
+    expect(judgeAnswer({ status, body: null }, { ...FIRST_TRY, ...over })).toEqual({ kind });
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('isRefusedStatus', () => {
+  it('holds from 400 on', () => {
+    expect(isRefusedStatus(399)).toBe(false);
+    expect(isRefusedStatus(400)).toBe(true);
   });
 });
 

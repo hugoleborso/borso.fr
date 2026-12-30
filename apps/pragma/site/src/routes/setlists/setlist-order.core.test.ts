@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { buildOrderAddressFromSession, selectOrderExitPath } from './setlist-order.core';
+import {
+  buildOrderAddressFromSession,
+  selectOrderExitPath,
+  selectOrderOutcome,
+} from './setlist-order.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('selectOrderExitPath', () => {
@@ -20,5 +24,18 @@ describe('buildOrderAddressFromSession', () => {
     expect(buildOrderAddressFromSession('set-1', 'abc')).toBe(
       '/setlists/set-1/order?back=%2Fsessions%2Fabc',
     );
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('selectOrderOutcome', () => {
+  it.each([
+    ['unread', 'loading', 'unread'],
+    ['loading', 'read', 'loading'],
+    ['read', 'loading', 'loading'],
+    ['read', 'unread', 'read'],
+    ['read', 'read', 'read'],
+  ] as const)('with an order %s and its setlist %s, is %s', (entries, setlist, outcome) => {
+    expect(selectOrderOutcome({ entries, setlist })).toBe(outcome);
   });
 });

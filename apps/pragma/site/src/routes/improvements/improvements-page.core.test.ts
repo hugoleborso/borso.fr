@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
-  IMPROVEMENT_KINDS,
-  IMPROVEMENT_STATUSES,
   DEFAULT_STATUS_FILTER,
   filterByStatus,
   formatFilterLabel,
+  IMPROVEMENT_KINDS,
+  IMPROVEMENT_STATUSES,
   readStatus,
   selectImprovementDeletionEffect,
+  selectImprovementsMessageKey,
   selectKindBadgeKey,
   selectKindLabelKey,
   selectStatusLabelKey,
@@ -100,5 +101,17 @@ describe('formatFilterLabel', () => {
     expect(formatFilterLabel('Open', 3)).toBe('Open (3)');
     expect(formatFilterLabel('Open', 0)).toBe('Open (0)');
     expect(formatFilterLabel('Open', null)).toBe('Open');
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('selectImprovementsMessageKey', () => {
+  it.each([
+    ['loading', 0, 'common.loading'],
+    ['read', 0, 'improvements.empty'],
+    ['read', 1, null],
+    ['unread', 0, null],
+  ] as const)('for a list %s that shows %i rows, says %s', (outcome, count, key) => {
+    expect(selectImprovementsMessageKey(outcome, count)).toBe(key);
   });
 });

@@ -1,8 +1,8 @@
 import { BAND_COLLECTION_NAMES, type BandCollectionName } from '@domain/read-group.core';
-import type { QueryClient, QueryKey } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import { createListeners } from '../listeners.utils';
 import { subscribeToOnlineStatus } from '../online-status.hook';
-import { bandListKey, readBandListName } from './band-lists.core';
+import { bandListKey, isListInSync, selectListAnswered } from './band-lists.core';
 import { noteLastSync } from './last-sync.adapter';
 
 const news = createListeners<null>();
@@ -13,10 +13,6 @@ export interface SyncNotes {
   readonly noteStillInSync: () => void;
   readonly isReadSinceReturn: (name: BandCollectionName) => boolean;
   readonly stop: () => void;
-}
-
-function readQueryKey({ queryKey }: { readonly queryKey: QueryKey }): QueryKey {
-  return queryKey;
 }
 
 // @FollowsBlueprint machine-singleton
@@ -32,15 +28,12 @@ export function noteEachSync(queryClient: QueryClient, memberId: string): SyncNo
   }
 
   function isUpToDate(name: BandCollectionName): boolean {
-    const state = queryClient.getQueryState(bandListKey(name));
-    return state?.status === 'success' && !state.isInvalidated;
+    return isListInSync(queryClient.getQueryState(bandListKey(name)));
   }
 
   const stopFollowingNetwork = subscribeToOnlineStatus(() => readSinceReturn.clear());
   const stopFollowingReads = queryClient.getQueryCache().subscribe((event) => {
-    if (event.type !== 'updated' || event.action.type !== 'success') return;
-    if (event.action.manual === true) return;
-    const name = readBandListName(readQueryKey(event.query));
+    const name = selectListAnswered(event);
     if (name === null) return;
     readSinceOpening.add(name);
     readSinceReturn.add(name);

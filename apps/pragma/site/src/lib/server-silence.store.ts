@@ -1,5 +1,5 @@
 import { createListeners } from './listeners.utils';
-import { isCutByNetwork } from './needs-network.utils';
+import { isCutWithNoAnswerSince } from './needs-network.utils';
 
 const changes = createListeners<null>();
 const standingCuts = new Set<unknown>();
@@ -10,7 +10,7 @@ export const onServerSilenceChange = changes.add;
 
 // @FollowsBlueprint external-store-module
 export async function noteWhetherAnswered<Answer>(ask: () => Promise<Answer>): Promise<Answer> {
-  const countAtDeparture = answerCount;
+  const atDeparture = answerCount;
   try {
     const answer = await ask();
     answerCount += 1;
@@ -18,7 +18,7 @@ export async function noteWhetherAnswered<Answer>(ask: () => Promise<Answer>): P
     changes.emit(null);
     return answer;
   } catch (error) {
-    const isUnanswered = isCutByNetwork(error) && countAtDeparture === answerCount;
+    const isUnanswered = isCutWithNoAnswerSince(error, { atDeparture, now: answerCount });
     if (isUnanswered) standingCuts.add(error);
     throw error;
   }

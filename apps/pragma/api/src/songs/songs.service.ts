@@ -213,7 +213,7 @@ export async function patchSong(
   }
   if (write.kind === 'missing') return await explainUnwrittenSong(id, input);
   addWideEventFields({
-    'song.source_tracks_merged': write.kind === 'written' && write.isMerged,
+    'song.source_tracks_merged': write.isMerged,
     'song.source_tracks_conflict': write.kind === 'conflict',
   });
   if (write.kind === 'conflict') return { kind: 'source-tracks-conflict' };

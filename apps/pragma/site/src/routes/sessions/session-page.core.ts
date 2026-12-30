@@ -230,6 +230,15 @@ export function isSessionPillRowEmpty(pills: SessionPills): boolean {
   return countShownPills(pills) === 0;
 }
 
+export type PillVariant = 'primary' | 'secondary';
+export type PillLabel = 'icon-only' | 'wide-only' | 'always';
+
+// @FollowsBlueprint core-decision
+export function selectPillLabel(variant: PillVariant, isRowCrowded: boolean): PillLabel {
+  if (variant === 'primary') return 'always';
+  return isRowCrowded ? 'icon-only' : 'wide-only';
+}
+
 export const SESSION_VIEW_PARAM = 'view';
 export const SESSION_VIEWS = [
   'setlist',

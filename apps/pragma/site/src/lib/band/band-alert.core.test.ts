@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isOverdue, selectLostLists, selectRefusalAlert } from './band-alert.core';
+import { isNewlyOverdue, selectLostLists, selectRefusalAlert } from './band-alert.core';
 
 const DAY_MS = 86_400_000;
 
@@ -27,10 +27,15 @@ describe('selectRefusalAlert', () => {
 });
 
 // @FollowsBlueprint test-pure-unit
-describe('isOverdue', () => {
+describe('isNewlyOverdue', () => {
   it('holds once a change waited more than a day', () => {
-    expect(isOverdue(5, DAY_MS + 5)).toBe(false);
-    expect(isOverdue(5, DAY_MS + 6)).toBe(true);
+    const change = { madeAt: 5, isOverdueReported: false };
+    expect(isNewlyOverdue(change, DAY_MS + 5)).toBe(false);
+    expect(isNewlyOverdue(change, DAY_MS + 6)).toBe(true);
+  });
+
+  it('does not hold twice for one change', () => {
+    expect(isNewlyOverdue({ madeAt: 5, isOverdueReported: true }, 2 * DAY_MS)).toBe(false);
   });
 });
 

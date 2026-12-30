@@ -4,6 +4,7 @@ import {
   type IndexSession,
   type IndexSetlist,
   isPracticeSetlist,
+  isSetlistListShown,
   selectConcertSessionId,
 } from './setlist-index.core';
 
@@ -169,5 +170,15 @@ describe('isPracticeSetlist', () => {
     expect(isPracticeSetlist([LATER_PRACTICE.id, EARLIER_CONCERT.id], sessions)).toBe(false);
     expect(isPracticeSetlist([], sessions)).toBe(false);
     expect(isPracticeSetlist(['deleted-session'], sessions)).toBe(false);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('isSetlistListShown', () => {
+  it('shows the setlists known so far, and an empty list only once it is read', () => {
+    expect(isSetlistListShown('read', 0)).toBe(true);
+    expect(isSetlistListShown('unread', 1)).toBe(true);
+    expect(isSetlistListShown('unread', 0)).toBe(false);
+    expect(isSetlistListShown('loading', 0)).toBe(false);
   });
 });

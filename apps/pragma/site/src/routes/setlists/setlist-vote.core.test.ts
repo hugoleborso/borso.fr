@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  isBallotShown,
+  describeBallot,
   isTallyShown,
-  isVotingPageState,
   projectPointsBySongId,
   selectCloseIntent,
   selectVoteHeaderAction,
@@ -36,15 +35,6 @@ describe('selectVotePageState', () => {
     expect(selectVotePageState({ hasBoard: true, status: 'locked', isClosingOpen: true })).toBe(
       'locked',
     );
-  });
-});
-
-describe('isVotingPageState', () => {
-  it('is true only while the deck is the thing to show', () => {
-    expect(isVotingPageState('voting', false, true)).toBe(true);
-    expect(isVotingPageState('voting', true, true)).toBe(false);
-    expect(isVotingPageState('locked', false, true)).toBe(false);
-    expect(isVotingPageState('voting', false, false)).toBe(false);
   });
 });
 
@@ -84,19 +74,48 @@ describe('selectVoteHeaderAction', () => {
 
 describe('the vote and results panels', () => {
   it('shows one panel at a time while the vote is open', () => {
-    expect(isBallotShown(true, 'ballot')).toBe(true);
     expect(isTallyShown('voting', 'ballot')).toBe(false);
-    expect(isBallotShown(true, 'results')).toBe(false);
     expect(isTallyShown('voting', 'results')).toBe(true);
   });
 
   it('shows only the results once the vote is not open', () => {
-    expect(isBallotShown(false, 'ballot')).toBe(false);
     expect(isTallyShown('locked', 'ballot')).toBe(true);
   });
 
   it('leaves the screen to the two lists of the proposal while closing', () => {
     expect(isTallyShown('closing', 'results')).toBe(false);
     expect(isTallyShown('loading', 'results')).toBe(false);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('describeBallot', () => {
+  const deck = {
+    isVoting: true,
+    panel: 'ballot',
+    isMemberKnown: true,
+    isDeck: true,
+    areSongsRead: true,
+  } as const;
+  const hidden = { isShown: false, isCardAlone: false, isDeckShown: false, isListShown: false };
+
+  it('gives the page to one card, or lists the songs', () => {
+    const view = { ...hidden, isShown: true };
+    expect(describeBallot(deck)).toEqual({ ...view, isCardAlone: true, isDeckShown: true });
+    expect(describeBallot({ ...deck, isDeck: false })).toEqual({ ...view, isListShown: true });
+  });
+
+  it('keeps the layout of the card while the songs are not read', () => {
+    expect(describeBallot({ ...deck, areSongsRead: false })).toEqual({
+      ...hidden,
+      isShown: true,
+      isCardAlone: true,
+    });
+  });
+
+  it('hides the ballot out of a vote, beside the results, and from an unknown member', () => {
+    expect(describeBallot({ ...deck, isVoting: false })).toEqual(hidden);
+    expect(describeBallot({ ...deck, panel: 'results' })).toEqual(hidden);
+    expect(describeBallot({ ...deck, isMemberKnown: false })).toEqual(hidden);
   });
 });

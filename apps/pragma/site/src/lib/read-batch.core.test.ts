@@ -1,5 +1,7 @@
+import { MOST_READS_IN_FLIGHT } from '@domain/read-batch.core';
 import { describe, expect, it } from 'vitest';
 import {
+  canNextBatchLeave,
   isRefusedBatch,
   isRetryableStatus,
   keepCallers,
@@ -302,5 +304,14 @@ describe('a dropped read', () => {
       thrown,
     ]);
     expect(new NetworkDropError('aborted').message).toBe('aborted');
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('canNextBatchLeave', () => {
+  it('lets a batch leave while a read waits and a lane is free', () => {
+    expect(canNextBatchLeave(MOST_READS_IN_FLIGHT - 1, 1)).toBe(true);
+    expect(canNextBatchLeave(MOST_READS_IN_FLIGHT, 1)).toBe(false);
+    expect(canNextBatchLeave(0, 0)).toBe(false);
   });
 });

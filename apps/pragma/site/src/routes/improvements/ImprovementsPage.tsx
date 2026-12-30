@@ -34,14 +34,15 @@ import { selectVoteIntent } from '../../lib/queries/improvements.utils';
 import {
   DEFAULT_IMPROVEMENT_KIND,
   DEFAULT_STATUS_FILTER,
-  IMPROVEMENT_STATUSES,
-  type ImprovementStatus,
-  type StatusFilter,
   filterByStatus,
   formatFilterLabel,
+  IMPROVEMENT_STATUSES,
+  type ImprovementStatus,
   readStatus,
   selectImprovementDeletionEffect,
+  selectImprovementsMessageKey,
   selectStatusLabelKey,
+  type StatusFilter,
 } from './improvements-page.core';
 import { replaceOpened, selectTypedFields } from '../../lib/form-values.utils';
 import { useNewRecordId } from '../../components/molecules/new-record-id.hook';
@@ -127,9 +128,8 @@ export function ImprovementsPage(): JSX.Element {
   const visibleImprovements = filterByStatus(improvements, statusFilter);
 
   const outcome = selectReadOutcome([list]);
-  const isLoading = outcome === 'loading';
   const isRead = outcome === 'read';
-  const isKnownEmpty = isRead && visibleImprovements.length === 0;
+  const messageKey = selectImprovementsMessageKey(outcome, visibleImprovements.length);
   const countOf = (filter: StatusFilter): number | null =>
     isRead ? filterByStatus(improvements, filter).length : null;
 
@@ -175,12 +175,9 @@ export function ImprovementsPage(): JSX.Element {
         />
       </PageHeader>
       <ul className="flex flex-col gap-1.5 list-none p-0 m-0" aria-label={t('improvements.title')}>
-        {isLoading ? (
-          <li className="text-ink-soft italic text-meta">{t('common.loading')}</li>
-        ) : null}
-        {isKnownEmpty ? (
-          <li className="text-ink-soft italic text-meta">{t('improvements.empty')}</li>
-        ) : null}
+        {messageKey === null ? null : (
+          <li className="text-ink-soft italic text-meta">{t(messageKey)}</li>
+        )}
         {visibleImprovements.map((row) => (
           <li
             key={row.id}

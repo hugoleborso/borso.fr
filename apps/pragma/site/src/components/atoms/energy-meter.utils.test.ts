@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { barHeightRatio, isSlideAlongBars, levelFromTravel } from './energy-meter.utils';
+import {
+  barHeightRatio,
+  followSlide,
+  isSlideAlongBars,
+  levelFromTravel,
+} from './energy-meter.utils';
 
 const MINIMUM = 1;
 const MAXIMUM = 10;
@@ -55,5 +60,33 @@ describe('barHeightRatio', () => {
 
   it('answers a full bar for a degenerate scale rather than dividing by zero', () => {
     expect(barHeightRatio(4, 4, 4)).toBe(1);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('followSlide', () => {
+  const gesture = { pointerId: 1, startX: 100, startY: 100, startLevel: 5, isSliding: false };
+  const scale = { value: 5, minimum: MINIMUM, maximum: MAXIMUM };
+
+  it('moves the level once the finger slides along the bars', () => {
+    expect(followSlide(gesture, { pointerId: 1, clientX: 132, clientY: 110 }, scale)).toEqual({
+      gesture: { ...gesture, isSliding: true },
+      level: 6,
+    });
+  });
+
+  it('leaves the level to a page scroll, until a slide has begun', () => {
+    const down = { pointerId: 1, clientX: 132, clientY: 180 };
+    expect(followSlide(gesture, down, scale)).toBeNull();
+    expect(followSlide({ ...gesture, isSliding: true }, down, scale)?.level).toBe(6);
+  });
+
+  it('changes nothing for another finger, no gesture, the same level or no travel', () => {
+    const along = { pointerId: 1, clientX: 132, clientY: 100 };
+    expect(followSlide(gesture, { ...along, pointerId: 2 }, scale)).toBeNull();
+    expect(followSlide(null, along, scale)).toBeNull();
+    expect(followSlide(gesture, along, { ...scale, value: 6 })).toBeNull();
+    const sliding = { ...gesture, isSliding: true };
+    expect(followSlide(sliding, { ...along, clientX: Number.NaN }, scale)).toBeNull();
   });
 });

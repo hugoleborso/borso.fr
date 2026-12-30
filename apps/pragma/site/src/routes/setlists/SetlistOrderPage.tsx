@@ -26,7 +26,7 @@ import { selectSetlistDisplayName } from '@domain/setlist-name.core';
 import { useStepBackTo } from '../../components/molecules/step-back.hook';
 import { formatSetlistOrder } from '../../components/organisms/setlist-editor.utils';
 import { useCopyText } from '../../lib/copy-text.hook';
-import { ORDER_BACK_PARAM, selectOrderExitPath } from './setlist-order.core';
+import { ORDER_BACK_PARAM, selectOrderExitPath, selectOrderOutcome } from './setlist-order.core';
 import { ReadStatus } from '../../components/molecules/ReadStatus';
 
 const NO_ROWS: readonly never[] = [];
@@ -62,11 +62,14 @@ function SetlistOrder({ setlistId }: { setlistId: string }): JSX.Element {
   };
   const setlist = setlistQuery.data?.setlist ?? null;
 
-  const orderOutcome = selectReadOutcome([entriesQuery]);
+  const orderOutcome = selectOrderOutcome({
+    entries: selectReadOutcome([entriesQuery]),
+    setlist: selectReadOutcome([setlistQuery]),
+  });
   if (orderOutcome === 'unread') {
     return <NotFoundNotice message={null} backTo={exitPath} backLabel={t('setlist.title')} />;
   }
-  if (orderOutcome === 'loading' || selectReadOutcome([setlistQuery]) === 'loading') {
+  if (orderOutcome === 'loading') {
     return (
       <p className="px-4 py-4 text-meta text-ink-soft italic sm:px-9 sm:py-7">
         {t('common.loading')}

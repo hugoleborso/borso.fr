@@ -6,6 +6,7 @@ import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { RecordName } from '../atoms/RecordName';
 import { ListRow } from './ListRow';
+import { describePickableSong } from './pickable-song-row.core';
 import { SongCover } from './SongCover';
 
 const ROW_CLASS = 'min-h-14 border-b border-rule py-2';
@@ -41,14 +42,14 @@ export interface PickableSongRowProps {
 
 // @FollowsBlueprint molecule-presentational
 export function PickableSongRow(props: PickableSongRowProps): JSX.Element {
-  const isPicked = props.pickNumber !== null;
+  const { isPicked, isLocked } = describePickableSong(props);
   return (
     <ListRow
       role="checkbox"
       aria-checked={isPicked}
       onMouseDown={keepFocusInSearch}
       onClick={props.onToggle}
-      disabled={props.isDisabled || props.isAlreadyIn}
+      disabled={isLocked}
       isChevronShown={false}
       leading={
         <SongCover

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { isLeftUnread, selectReadFailure } from './read-failure.core';
+import {
+  isJustLeftUnread,
+  isLeftUnread,
+  isStillLeftUnread,
+  selectReadFailure,
+} from './read-failure.core';
 
 const CUT = new Error('cut');
 
@@ -30,5 +35,27 @@ describe('isLeftUnread', () => {
     { status: 'error', fetchStatus: 'idle', isUnread: false },
   ] as const)('is $isUnread for a read $status and $fetchStatus', ({ isUnread, ...state }) => {
     expect(isLeftUnread(state)).toBe(isUnread);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('isJustLeftUnread', () => {
+  it('holds when an update leaves a read with no answer and nothing on its way', () => {
+    const unread = { state: { status: 'pending', fetchStatus: 'idle' } } as const;
+    const reading = { state: { status: 'pending', fetchStatus: 'fetching' } } as const;
+    expect(isJustLeftUnread({ type: 'updated', query: unread })).toBe(true);
+    expect(isJustLeftUnread({ type: 'added', query: unread })).toBe(false);
+    expect(isJustLeftUnread({ type: 'updated', query: reading })).toBe(false);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('isStillLeftUnread', () => {
+  it('holds for the read that was left, until something reads it', () => {
+    const left = { queryHash: 'songs', state: { status: 'pending', fetchStatus: 'idle' } } as const;
+    const reading = { ...left, state: { status: 'pending', fetchStatus: 'fetching' } } as const;
+    expect(isStillLeftUnread(left, 'songs')).toBe(true);
+    expect(isStillLeftUnread(left, 'bars')).toBe(false);
+    expect(isStillLeftUnread(reading, 'songs')).toBe(false);
   });
 });

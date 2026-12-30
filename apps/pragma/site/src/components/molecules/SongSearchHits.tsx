@@ -6,6 +6,7 @@ import { AlbumCover } from '../atoms/AlbumCover';
 import { Icon } from '../atoms/Icon';
 import { OfflineGlyph } from '../atoms/OfflineGlyph';
 import { SongActionRow } from './PickableSongRow';
+import { isServiceTitleShown } from './song-search-hits.utils';
 
 export interface SongSearchHit {
   readonly deezerTrackId: string;
@@ -28,6 +29,7 @@ export function SongSearchHits<Hit extends SongSearchHit>(
   props: SongSearchHitsProps<Hit>,
 ): JSX.Element {
   const { t } = useTranslation();
+  const isTitleShown = isServiceTitleShown(props.hits.length, props.isCutOff);
   return (
     <section className="flex flex-col gap-1 pt-2">
       <ul className="m-0 flex list-none flex-col p-0">
@@ -45,12 +47,12 @@ export function SongSearchHits<Hit extends SongSearchHit>(
           />
         </li>
       </ul>
-      {props.hits.length === 0 && !props.isCutOff ? null : (
+      {isTitleShown ? (
         <h3 className="m-0 flex items-center gap-1.5 text-label font-semibold text-ink-soft uppercase">
           {props.isCutOff ? <OfflineGlyph /> : null}
           {t('setlist.addSongsFromService')}
         </h3>
-      )}
+      ) : null}
       <ul className="m-0 flex list-none flex-col p-0">
         {props.hits.map((hit) => (
           <li key={hit.deezerTrackId}>

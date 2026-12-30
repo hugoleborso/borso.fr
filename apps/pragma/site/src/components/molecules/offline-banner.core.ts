@@ -33,3 +33,17 @@ export function selectOfflineTitle({ lastSyncAt, now, locale }: OfflineMoment): 
     shortDate: formatWith('short'),
   };
 }
+
+export interface OfflineBannerView {
+  readonly waitingCount: number | null;
+}
+
+// @FollowsBlueprint core-view-projection
+export function describeOfflineBanner(
+  isOnline: boolean,
+  waitingCount: number,
+): OfflineBannerView | null {
+  const hasChangesWaiting = waitingCount > 0;
+  if (isOnline && !hasChangesWaiting) return null;
+  return { waitingCount: hasChangesWaiting ? waitingCount : null };
+}

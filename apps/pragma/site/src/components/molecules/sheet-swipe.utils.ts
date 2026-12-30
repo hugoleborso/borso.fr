@@ -9,3 +9,12 @@ export function followSwipeDown(startY: number, currentY: number): number {
 export function shouldCloseAfterSwipe(swipedDistancePx: number): boolean {
   return swipedDistancePx >= SWIPE_CLOSE_DISTANCE_PX;
 }
+
+export interface SheetClosing {
+  readonly isDismissible: boolean;
+  readonly isCloseDisabled: boolean;
+}
+
+export function isSwipeClosable({ isDismissible, isCloseDisabled }: SheetClosing): boolean {
+  return isDismissible && !isCloseDisabled;
+}

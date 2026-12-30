@@ -13,6 +13,7 @@ import {
   readDeezerPreviewUrl,
 } from './deezer.core';
 import { rankExternalHits } from './search-ranking.core';
+import { computeRateWaitMs } from '../helpers/rate-slot/rate-slot.core';
 import { addWideEventFields, measureOutboundCall } from '@borso/shared/observability/wide-event';
 
 const DEEZER_SEARCH_URL = 'https://api.deezer.com/search';
@@ -40,9 +41,12 @@ function evictExpired(state: ExternalSearchState, now: number): void {
 }
 
 async function waitForRateSlot(state: ExternalSearchState, now: () => number): Promise<void> {
-  const elapsed = now() - state.lastCallAt;
-  if (elapsed >= EXTERNAL_SEARCH_MIN_INTERVAL_MS) return;
-  const waitMs = EXTERNAL_SEARCH_MIN_INTERVAL_MS - elapsed;
+  const waitMs = computeRateWaitMs({
+    lastCallAt: state.lastCallAt,
+    nowMillis: now(),
+    minimumIntervalMs: EXTERNAL_SEARCH_MIN_INTERVAL_MS,
+  });
+  if (waitMs === 0) return;
   await new Promise<void>((resolve) => {
     setTimeout(resolve, waitMs);
   });

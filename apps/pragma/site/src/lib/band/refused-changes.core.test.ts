@@ -1,6 +1,7 @@
 import type { BandCollectionName } from '@domain/read-group.core';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  isRowOf,
   type BandDescription,
   describeMutations,
   describeNewChange,
@@ -196,23 +197,31 @@ describe('selectReplacedRefusals', () => {
 // @FollowsBlueprint test-pure-unit
 describe('selectAnsweredFields', () => {
   const row = { id: 'song-1', title: 'Creep' };
-  const isSameRow = (candidate: object): boolean => Reflect.get(candidate, 'id') === row.id;
+  const ofSong = { keyOf: ({ id }: { readonly id: string }) => id, key: row.id };
 
   it('takes the fields of the row the server answered, whether alone or under a name', () => {
     const answered = { id: 'song-1', title: 'Karma', secret: 'unknown field' };
     const fields = { id: 'song-1', title: 'Karma' };
-    expect(selectAnsweredFields(answered, row, isSameRow)).toEqual(fields);
-    expect(selectAnsweredFields({ count: 2, song: answered }, row, isSameRow)).toEqual(fields);
+    expect(selectAnsweredFields(answered, row, ofSong)).toEqual(fields);
+    expect(selectAnsweredFields({ count: 2, song: answered }, row, ofSong)).toEqual(fields);
     const listed = { songs: [{ id: 'song-2', title: 'Other' }, answered] };
-    expect(selectAnsweredFields(listed, row, isSameRow)).toEqual(fields);
+    expect(selectAnsweredFields(listed, row, ofSong)).toEqual(fields);
   });
 
   it.each([null, undefined, 'text', { song: null }, { song: { id: 'song-2', title: 'Other' } }])(
     'takes nothing from an answer that holds no such row: %j',
     (body) => {
-      expect(selectAnsweredFields(body, row, isSameRow)).toEqual({});
+      expect(selectAnsweredFields(body, row, ofSong)).toEqual({});
     },
   );
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('isRowOf', () => {
+  it('takes an object with no field for no row', () => {
+    expect(isRowOf({ id: 'song-1' })).toBe(true);
+    expect(isRowOf({})).toBe(false);
+  });
 });
 
 // @FollowsBlueprint test-pure-unit

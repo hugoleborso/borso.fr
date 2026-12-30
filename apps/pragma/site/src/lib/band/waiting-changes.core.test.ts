@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { FIELDS_ADDED_SINCE_KEPT } from './band-lists.core';
-import { countWaiting, fillStoredChange, readStoredChange } from './waiting-changes.core';
+import {
+  countWaiting,
+  fillStoredChange,
+  isAnyStillWaiting,
+  isWakeDue,
+  readStoredChange,
+} from './waiting-changes.core';
 
 const KNOWN = new Set(['songs']);
 
@@ -43,6 +49,26 @@ describe('countWaiting', () => {
     expect(countWaiting(madeAtById, { isOnline: false, now: 2_000 })).toBe(2);
     expect(countWaiting(madeAtById, { isOnline: true, now: 2_000 })).toBe(1);
     expect(countWaiting(madeAtById, { isOnline: true, now: 1_999 })).toBe(0);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('isWakeDue', () => {
+  it('wakes the changes once a cut was seen and the pause is over', () => {
+    expect(isWakeDue({ wasCut: true, nextWakeAt: 100 }, 99)).toBe(false);
+    expect(isWakeDue({ wasCut: true, nextWakeAt: 100 }, 100)).toBe(true);
+    expect(isWakeDue({ wasCut: false, nextWakeAt: 0 }, 100)).toBe(false);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('isAnyStillWaiting', () => {
+  it('holds while one of the changes is on the disk or in memory', () => {
+    const stored = new Map([['stored', 1]]);
+    const made = new Map([['made', 2]]);
+    expect(isAnyStillWaiting(['left', 'stored'], stored, made)).toBe(true);
+    expect(isAnyStillWaiting(['left', 'made'], stored, made)).toBe(true);
+    expect(isAnyStillWaiting(['left'], stored, made)).toBe(false);
   });
 });
 

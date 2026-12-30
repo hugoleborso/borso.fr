@@ -1,5 +1,6 @@
 import {
   isBatchableRead,
+  MOST_READS_IN_FLIGHT,
   MOST_READS_PER_BATCH,
   type BatchedAnswer,
   type BatchedRead,
@@ -114,6 +115,10 @@ export function keepCallers<Caller>(
   return merged
     .map((entry) => ({ read: entry.read, callers: entry.callers.filter(isKept) }))
     .filter((entry) => entry.callers.length > 0);
+}
+
+export function canNextBatchLeave(readsInFlight: number, waitingCount: number): boolean {
+  return waitingCount > 0 && readsInFlight < MOST_READS_IN_FLIGHT;
 }
 
 export function takeNextBatch<Item>(

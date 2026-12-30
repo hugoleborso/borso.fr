@@ -8,6 +8,7 @@ import {
   expiredBarSearchCacheKeys,
   mapNominatimToBarSearchHits,
 } from './bar-search.core';
+import { computeRateWaitMs } from '../helpers/rate-slot/rate-slot.core';
 import { addWideEventFields, measureOutboundCall } from '@borso/shared/observability/wide-event';
 
 const NOMINATIM_BASE_URL = 'https://nominatim.openstreetmap.org/search';
@@ -42,10 +43,14 @@ function evictExpired(state: BarSearchState, nowMillis: number): void {
 }
 
 async function waitForRateSlot(state: BarSearchState, now: () => number): Promise<void> {
-  const elapsed = now() - state.lastCallAt;
-  if (elapsed >= SEARCH_MIN_INTERVAL_MS) return;
+  const waitMs = computeRateWaitMs({
+    lastCallAt: state.lastCallAt,
+    nowMillis: now(),
+    minimumIntervalMs: SEARCH_MIN_INTERVAL_MS,
+  });
+  if (waitMs === 0) return;
   await new Promise<void>((resolve) => {
-    setTimeout(resolve, SEARCH_MIN_INTERVAL_MS - elapsed);
+    setTimeout(resolve, waitMs);
   });
 }
 

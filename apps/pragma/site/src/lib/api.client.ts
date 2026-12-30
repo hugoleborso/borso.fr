@@ -1,6 +1,4 @@
 import type { AppRouter } from '@api/app';
-import { isKeptWrite } from '@domain/kept-write.core';
-import { PRAGMA_REQUEST_HEADERS } from '@domain/request-headers.core';
 import { REALTIME_CLIENT_HEADER } from '@domain/stale-scope.core';
 import { hc } from 'hono/client';
 import { createListeners } from './listeners.utils';
@@ -9,6 +7,7 @@ import { NetworkDropError } from './read-batch.core';
 import { createReadTransport, type ReadBatchFailure } from './read-batch.adapter';
 import { noteWhetherAnswered } from './server-silence.store';
 import { canAnswerEndedSession, isEndedSessionBody } from './session-end.core';
+import { nameWriteNobodyKeeps } from './unkept-write.core';
 
 const RAW_API_BASE: unknown = import.meta.env.VITE_API_BASE;
 export const API_BASE: string =
@@ -98,21 +97,10 @@ async function sendOrSayCut(input: RequestInfo | URL, init?: RequestInit): Promi
   }
 }
 
-const HEADERS_OF_A_WRITE_SENT_APART = [
-  PRAGMA_REQUEST_HEADERS.idempotencyKey,
-  PRAGMA_REQUEST_HEADERS.ballotToken,
-  PRAGMA_REQUEST_HEADERS.registrationToken,
-] as const;
-
-const ANY_ORIGIN = 'http://pragma.invalid';
-
 function refuseWriteNobodyKeeps(input: RequestInfo | URL, init: RequestInit | undefined): void {
-  const method = init?.method ?? 'GET';
-  const { pathname } = new URL(input instanceof Request ? input.url : input, ANY_ORIGIN);
-  const headers = new Headers(init?.headers);
-  const isSentApart = HEADERS_OF_A_WRITE_SENT_APART.some((name) => headers.has(name));
-  if (isSentApart || !isKeptWrite(method, pathname)) return;
-  throw new Error(`${method} ${pathname} is a kept write, so it leaves through changeBand`);
+  const write = nameWriteNobodyKeeps(input, init);
+  if (write === null) return;
+  throw new Error(`${write} is a kept write, so it leaves through changeBand`);
 }
 
 export async function fetchWatchingSessionEnd(

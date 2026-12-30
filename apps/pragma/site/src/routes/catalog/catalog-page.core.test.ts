@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   buildCatalogFilterSearch,
   type CatalogSong,
+  describeCatalogBody,
   describeSongToLearn,
-  parseCatalogFilter,
-  selectCatalogEmptyMessageKey,
-  selectSongsToLearn,
   isMatchingSearch,
   isMatchingStatusFilter,
+  parseCatalogFilter,
+  selectCatalogEmptyMessageKey,
   selectFanWishedSongs,
+  selectSongsToLearn,
   selectVisibleSongs,
   sortSongsByTitle,
   toSongCard,
@@ -290,5 +291,22 @@ describe('selectFanWishedSongs', () => {
     ];
     expect(selectFanWishedSongs(songs, ['a', 'c'], '').map((song) => song.id)).toEqual(['a', 'c']);
     expect(selectFanWishedSongs(songs, ['a', 'c'], 'other').map((song) => song.id)).toEqual(['c']);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('describeCatalogBody', () => {
+  const nothing = { isLoading: false, isListShown: false, isKnownEmpty: false };
+
+  it.each([
+    ['loading', 'read', 3, { ...nothing, isLoading: true }],
+    ['loading', 'read', 0, { ...nothing, isLoading: true }],
+    ['read', 'read', 3, { ...nothing, isListShown: true }],
+    ['unread', 'unread', 3, { ...nothing, isListShown: true }],
+    ['read', 'read', 0, { ...nothing, isKnownEmpty: true }],
+    ['read', 'loading', 0, nothing],
+    ['unread', 'unread', 0, nothing],
+  ] as const)('with cards %s, a list %s and %i cards, shows %o', (cards, list, count, body) => {
+    expect(describeCatalogBody({ cards, list }, count)).toEqual(body);
   });
 });
