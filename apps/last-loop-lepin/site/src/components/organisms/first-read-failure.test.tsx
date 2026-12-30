@@ -25,7 +25,7 @@ const RUNNER = `${ROSTER}/alice`;
 const EDITION_LIST = '/api/editions';
 const TEAM = '/api/teams/3L-7K2Q';
 
-const generic = english.registration.error.generic;
+const unread = english.common.unread;
 const retry = english.common.action.retry;
 
 const edition = {
@@ -247,7 +247,7 @@ describe('a page whose first reading fails', () => {
     async ({ page, path, answers }) => {
       const server = openAt(page, answers, { [path]: 500 });
 
-      expect((await screen.findByRole('alert')).textContent).toBe(generic);
+      expect((await screen.findByRole('alert')).textContent).toBe(unread);
       await untilRead(server.client);
       expect(screen.getAllByRole('alert')).toHaveLength(1);
 
@@ -282,7 +282,7 @@ describe('a page whose first reading fails', () => {
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
-    expect(screen.getByRole('alert').textContent).toBe(generic);
+    expect(screen.getByRole('alert').textContent).toBe(unread);
     expect(screen.getByRole<HTMLButtonElement>('button', { name: retry }).disabled).toBe(true);
     server.mend();
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
@@ -292,7 +292,7 @@ describe('a page whose first reading fails', () => {
     const server = openAt('/compte', {}, { [ACCOUNT]: 500 });
     await userEvent.click(await screen.findByRole('button', { name: retry }));
     await untilRead(server.client);
-    expect(screen.getByRole('alert').textContent).toBe(generic);
+    expect(screen.getByRole('alert').textContent).toBe(unread);
     expect(screen.getByRole<HTMLButtonElement>('button', { name: retry }).disabled).toBe(false);
   });
 

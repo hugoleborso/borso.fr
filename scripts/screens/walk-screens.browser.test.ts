@@ -46,14 +46,14 @@ describe('walkScreens', () => {
 
   it('finds nothing on a screen that opens and fits, at the date of the walk', async () => {
     const { faults, measured, pictures } = await walkPage(
-      '<h1 style="font-size:16px"></h1><script>document.querySelector("h1").textContent = new Date().toISOString() + " " + Date.now()</script>',
+      '<h1 style="font-size:16px"></h1><script>document.querySelector("h1").textContent = new Date().toISOString().slice(0, 16) + " " + new Date(Date.now()).toISOString().slice(0, 16)</script>',
       {
         screens: [
           {
             name: 'home',
             address: '/',
             data: ['usual'],
-            shows: 'text=2026-10-15T10:00:00.000Z 1792058400000',
+            shows: 'text=2026-10-15T10:00 2026-10-15T10:00',
           },
         ],
       },
@@ -61,6 +61,14 @@ describe('walkScreens', () => {
     expect(faults).toEqual([]);
     expect(measured).toHaveLength(12);
     expect(pictures).toEqual([]);
+  });
+
+  it('lets time pass on the page, for a drawing that waits on the clock', async () => {
+    const { faults } = await walkPage(
+      '<h1 style="font-size:16px"></h1><script>const start = Date.now(); const wait = () => Date.now() - start < 5 ? setTimeout(wait, 1) : document.querySelector("h1").append("drawn"); wait()</script>',
+      { screens: [{ name: 'home', address: '/', data: ['usual'], shows: 'text=drawn' }] },
+    );
+    expect(faults).toEqual([]);
   });
 
   it.each([

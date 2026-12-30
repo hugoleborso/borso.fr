@@ -723,9 +723,7 @@ describe('a write the network refuses', () => {
     async (page) => {
       openWithoutNetworkForWrites(page, { ...FINISHED_RACE, unread: [CURRENT_EDITION, STANDINGS] });
       expect(await screen.findByText(loading)).toBeDefined();
-      expect(
-        await screen.findByText(french.registration.error.generic, {}, { timeout: 3000 }),
-      ).toBeDefined();
+      expect(await screen.findByText(french.common.unread, {}, { timeout: 3000 })).toBeDefined();
       expect(screen.queryByText(loading)).toBeNull();
     },
   );

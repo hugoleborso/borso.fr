@@ -29,7 +29,20 @@ async function readFailure(operation: Promise<unknown>): Promise<unknown> {
   );
 }
 
-function buildFactoryAbortingWrites(abortedWrites: number): IDBFactory {
+function abortWithoutReason(transaction: IDBTransaction): void {
+  queueMicrotask(() => transaction.abort());
+}
+
+function abortForConflict(transaction: IDBTransaction): void {
+  const store = transaction.objectStore(NOTES.storeName);
+  store.add({ id: 'twice', note: '' });
+  store.add({ id: 'twice', note: '' });
+}
+
+function buildFactoryAbortingWrites(
+  abortedWrites: number,
+  abort: (transaction: IDBTransaction) => void = abortWithoutReason,
+): IDBFactory {
   const factory = new IDBFactory();
   let abortsLeft = abortedWrites;
   const openDatabase = factory.open.bind(factory);
@@ -42,7 +55,7 @@ function buildFactoryAbortingWrites(abortedWrites: number): IDBFactory {
         const transaction = startTransaction(stores, mode);
         if (mode === 'readwrite' && abortsLeft > 0) {
           abortsLeft -= 1;
-          queueMicrotask(() => transaction.abort());
+          abort(transaction);
         }
         return transaction;
       });
@@ -82,5 +95,15 @@ describe('an event store', () => {
     const factory = buildFactoryAbortingWrites(2);
     const failure = await readFailure(putStoredEvents(factory, NOTES, [{ id: 'a', note: 'lost' }]));
     expect(failure).toMatchObject({ message: 'notes failed to write' });
+  });
+
+  it('tries once a write the browser refuses for a reason, and keeps the reason', async () => {
+    const factory = buildFactoryAbortingWrites(1, abortForConflict);
+    const failure = await readFailure(putStoredEvents(factory, NOTES, [{ id: 'a', note: 'lost' }]));
+    expect(failure).toMatchObject({
+      message: 'notes failed to write',
+      cause: { cause: { name: 'ConstraintError' } },
+    });
+    expect(vi.mocked(factory).open.mock.calls).toHaveLength(1);
   });
 });

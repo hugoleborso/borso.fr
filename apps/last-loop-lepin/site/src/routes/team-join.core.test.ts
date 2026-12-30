@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { selectSignInOffer, selectTeamSeat } from './team-join.core';
+import { ApiError } from '../lib/api-error';
+import { isTeamUnknown, selectSignInOffer, selectTeamSeat } from './team-join.core';
 
 const FREE = { size: 4, memberCount: 3, signedCount: 3 };
 const FULL = { size: 4, memberCount: 4, signedCount: 4 };
@@ -40,5 +41,18 @@ describe('selectSignInOffer', () => {
 
   it.each([UNREAD, { data: { account: {} } }])('offers nothing for %o', (account) => {
     expect(selectSignInOffer({ ...SIGNED_OUT, account })).toBe('none');
+  });
+});
+
+describe('isTeamUnknown', () => {
+  const GONE = new ApiError(404, null);
+
+  it('is the answer for a team never read, and for no other failure', () => {
+    expect(isTeamUnknown({ data: undefined, error: GONE })).toBe(true);
+    expect(isTeamUnknown({ data: undefined, error: new ApiError(500, null) })).toBe(false);
+  });
+
+  it('leaves alone the team on screen when a later reading no longer finds it', () => {
+    expect(isTeamUnknown({ data: {}, error: GONE })).toBe(false);
   });
 });

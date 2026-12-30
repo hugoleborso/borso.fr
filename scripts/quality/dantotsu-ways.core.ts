@@ -56,9 +56,13 @@ export function isHeldByWays(document: DantotsuDocument): boolean {
   return (readField(document, 'date') ?? '') >= WAYS_REQUIRED_FROM;
 }
 
+function readKind(document: DantotsuDocument): string {
+  return stripQuotes(String(readField(document, KIND_FIELD)));
+}
+
 function listMissingProof(document: DantotsuDocument): readonly string[] {
   if (!isHeldByWays(document)) return [];
-  if (stripQuotes(readField(document, KIND_FIELD) ?? '') === REMOVED) {
+  if (readKind(document) === REMOVED) {
     if (REMOVAL_PATTERN.test(readEradicationSection(document.body))) return [];
     return [
       `\`${ERADICATION_HEADING}\` says neither what is gone nor how to see that no copy is left; ` +
@@ -77,7 +81,7 @@ export function computeEradicationLevel(document: DantotsuDocument): string {
   if (readWays(document).some(({ result }) => result !== REFUSED)) return OPEN_LEVEL;
   if (!isHeldByWays(document)) return readField(document, LEVEL_FIELD) ?? '';
   if (listMissingProof(document).length > 0) return OPEN_LEVEL;
-  return LEVEL_OF_KIND.get(stripQuotes(readField(document, KIND_FIELD) ?? '')) ?? OPEN_LEVEL;
+  return LEVEL_OF_KIND.get(readKind(document)) ?? OPEN_LEVEL;
 }
 
 function checkRow({ way, run, result }: Way): string[] {

@@ -696,6 +696,7 @@ describe('Sentry', () => {
     const indicators = buildSentryIndicators(UNAVAILABLE, ['pragma'], WEEK_BUCKETS);
     expect(indicators.map((indicator) => indicator.status)).toEqual([UNAVAILABLE, UNAVAILABLE]);
     expect(indicators.every((indicator) => indicator.current === null)).toBe(true);
+    expect(indicators.map((indicator) => indicator.points)).toEqual([EMPTY_WEEKS, EMPTY_WEEKS]);
   });
 });
 
@@ -1019,19 +1020,21 @@ describe('security with every source read', () => {
   });
 });
 
-describe('targets', () => {
-  const targets = readTargets(
+const readTwoTargets = (): ReturnType<typeof readTargets> =>
+  readTargets(
     '| Indicator | App | Ceiling |\n| --- | --- | --- |\n| `latency-p95` | pragma | 1500 |\n| `errors-prod` | talos | 0 |\n| latency-p50 | pragma | 10 |\n',
   );
 
+describe('targets', () => {
   it('reads one target per row that names an indicator in backticks', () => {
-    expect(targets).toEqual([
+    expect(readTwoTargets()).toEqual([
       { indicatorId: 'latency-p95', app: 'pragma', ceiling: 1500 },
       { indicatorId: 'errors-prod', app: 'talos', ceiling: 0 },
     ]);
   });
 
   it('judges a value at its ceiling as within, above it as over, and no target as none', () => {
+    const targets = readTwoTargets();
     expect(judgeAgainstTarget(speedIndicator('latency-p95', 'pragma', 1500), targets)).toBe(
       'within',
     );

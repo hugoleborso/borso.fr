@@ -2,17 +2,20 @@ import { hasRead } from '@borso/shared/query-cache/query-read';
 import { notifyManager, type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { useState, useSyncExternalStore } from 'react';
 import { authKeys, type SignedInAccountAnswer } from '../../lib/queries/auth';
-import { type PageFacts, selectFirstReadFailure } from './first-read-failure.core';
-import type { RegistrationErrorKey } from './registration-status.core';
+import {
+  type FirstReadKey,
+  type PageFacts,
+  selectFirstReadFailure,
+} from './first-read-failure.core';
 
 export interface FirstReadFailure {
-  readonly sentenceKey: RegistrationErrorKey | null;
+  readonly sentenceKey: FirstReadKey | null;
   readonly isReadingAgain: boolean;
   readonly readAgain: () => void;
 }
 
 function followFirstReads(queryClient: QueryClient, route: PageFacts['route']) {
-  let shownKey: RegistrationErrorKey | null = null;
+  let shownKey: FirstReadKey | null = null;
   return {
     subscribe: (onStoreChange: () => void) =>
       queryClient.getQueryCache().subscribe(notifyManager.batchCalls(onStoreChange)),

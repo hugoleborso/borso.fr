@@ -1,6 +1,7 @@
 {
   "common": {
     "loading": "Loading…",
+    "unread": "Loading failed.",
     "empty-value": "—",
     "choose-file": "Choose a file",
     "ex-aequo": "ex aequo",

@@ -17,7 +17,7 @@ import {
 } from './first-read-failure.core';
 
 const SLUG = 'lepin-2027';
-const GENERIC = 'registration.error.generic';
+const UNREAD = 'common.unread';
 const SERVER_ERROR = new ApiError(500, null);
 const NOT_FOUND = new ApiError(404, null);
 
@@ -69,16 +69,16 @@ describe('selectFirstReadFailure', () => {
       queryKey: ACCOUNT,
       state: { data: { account: null }, error: SERVER_ERROR, errorUpdateCount: 1 },
     };
-    expect(selectFirstReadFailure(GENERIC, [kept], pageAt('account'))).toBeNull();
+    expect(selectFirstReadFailure(UNREAD, [kept], pageAt('account'))).toBeNull();
   });
 
   it('keeps the sentence shown while the failed read is read again', () => {
-    expect(selectFirstReadFailure(GENERIC, [readAgain(ACCOUNT)], pageAt('account'))).toBe(GENERIC);
+    expect(selectFirstReadFailure(UNREAD, [readAgain(ACCOUNT)], pageAt('account'))).toBe(UNREAD);
     expect(selectFirstReadFailure(null, [readAgain(ACCOUNT)], pageAt('account'))).toBeNull();
   });
 
   it('drops the sentence once only first reads wait', () => {
-    expect(selectFirstReadFailure(GENERIC, [waitingRead(MINE)], pageAt('account'))).toBeNull();
+    expect(selectFirstReadFailure(UNREAD, [waitingRead(MINE)], pageAt('account'))).toBeNull();
   });
 
   it.each([
@@ -87,8 +87,8 @@ describe('selectFirstReadFailure', () => {
     { read: 'team', key: registrationKeys.team('3L-7K2Q') },
   ])('leaves an unknown $read to its page and names any other failure of it', ({ key }) => {
     const page = pageAt('runner', SLUG);
-    expect(selectFirstReadFailure(GENERIC, [failedRead(key, NOT_FOUND)], page)).toBeNull();
-    expect(selectFirstReadFailure(null, [failedRead(key)], page)).toBe(GENERIC);
+    expect(selectFirstReadFailure(UNREAD, [failedRead(key, NOT_FOUND)], page)).toBeNull();
+    expect(selectFirstReadFailure(null, [failedRead(key)], page)).toBe(UNREAD);
   });
 
   it('names what no page says is missing', () => {
@@ -125,7 +125,7 @@ describe('selectFirstReadFailure', () => {
     { route: 'admin', keys: [ACCOUNT, registrationKeys.admin(SLUG), runnerKeys.roster(SLUG)] },
   ])('names what $route cannot show without', ({ route, keys }) => {
     for (const key of keys) {
-      expect(selectFirstReadFailure(null, [failedRead(key)], pageAt(route))).toBe(GENERIC);
+      expect(selectFirstReadFailure(null, [failedRead(key)], pageAt(route))).toBe(UNREAD);
     }
   });
 
@@ -145,16 +145,16 @@ describe('selectFirstReadFailure', () => {
     const signedOut = pageAt(route, '', true);
     for (const key of [CURRENT, editionSettingsKeys.public(SLUG), registrationKeys.waiver()]) {
       expect(selectFirstReadFailure(null, [failedRead(key)], signedOut)).toBeNull();
-      expect(selectFirstReadFailure(null, [failedRead(key)], pageAt(route))).toBe(GENERIC);
+      expect(selectFirstReadFailure(null, [failedRead(key)], pageAt(route))).toBe(UNREAD);
     }
     expect(selectFirstReadFailure(null, [failedRead(authKeys.configuration())], signedOut)).toBe(
-      GENERIC,
+      UNREAD,
     );
   });
 
   it('still needs the edition on the shotgun page of a signed-out visitor', () => {
     expect(selectFirstReadFailure(null, [failedRead(CURRENT)], pageAt('shotgun', '', true))).toBe(
-      GENERIC,
+      UNREAD,
     );
   });
 });

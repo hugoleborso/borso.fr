@@ -7,7 +7,7 @@ import { editionKeys } from '../../lib/queries/editions';
 import { registrationKeys } from '../../lib/queries/registration.queries';
 import { useFirstReadFailure } from './first-read-failure.hook';
 
-const GENERIC = 'registration.error.generic';
+const UNREAD = 'common.unread';
 const PAYMENT = { name: 'payment', editionSlug: '' } as const;
 
 const readAccount = vi.fn<() => Promise<unknown>>();
@@ -78,7 +78,7 @@ describe('useFirstReadFailure', () => {
     readEdition.mockRejectedValue(new Error('refused'));
     readElsewhere.mockRejectedValue(new Error('refused'));
     await openProbe();
-    expect(probe().textContent).toBe(GENERIC);
+    expect(probe().textContent).toBe(UNREAD);
 
     const answers: ((edition: unknown) => void)[] = [];
     readEdition.mockImplementation(
@@ -92,7 +92,7 @@ describe('useFirstReadFailure', () => {
     });
     await waitFor(() => expect(answers).toHaveLength(1));
     expect(probe().getAttribute('aria-busy')).toBe('true');
-    expect(probe().textContent).toBe(GENERIC);
+    expect(probe().textContent).toBe(UNREAD);
 
     answers[0]?.({ edition: null });
     await waitFor(() => expect(probe().getAttribute('aria-busy')).toBe('false'));

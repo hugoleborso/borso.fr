@@ -1,3 +1,4 @@
+import { isNotFoundError } from '../lib/api-error.utils';
 import { isTeamFull } from '../components/organisms/registration-status.core';
 import { hasRead, type QueryRead } from '@borso/shared/query-cache/query-read';
 
@@ -16,6 +17,11 @@ export function selectTeamSeat(facts: TeamSeatFacts): TeamSeat {
   if (data.registration !== null) return 'mine';
   if (!hasRead(facts.profile)) return 'unread';
   return isTeamFull(facts.completeness) ? 'full' : 'open';
+}
+
+// @FollowsBlueprint core-decision
+export function isTeamUnknown(team: QueryRead<unknown> & { readonly error: unknown }): boolean {
+  return !hasRead(team) && isNotFoundError(team.error);
 }
 
 export type SignInOffer = 'none' | 'button' | 'form';

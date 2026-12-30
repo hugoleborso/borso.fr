@@ -97,17 +97,24 @@ export function isFirstReadFailed(read: {
   return !hasRead(read) && read.errorUpdateCount > 0;
 }
 
+export type FirstReadKey = RegistrationErrorKey | 'common.unread';
+
+function selectSentenceKey(error: unknown): FirstReadKey {
+  const key = selectRegistrationErrorKey(error);
+  return key === 'registration.error.generic' ? 'common.unread' : key;
+}
+
 // @FollowsBlueprint core-message-selection
 export function selectFirstReadFailure(
-  shownKey: RegistrationErrorKey | null,
+  shownKey: FirstReadKey | null,
   reads: readonly CachedRead[],
   page: PageFacts,
-): RegistrationErrorKey | null {
+): FirstReadKey | null {
   const secondary = listSecondaryReads(page);
   const failedOnce = reads.filter(
     (read) => isFirstReadFailed(read.state) && !isAmong(read, secondary),
   );
   const failed = failedOnce.find(hasFailed);
-  if (failed !== undefined) return selectRegistrationErrorKey(failed.state.error);
+  if (failed !== undefined) return selectSentenceKey(failed.state.error);
   return failedOnce.some(({ state }) => state.error === null) ? shownKey : null;
 }

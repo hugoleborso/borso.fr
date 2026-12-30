@@ -51,7 +51,7 @@ const STATES = [
     state: 'the edition cannot be read',
     path: CURRENT_EDITION_PATH,
     answer: answerNothing,
-    select: (texts: typeof english) => texts.registration.error.generic,
+    select: (texts: typeof english) => texts.common.unread,
   },
   {
     state: 'the account cannot be read',
@@ -63,7 +63,7 @@ const STATES = [
     state: 'the place cannot be read',
     path: MINE_PATH,
     answer: answerNothing,
-    select: (texts: typeof english) => texts.registration.error.generic,
+    select: (texts: typeof english) => texts.common.unread,
   },
   {
     state: 'the session ends before the place is read',

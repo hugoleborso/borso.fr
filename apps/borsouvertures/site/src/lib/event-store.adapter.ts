@@ -9,20 +9,9 @@ export interface EventStoreDefinition<Event> {
 
 const DATABASE_VERSION = 1;
 const KEY_PATH = 'id';
+const ABORTED = 'The IndexedDB transaction was aborted';
 
-class TransactionAbortedError extends Error {
-  constructor(readonly reason: DOMException | null) {
-    super('The IndexedDB transaction was aborted', { cause: reason });
-  }
-}
-
-function isAbortWithoutReason(failure: unknown): boolean {
-  return (
-    failure instanceof Error &&
-    failure.cause instanceof TransactionAbortedError &&
-    failure.cause.reason === null
-  );
-}
+class AbortedWithoutReasonError extends Error {}
 
 function requestDatabase<Event>(
   factory: IDBFactory,
@@ -67,37 +56,49 @@ function runTransaction<Value>(
       resolve(request.result);
     };
     transaction.onabort = () => {
-      reject(new TransactionAbortedError(transaction.error));
+      const { error } = transaction;
+      reject(
+        error === null
+          ? new AbortedWithoutReasonError(ABORTED)
+          : new Error(ABORTED, { cause: error }),
+      );
     };
   });
 }
 
-async function runOnFreshConnection<Event, Value>(
+type Attempt<Value> =
+  | { readonly isDone: true; readonly value: Value; readonly error: null }
+  | { readonly isDone: false; readonly error: unknown };
+
+async function tryOnFreshConnection<Event, Value>(
   factory: IDBFactory | undefined,
   definition: EventStoreDefinition<Event>,
-  operation: Exclude<EventStoreOperation, 'open'>,
   mode: IDBTransactionMode,
   startRequest: (store: IDBObjectStore) => IDBRequest<Value>,
-): Promise<Value> {
+): Promise<Attempt<Value>> {
   const database = await openDatabase(factory, definition);
   try {
-    return await runTransaction(database, definition.storeName, mode, startRequest);
+    const value = await runTransaction(database, definition.storeName, mode, startRequest);
+    return { isDone: true, value, error: null };
   } catch (error) {
-    throw definition.buildError(operation, error);
+    return { isDone: false, error };
   } finally {
     database.close();
   }
 }
 
 async function runStoreOperation<Event, Value>(
-  ...operation: Parameters<typeof runOnFreshConnection<Event, Value>>
+  factory: IDBFactory | undefined,
+  definition: EventStoreDefinition<Event>,
+  operation: Exclude<EventStoreOperation, 'open'>,
+  mode: IDBTransactionMode,
+  startRequest: (store: IDBObjectStore) => IDBRequest<Value>,
 ): Promise<Value> {
-  try {
-    return await runOnFreshConnection(...operation);
-  } catch (error) {
-    if (!isAbortWithoutReason(error)) throw error;
-    return await runOnFreshConnection(...operation);
-  }
+  const attempt = () => tryOnFreshConnection(factory, definition, mode, startRequest);
+  const first = await attempt();
+  const last = first.error instanceof AbortedWithoutReasonError ? await attempt() : first;
+  if (!last.isDone) throw definition.buildError(operation, last.error);
+  return last.value;
 }
 
 // @FollowsBlueprint adapter-storage-keyed-by-record

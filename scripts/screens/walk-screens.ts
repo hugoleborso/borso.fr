@@ -65,11 +65,12 @@ const MEASURE_SCREEN = `window.measureScreen = async (shouldFit) => {
   return quick.scrolls.length + quick.layout.length === 0 ? quick : await measure(300);
 }`;
 
-const FIX_DATE = `((fixed) => {
+const START_CLOCK_AT = `((fixed) => {
   const RealDate = Date;
+  const readNow = () => fixed + Math.floor(performance.now());
   window.Date = class extends RealDate {
-    constructor(...parts) { super(...(parts.length === 0 ? [fixed] : parts)); }
-    static now() { return fixed; }
+    constructor(...parts) { super(...(parts.length === 0 ? [readNow()] : parts)); }
+    static now() { return readNow(); }
   };
 })`;
 
@@ -223,7 +224,7 @@ async function openVisit(page: Page, opened: OpenedVisit): Promise<void> {
     sessionStorage.setItem('walk-kept', '1');
     for (const [name, value] of Object.entries(kept)) localStorage.setItem(name, value);
   }, visit.device);
-  await page.addInitScript(`${FIX_DATE}(${String(Date.parse(visit.now))})`);
+  await page.addInitScript(`${START_CLOCK_AT}(${String(Date.parse(visit.now))})`);
   if (walk.socket !== undefined) {
     const { path, greet, reply } = walk.socket;
     await page.routeWebSocket(
