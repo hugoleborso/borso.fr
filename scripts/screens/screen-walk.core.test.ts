@@ -199,11 +199,11 @@ describe('planVisits', () => {
 describe('stretchTexts', () => {
   const longest = { title: 30, note: 5 };
 
-  it('stretches the named fields to their longest, one item in words, the next in one word', () => {
+  it('stretches the named fields to their longest, the first item in one word that keeps its own text, the next in words', () => {
     const stretched = stretchTexts(
       {
         songs: [
-          { title: 'Song', id: 'a' },
+          { title: 'My Song', id: 'a' },
           { title: 'Song', id: 'b' },
         ],
         note: '',
@@ -213,8 +213,8 @@ describe('stretchTexts', () => {
     );
     expect(stretched).toEqual({
       songs: [
-        { title: 'Song Maximilien-Alexandre Gran', id: 'a' },
-        { title: 'Anticonstitutionnellementhexak', id: 'b' },
+        { title: 'MySongAnticonstitutionnellemen', id: 'a' },
+        { title: 'Song Maximilien-Alexandre Gran', id: 'b' },
       ],
       note: '',
       count: 2,
@@ -222,8 +222,8 @@ describe('stretchTexts', () => {
   });
 
   it('stretches the texts of a list of texts, and leaves null alone', () => {
-    expect(stretchTexts({ note: ['ab', 'cd', null] }, longest)).toEqual({
-      note: ['ab Ma', 'Antic', null],
+    expect(stretchTexts({ note: ['ab', 'cd', 'ef', null] }, longest)).toEqual({
+      note: ['abAnt', 'cd Ma', 'efAnt', null],
     });
   });
 

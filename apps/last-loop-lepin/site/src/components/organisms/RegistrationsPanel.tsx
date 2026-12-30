@@ -18,7 +18,7 @@ import { Show } from '../atoms/Show';
 import { BottomSheet } from '../molecules/BottomSheet';
 import { WhenRead } from '../molecules/WhenRead';
 import { type AdminErrorMessage, type SheetRefusal, selectSheetFailure } from './admin-errors.core';
-import { nameFailure, selectShownNames } from './send-refusal.core';
+import { joinNamedFailure, nameFailure, selectShownNames } from './send-refusal.core';
 import { selectSeatStatusLabelKey } from './registration-status.core';
 import {
   countRegistrations,
@@ -220,6 +220,7 @@ export function RegistrationsPanel({
                         size="small"
                         onClick={() => {
                           onFailureChange(null);
+                          setSheetRefusal(null);
                           setResettingRequestId(row.requestId);
                         }}
                       >
@@ -260,7 +261,7 @@ export function RegistrationsPanel({
                 setResettingRequestId(null);
               }}
             >
-              <p className="m-0 font-semibold">
+              <p className="m-0 break-words font-semibold">
                 {selectRowDisplayName(row, t('admin.registrations.unclaimed'))}
               </p>
               <PasswordResetForm
@@ -273,11 +274,11 @@ export function RegistrationsPanel({
                     selectRowDisplayName(row, t('admin.registrations.unclaimed')),
                   );
                   setSheetRefusal({ requestId: row.requestId, failure: refusal });
-                  onFailureChange(refusal);
+                  onFailureChange((shown) => joinNamedFailure(shown, refusal));
                 }}
               />
               <RefusalText
-                failure={selectSheetFailure(sheetRefusal, row.requestId, failure)}
+                failure={selectSheetFailure(sheetRefusal, row.requestId)}
                 isNamedAround
               />
             </BottomSheet>

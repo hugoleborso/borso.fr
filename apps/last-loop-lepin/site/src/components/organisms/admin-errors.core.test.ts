@@ -172,14 +172,12 @@ describe('selectSheetFailure', () => {
   const failure = selectPasswordResetError(new Error('offline'));
 
   it('says in the sheet what the sheet did last', () => {
-    expect(selectSheetFailure({ requestId: 'alice', failure }, 'alice', failure)).toBe(failure);
+    expect(selectSheetFailure({ requestId: 'alice', failure }, 'alice')).toBe(failure);
   });
 
-  it('keeps out what another sheet, or another action, did', () => {
-    const later = refuseSend('Bruno', new Error('offline'));
-    expect(selectSheetFailure({ requestId: 'alice', failure }, 'bob', failure)).toBeNull();
-    expect(selectSheetFailure({ requestId: 'alice', failure }, 'alice', later)).toBeNull();
-    expect(selectSheetFailure(null, 'alice', later)).toBeNull();
+  it('keeps out what another sheet did', () => {
+    expect(selectSheetFailure({ requestId: 'alice', failure }, 'bob')).toBeNull();
+    expect(selectSheetFailure(null, 'alice')).toBeNull();
   });
 });
 

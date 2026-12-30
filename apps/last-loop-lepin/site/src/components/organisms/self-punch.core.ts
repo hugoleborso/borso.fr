@@ -123,6 +123,7 @@ export const REJECTION_KEY_BY_REASON = {
 
 export type SelfPunchFailureKey =
   | (typeof REJECTION_KEY_BY_REASON)[SelfPunchBusinessReason]
+  | 'self-punch.no-connection'
   | 'self-punch.interrupted';
 
 const UNAUTHORISED_STATUS = 401;
@@ -160,6 +161,7 @@ export function selectFailureEvent(error: unknown): SelfPunchEvent {
 
 export function selectPunchFailureKey(error: unknown): SelfPunchFailureKey {
   const event = selectFailureEvent(error);
+  if (event.type === 'network-error') return 'self-punch.no-connection';
   if (event.type !== 'server-business-error') return 'self-punch.interrupted';
   return REJECTION_KEY_BY_REASON[event.reason];
 }

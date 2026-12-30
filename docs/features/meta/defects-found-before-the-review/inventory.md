@@ -32,6 +32,7 @@ maintainer inherits checks that were tried on the defects they refuse.
 | 19 | A first reading that failed left no way to try again: blank account and organiser pages in Last Loop, a game said not to exist in Archipel, a sentence with no button in Pragma | the three technical reviews of 2026-12-30, in `validation/` | the retry of each reading is held by a test of its application |
 | 20 | Talos measured a long name once per letter to cut each line of its graph. On one core with the longest names, the page answered nothing for 10 s in 7 runs of 7, and in none of 5 after | a red `screens (talos)` of CI, then a CPU profile | a test bounds the number of measures |
 | 21 | `pnpm screens` showed each page a clock that never moved. The graph of Talos waits 1 ms before it lays its links, so the command had measured it without one link since #622 | the pictures of 2026-12-30, then the same page with a clock that runs | a test opens a page that waits on the clock |
+| 22 | `pnpm screens` gave its unbroken names to every second item, and a sheet opens on the first. A name ran out of the password sheet of Last Loop, the recording sheet and the sketch clips of Pragma, and the lines of Borsouvertures. Two screens of Last Loop were a few pixels too tall | row D7 of the visual validation of 2026-12-30, then the nine walks | the first item now holds the unbroken name. The command names the password sheet when its fix is removed |
 
 ## Behaviours
 

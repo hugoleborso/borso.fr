@@ -3,6 +3,7 @@ import { ApiError } from '../../lib/api-error';
 import { ORGANISER_SIGN_OUT_FAILURE, selectPasswordResetError } from './admin-errors.core';
 import {
   buildRefusal,
+  joinNamedFailure,
   joinRefusals,
   nameFailure,
   selectSendReason,
@@ -96,5 +97,13 @@ describe('selectShownNames', () => {
   it('never cuts the first name, however long', () => {
     const name = 'a'.repeat(80);
     expect(selectShownNames([name, 'Fin'])).toBe(`${name} +1`);
+  });
+});
+
+describe('joinNamedFailure', () => {
+  it('joins the failure on screen, and clears it when there is no failure any more', () => {
+    const alice = refuseSend('Alice');
+    expect(joinNamedFailure(refuseSend('Dan'), alice)?.about).toEqual(['Dan', 'Alice']);
+    expect(joinNamedFailure(alice, null)).toBeNull();
   });
 });

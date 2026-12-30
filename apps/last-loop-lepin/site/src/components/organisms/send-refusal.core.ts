@@ -37,6 +37,13 @@ export function joinRefusals(
   return { ...reason, about: [...new Set([...shown.about, ...refusal.about])] };
 }
 
+export function joinNamedFailure(
+  shown: AdminErrorMessage | null,
+  failure: AdminErrorMessage | null,
+): AdminErrorMessage | null {
+  return failure === null ? null : joinRefusals(shown, failure);
+}
+
 const LONGEST_LIST_OF_CHANGED_NAMES = 40;
 const NAME_SEPARATOR = ', ';
 

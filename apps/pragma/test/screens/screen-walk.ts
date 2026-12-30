@@ -256,7 +256,7 @@ const SETLIST_SCREENS: readonly Listed[] = [
 const BAND_SCREENS: readonly Listed[] = [
   ...listViews('/band', { menu: [], links: [] }),
   ...listViews('/tasks', {
-    my: [onRow('task', buttonLike('^Tâche 1')), opens('new task', 'Nouvelle tâche')],
+    my: [onRow('task', buttonLike('^Tâche ?1')), opens('new task', 'Nouvelle tâche')],
     everyone: [],
   }),
   {
@@ -288,8 +288,8 @@ const BAND_SCREENS: readonly Listed[] = [
     address: `/compos/${COMPOSITION_ID}/sketch`,
     sheets: [
       opens('new name', 'Renommer'),
-      onRow('lane', buttonLike('^Renommer Piste 1')),
-      onRow('inspiration choice', buttonLike('^Ajouter un extrait sur Piste 1')),
+      onRow('lane', buttonLike('^Renommer Piste ?1')),
+      onRow('inspiration choice', buttonLike('^Ajouter un extrait sur Piste ?1')),
     ],
   },
   {

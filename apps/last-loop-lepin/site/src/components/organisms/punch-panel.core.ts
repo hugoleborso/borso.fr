@@ -250,6 +250,7 @@ export type LastMark =
       readonly kind: 'punch';
       readonly punchId: string;
       readonly runnerSlug: string;
+      readonly name: string;
       readonly label: string;
       readonly loopIndex: number;
     }
@@ -257,6 +258,7 @@ export type LastMark =
       readonly kind: 'passage';
       readonly stationId: string;
       readonly runnerSlug: string;
+      readonly name: string;
       readonly label: string;
       readonly loopIndex: number;
     };

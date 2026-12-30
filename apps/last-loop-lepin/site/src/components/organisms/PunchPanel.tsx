@@ -149,7 +149,12 @@ export function PunchPanel({
 
   function markRunner(runner: RunnerDto): void {
     const target = { editionSlug: edition.slug, runnerSlug: runner.slug };
-    const mark = { runnerSlug: runner.slug, label: describeRunnerForPunch(runner), loopIndex };
+    const mark = {
+      runnerSlug: runner.slug,
+      name: runner.displayName,
+      label: describeRunnerForPunch(runner),
+      loopIndex,
+    };
     if (station !== null) {
       sendMark(runner, recordPassage, { ...target, loopIndex, stationId: station.id }, () => {
         setLastMark({ kind: 'passage', stationId: station.id, ...mark });
@@ -168,7 +173,7 @@ export function PunchPanel({
     setLastMark(null);
     setOverlay((current) => withoutPendingPunch(current, mark.loopIndex, mark.runnerSlug));
     const undo = {
-      about: mark.label,
+      about: mark.name,
       onRefused: (refusal: AdminErrorMessage) => {
         if (refusal.key === 'admin.punch.punch-gone') return;
         setLastMark((current) => current ?? mark);

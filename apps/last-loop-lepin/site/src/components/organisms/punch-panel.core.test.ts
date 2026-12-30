@@ -284,7 +284,14 @@ describe('buildUndoRequests', () => {
   it('voids the last punch', () => {
     expect(
       buildUndoRequests(
-        { kind: 'punch', punchId: 'punch-1', runnerSlug: 'alice', label: '#1 Alice', loopIndex: 2 },
+        {
+          kind: 'punch',
+          punchId: 'punch-1',
+          runnerSlug: 'alice',
+          name: 'Alice',
+          label: '#1 Alice',
+          loopIndex: 2,
+        },
         'lepin-2026',
       ),
     ).toEqual({
@@ -296,7 +303,14 @@ describe('buildUndoRequests', () => {
   it('deletes the last passage', () => {
     expect(
       buildUndoRequests(
-        { kind: 'passage', stationId: 'col', runnerSlug: 'alice', label: '#1 Alice', loopIndex: 2 },
+        {
+          kind: 'passage',
+          stationId: 'col',
+          runnerSlug: 'alice',
+          name: 'Alice',
+          label: '#1 Alice',
+          loopIndex: 2,
+        },
         'lepin-2026',
       ),
     ).toEqual({

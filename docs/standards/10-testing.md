@@ -276,8 +276,9 @@ one to copy.
   not the walk.
 - Each screen opens three times. `usual` serves the fixtures. `extreme`
   stretches the fields of `longestTexts` to the limit the application enforces,
-  imported from it, one item in words and the next in one unbroken word. `none`
-  empties every list but those of `keptFull`.
+  imported from it, the first item in one unbroken word, because a sheet opens on
+  the first, and the next in words. `none` empties every list but those of
+  `keptFull`.
 - A screen is measured once it no longer loads. The command knows a loading
   screen by `aria-busy` and by each text of the French locale whose key is named
   `loading`, so name the key that way. `isLoading` marks a screen walked for its

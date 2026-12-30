@@ -175,6 +175,37 @@ describe('RegistrationsPanel', () => {
     expect(within(screen.getByRole('dialog')).queryByRole('alert')).toBeNull();
   });
 
+  it('names both runners when a refund, then a new password, are refused', async () => {
+    listRows.mockReturnValue([ROW, BOB]);
+    vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
+    const refusals: (() => void)[] = [];
+    const refuseLater = async () =>
+      new Promise<never>((_resolve, reject) => {
+        refusals.push(() => {
+          reject(new TypeError('Failed to fetch'));
+        });
+      });
+    vi.stubGlobal('fetch', refuseLater);
+    runAction.mockImplementationOnce(refuseLater);
+    render(<OrganiserPage />);
+    const open = screen.getAllByRole('button', { name: 'Nouveau mot de passe' });
+    await userEvent.click(screen.getAllByRole('button', { name: 'Marquer remboursé' })[1]!);
+    await userEvent.click(open[0]!);
+    const sheet = within(screen.getByRole('dialog'));
+    await userEvent.type(sheet.getByLabelText('Mot de passe provisoire'), 'boucle-de-juin-2027');
+    await userEvent.click(sheet.getByRole('button', { name: 'Définir' }));
+    refusals[0]?.();
+    await screen.findByText(/^Bob Petit · /u);
+    refusals[1]?.();
+    expect((await sheet.findByRole('alert')).textContent).toBe(
+      'Réinitialisation impossible. Réessaie.',
+    );
+    await userEvent.click(sheet.getByRole('button', { name: 'Fermer' }));
+    expect(screen.getByRole('alert').textContent).toMatch(/^Bob Petit, Alice Martin · /u);
+    await userEvent.click(open[0]!);
+    expect(within(screen.getByRole('dialog')).queryByRole('alert')).toBeNull();
+  });
+
   it('keeps the refused refund of a runner out of the sheet of another', async () => {
     listRows.mockReturnValue([ROW, BOB]);
     vi.spyOn(globalThis, 'confirm').mockReturnValue(true);

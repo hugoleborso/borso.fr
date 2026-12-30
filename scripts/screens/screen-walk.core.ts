@@ -135,8 +135,10 @@ export function planVisits(walk: ScreenWalk): readonly Visit[] {
 
 function stretchText(text: string, length: number, isOneWord: boolean): string {
   if (text === '') return text;
-  const padding = isOneWord ? ONE_WORD : WORDS;
-  return `${isOneWord ? '' : text}${padding.repeat(length)}`.slice(0, length).trim();
+  const stretched = isOneWord
+    ? `${text.replaceAll(/\s/gu, '')}${ONE_WORD.repeat(length)}`
+    : `${text}${WORDS.repeat(length)}`;
+  return stretched.slice(0, length).trim();
 }
 
 export function selectLongestTexts(
@@ -156,7 +158,7 @@ export function stretchTexts(
   length?: number,
 ): unknown {
   if (Array.isArray(value))
-    return value.map((item, index) => stretchTexts(item, longest, index % 2 === 1, length));
+    return value.map((item, index) => stretchTexts(item, longest, index % 2 === 0, length));
   if (typeof value === 'object' && value !== null)
     return Object.fromEntries(
       Object.entries(value).map(([name, inner]) => [

@@ -258,11 +258,8 @@ export interface SheetRefusal {
 export function selectSheetFailure(
   refusal: SheetRefusal | null,
   openRequestId: string,
-  latestFailure: AdminErrorMessage | null,
 ): AdminErrorMessage | null {
-  if (refusal?.requestId !== openRequestId) return null;
-  if (refusal.failure !== latestFailure) return null;
-  return latestFailure;
+  return refusal?.requestId === openRequestId ? refusal.failure : null;
 }
 
 export function selectPasswordResetError(error: unknown): AdminErrorMessage {

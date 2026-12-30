@@ -45,7 +45,7 @@ export function SketchClipBlock({ clip, label, onTap }: SketchClipBlockProps): J
       }}
       className={composeClassName(BLOCK_CLASS, isDragging && 'z-50 cursor-grabbing shadow-cover')}
     >
-      <span className="line-clamp-2 min-w-min">{clip.title}</span>
+      <span className="line-clamp-2 min-w-20 wrap-anywhere">{clip.title}</span>
     </div>
   );
 }
