@@ -114,7 +114,7 @@ describe('finding a slot', () => {
     stub = stubFetch((request) =>
       Promise.resolve(
         areSlotsRefused && new URL(request.url).pathname === '/api/free-slots'
-          ? jsonResponse({ error: 'unexpected-failure' }, 500)
+          ? jsonResponse({ error: 'refused' }, 400)
           : answerApi(request),
       ),
     );
