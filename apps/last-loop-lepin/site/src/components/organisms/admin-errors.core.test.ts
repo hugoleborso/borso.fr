@@ -4,6 +4,7 @@ import { RunnerPhotoRejectedError, RunnerPhotoUploadFailedError } from './runner
 import {
   forgetSettingsSaveFailure,
   ORGANISER_SIGN_OUT_FAILURE,
+  selectCauseKey,
   selectEditionDeleteError,
   selectEditionSaveError,
   selectEditionWriteError,
@@ -106,6 +107,16 @@ describe('selectEditionWriteError', () => {
       key: 'admin.setup.slug-taken',
       parameters: { summary: '', detail: '', contentType: '', status: '' },
     });
+  });
+});
+
+describe('selectCauseKey', () => {
+  it('knows a lost connection and a refusal the API names, and nothing else', () => {
+    expect(selectCauseKey(new TypeError('Failed to fetch'))).toBe('self-punch.no-connection');
+    expect(selectCauseKey(new ApiError(409, { error: 'race-finished' }))).toBe(
+      'self-punch.rejected.race-finished',
+    );
+    expect(selectCauseKey(new Error('boom'))).toBeUndefined();
   });
 });
 
