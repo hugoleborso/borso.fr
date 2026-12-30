@@ -47,6 +47,7 @@ const WORK = record({
   sha: TEXT,
   summary: TEXT,
   blockedBy: TEXT,
+  leftOut: { type: 'array', items: record({ slug: TEXT, reason: TEXT }) },
 });
 const grades = (ids) =>
   record(
@@ -210,40 +211,66 @@ const groups = await group();
 if (groups === null) return stop('Group', { reason: 'no answer' });
 
 phase('Analyse');
-let studied = (
-  await Promise.all(groups.map((subject) => analyse(openFolder(subject), branch, [])))
-).flat();
+const work = {
+  studied: (
+    await Promise.all(groups.map((subject) => analyse(openFolder(subject), branch, [])))
+  ).flat(),
+};
 let head = branch;
 let toRepair = [];
+let toRemove = [];
+const stuck = [];
+const refusals = new Map();
+const isGivenUp = ({ slug }) => refusals.get(slug) === REFUSALS;
 
-for (let round = 1; round <= REFUSALS; round += 1) {
-  const stuck = studied.filter(({ isAccepted }) => !isAccepted);
-  if (stuck.length > 0) return stop('Analyse', { stuck });
-  const pieces = studied.map(({ subject }) => subject.piece);
-  const facts = studied.flatMap(({ subject, facts: wrong }) =>
+function setAsideStuck(findReason) {
+  const leaving = work.studied.flatMap((study) => {
+    const reason = findReason(study);
+    return reason === undefined ? [] : [{ ...study, isAccepted: false, reason }];
+  });
+  const slugs = new Set(leaving.map(({ subject }) => subject.slug));
+  work.studied = work.studied.filter(({ subject }) => !slugs.has(subject.slug));
+  stuck.push(...leaving);
+  for (const { subject, reason } of leaving) log(`${subject.slug} set aside: ${reason}`);
+  return leaving.map(({ subject }) => subject.piece);
+}
+
+setAsideStuck(({ isAccepted, reason }) => (isAccepted ? undefined : reason));
+
+for (let round = 1; work.studied.length > 0; round += 1) {
+  const pieces = work.studied.map(({ subject }) => subject.piece);
+  const facts = work.studied.flatMap(({ subject, facts: wrong }) =>
     wrong.map((fact) => ({ piece: subject.piece, ...fact })),
   );
 
   phase('Implement');
   const built = await agent(
-    `${COMMON}\n${startFrom(head)}\n\nImplement the accepted solutions of these pieces, correction and eradication, all of them in one line of commits: ${pieces.join(', ')}. Each holds its cause, its chosen option and the diff of its prototype. When two of them change the same code, keep what both ask. Follow docs/standards/ and write the dantotsu each piece asks for, from docs/dantotsus/_template.md. Commit in your worktree, push nothing, and return your last commit in \`sha\`.${
+    `${COMMON}\n${startFrom(head)}\n\nImplement the accepted solutions of these pieces, correction and eradication, all of them in one line of commits: ${pieces.join(', ')}. Each holds its cause, its chosen option and the diff of its prototype. When two of them change the same code, keep what both ask. Follow docs/standards/ and write the dantotsu each piece asks for, from docs/dantotsus/_template.md. Give each solution commits of its own. Commit in your worktree, push nothing, and return your last commit in \`sha\`.
+One solution never holds the others back. When you cannot build one, leave no line of it, name the slug of its folder and the reason in \`leftOut\`, and build the rest.${
       facts.length > 0 ? `\nPut these facts right in the pieces first:\n${show(facts)}` : ''
     }${
       toRepair.length > 0
         ? `\nThe tester refused this. Repair the cause of each point:\n${show(toRepair)}`
         : ''
+    }${
+      toRemove.length > 0
+        ? `\nThese solutions were given up. Take their commits out and leave every other solution working: ${toRemove.join(', ')}`
+        : ''
     }`,
     { label: `Implement ${round}`, phase: 'Implement', schema: WORK, isolation: 'worktree' },
   );
   if (built === null || built.status === 'blocked') {
-    return stop('Implement', { reason: built ? built.blockedBy : 'no answer' });
+    return stop('Implement', { reason: built ? built.blockedBy : 'no answer', stuck, sha: head });
   }
   head = built.sha;
+  const reasons = new Map(built.leftOut.map(({ slug, reason }) => [slug, reason]));
+  setAsideStuck(({ subject }) => reasons.get(subject.slug));
+  if (work.studied.length === 0) break;
 
   phase('Test');
-  const slugs = studied.map(({ subject }) => subject.slug);
+  const tested = work.studied.map(({ subject }) => subject);
   const verdicts = await agent(
-    `${COMMON}\n${startFrom(head)} Commit nothing.\n\nYou built none of this. Test and challenge each solution on commit ${head}, against the checkpoints of *Test*: ${pieces.join(', ')}. Replay the gestures of each piece on the version its chain shows failing and on ${head}, plant each defect again in another file and in another application, and look for the way through it.
+    `${COMMON}\n${startFrom(head)} Commit nothing.\n\nYou built none of this. Test and challenge each solution on commit ${head}, against the checkpoints of *Test*: ${tested.map(({ piece }) => piece).join(', ')}. Replay the gestures of each piece on the version its chain shows failing and on ${head}, plant each defect again in another file and in another application, and look for the way through it.
 Put the pictures and the final diffs beside each piece, name them in it, and check it with \`pnpm exec tsx scripts/kaizen/kaizen-page.ts check <piece>\`.
 For each one, \`sendBackTo\` is \`nobody\` when every checkpoint holds, \`implementation\` when the code misses the accepted solution, \`cause\` when the solution is in place and the defect still finds a way.`,
     {
@@ -251,7 +278,7 @@ For each one, \`sendBackTo\` is \`nobody\` when every checkpoint holds, \`implem
       phase: 'Test',
       schema: record(
         Object.fromEntries(
-          slugs.map((slug) => [
+          tested.map(({ slug }) => [
             slug,
             record({
               checkpoints: grades(TEST),
@@ -263,31 +290,47 @@ For each one, \`sendBackTo\` is \`nobody\` when every checkpoint holds, \`implem
       isolation: 'worktree',
     },
   );
-  if (verdicts === null) return stop('Test', { reason: 'no answer' });
+  if (verdicts === null) return stop('Test', { reason: 'no answer', stuck, sha: head });
 
-  const refused = studied
-    .map(({ subject }) => ({
+  const refused = tested
+    .map((subject) => ({
       subject,
       sendBackTo: verdicts[subject.slug].sendBackTo,
       broken: listBroken(verdicts[subject.slug].checkpoints, TEST),
     }))
     .filter(({ sendBackTo, broken }) => sendBackTo !== 'nobody' || broken.length > 0);
-  log(`Test, round ${round}: ${refused.length} of ${studied.length} refused`);
-  if (refused.length === 0) return { outcome: 'ready-for-the-operator', sha: head, pieces };
-  if (round === REFUSALS)
-    return stop('Test', { reason: 'refused three times', refused, sha: head });
+  log(`Test, round ${round}: ${refused.length} of ${tested.length} refused`);
+  if (refused.length === 0) {
+    return {
+      outcome: 'ready-for-the-operator',
+      sha: head,
+      pieces: tested.map(({ piece }) => piece),
+      stuck,
+    };
+  }
 
-  toRepair = refused.map(({ subject, broken }) => ({ piece: subject.piece, broken }));
-  const backToCause = new Set(
-    refused.filter(({ sendBackTo }) => sendBackTo === 'cause').map(({ subject }) => subject.slug),
+  for (const { subject } of refused) {
+    refusals.set(subject.slug, (refusals.get(subject.slug) ?? 0) + 1);
+  }
+  toRemove = setAsideStuck(({ subject }) =>
+    isGivenUp(subject) ? 'refused three times by the tester' : undefined,
   );
-  const again = refused.filter(({ subject }) => backToCause.has(subject.slug));
+  const open = refused.filter(({ subject }) => !isGivenUp(subject));
+  const again = open.filter(({ sendBackTo }) => sendBackTo === 'cause');
+  const backToCause = new Set(again.map(({ subject }) => subject.slug));
   if (again.length > 0) phase('Analyse');
   const reopened = await Promise.all(
     again.map(({ subject, broken }) => analyse(subject, head, broken)),
   );
-  studied = [
-    ...studied.filter(({ subject }) => !backToCause.has(subject.slug)),
+  work.studied = [
+    ...work.studied.filter(({ subject }) => !backToCause.has(subject.slug)),
     ...reopened.flat(),
   ];
+  toRemove.push(...setAsideStuck(({ isAccepted, reason }) => (isAccepted ? undefined : reason)));
+  const removed = new Set(toRemove);
+  toRepair = open
+    .filter(({ subject }) => !removed.has(subject.piece))
+    .map(({ subject, broken }) => ({ piece: subject.piece, broken }));
 }
+
+return stop('Every group', { reason: 'no solution is left', stuck, sha: head });

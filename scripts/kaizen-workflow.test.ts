@@ -80,7 +80,7 @@ const DEFAULTS: readonly (readonly [string, unknown])[] = [
   ['Challenge groups', { groups: [BAR, LIST], changes: [] }],
   ['Analyse', { status: 'done', summary: '', blockedBy: '', handedOver: [] }],
   ['Challenge', review()],
-  ['Implement', { status: 'done', sha: 'abc', summary: '', blockedBy: '' }],
+  ['Implement', { status: 'done', sha: 'abc', summary: '', blockedBy: '', leftOut: [] }],
   ['Test', { bar: passes, list: passes }],
 ];
 
@@ -119,6 +119,7 @@ describe('the kaizen workflow', () => {
       outcome: 'ready-for-the-operator',
       sha: 'abc',
       pieces: ['/work/bar/kaizen.json', '/work/list/kaizen.json'],
+      stuck: [],
     });
   });
 
@@ -169,15 +170,43 @@ describe('the kaizen workflow', () => {
     expect(outcome).toMatchObject({ outcome: 'ready-for-the-operator' });
   });
 
-  it('stops before any code when an analysis is refused three times', async () => {
-    const refused = review('C5');
-    const { outcome, labels } = await replay({
-      'Challenge bar 1': refused,
-      'Challenge bar 2': refused,
-      'Challenge bar 3': refused,
+  const barIsRefused = {
+    'Challenge bar 1': review('C5'),
+    'Challenge bar 2': review('C5'),
+    'Challenge bar 3': review('C5'),
+  };
+
+  it('carries the others to the end when one analysis is refused three times', async () => {
+    const { outcome, labels, readPrompt } = await replay({
+      ...barIsRefused,
+      'Test 1': { list: passes },
     });
-    expect(outcome).toMatchObject({ outcome: 'stopped', station: 'Analyse' });
+    expect(labels).not.toContain('Analyse bar 4');
+    expect(readPrompt('Implement 1')).not.toContain('/work/bar/');
+    expect(outcome).toMatchObject({
+      outcome: 'ready-for-the-operator',
+      pieces: ['/work/list/kaizen.json'],
+      stuck: [{ subject: { slug: 'bar' }, reason: 'refused three times' }],
+    });
+  });
+
+  it('stops before any code when no analysis is accepted', async () => {
+    const { outcome, labels } = await replay({
+      'Challenge groups': { groups: [BOTH], changes: [] },
+      ...barIsRefused,
+    });
+    expect(outcome).toMatchObject({ outcome: 'stopped', stuck: [{ subject: { slug: 'bar' } }] });
     expect(labels).not.toContain('Implement 1');
+  });
+
+  it('tests the others when one solution cannot be built', async () => {
+    const leftOut = [{ slug: 'bar', reason: 'no phone here' }];
+    const { outcome, readPrompt } = await replay({
+      'Implement 1': { status: 'done', sha: 'abc', summary: '', blockedBy: '', leftOut },
+      'Test 1': { list: passes },
+    });
+    expect(readPrompt('Test 1')).not.toContain('/work/bar/');
+    expect(outcome).toMatchObject({ stuck: [{ reason: 'no phone here' }] });
   });
 
   it('sends a badly built solution back to the implementation alone', async () => {
@@ -196,10 +225,21 @@ describe('the kaizen workflow', () => {
     expect(readPrompt('Implement 2')).toContain('why T2?');
   });
 
-  it('stops at the third refusal of the tester', async () => {
+  it('takes out a solution the tester refused three times, and keeps the others', async () => {
     const refused = { bar: verdict('implementation', 'T1'), list: passes };
-    const { outcome } = await replay({ 'Test 1': refused, 'Test 2': refused, 'Test 3': refused });
-    expect(outcome).toMatchObject({ outcome: 'stopped', station: 'Test' });
+    const { outcome, readPrompt } = await replay({
+      'Test 1': refused,
+      'Test 2': refused,
+      'Test 3': refused,
+      'Test 4': { list: passes },
+    });
+    expect(readPrompt('Implement 4')).toContain('given up. Take their commits out');
+    expect(readPrompt('Implement 4')).not.toContain('why T1?');
+    expect(outcome).toMatchObject({
+      outcome: 'ready-for-the-operator',
+      pieces: ['/work/list/kaizen.json'],
+      stuck: [{ subject: { slug: 'bar' } }],
+    });
   });
 
   it('grades exactly the checkpoints the document numbers', () => {

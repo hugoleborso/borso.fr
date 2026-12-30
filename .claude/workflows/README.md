@@ -23,7 +23,8 @@ challenge grades.
 - The tester sends a solution back to its implementation or to its cause.
 - An analyst who finds two causes keeps one and hands the other frictions to a
   new analyst.
-- The third refusal stops the run before anything else is built.
+- The third refusal sets one group aside, with its reason in `stuck`. The other
+  groups go on to the end.
 
 `scripts/kaizen-workflow.test.ts` replays its order.
 
