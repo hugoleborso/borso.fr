@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
+import { createHighlighter } from 'shiki';
 import {
   describeRefusal,
   kaizenSchema,
@@ -14,6 +15,11 @@ const PICTURE_TYPES: Readonly<Record<string, string>> = {
   '.jpg': 'image/jpeg',
   '.webp': 'image/webp',
 };
+const LANGUAGES = ['ts', 'tsx', 'js', 'mjs', 'md', 'json', 'css', 'sql', 'sh', 'yaml', 'yml'];
+const highlighter = await createHighlighter({
+  themes: ['github-light', 'github-dark'],
+  langs: LANGUAGES,
+});
 const USAGE = `Usage: kaizen-page.ts check <kaizen.json>
        kaizen-page.ts build <page.html> <subject> <state> <kaizen.json>...`;
 
@@ -27,6 +33,22 @@ function readKaizen(file: string): SourcedKaizen {
       readCode: ({ path, commit }) =>
         execFileSync('git', ['show', `${commit}:${path}`], { encoding: 'utf8' }),
       readBeside: (name) => readFileSync(beside(name), 'utf8'),
+      paintCode: (code, { path, marked }) => {
+        const language = extname(path).slice(1);
+        return highlighter.codeToHtml(code, {
+          lang: LANGUAGES.includes(language) ? language : 'text',
+          themes: { light: 'github-light', dark: 'github-dark' },
+          defaultColor: 'light-dark()',
+          transformers: [
+            {
+              pre: (pre) => ({ ...pre, properties: { tabindex: '0' } }),
+              line(line, number) {
+                if (marked.includes(number)) this.addClassToHast(line, 'cut');
+              },
+            },
+          ],
+        });
+      },
       readPicture: (name) => {
         const type = PICTURE_TYPES[extname(name)];
         if (type === undefined) throw new Error(`${name} is not a png, a jpg or a webp`);

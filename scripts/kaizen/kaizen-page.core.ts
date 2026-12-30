@@ -1,3 +1,4 @@
+import { html as drawDiff } from 'diff2html';
 import { z } from 'zod';
 
 const REPOSITORY = 'https://github.com/hugoleborso/borso.fr/blob';
@@ -91,10 +92,16 @@ type Code = z.infer<typeof codeSchema>;
 type Evidence = z.infer<typeof evidenceSchema>;
 type Point = z.infer<typeof pointSchema>;
 
+interface PaintedLines {
+  readonly path: string;
+  readonly marked: readonly number[];
+}
+
 export interface KaizenSources {
   readonly readCode: (code: Pick<Code, 'path' | 'commit'>) => string;
   readonly readBeside: (name: string) => string;
   readonly readPicture: (name: string) => string;
+  readonly paintCode: (code: string, painted: PaintedLines) => string;
 }
 
 export interface SourcedKaizen {
@@ -114,15 +121,7 @@ function escapeHtml(text: string): string {
 const renderText = (text: string): string =>
   escapeHtml(text).replaceAll(/`([^`]+)`/gu, '<code>$1</code>');
 
-function renderLines(
-  lines: readonly string[],
-  readKind: (line: string, index: number) => string,
-): string {
-  const rendered = lines.map(
-    (line, index) => `<i class="${readKind(line, index)}">${escapeHtml(line) || ' '}</i>`,
-  );
-  return `<pre tabindex="0">${rendered.join('')}</pre>`;
-}
+const renderLog = (log: string): string => `<pre tabindex="0">${escapeHtml(log.trimEnd())}</pre>`;
 
 function dropSharedIndent(lines: readonly string[]): readonly string[] {
   const indents = lines.filter((line) => line.trim() !== '').map((line) => line.search(/\S/u));
@@ -168,31 +167,18 @@ function renderCode(point: Point, sources: KaizenSources): string {
   const link = `${REPOSITORY}/${code.commit}/${code.path}#L${String(code.from)}-L${String(code.to)}`;
   const nameStart = code.path.lastIndexOf('/') + 1;
   const name = `${code.path.slice(nameStart)}:${String(code.from)}`;
-  const cut = renderLines(dropSharedIndent(lines.slice(code.from - 1, code.to)), () => '');
-  const context = renderLines(dropSharedIndent(around), (_line, index) =>
-    isCut(index) ? 'cut' : '',
+  const paint = (shown: readonly string[], marked: readonly number[]) =>
+    sources.paintCode(dropSharedIndent(shown).join('\n'), { path: code.path, marked });
+  const cut = paint(lines.slice(code.from - 1, code.to), []);
+  const context = paint(
+    around,
+    around.flatMap((_line, index) => (isCut(index) ? [index + 1] : [])),
   );
   return `<a class="path" href="${escapeHtml(link)}"><b>${escapeHtml(name)}</b><span>${escapeHtml(code.path.slice(0, nameStart))}</span></a>${cut}<details><summary>Le code autour</summary>${context}</details>`;
 }
 
-const DIFF_HEADER =
-  /^(?:diff --git |index |new file mode |deleted file mode |--- (?:a\/|\/dev\/null))/u;
-const DIFF_FILE = '+++ b/';
-
-function readDiffKind(line: string): string {
-  if (line.startsWith('@@') || line.startsWith(DIFF_FILE)) return 'hunk';
-  if (line.startsWith('-')) return 'gone';
-  return line.startsWith('+') ? 'added' : '';
-}
-
-function renderDiff(name: string, sources: KaizenSources): string {
-  const lines = sources
-    .readBeside(name)
-    .trimEnd()
-    .split('\n')
-    .filter((line) => !DIFF_HEADER.test(line));
-  return renderLines(lines, readDiffKind);
-}
+const renderDiff = (name: string, sources: KaizenSources): string =>
+  drawDiff(sources.readBeside(name), { drawFileList: false, matching: 'words' });
 
 function renderMark(mark: z.infer<typeof markSchema> | undefined): string {
   if (mark === undefined) return '';
@@ -204,7 +190,7 @@ function renderEvidence(evidence: Evidence, sources: KaizenSources): string {
   const shown =
     'picture' in evidence
       ? `<div class="shot"><img alt="${escapeHtml(evidence.says)}" src="${sources.readPicture(evidence.picture)}">${renderMark(evidence.mark)}</div>`
-      : renderLines(sources.readBeside(evidence.log).trimEnd().split('\n'), () => '');
+      : renderLog(sources.readBeside(evidence.log));
   return `${shown}<p>${renderText(evidence.says)}</p>`;
 }
 
@@ -260,7 +246,7 @@ function renderEradication({ kaizen, sources }: SourcedKaizen): string {
   const replanted =
     planted === null
       ? ''
-      : `<h4>Le défaut réécrit ailleurs</h4><pre tabindex="0"><i>$ ${escapeHtml(planted.command)}</i><i class="gone">${escapeHtml(planted.answer)}</i></pre>`;
+      : `<h4>Le défaut réécrit ailleurs</h4>${renderLog(`$ ${planted.command}\n${planted.answer}`)}`;
   const left =
     outOfOurHands.length === 0
       ? ''
@@ -324,8 +310,17 @@ const STYLE = `
       .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
       .pair h4 { margin: 0 0 6px; } .pair img { width: 100%; } .pair p { font-size: 14px; margin-top: 6px; }
       pre { margin: 6px 0 0; font: 12px/1.55 ui-monospace, Menlo, monospace; background: var(--sunk); border-radius: 8px; padding: 8px 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
-      pre i { display: block; font-style: normal; }
-      pre .gone { color: var(--bad); } pre .added { color: var(--good); } pre .hunk { color: var(--soft); } pre .cut { background: var(--wsoft); }
+      pre code { font: inherit; } pre .cut { background: var(--wsoft); }
+      .d2h-file-wrapper { margin-top: 6px; border-radius: 8px; overflow: hidden; background: var(--sunk); }
+      .d2h-file-header { padding: 8px 10px; font: 600 12px/1.4 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; border-bottom: 1px solid var(--rule2); }
+      .d2h-icon, .d2h-tag, .d2h-file-collapse, .d2h-code-linenumber, .d2h-info .d2h-code-line { display: none; }
+      .d2h-diff-table { width: 100%; table-layout: fixed; border-collapse: collapse; font: 12px/1.55 ui-monospace, Menlo, monospace; }
+      .d2h-diff-table td { padding: 0; } .d2h-info { height: 8px; }
+      .d2h-code-line { display: grid; grid-template-columns: 2ch minmax(0, 1fr); padding: 1px 10px; }
+      .d2h-code-line-ctn { white-space: pre-wrap; overflow-wrap: anywhere; }
+      .d2h-del { background: color-mix(in srgb, var(--bad) 10%, transparent); } .d2h-ins { background: color-mix(in srgb, var(--good) 12%, transparent); }
+      .d2h-code-line del, .d2h-code-line ins { text-decoration: none; border-radius: 3px; }
+      .d2h-code-line del { background: color-mix(in srgb, var(--bad) 28%, transparent); } .d2h-code-line ins { background: color-mix(in srgb, var(--good) 32%, transparent); }
       code { font: 0.92em ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
       .path { display: block; margin-top: 6px; font: 13px/1.4 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
       .path span { display: block; font-size: 12px; color: var(--soft); }

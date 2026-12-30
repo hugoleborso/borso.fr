@@ -13,8 +13,17 @@ exports[`the page of the kaizens > draws a whole kaizen, then one with nothing o
       .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
       .pair h4 { margin: 0 0 6px; } .pair img { width: 100%; } .pair p { font-size: 14px; margin-top: 6px; }
       pre { margin: 6px 0 0; font: 12px/1.55 ui-monospace, Menlo, monospace; background: var(--sunk); border-radius: 8px; padding: 8px 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
-      pre i { display: block; font-style: normal; }
-      pre .gone { color: var(--bad); } pre .added { color: var(--good); } pre .hunk { color: var(--soft); } pre .cut { background: var(--wsoft); }
+      pre code { font: inherit; } pre .cut { background: var(--wsoft); }
+      .d2h-file-wrapper { margin-top: 6px; border-radius: 8px; overflow: hidden; background: var(--sunk); }
+      .d2h-file-header { padding: 8px 10px; font: 600 12px/1.4 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; border-bottom: 1px solid var(--rule2); }
+      .d2h-icon, .d2h-tag, .d2h-file-collapse, .d2h-code-linenumber, .d2h-info .d2h-code-line { display: none; }
+      .d2h-diff-table { width: 100%; table-layout: fixed; border-collapse: collapse; font: 12px/1.55 ui-monospace, Menlo, monospace; }
+      .d2h-diff-table td { padding: 0; } .d2h-info { height: 8px; }
+      .d2h-code-line { display: grid; grid-template-columns: 2ch minmax(0, 1fr); padding: 1px 10px; }
+      .d2h-code-line-ctn { white-space: pre-wrap; overflow-wrap: anywhere; }
+      .d2h-del { background: color-mix(in srgb, var(--bad) 10%, transparent); } .d2h-ins { background: color-mix(in srgb, var(--good) 12%, transparent); }
+      .d2h-code-line del, .d2h-code-line ins { text-decoration: none; border-radius: 3px; }
+      .d2h-code-line del { background: color-mix(in srgb, var(--bad) 28%, transparent); } .d2h-code-line ins { background: color-mix(in srgb, var(--good) 32%, transparent); }
       code { font: 0.92em ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
       .path { display: block; margin-top: 6px; font: 13px/1.4 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
       .path span { display: block; font-size: 12px; color: var(--soft); }
@@ -79,11 +88,9 @@ exports[`the page of the kaizens > draws a whole kaizen, then one with nothing o
 </div>
 <div>
 <h4 class="good">Attendu</h4>
-<pre tabindex="0">
-<i class="">log of run.log</i>
-<i class=""> </i>
-<i class="">end</i>
-</pre>
+<pre tabindex="0">log of run.log
+
+end</pre>
 <p>le journal</p>
 </div>
 </div>
@@ -113,11 +120,9 @@ exports[`the page of the kaizens > draws a whole kaizen, then one with nothing o
 </div>
 <div>
 <h4 class="good">Attendu</h4>
-<pre tabindex="0">
-<i class="">log of run.log</i>
-<i class=""> </i>
-<i class="">end</i>
-</pre>
+<pre tabindex="0">log of run.log
+
+end</pre>
 <p>le journal</p>
 </div>
 </div>
@@ -166,44 +171,40 @@ exports[`the page of the kaizens > draws a whole kaizen, then one with nothing o
 <b>bar.tsx:19</b>
 <span>apps/pragma/</span>
 </a>
-<pre tabindex="0">
-<i class="">line19</i>
-<i class=""> </i>
-<i class="">line21</i>
-<i class=""> line22</i>
-</pre>
+<pre data-of="apps/pragma/bar.tsx" data-marked="">line19
+
+line21
+ line22</pre>
 <details>
 <summary>Le code autour</summary>
-<pre tabindex="0">
-<i class="">line7</i>
-<i class=""> line8</i>
-<i class="">line9</i>
-<i class=""> line10</i>
-<i class="">line11</i>
-<i class=""> line12</i>
-<i class="">line13</i>
-<i class=""> line14</i>
-<i class="">line15</i>
-<i class=""> line16</i>
-<i class="">line17</i>
-<i class=""> line18</i>
-<i class="cut">line19</i>
-<i class="cut"> </i>
-<i class="cut">line21</i>
-<i class="cut"> line22</i>
-<i class="">line23</i>
-<i class=""> line24</i>
-<i class="">line25</i>
-<i class=""> line26</i>
-<i class="">line27</i>
-<i class=""> line28</i>
-<i class="">line29</i>
-<i class=""> line30</i>
-<i class="">line31</i>
-<i class=""> line32</i>
-<i class="">line33</i>
-<i class=""> line34</i>
-</pre>
+<pre data-of="apps/pragma/bar.tsx" data-marked="13,14,15,16">line7
+ line8
+line9
+ line10
+line11
+ line12
+line13
+ line14
+line15
+ line16
+line17
+ line18
+line19
+
+line21
+ line22
+line23
+ line24
+line25
+ line26
+line27
+ line28
+line29
+ line30
+line31
+ line32
+line33
+ line34</pre>
 </details>
 <div class="two">
 <div>
@@ -223,44 +224,40 @@ exports[`the page of the kaizens > draws a whole kaizen, then one with nothing o
 <b>bar.tsx:19</b>
 <span>apps/pragma/</span>
 </a>
-<pre tabindex="0">
-<i class="">line19</i>
-<i class=""> </i>
-<i class="">line21</i>
-<i class=""> line22</i>
-</pre>
+<pre data-of="apps/pragma/bar.tsx" data-marked="">line19
+
+line21
+ line22</pre>
 <details>
 <summary>Le code autour</summary>
-<pre tabindex="0">
-<i class="">line7</i>
-<i class=""> line8</i>
-<i class="">line9</i>
-<i class=""> line10</i>
-<i class="">line11</i>
-<i class=""> line12</i>
-<i class="">line13</i>
-<i class=""> line14</i>
-<i class="">line15</i>
-<i class=""> line16</i>
-<i class="">line17</i>
-<i class=""> line18</i>
-<i class="cut">line19</i>
-<i class="cut"> </i>
-<i class="cut">line21</i>
-<i class="cut"> line22</i>
-<i class="">line23</i>
-<i class=""> line24</i>
-<i class="">line25</i>
-<i class=""> line26</i>
-<i class="">line27</i>
-<i class=""> line28</i>
-<i class="">line29</i>
-<i class=""> line30</i>
-<i class="">line31</i>
-<i class=""> line32</i>
-<i class="">line33</i>
-<i class=""> line34</i>
-</pre>
+<pre data-of="apps/pragma/bar.tsx" data-marked="13,14,15,16">line7
+ line8
+line9
+ line10
+line11
+ line12
+line13
+ line14
+line15
+ line16
+line17
+ line18
+line19
+
+line21
+ line22
+line23
+ line24
+line25
+ line26
+line27
+ line28
+line29
+ line30
+line31
+ line32
+line33
+ line34</pre>
 </details>
 <div class="two">
 <div>
@@ -276,44 +273,40 @@ exports[`the page of the kaizens > draws a whole kaizen, then one with nothing o
 <b>bar.tsx:19</b>
 <span>apps/pragma/</span>
 </a>
-<pre tabindex="0">
-<i class="">line19</i>
-<i class=""> </i>
-<i class="">line21</i>
-<i class=""> line22</i>
-</pre>
+<pre data-of="apps/pragma/bar.tsx" data-marked="">line19
+
+line21
+ line22</pre>
 <details>
 <summary>Le code autour</summary>
-<pre tabindex="0">
-<i class="">line7</i>
-<i class=""> line8</i>
-<i class="">line9</i>
-<i class=""> line10</i>
-<i class="">line11</i>
-<i class=""> line12</i>
-<i class="">line13</i>
-<i class=""> line14</i>
-<i class="">line15</i>
-<i class=""> line16</i>
-<i class="">line17</i>
-<i class=""> line18</i>
-<i class="cut">line19</i>
-<i class="cut"> </i>
-<i class="cut">line21</i>
-<i class="cut"> line22</i>
-<i class="">line23</i>
-<i class=""> line24</i>
-<i class="">line25</i>
-<i class=""> line26</i>
-<i class="">line27</i>
-<i class=""> line28</i>
-<i class="">line29</i>
-<i class=""> line30</i>
-<i class="">line31</i>
-<i class=""> line32</i>
-<i class="">line33</i>
-<i class=""> line34</i>
-</pre>
+<pre data-of="apps/pragma/bar.tsx" data-marked="13,14,15,16">line7
+ line8
+line9
+ line10
+line11
+ line12
+line13
+ line14
+line15
+ line16
+line17
+ line18
+line19
+
+line21
+ line22
+line23
+ line24
+line25
+ line26
+line27
+ line28
+line29
+ line30
+line31
+ line32
+line33
+ line34</pre>
 </details>
 <div class="two">
 <div>
@@ -364,44 +357,40 @@ exports[`the page of the kaizens > draws a whole kaizen, then one with nothing o
 <b>bar.tsx:19</b>
 <span>apps/pragma/</span>
 </a>
-<pre tabindex="0">
-<i class="">line19</i>
-<i class=""> </i>
-<i class="">line21</i>
-<i class=""> line22</i>
-</pre>
+<pre data-of="apps/pragma/bar.tsx" data-marked="">line19
+
+line21
+ line22</pre>
 <details>
 <summary>Le code autour</summary>
-<pre tabindex="0">
-<i class="">line7</i>
-<i class=""> line8</i>
-<i class="">line9</i>
-<i class=""> line10</i>
-<i class="">line11</i>
-<i class=""> line12</i>
-<i class="">line13</i>
-<i class=""> line14</i>
-<i class="">line15</i>
-<i class=""> line16</i>
-<i class="">line17</i>
-<i class=""> line18</i>
-<i class="cut">line19</i>
-<i class="cut"> </i>
-<i class="cut">line21</i>
-<i class="cut"> line22</i>
-<i class="">line23</i>
-<i class=""> line24</i>
-<i class="">line25</i>
-<i class=""> line26</i>
-<i class="">line27</i>
-<i class=""> line28</i>
-<i class="">line29</i>
-<i class=""> line30</i>
-<i class="">line31</i>
-<i class=""> line32</i>
-<i class="">line33</i>
-<i class=""> line34</i>
-</pre>
+<pre data-of="apps/pragma/bar.tsx" data-marked="13,14,15,16">line7
+ line8
+line9
+ line10
+line11
+ line12
+line13
+ line14
+line15
+ line16
+line17
+ line18
+line19
+
+line21
+ line22
+line23
+ line24
+line25
+ line26
+line27
+ line28
+line29
+ line30
+line31
+ line32
+line33
+ line34</pre>
 </details>
 <div class="two">
 <div>
@@ -421,44 +410,40 @@ exports[`the page of the kaizens > draws a whole kaizen, then one with nothing o
 <b>bar.tsx:19</b>
 <span>apps/pragma/</span>
 </a>
-<pre tabindex="0">
-<i class="">line19</i>
-<i class=""> </i>
-<i class="">line21</i>
-<i class=""> line22</i>
-</pre>
+<pre data-of="apps/pragma/bar.tsx" data-marked="">line19
+
+line21
+ line22</pre>
 <details>
 <summary>Le code autour</summary>
-<pre tabindex="0">
-<i class="">line7</i>
-<i class=""> line8</i>
-<i class="">line9</i>
-<i class=""> line10</i>
-<i class="">line11</i>
-<i class=""> line12</i>
-<i class="">line13</i>
-<i class=""> line14</i>
-<i class="">line15</i>
-<i class=""> line16</i>
-<i class="">line17</i>
-<i class=""> line18</i>
-<i class="cut">line19</i>
-<i class="cut"> </i>
-<i class="cut">line21</i>
-<i class="cut"> line22</i>
-<i class="">line23</i>
-<i class=""> line24</i>
-<i class="">line25</i>
-<i class=""> line26</i>
-<i class="">line27</i>
-<i class=""> line28</i>
-<i class="">line29</i>
-<i class=""> line30</i>
-<i class="">line31</i>
-<i class=""> line32</i>
-<i class="">line33</i>
-<i class=""> line34</i>
-</pre>
+<pre data-of="apps/pragma/bar.tsx" data-marked="13,14,15,16">line7
+ line8
+line9
+ line10
+line11
+ line12
+line13
+ line14
+line15
+ line16
+line17
+ line18
+line19
+
+line21
+ line22
+line23
+ line24
+line25
+ line26
+line27
+ line28
+line29
+ line30
+line31
+ line32
+line33
+ line34</pre>
 </details>
 <div class="two">
 <div>
@@ -474,44 +459,40 @@ exports[`the page of the kaizens > draws a whole kaizen, then one with nothing o
 <b>bar.tsx:19</b>
 <span>apps/pragma/</span>
 </a>
-<pre tabindex="0">
-<i class="">line19</i>
-<i class=""> </i>
-<i class="">line21</i>
-<i class=""> line22</i>
-</pre>
+<pre data-of="apps/pragma/bar.tsx" data-marked="">line19
+
+line21
+ line22</pre>
 <details>
 <summary>Le code autour</summary>
-<pre tabindex="0">
-<i class="">line7</i>
-<i class=""> line8</i>
-<i class="">line9</i>
-<i class=""> line10</i>
-<i class="">line11</i>
-<i class=""> line12</i>
-<i class="">line13</i>
-<i class=""> line14</i>
-<i class="">line15</i>
-<i class=""> line16</i>
-<i class="">line17</i>
-<i class=""> line18</i>
-<i class="cut">line19</i>
-<i class="cut"> </i>
-<i class="cut">line21</i>
-<i class="cut"> line22</i>
-<i class="">line23</i>
-<i class=""> line24</i>
-<i class="">line25</i>
-<i class=""> line26</i>
-<i class="">line27</i>
-<i class=""> line28</i>
-<i class="">line29</i>
-<i class=""> line30</i>
-<i class="">line31</i>
-<i class=""> line32</i>
-<i class="">line33</i>
-<i class=""> line34</i>
-</pre>
+<pre data-of="apps/pragma/bar.tsx" data-marked="13,14,15,16">line7
+ line8
+line9
+ line10
+line11
+ line12
+line13
+ line14
+line15
+ line16
+line17
+ line18
+line19
+
+line21
+ line22
+line23
+ line24
+line25
+ line26
+line27
+ line28
+line29
+ line30
+line31
+ line32
+line33
+ line34</pre>
 </details>
 <div class="two">
 <div>
@@ -542,13 +523,80 @@ exports[`the page of the kaizens > draws a whole kaizen, then one with nothing o
 <div class="chain" tabindex="0">
 <div class="one" data-of="0">
 <p>Fixée.</p>
-<pre tabindex="0">
-<i class="hunk">+++ b/x.ts</i>
-<i class="hunk">@@ -1 +1 @@ function draw()</i>
-<i class="gone">-old</i>
-<i class="added">+new</i>
-<i class=""> same</i>
-</pre>
+<div class="d2h-wrapper d2h-light-color-scheme">
+    <div id="d2h-622837" class="d2h-file-wrapper" data-lang="ts">
+    <div class="d2h-file-header">
+    <span class="d2h-file-name-wrapper">
+    <svg aria-hidden="true" class="d2h-icon" height="16" version="1.1" viewBox="0 0 12 16" width="12">
+        <path d="M6 5H2v-1h4v1zM2 8h7v-1H2v1z m0 2h7v-1H2v1z m0 2h7v-1H2v1z m10-7.5v9.5c0 0.55-0.45 1-1 1H1c-0.55 0-1-0.45-1-1V2c0-0.55 0.45-1 1-1h7.5l3.5 3.5z m-1 0.5L8 2H1v12h10V5z">
+</path>
+    </svg>    <span class="d2h-file-name">x.ts</span>
+    <span class="d2h-tag d2h-changed d2h-changed-tag">CHANGED</span>
+</span>
+<label class="d2h-file-collapse">
+    <input class="d2h-file-collapse-input" type="checkbox" name="viewed" value="viewed">
+    Viewed
+</label>
+    </div>
+    <div class="d2h-file-diff">
+        <div class="d2h-code-wrapper">
+            <table class="d2h-diff-table">
+                <tbody class="d2h-diff-tbody">
+                <tr>
+    <td class="d2h-code-linenumber d2h-info">
+</td>
+    <td class="d2h-info">
+        <div class="d2h-code-line">@@ -1 +1 @@ function draw()</div>
+    </td>
+</tr>
+<tr>
+    <td class="d2h-code-linenumber d2h-del d2h-change">
+      <div class="line-num1">1</div>
+<div class="line-num2">
+</div>
+    </td>
+    <td class="d2h-del d2h-change">
+        <div class="d2h-code-line">
+            <span class="d2h-code-line-prefix">-</span>
+            <span class="d2h-code-line-ctn">
+<del>old</del>
+</span>
+        </div>
+    </td>
+</tr>
+<tr>
+    <td class="d2h-code-linenumber d2h-ins d2h-change">
+      <div class="line-num1">
+</div>
+<div class="line-num2">1</div>
+    </td>
+    <td class="d2h-ins d2h-change">
+        <div class="d2h-code-line">
+            <span class="d2h-code-line-prefix">+</span>
+            <span class="d2h-code-line-ctn">
+<ins>new</ins>
+</span>
+        </div>
+    </td>
+</tr>
+<tr>
+    <td class="d2h-code-linenumber d2h-cntx">
+      <div class="line-num1">2</div>
+<div class="line-num2">2</div>
+    </td>
+    <td class="d2h-cntx">
+        <div class="d2h-code-line">
+            <span class="d2h-code-line-prefix">&nbsp;</span>
+            <span class="d2h-code-line-ctn">same</span>
+        </div>
+    </td>
+</tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</div>
 <div class="pair">
 <div>
 <h4 class="bad">Avant</h4>
@@ -585,13 +633,80 @@ exports[`the page of the kaizens > draws a whole kaizen, then one with nothing o
 </div>
 <div class="one" data-of="1">
 <p>Fixée.</p>
-<pre tabindex="0">
-<i class="hunk">+++ b/x.ts</i>
-<i class="hunk">@@ -1 +1 @@ function draw()</i>
-<i class="gone">-old</i>
-<i class="added">+new</i>
-<i class=""> same</i>
-</pre>
+<div class="d2h-wrapper d2h-light-color-scheme">
+    <div id="d2h-622837" class="d2h-file-wrapper" data-lang="ts">
+    <div class="d2h-file-header">
+    <span class="d2h-file-name-wrapper">
+    <svg aria-hidden="true" class="d2h-icon" height="16" version="1.1" viewBox="0 0 12 16" width="12">
+        <path d="M6 5H2v-1h4v1zM2 8h7v-1H2v1z m0 2h7v-1H2v1z m0 2h7v-1H2v1z m10-7.5v9.5c0 0.55-0.45 1-1 1H1c-0.55 0-1-0.45-1-1V2c0-0.55 0.45-1 1-1h7.5l3.5 3.5z m-1 0.5L8 2H1v12h10V5z">
+</path>
+    </svg>    <span class="d2h-file-name">x.ts</span>
+    <span class="d2h-tag d2h-changed d2h-changed-tag">CHANGED</span>
+</span>
+<label class="d2h-file-collapse">
+    <input class="d2h-file-collapse-input" type="checkbox" name="viewed" value="viewed">
+    Viewed
+</label>
+    </div>
+    <div class="d2h-file-diff">
+        <div class="d2h-code-wrapper">
+            <table class="d2h-diff-table">
+                <tbody class="d2h-diff-tbody">
+                <tr>
+    <td class="d2h-code-linenumber d2h-info">
+</td>
+    <td class="d2h-info">
+        <div class="d2h-code-line">@@ -1 +1 @@ function draw()</div>
+    </td>
+</tr>
+<tr>
+    <td class="d2h-code-linenumber d2h-del d2h-change">
+      <div class="line-num1">1</div>
+<div class="line-num2">
+</div>
+    </td>
+    <td class="d2h-del d2h-change">
+        <div class="d2h-code-line">
+            <span class="d2h-code-line-prefix">-</span>
+            <span class="d2h-code-line-ctn">
+<del>old</del>
+</span>
+        </div>
+    </td>
+</tr>
+<tr>
+    <td class="d2h-code-linenumber d2h-ins d2h-change">
+      <div class="line-num1">
+</div>
+<div class="line-num2">1</div>
+    </td>
+    <td class="d2h-ins d2h-change">
+        <div class="d2h-code-line">
+            <span class="d2h-code-line-prefix">+</span>
+            <span class="d2h-code-line-ctn">
+<ins>new</ins>
+</span>
+        </div>
+    </td>
+</tr>
+<tr>
+    <td class="d2h-code-linenumber d2h-cntx">
+      <div class="line-num1">2</div>
+<div class="line-num2">2</div>
+    </td>
+    <td class="d2h-cntx">
+        <div class="d2h-code-line">
+            <span class="d2h-code-line-prefix">&nbsp;</span>
+            <span class="d2h-code-line-ctn">same</span>
+        </div>
+    </td>
+</tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</div>
 <details>
 <summary>Les options essayées</summary>
 <ul class="items">
@@ -619,18 +734,83 @@ exports[`the page of the kaizens > draws a whole kaizen, then one with nothing o
 <p>Plus de calcul.</p>
 <h4>Ce qui disparaît</h4>
 <p>la variable</p>
-<pre tabindex="0">
-<i class="hunk">+++ b/x.ts</i>
-<i class="hunk">@@ -1 +1 @@ function draw()</i>
-<i class="gone">-old</i>
-<i class="added">+new</i>
-<i class=""> same</i>
-</pre>
+<div class="d2h-wrapper d2h-light-color-scheme">
+    <div id="d2h-622837" class="d2h-file-wrapper" data-lang="ts">
+    <div class="d2h-file-header">
+    <span class="d2h-file-name-wrapper">
+    <svg aria-hidden="true" class="d2h-icon" height="16" version="1.1" viewBox="0 0 12 16" width="12">
+        <path d="M6 5H2v-1h4v1zM2 8h7v-1H2v1z m0 2h7v-1H2v1z m0 2h7v-1H2v1z m10-7.5v9.5c0 0.55-0.45 1-1 1H1c-0.55 0-1-0.45-1-1V2c0-0.55 0.45-1 1-1h7.5l3.5 3.5z m-1 0.5L8 2H1v12h10V5z">
+</path>
+    </svg>    <span class="d2h-file-name">x.ts</span>
+    <span class="d2h-tag d2h-changed d2h-changed-tag">CHANGED</span>
+</span>
+<label class="d2h-file-collapse">
+    <input class="d2h-file-collapse-input" type="checkbox" name="viewed" value="viewed">
+    Viewed
+</label>
+    </div>
+    <div class="d2h-file-diff">
+        <div class="d2h-code-wrapper">
+            <table class="d2h-diff-table">
+                <tbody class="d2h-diff-tbody">
+                <tr>
+    <td class="d2h-code-linenumber d2h-info">
+</td>
+    <td class="d2h-info">
+        <div class="d2h-code-line">@@ -1 +1 @@ function draw()</div>
+    </td>
+</tr>
+<tr>
+    <td class="d2h-code-linenumber d2h-del d2h-change">
+      <div class="line-num1">1</div>
+<div class="line-num2">
+</div>
+    </td>
+    <td class="d2h-del d2h-change">
+        <div class="d2h-code-line">
+            <span class="d2h-code-line-prefix">-</span>
+            <span class="d2h-code-line-ctn">
+<del>old</del>
+</span>
+        </div>
+    </td>
+</tr>
+<tr>
+    <td class="d2h-code-linenumber d2h-ins d2h-change">
+      <div class="line-num1">
+</div>
+<div class="line-num2">1</div>
+    </td>
+    <td class="d2h-ins d2h-change">
+        <div class="d2h-code-line">
+            <span class="d2h-code-line-prefix">+</span>
+            <span class="d2h-code-line-ctn">
+<ins>new</ins>
+</span>
+        </div>
+    </td>
+</tr>
+<tr>
+    <td class="d2h-code-linenumber d2h-cntx">
+      <div class="line-num1">2</div>
+<div class="line-num2">2</div>
+    </td>
+    <td class="d2h-cntx">
+        <div class="d2h-code-line">
+            <span class="d2h-code-line-prefix">&nbsp;</span>
+            <span class="d2h-code-line-ctn">same</span>
+        </div>
+    </td>
+</tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</div>
 <h4>Le défaut réécrit ailleurs</h4>
-<pre tabindex="0">
-<i>$ pnpm check</i>
-<i class="gone">refusé</i>
-</pre>
+<pre tabindex="0">$ pnpm check
+refusé</pre>
 <h4>Les cas semblables</h4>
 <ul class="items">
 <li>Pragma seule</li>
@@ -652,13 +832,80 @@ exports[`the page of the kaizens > draws a whole kaizen, then one with nothing o
 <p>Plus de calcul.</p>
 <h4>Ce qui disparaît</h4>
 <p>la variable</p>
-<pre tabindex="0">
-<i class="hunk">+++ b/x.ts</i>
-<i class="hunk">@@ -1 +1 @@ function draw()</i>
-<i class="gone">-old</i>
-<i class="added">+new</i>
-<i class=""> same</i>
-</pre>
+<div class="d2h-wrapper d2h-light-color-scheme">
+    <div id="d2h-622837" class="d2h-file-wrapper" data-lang="ts">
+    <div class="d2h-file-header">
+    <span class="d2h-file-name-wrapper">
+    <svg aria-hidden="true" class="d2h-icon" height="16" version="1.1" viewBox="0 0 12 16" width="12">
+        <path d="M6 5H2v-1h4v1zM2 8h7v-1H2v1z m0 2h7v-1H2v1z m0 2h7v-1H2v1z m10-7.5v9.5c0 0.55-0.45 1-1 1H1c-0.55 0-1-0.45-1-1V2c0-0.55 0.45-1 1-1h7.5l3.5 3.5z m-1 0.5L8 2H1v12h10V5z">
+</path>
+    </svg>    <span class="d2h-file-name">x.ts</span>
+    <span class="d2h-tag d2h-changed d2h-changed-tag">CHANGED</span>
+</span>
+<label class="d2h-file-collapse">
+    <input class="d2h-file-collapse-input" type="checkbox" name="viewed" value="viewed">
+    Viewed
+</label>
+    </div>
+    <div class="d2h-file-diff">
+        <div class="d2h-code-wrapper">
+            <table class="d2h-diff-table">
+                <tbody class="d2h-diff-tbody">
+                <tr>
+    <td class="d2h-code-linenumber d2h-info">
+</td>
+    <td class="d2h-info">
+        <div class="d2h-code-line">@@ -1 +1 @@ function draw()</div>
+    </td>
+</tr>
+<tr>
+    <td class="d2h-code-linenumber d2h-del d2h-change">
+      <div class="line-num1">1</div>
+<div class="line-num2">
+</div>
+    </td>
+    <td class="d2h-del d2h-change">
+        <div class="d2h-code-line">
+            <span class="d2h-code-line-prefix">-</span>
+            <span class="d2h-code-line-ctn">
+<del>old</del>
+</span>
+        </div>
+    </td>
+</tr>
+<tr>
+    <td class="d2h-code-linenumber d2h-ins d2h-change">
+      <div class="line-num1">
+</div>
+<div class="line-num2">1</div>
+    </td>
+    <td class="d2h-ins d2h-change">
+        <div class="d2h-code-line">
+            <span class="d2h-code-line-prefix">+</span>
+            <span class="d2h-code-line-ctn">
+<ins>new</ins>
+</span>
+        </div>
+    </td>
+</tr>
+<tr>
+    <td class="d2h-code-linenumber d2h-cntx">
+      <div class="line-num1">2</div>
+<div class="line-num2">2</div>
+    </td>
+    <td class="d2h-cntx">
+        <div class="d2h-code-line">
+            <span class="d2h-code-line-prefix">&nbsp;</span>
+            <span class="d2h-code-line-ctn">same</span>
+        </div>
+    </td>
+</tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</div>
 <h4>Les cas semblables</h4>
 <ul class="items">
 <li>Pragma seule</li>

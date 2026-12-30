@@ -111,3 +111,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-30 11:49] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash scripts/dev-server.sh stop last-loop-lepin; git reset -q --hard claude/quirky-darwin-wbesov)
 - [2026-12-30 13:54] `main` the flow died at agent 72 on 'unable to write file': 72 worktrees held the disk, 29 of them unchanged but standing on the branch instead of main, and one dead agent ended all 17 analyses (where: .claude/workflows/kaizen.js, run wf_8de469f9-3f1)
 - [2026-12-30 13:54] `main` five causes handed over by four analyses were given to nobody, because their friction line was not the bare id or was the only one of the group (where: .claude/workflows/kaizen.js, readHandedOver)
+- [2026-12-30 18:16] `main` the page drew its code and its diffs by hand, no library had been searched, and the operator asked why (where: scripts/kaizen/kaizen-page.core.ts)
+- [2026-12-30 18:16] `main` the operator refused a chain that ended on a test of the agents instead of on why the two documents were written (where: the kaizen page of 30 December, tab Cause)

@@ -30,6 +30,8 @@ const sources: KaizenSources = {
   readCode: () => FILE,
   readBeside: (name) => (name.endsWith('.diff') ? DIFF : `log of ${name}\n\nend\n`),
   readPicture: (name) => `data:${name}`,
+  paintCode: (code, { path, marked }) =>
+    `<pre data-of="${path}" data-marked="${marked.join()}">${code}</pre>`,
 };
 
 const picture = { says: 'la barre', picture: 'bar.png' };
@@ -189,6 +191,19 @@ describe('the page of the kaizens', () => {
   it('keeps the spaces of a French quotation and the signs of the code', () => {
     const html = render(parse({ title: '« a » & "b"' }));
     expect(html).toContain('«\u00A0a\u00A0» &amp; &quot;b&quot;');
+  });
+
+  it('marks the words of a line that changed and draws no list of files', () => {
+    const moved = DIFF.replace('-old', '-the first cat\n-an old dog').replace(
+      '+new',
+      '+an odd dog\n+the last cat',
+    );
+    const html = renderKaizenPage(SHELL, PAGE, [
+      { kaizen: parse(), sources: { ...sources, readBeside: () => moved } },
+    ]);
+    expect(html).toContain('an <del class="d2h-change">old</del> dog');
+    expect(html).toContain('an <ins class="d2h-change">odd</ins> dog');
+    expect(html).not.toContain('d2h-file-list');
   });
 
   it('has no tab for changes nobody will see', () => {

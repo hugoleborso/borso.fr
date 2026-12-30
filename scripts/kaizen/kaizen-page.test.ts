@@ -42,7 +42,7 @@ const piece = {
 };
 writeFileSync(join(folder, 'seen.png'), 'png');
 writeFileSync(join(folder, 'run.log'), 'one line\n');
-writeFileSync(join(folder, 'a.diff'), '+new\n');
+writeFileSync(join(folder, 'a.diff'), '--- a/x.ts\n+++ b/x.ts\n@@ -1 +1 @@\n-old\n+new\n');
 
 function write(name: string, content: object): string {
   const file = join(folder, name);
@@ -64,7 +64,9 @@ describe('the command that builds the page of a kaizen', () => {
     expect(status).toBe(0);
     const html = readFileSync(page, 'utf8');
     expect(html).toContain('<b>package.json:2</b>');
-    expect(html).toContain('&quot;name&quot;:');
+    expect(html).toMatch(/<pre tabindex="0"><code>.*light-dark/u);
+    expect(html).toMatch(/<span class="line cut">.*name/u);
+    expect(html).toContain('<ins>new</ins>');
     expect(html).toContain('data:image/png;base64,cG5n');
     expect(html).not.toMatch(/TITLE|SUBJECT|>STATE<|CONCLUSION/u);
   });
