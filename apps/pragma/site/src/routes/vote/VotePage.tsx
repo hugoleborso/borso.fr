@@ -1,5 +1,6 @@
 /** @Feature audience-voting */
 
+import { hasRead } from '@borso/shared/query-cache/query-read';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useParams } from 'react-router-dom';
@@ -55,7 +56,7 @@ function ConcertVoteScreen({ sessionId }: { readonly sessionId: string }): JSX.E
   const { t } = useTranslation();
   const ballot = useBallot(sessionId);
   const ballotToken = ballot.data?.ballotToken ?? null;
-  const voteState = useConcertVoteState(sessionId, ballotToken, ballot.isSuccess);
+  const voteState = useConcertVoteState(sessionId, ballotToken, hasRead(ballot));
   const round = voteState.data?.state.round ?? null;
   const isRoundOpen = round?.isOpen === true;
   const [isSuggesting, setIsSuggesting] = useState(false);

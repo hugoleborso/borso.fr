@@ -33,7 +33,7 @@ export function AssistantConnections() {
         <CopyField label={t('assistant.address')} text={getAssistantAddress()} look="address" />
       </div>
       {connected.isError ? <LoadFailure onRetry={() => void connected.refetch()} /> : null}
-      {connected.isSuccess && grants.length === 0 ? (
+      {connected.data?.grants.length === 0 ? (
         <EmptyState icon="assistant" title={t('assistant.empty')} />
       ) : null}
       <ul className="border-t border-line empty:hidden">

@@ -55,6 +55,7 @@
     "./observability/browser-reporting-settings": "./observability/browser/error-reporting.core.ts",
     "./observability/browser-reporting-loaded-later": "./observability/browser/error-reporting-loaded-later.setup.ts",
     "./query-cache/later-changes": "./query-cache/later-changes.setup.ts",
+    "./query-cache/query-read": "./query-cache/query-read.utils.ts",
     "./query-cache/query-client": "./query-cache/query-client.setup.ts",
     "./random/seeded-generator": "./random/seeded-generator.utils.ts",
     "./settled-value/settled-value.hook": "./settled-value/settled-value.hook.ts",

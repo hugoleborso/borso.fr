@@ -1,5 +1,5 @@
 import type { RaceEditionDto, RankedRunnerDto, RunnerStatusDto } from '../../lib/race.types';
-import { hasRead, type QueryRead } from '../../lib/query-read.utils';
+import { hasRead, type QueryRead } from '@borso/shared/query-cache/query-read';
 import { countStandingRunners, selectRunnerStatusLoop } from '../../lib/runner-status.utils';
 import { currentLoopIndex } from './runner-splits.core';
 

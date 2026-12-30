@@ -9,7 +9,7 @@ import {
   isShotgunFormShown,
   selectClaimFooter,
 } from '../components/organisms/shotgun-card.core';
-import { hasRead, type QueryRead } from '../lib/query-read.utils';
+import { hasRead, type QueryRead } from '@borso/shared/query-cache/query-read';
 import type {
   PublicRegistrationSettingsDto,
   RegistrationDto,

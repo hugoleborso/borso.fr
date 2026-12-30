@@ -1,4 +1,4 @@
-import { hasRead, type QueryRead } from '../../lib/query-read.utils';
+import { hasRead, type QueryRead } from '@borso/shared/query-cache/query-read';
 
 export type SignInAction = 'google' | 'test' | 'password';
 
