@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  isTakeUploadDisabled,
   parseDateTimeLocalValue,
   readSessionChoice,
   selectQueueFailure,
@@ -133,5 +134,16 @@ describe('selectQueueFailure', () => {
   it('reports nothing for a queued take, and the reason otherwise', () => {
     expect(selectQueueFailure('queued')).toBeNull();
     expect(selectQueueFailure('quota-exceeded')).toBe('quota-exceeded');
+  });
+});
+
+describe('isTakeUploadDisabled', () => {
+  const READY = { canSubmit: true, isSubmitting: false, file: new File(['a'], 'a.mp3') };
+
+  it('sends a chosen file, once', () => {
+    expect(isTakeUploadDisabled(READY)).toBe(false);
+    expect(isTakeUploadDisabled({ ...READY, file: null })).toBe(true);
+    expect(isTakeUploadDisabled({ ...READY, isSubmitting: true })).toBe(true);
+    expect(isTakeUploadDisabled({ ...READY, canSubmit: false })).toBe(true);
   });
 });

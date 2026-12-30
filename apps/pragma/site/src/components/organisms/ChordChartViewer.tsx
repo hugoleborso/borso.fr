@@ -6,22 +6,16 @@ import {
   groupChordProSections,
   hasSectionHeading,
   isShadedSection,
-  SOLO_SECTION_KIND,
 } from '../../lib/chordpro-sections.utils';
-import {
-  type ChordProLine,
-  isTitleDirective,
-  type PlainLine,
-  parseChordPro,
-  widestTabLineLength,
-} from '../../lib/chordpro.utils';
-import { isCommentDirective, segmentPlainLine } from '../../lib/chordpro-solo.utils';
+import { type PlainLine, parseChordPro, widestTabLineLength } from '../../lib/chordpro.utils';
+import { segmentPlainLine } from '../../lib/chordpro-solo.utils';
 import { buildChordCells, groupCellsIntoWords, hasLyricText } from '../../lib/chord-cells.utils';
 import { buildTabFontSize } from '../../routes/catalog/scene-view.core';
 import { transposeChordChart } from '../../routes/catalog/tab-transpose.core';
 import type { ChordChartTone } from '../atoms/chart-tone';
 import { ChordProSectionHeading } from '../molecules/ChordProSectionHeading';
 import { composeClassName } from '../atoms/class-name.utils';
+import { describeChartLine, type DrawnChartLine } from './chord-chart-line.core';
 
 interface ChordChartViewerProps {
   readonly source: string;
@@ -112,9 +106,24 @@ function renderPlainLine(line: PlainLine, key: string, tone: ChordChartTone): JS
   );
 }
 
-function renderLine(line: ChordProLine, key: string, tone: ChordChartTone): JSX.Element {
+function renderSoloNote(value: string, key: string, tone: ChordChartTone): JSX.Element {
+  return (
+    <p
+      key={key}
+      className={composeClassName(
+        'font-sans text-meta font-medium m-0 mb-1 whitespace-pre-wrap',
+        SOLO_NOTE_CLASS_BY_TONE[tone],
+      )}
+    >
+      {value}
+    </p>
+  );
+}
+
+function renderLine(line: DrawnChartLine, key: string, tone: ChordChartTone): JSX.Element {
   if (line.kind === 'blank') return <div key={key} className="h-4" />;
-  if (line.kind === 'directive' && isTitleDirective(line.name)) {
+  if (line.kind === 'solo-note') return renderSoloNote(line.text, key, tone);
+  if (line.kind === 'title') {
     return (
       <h3
         key={key}
@@ -123,17 +132,17 @@ function renderLine(line: ChordProLine, key: string, tone: ChordChartTone): JSX.
           TITLE_CLASS_BY_TONE[tone],
         )}
       >
-        {line.value}
+        {line.text}
       </h3>
     );
   }
-  if (line.kind === 'directive') {
+  if (line.kind === 'note') {
     return (
       <p
         key={key}
         className={composeClassName('italic text-meta m-0', DIRECTIVE_CLASS_BY_TONE[tone])}
       >
-        {line.value}
+        {line.text}
       </p>
     );
   }
@@ -182,36 +191,6 @@ function renderLine(line: ChordProLine, key: string, tone: ChordChartTone): JSX.
   );
 }
 
-function renderSoloNote(value: string, key: string, tone: ChordChartTone): JSX.Element {
-  return (
-    <p
-      key={key}
-      className={composeClassName(
-        'font-sans text-meta font-medium m-0 mb-1 whitespace-pre-wrap',
-        SOLO_NOTE_CLASS_BY_TONE[tone],
-      )}
-    >
-      {value}
-    </p>
-  );
-}
-
-function renderSectionLine(
-  section: ChordProSection,
-  line: ChordProLine,
-  key: string,
-  tone: ChordChartTone,
-): JSX.Element {
-  if (
-    section.kind === SOLO_SECTION_KIND &&
-    line.kind === 'directive' &&
-    isCommentDirective(line.name)
-  ) {
-    return renderSoloNote(line.value, key, tone);
-  }
-  return renderLine(line, key, tone);
-}
-
 function renderSectionLines(
   section: ChordProSection,
   sectionKey: string,
@@ -219,7 +198,7 @@ function renderSectionLines(
   isPreview: boolean,
 ): JSX.Element | readonly JSX.Element[] {
   const lines = section.lines.map((line, lineIndex) =>
-    renderSectionLine(section, line, `${sectionKey}-${lineIndex}`, tone),
+    renderLine(describeChartLine(line, section.kind), `${sectionKey}-${lineIndex}`, tone),
   );
   if (section.kind !== 'tab') return lines;
   const tablature = (

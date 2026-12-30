@@ -9,6 +9,7 @@ import {
   credentialsFormSchema,
   type CredentialsFormValues,
 } from './sign-in-form.core';
+import { isSubmitDisabled } from '../../lib/form-submit.utils';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
 import { PasswordField } from '../molecules/PasswordField';
@@ -82,7 +83,7 @@ export function SignInForm({ refusal, onSubmit }: SignInFormProps): JSX.Element 
             icon="arrowR"
             type="submit"
             variant="primary"
-            disabled={!canSubmit || isSubmitting}
+            disabled={isSubmitDisabled(canSubmit, isSubmitting)}
             className="mt-2"
           >
             {t('auth.submit')}

@@ -30,12 +30,13 @@ import type { SongStatus } from '@domain/song-status.core';
 import {
   type AddSongsFilter,
   addPick,
-  buildAddSongsRows,
   DEFAULT_ADD_SONGS_FILTER,
-  selectAddSongsEmptyMessageKey,
-  shouldSearchMusicService,
+  describeSongPicker,
+  isPickerSearchingService,
+  type PickerSource,
   togglePick,
 } from './add-songs.core';
+import { describeServiceSearch, selectServiceQuery } from './music-service-search.core';
 import { SetlistSourcesPanel } from './SetlistSourcesPanel';
 import { useIdentifyCreation } from '../../lib/queries/creation-id.queries';
 import { useNewRecordId } from '../molecules/new-record-id.hook';
@@ -59,8 +60,6 @@ export interface SetlistSongPickerProps {
   readonly onClose: () => void;
   readonly onAdded?: () => void;
 }
-
-type PickerSource = 'catalogue' | 'setlists';
 
 interface PickerSourceView {
   readonly subheader: ReactNode;
@@ -102,27 +101,28 @@ function SetlistSongPickerContent({
   const identifyCreation = useIdentifyCreation();
   const batch = useNewRecordId();
 
-  const isSearchingService = source === 'catalogue' && shouldSearchMusicService(songs, query);
-  const search = useSongSearch(isSearchingService && isOnline ? searchedTitle : '');
-  const hits = isSearchingService ? (search.data?.hits ?? []) : [];
+  const isSearchingService = isPickerSearchingService(source, songs, query);
+  const search = useSongSearch(selectServiceQuery(isSearchingService, isOnline, searchedTitle));
+  const { hits } = describeServiceSearch({
+    isSearching: isSearchingService,
+    isOnline,
+    hits: search.data?.hits,
+  });
   const pickedSongIds = listStillThere(areSongsRead ? songsById : undefined, draft.pickedSongIds);
-  const rows = buildAddSongsRows({
-    songs,
-    setlistSongIds,
-    pickedSongIds,
-    query,
-    filter,
-  });
   const pickCount = pickedSongIds.length;
-  const hasPicks = pickCount > 0;
-  const emptyMessageKey = selectAddSongsEmptyMessageKey({
-    filter,
-    query,
-    rowCount: rows.length,
-    isSearchingService,
-  });
-  const isBusy = isCreatingSong || addEntries.isPending;
-  const isServiceUnavailable = isSearchingService && search.error !== null;
+  const { rows, emptyMessageKey, hasPicks, isBusy, isAddDisabled, isServiceUnavailable } =
+    describeSongPicker({
+      songs,
+      areSongsRead,
+      setlistSongIds,
+      pickedSongIds,
+      query,
+      filter,
+      isSearchingService,
+      searchError: search.error,
+      isCreatingSong,
+      isAddingEntries: addEntries.isPending,
+    });
 
   const changeQuery = (nextQuery: string): void => {
     setQuery(nextQuery);
@@ -193,7 +193,7 @@ function SetlistSongPickerContent({
         <>
           <AddSongsRowList
             rows={rows}
-            emptyMessageKey={areSongsRead ? emptyMessageKey : null}
+            emptyMessageKey={emptyMessageKey}
             isDisabled={isBusy}
             onToggle={(songId) => {
               draft.revise((picked) => togglePick(picked, songId));
@@ -266,7 +266,7 @@ function SetlistSongPickerContent({
           variant="primary"
           icon="plus"
           size="lg"
-          disabled={!hasPicks || isBusy}
+          disabled={isAddDisabled}
           onClick={addPickedSongs}
         >
           {hasPicks ? t('setlist.addSongsConfirm', { count: pickCount }) : t('setlist.addSongs')}

@@ -29,6 +29,13 @@ export function groupBreaksBySongsBefore<TBreak extends PlacedBreak>(
   return grouped;
 }
 
+export function listTrailingBreakCounts(
+  grouped: ReadonlyMap<number, unknown>,
+  entryCount: number,
+): number[] {
+  return [...grouped.keys()].filter((songsBefore) => songsBefore >= entryCount);
+}
+
 export function interleaveBreaks<TEntry, TBreak extends PlacedBreak>(
   entries: readonly TEntry[],
   breaks: readonly TBreak[],
@@ -40,9 +47,7 @@ export function interleaveBreaks<TEntry, TBreak extends PlacedBreak>(
     ...breakLines(songIndex),
     { kind: 'song', entry, songIndex },
   ]);
-  const trailing = [...grouped.keys()]
-    .filter((songsBefore) => songsBefore >= entries.length)
-    .flatMap(breakLines);
+  const trailing = listTrailingBreakCounts(grouped, entries.length).flatMap(breakLines);
   return [...lines, ...trailing];
 }
 

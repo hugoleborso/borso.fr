@@ -26,6 +26,7 @@ import {
   toggleTick,
   togglePickedId,
 } from '../../routes/sessions/practice-songs.core';
+import { isSubmitDisabled } from '../../lib/form-submit.utils';
 import { Button } from '../atoms/Button';
 import { Icon, type IconName } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
@@ -256,7 +257,7 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
           variant="primary"
           icon="check"
           size="lg"
-          disabled={saveSongs.isPending || songsOutcome !== 'read'}
+          disabled={isSubmitDisabled(songsOutcome === 'read', saveSongs.isPending)}
           onClick={save}
         >
           {t('sessions.practiceSongs.save')}

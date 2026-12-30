@@ -14,6 +14,7 @@ import { inputVariants } from '../atoms/input.variants';
 import { composeClassName } from '../atoms/class-name.utils';
 import { RecordName } from '../atoms/RecordName';
 import { FailureSentence } from '../molecules/FailureSentence';
+import { describeSearchAnswer } from './search-answer.core';
 
 const DEBOUNCE_MS = 600;
 const SEARCH_INPUT_CLASS = composeClassName(inputVariants(), 'pl-9');
@@ -48,8 +49,7 @@ export function BarPlaceSearch({ onPick }: BarPlaceSearchProps): JSX.Element {
   };
 
   const search = useBarPlaceSearch(isOnline ? debouncedQuery : '');
-  const hits = search.data?.hits ?? [];
-  const hasSearched = search.data !== undefined && !search.isFetching;
+  const { hits, isNothingFound } = describeSearchAnswer(search);
 
   return (
     <Card className="mb-5">
@@ -73,7 +73,7 @@ export function BarPlaceSearch({ onPick }: BarPlaceSearchProps): JSX.Element {
         {search.isFetching ? (
           <p className="text-meta text-ink-soft italic mt-3 mb-0">{t('common.loading')}</p>
         ) : null}
-        {hasSearched && hits.length === 0 ? (
+        {isNothingFound ? (
           <p className="text-meta text-ink-soft mt-3 mb-0">{t('bars.searchNoResult')}</p>
         ) : null}
         <ListBox

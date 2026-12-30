@@ -13,7 +13,6 @@ import { OpeningScreen } from './OpeningScreen';
 import { useOpeningWait } from './opening-wait.hook';
 import {
   isOpeningExit,
-  isReopening,
   selectConnectionNote,
   selectOpeningOverlay,
   selectSessionGateState,
@@ -44,16 +43,18 @@ function GatedRoute({ gateState }: GatedRouteProps): JSX.Element {
   const isRestoring = useIsRestoring();
   const bandStatus = useBandStatus();
   const isBandStarted = bandStatus === 'started';
-  const isBandReopening = isReopening(useOpeningWait(), bandStatus);
+  const openingWait = useOpeningWait();
   const isOnline = useIsOnline();
   const [hasOpened, setHasOpened] = useState(false);
   const [hasLeft, setHasLeft] = useState(false);
-  const overlay = selectOpeningOverlay(
+  const overlay = selectOpeningOverlay({
     gateState,
-    isRestoring || isBandReopening,
+    isRestoring,
+    openingWait,
+    bandOpening: bandStatus,
     hasOpened,
     hasLeft,
-  );
+  });
   const routeLook = ROUTE_LOOK_BY_GATE_STATE[gateState];
 
   function retryOpening(): void {

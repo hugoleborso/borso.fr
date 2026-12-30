@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { lockFormDuring, whenSaved } from '../../lib/saving-follow-up.setup';
 import { useCreateSetlist } from '../../lib/queries/setlists.queries';
+import { isSubmitDisabled } from '../../lib/form-submit.utils';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
 import { Sheet } from '../molecules/Sheet';
@@ -64,7 +65,7 @@ export function CreateSetlistDialog({
               type="submit"
               variant="primary"
               icon="plus"
-              disabled={!canSubmit || isSubmitting}
+              disabled={isSubmitDisabled(canSubmit, isSubmitting)}
             >
               {isSubmitting ? t('common.loading') : t('setlist.create.submit')}
             </Button>

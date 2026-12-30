@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { whenSaved } from '../../lib/saving-follow-up.setup';
 import { useRenamePasskey } from '../../lib/queries/me.queries';
+import { isSubmitDisabled } from '../../lib/form-submit.utils';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
 import { Sheet } from '../molecules/Sheet';
@@ -58,7 +59,7 @@ export function PasskeyNameSheet({
               needsNetwork
               variant="primary"
               icon="check"
-              disabled={!canSubmit || isSubmitting}
+              disabled={isSubmitDisabled(canSubmit, isSubmitting)}
             >
               {t('common.save')}
             </Button>

@@ -25,6 +25,7 @@ import {
   readGearHoldingChoice,
   selectGearLabelRefusal,
 } from '../../routes/sessions/gear-page.core';
+import { isSubmitDisabled } from '../../lib/form-submit.utils';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
@@ -161,7 +162,7 @@ export function GearItemSheet({
                 type="submit"
                 variant="primary"
                 size="lg"
-                disabled={isSubmitting || isDeleting}
+                disabled={isSubmitDisabled(!isDeleting, isSubmitting)}
               >
                 {t(initial === null ? 'common.add' : 'common.save')}
               </Button>

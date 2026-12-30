@@ -1,5 +1,6 @@
 /** @Feature sessions */
 
+import { hasRead } from '@borso/shared/query-cache/query-read';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,9 +8,7 @@ import {
   type FreeSlotsView,
   formatFreeSlot,
   type NamedExclusion,
-  nameExclusions,
   selectExclusionMessageKey,
-  selectFreeSlotsView,
 } from '../../lib/free-slots.utils';
 import { useIsOnline } from '../../lib/online-status.hook';
 import { useFreeSlots } from '../../lib/queries/free-slots.queries';
@@ -22,6 +21,7 @@ import { PinnedControls } from '../atoms/PinnedControls';
 import { FreeSlotRow } from '../molecules/FreeSlotRow';
 import { Sheet } from '../molecules/Sheet';
 import { CALENDAR_SECTION_PATH } from './calendar-feed-form.utils';
+import { describeFreeSlotsPanel } from './free-slots-panel.core';
 
 export interface FreeSlotsPanelProps {
   readonly pinnedArea: HTMLElement | null;
@@ -136,18 +136,15 @@ export function FreeSlotsPanel({ pinnedArea, onBook }: FreeSlotsPanelProps): JSX
   const freeSlotsQuery = useFreeSlots(isOnline);
   const membersQuery = useMembersList();
   const slots = freeSlotsQuery.data?.slots ?? NO_SLOTS;
-  const members = membersQuery.data?.members;
   const excludedMembers = freeSlotsQuery.data?.excludedMembers ?? [];
   const reads = excludedMembers.length === 0 ? [freeSlotsQuery] : [freeSlotsQuery, membersQuery];
-  const exclusions = nameExclusions(excludedMembers, members);
-  const view = selectFreeSlotsView({
-    isLoaded: freeSlotsQuery.data !== undefined,
+  const { content, exclusions, isCountShown } = describeFreeSlotsPanel({
+    isLoaded: hasRead(freeSlotsQuery),
     slotCount: slots.length,
-    exclusions: excludedMembers,
-    memberCount: members?.length ?? 0,
+    excludedMembers,
+    members: membersQuery.data?.members,
   });
-  const View = VIEW_COMPONENT[view];
-  const isCountShown = exclusions.length > 0 && view !== 'no-calendar-at-all';
+  const View = VIEW_COMPONENT[content];
 
   if (!isOnline) return <OfflineStandIn />;
   return (

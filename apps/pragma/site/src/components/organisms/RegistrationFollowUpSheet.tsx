@@ -18,6 +18,7 @@ import {
   selectWishSearchLine,
   toggleChoice,
 } from '../../routes/concerts/concert-sign-up.core';
+import { isSubmitDisabled } from '../../lib/form-submit.utils';
 import { AlbumCover } from '../atoms/AlbumCover';
 import { Avatar } from '../atoms/Avatar';
 import { Button } from '../atoms/Button';
@@ -158,7 +159,7 @@ export function RegistrationFollowUpSheet({
                 variant="primary"
                 size="lg"
                 className="min-h-13 flex-[1.4]"
-                disabled={!hasAnswer || amend.isPending}
+                disabled={isSubmitDisabled(hasAnswer, amend.isPending)}
                 onClick={send}
               >
                 {t('concerts.send')}

@@ -3,7 +3,7 @@ import {
   type CachedQuery,
   isBandDataQuery,
   isOpeningExit,
-  isReopening,
+  type OpeningOverlayFacts,
   selectConnectionNote,
   selectOpeningOverlay,
   selectOpeningWait,
@@ -107,40 +107,49 @@ describe('selectSessionGateState', () => {
   });
 });
 
-// @FollowsBlueprint test-pure-unit
-describe('isReopening', () => {
-  it('covers the kept screen only while its band starts from the disk', () => {
-    expect(isReopening('band-data', 'starting')).toBe(true);
-    expect(isReopening('band-data', 'started')).toBe(false);
-    expect(isReopening('band-data', 'stopped')).toBe(false);
-    expect(isReopening('reading', 'starting')).toBe(false);
+function overlayOf(facts: Partial<OpeningOverlayFacts>) {
+  return selectOpeningOverlay({
+    gateState: 'opening',
+    isRestoring: false,
+    openingWait: 'reading',
+    bandOpening: 'started',
+    hasOpened: false,
+    hasLeft: false,
+    ...facts,
   });
-});
+}
 
 // @FollowsBlueprint test-pure-unit
 describe('selectOpeningOverlay', () => {
   it('draws nothing over a sign-in redirect', () => {
-    expect(selectOpeningOverlay('sign-in-required', false, true, false)).toBeNull();
+    expect(overlayOf({ gateState: 'sign-in-required', hasOpened: true })).toBeNull();
   });
 
   it('keeps the mark hidden while the persisted cache is restoring', () => {
-    expect(selectOpeningOverlay('opening', true, false, false)).toBe('restoring');
-    expect(selectOpeningOverlay('opening-failed', true, false, false)).toBe('restoring');
+    expect(overlayOf({ isRestoring: true })).toBe('restoring');
+    expect(overlayOf({ gateState: 'opening-failed', isRestoring: true })).toBe('restoring');
+  });
+
+  it('keeps the mark hidden over a kept screen only while its band starts from the disk', () => {
+    expect(overlayOf({ openingWait: 'band-data', bandOpening: 'starting' })).toBe('restoring');
+    expect(overlayOf({ openingWait: 'band-data', bandOpening: 'started' })).toBe('opening');
+    expect(overlayOf({ openingWait: 'band-data', bandOpening: 'stopped' })).toBe('opening');
+    expect(overlayOf({ openingWait: 'reading', bandOpening: 'starting' })).toBe('opening');
   });
 
   it('shows the wait or its failure once the restore is done', () => {
-    expect(selectOpeningOverlay('opening', false, false, false)).toBe('opening');
-    expect(selectOpeningOverlay('opening-failed', false, true, false)).toBe('opening-failed');
+    expect(overlayOf({})).toBe('opening');
+    expect(overlayOf({ gateState: 'opening-failed', hasOpened: true })).toBe('opening-failed');
   });
 
   it('plays the exit only after the mark was seen moving, and only once', () => {
-    expect(selectOpeningOverlay('granted', false, true, false)).toBe('leaving');
-    expect(selectOpeningOverlay('granted', false, true, true)).toBeNull();
+    expect(overlayOf({ gateState: 'granted', hasOpened: true })).toBe('leaving');
+    expect(overlayOf({ gateState: 'granted', hasOpened: true, hasLeft: true })).toBeNull();
   });
 
   it('renders a warm open at once, with no exit, when the mark never moved', () => {
-    expect(selectOpeningOverlay('granted', false, false, false)).toBeNull();
-    expect(selectOpeningOverlay('granted', false, false, true)).toBeNull();
+    expect(overlayOf({ gateState: 'granted' })).toBeNull();
+    expect(overlayOf({ gateState: 'granted', hasLeft: true })).toBeNull();
   });
 });
 

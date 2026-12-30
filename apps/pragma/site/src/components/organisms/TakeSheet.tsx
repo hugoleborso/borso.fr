@@ -14,6 +14,7 @@ import {
   useTakeComments,
   useTakePlaybackUrl,
 } from '../../lib/queries/takes.queries';
+import { isSubmitDisabled } from '../../lib/form-submit.utils';
 import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import { Button } from '../atoms/Button';
 import { IconButton } from '../atoms/IconButton';
@@ -27,7 +28,12 @@ import { useNewRecordId } from '../molecules/new-record-id.hook';
 import { ReadableText } from '../molecules/ReadableText';
 import { Sheet } from '../molecules/Sheet';
 import { formatDuration } from '../molecules/song-duration.utils';
-import { placeMomentMarks, isMomentToggleOn, selectCommentMoment } from './take-player.core';
+import {
+  isMomentToggleOn,
+  isTakePlayable,
+  placeMomentMarks,
+  selectCommentMoment,
+} from './take-player.core';
 
 export interface TakeSheetProps {
   readonly take: ListedTake;
@@ -69,7 +75,7 @@ export function TakeSheet({ take, songTitle, onClose }: TakeSheetProps): JSX.Ele
   const { t } = useTranslation();
   const isOnline = useIsOnline();
   const [isPaused, setIsPaused] = useState(true);
-  const isPlayable = isOnline || !isPaused;
+  const isPlayable = isTakePlayable(isOnline, isPaused);
   const playbackQuery = useTakePlaybackUrl(isPlayable ? take.objectKey : null);
   const commentsQuery = useTakeComments(take.id);
   const createComment = useCreateTakeComment();
@@ -237,7 +243,7 @@ export function TakeSheet({ take, songTitle, onClose }: TakeSheetProps): JSX.Ele
                   icon="check"
                   type="submit"
                   variant="primary"
-                  disabled={!canSubmit || isSubmitting}
+                  disabled={isSubmitDisabled(canSubmit, isSubmitting)}
                 >
                   {t('takes.player.send')}
                 </Button>

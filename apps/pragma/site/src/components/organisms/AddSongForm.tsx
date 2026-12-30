@@ -22,6 +22,7 @@ import {
   startAddSongDraft,
 } from '../../routes/catalog/add-song.core';
 import { SONG_STATUS_LABEL_KEY } from '../../routes/catalog/song-draft.core';
+import { isSubmitDisabled } from '../../lib/form-submit.utils';
 import { AlbumCover } from '../atoms/AlbumCover';
 import { BottomActions } from '../atoms/BottomActions';
 import { Button } from '../atoms/Button';
@@ -33,6 +34,7 @@ import { OfflineGlyph } from '../atoms/OfflineGlyph';
 import { DeezerTrackTakenNotice } from '../molecules/DeezerTrackTakenNotice';
 import { SongActionRow } from '../molecules/PickableSongRow';
 import { SONG_STATUSES } from '@domain/song-status.core';
+import { describeServiceSearch, selectServiceQuery } from './music-service-search.core';
 import { SongSourceTracksField } from './SongSourceTracksField';
 import { useNewRecordId } from '../molecules/new-record-id.hook';
 
@@ -62,11 +64,8 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
   });
   const draft = useSelector(form.store, (state) => state.values);
   const isSearching = shouldSearchOwnTrackFor(searchedTitle, draft);
-  const search = useSongSearch(isSearching && isOnline ? searchedTitle : '');
-  const hits = isSearching ? search.data?.hits : [];
-  const isSearchCutOff = isSearching && !isOnline;
-  const hasHits = hits !== undefined && hits.length > 0;
-  const isServiceListed = isSearchCutOff || hasHits;
+  const search = useSongSearch(selectServiceQuery(isSearching, isOnline, searchedTitle));
+  const service = describeServiceSearch({ isSearching, isOnline, hits: search.data?.hits });
   const isAddable = canAddSong(draft);
 
   const writeDraft = (next: AddSongDraft): void => {
@@ -122,22 +121,22 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
           />
         </LabelledField>
       </div>
-      {isServiceListed ? (
-        <section className={composeClassName('flex flex-col gap-1', hasHits && 'min-h-19')}>
+      {service.isListed ? (
+        <section className={composeClassName('flex flex-col gap-1', service.hasHits && 'min-h-19')}>
           <h2
             className={composeClassName(
               'm-0 flex shrink-0 items-center gap-1.5',
               FIELD_LABEL_CLASS,
             )}
           >
-            {isSearchCutOff ? <OfflineGlyph /> : null}
+            {service.isCutOff ? <OfflineGlyph /> : null}
             {t('setlist.addSongsFromService')}
           </h2>
           <ul
             // eslint-disable-next-line borso/no-vertical-scroll-container -- the tracks of the music service, the one list of a page that does not scroll
             className="m-0 min-h-0 list-none overflow-y-auto p-0"
           >
-            {hits?.map((hit) => (
+            {service.hits.map((hit) => (
               <li key={hit.deezerTrackId}>
                 <SongActionRow
                   title={hit.title}
@@ -182,7 +181,7 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
           variant="primary"
           size="lg"
           icon="plus"
-          disabled={!isAddable || createSong.isPending}
+          disabled={isSubmitDisabled(isAddable, createSong.isPending)}
           onClick={() => void form.handleSubmit()}
         >
           {t('catalog.addSong')}

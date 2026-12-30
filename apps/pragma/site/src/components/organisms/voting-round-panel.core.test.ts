@@ -2,6 +2,7 @@ import { ApiError } from '../../lib/api.client';
 import { describe, expect, it } from 'vitest';
 import {
   buildShortVoteAddress,
+  describeVotingRoundPanel,
   hasAnyRoundOpened,
   isRoundAlreadyOpen,
   isVotePartReachable,
@@ -187,5 +188,63 @@ describe('isVotePartReachable', () => {
     ['rounds', false, false],
   ] as const)('answers for the %s part with the network at %s: %s', (part, isOnline, expected) => {
     expect(isVotePartReachable(part, isOnline)).toBe(expected);
+  });
+});
+
+describe('describeVotingRoundPanel', () => {
+  const OPEN_ROUND = { id: 'r1', isOpen: true };
+  const RUNNING = {
+    isOnline: true,
+    part: 'vote',
+    round: OPEN_ROUND,
+    pastRoundCount: 0,
+    outcome: 'read',
+    isOpening: false,
+  } as const;
+
+  it('counts down the open round and opens no second one', () => {
+    expect(describeVotingRoundPanel(RUNNING)).toEqual({
+      runningRound: OPEN_ROUND,
+      isOpenDisabled: true,
+      areTabsShown: true,
+      isParticipationShown: true,
+      isPartReachable: true,
+    });
+  });
+
+  it('counts down nothing once the round is closed, before any, or without the network', () => {
+    const closed = describeVotingRoundPanel({ ...RUNNING, round: { id: 'r1', isOpen: false } });
+    expect(closed).toMatchObject({ runningRound: null, isOpenDisabled: false });
+    expect(describeVotingRoundPanel({ ...RUNNING, round: null }).runningRound).toBeNull();
+    expect(describeVotingRoundPanel({ ...RUNNING, isOnline: false })).toMatchObject({
+      runningRound: null,
+      isParticipationShown: false,
+    });
+  });
+
+  it('takes no second press while a round is opening', () => {
+    expect(
+      describeVotingRoundPanel({ ...RUNNING, round: null, isOpening: true }).isOpenDisabled,
+    ).toBe(true);
+  });
+
+  it('gives no participation before a first round, nor before the vote is read', () => {
+    expect(describeVotingRoundPanel({ ...RUNNING, round: null })).toMatchObject({
+      areTabsShown: false,
+      isParticipationShown: false,
+    });
+    expect(describeVotingRoundPanel({ ...RUNNING, round: null, pastRoundCount: 1 })).toMatchObject({
+      areTabsShown: true,
+      isParticipationShown: true,
+    });
+    expect(describeVotingRoundPanel({ ...RUNNING, outcome: 'loading' }).isParticipationShown).toBe(
+      false,
+    );
+  });
+
+  it('cannot reach the standing without the network', () => {
+    expect(
+      describeVotingRoundPanel({ ...RUNNING, part: 'standing', isOnline: false }).isPartReachable,
+    ).toBe(false);
   });
 });

@@ -13,6 +13,7 @@ import {
   selectKindLabelKey,
   selectStatusLabelKey,
 } from '../../routes/improvements/improvements-page.core';
+import { isSubmitDisabled } from '../../lib/form-submit.utils';
 import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
@@ -73,7 +74,7 @@ export function ImprovementFormSheet({
                 type="submit"
                 variant="primary"
                 size="lg"
-                disabled={!canSubmit || isSubmitting}
+                disabled={isSubmitDisabled(canSubmit, isSubmitting)}
               >
                 {isNew ? t('common.add') : t('common.save')}
               </Button>

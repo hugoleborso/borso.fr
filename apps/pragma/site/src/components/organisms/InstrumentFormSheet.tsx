@@ -13,6 +13,7 @@ import {
   INSTRUMENT_FAMILY_LABEL_KEY,
   INSTRUMENT_ICON_LABEL_KEY,
 } from '../../routes/instruments/instruments-page.core';
+import { isSubmitDisabled } from '../../lib/form-submit.utils';
 import { Button } from '../atoms/Button';
 import { Chip } from '../atoms/Chip';
 import { Icon, type IconName } from '../atoms/Icon';
@@ -78,7 +79,7 @@ export function InstrumentFormSheet({
               type="submit"
               variant="primary"
               size="lg"
-              disabled={!canSubmit || isSubmitting}
+              disabled={isSubmitDisabled(canSubmit, isSubmitting)}
             >
               {t('common.save')}
             </Button>

@@ -12,16 +12,14 @@ import { readStoredRegistration } from '../../lib/registration-token.adapter';
 import {
   buildSignUpPayload,
   EMPTY_SIGN_UP,
-  isSignUpSheetShown,
   type SignUpFormValues,
-  selectErrorKeyAt,
-  selectSignUpScreen,
 } from '../../routes/concerts/concert-sign-up.core';
 import { formatTicketDate } from '../../routes/concerts/concert-ticket.core';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
 import { useIsOnline } from '../../lib/online-status.hook';
 import { CalendarChoiceMenu } from './CalendarChoiceMenu';
+import { describeSignUpCard } from './concert-sign-up-card.core';
 import { ConcertSignUpSheet } from './ConcertSignUpSheet';
 import { ConcertTicket } from './ConcertTicket';
 import { OpeningScreen } from './OpeningScreen';
@@ -53,15 +51,17 @@ export function ConcertSignUpCard({ concert }: ConcertSignUpCardProps): JSX.Elem
   const [hasOpened, setHasOpened] = useState(false);
   const [hasLeft, setHasLeft] = useState(false);
   const [isFollowUpOpen, setIsFollowUpOpen] = useState(false);
-  const screen = selectSignUpScreen({
+  const view = describeSignUpCard({
     status: signUp.status,
     error: signUp.error,
     hasOpened,
     hasLeft,
+    storedRegistration,
+    isStoredStanding: rememberedCheck.data?.isStanding,
+    hasSignedUpHere,
+    isSignUpRequested,
+    isFollowUpOpen,
   });
-  const isRemembered = storedRegistration !== null && rememberedCheck.data?.isStanding !== false;
-  const isRegistered = isRemembered || hasSignedUpHere;
-  const isSheetShown = isSignUpSheetShown(isSignUpRequested, screen);
   const sheetTitle = t('concerts.signUpSheetTitle', {
     venue: concert.venue ?? t('concerts.venueUnknown'),
     date: formatTicketDate(concert.date, i18n.language).shortDate,
@@ -101,7 +101,7 @@ export function ConcertSignUpCard({ concert }: ConcertSignUpCardProps): JSX.Elem
 
   const calendarMenu = <CalendarChoiceMenu concert={concert} />;
 
-  const actions = isRegistered ? (
+  const actions = view.isRegistered ? (
     <>
       <p className={REGISTERED_CLASS} role="status">
         <Icon name="check" size="md" />
@@ -137,21 +137,21 @@ export function ConcertSignUpCard({ concert }: ConcertSignUpCardProps): JSX.Elem
   return (
     <>
       <ConcertTicket concert={concert} actions={actions} />
-      {isSheetShown ? (
+      {view.isSheetShown ? (
         <ConcertSignUpSheet
           sessionId={concert.sessionId}
           title={sheetTitle}
           initialValues={draft}
-          emailErrorKey={selectErrorKeyAt(screen.error, 'email')}
-          formErrorKey={selectErrorKeyAt(screen.error, 'form')}
+          emailErrorKey={view.emailErrorKey}
+          formErrorKey={view.formErrorKey}
           error={signUp.error}
           onSubmit={submit}
           onClose={closeSignUp}
         />
       ) : null}
-      {screen.overlay === null ? null : (
+      {view.overlay === null ? null : (
         <OpeningScreen
-          phase={screen.overlay}
+          phase={view.overlay}
           error={signUp.error}
           connectionNote={selectConnectionNote(isOnline)}
           onRetry={retry}
@@ -161,7 +161,7 @@ export function ConcertSignUpCard({ concert }: ConcertSignUpCardProps): JSX.Elem
           }
         />
       )}
-      {isFollowUpOpen && screen.isAnswerShown && signUp.data !== undefined ? (
+      {view.isFollowUpShown && signUp.data !== undefined ? (
         <RegistrationFollowUpSheet
           registration={signUp.data}
           firstName={signUp.variables.firstName}

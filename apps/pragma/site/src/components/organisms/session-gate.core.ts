@@ -66,20 +66,26 @@ export function selectSessionGateState(
   return gateState === 'granted' && bandOpening !== 'started' ? 'opening' : gateState;
 }
 
-export function isReopening(openingWait: OpeningWait, bandOpening: BandOpening): boolean {
+function isReopening(openingWait: OpeningWait, bandOpening: BandOpening): boolean {
   return openingWait === 'band-data' && bandOpening === 'starting';
 }
 
+export interface OpeningOverlayFacts {
+  readonly gateState: SessionGateState;
+  readonly isRestoring: boolean;
+  readonly openingWait: OpeningWait;
+  readonly bandOpening: BandOpening;
+  readonly hasOpened: boolean;
+  readonly hasLeft: boolean;
+}
+
 // @FollowsBlueprint core-view-intent
-export function selectOpeningOverlay(
-  gateState: SessionGateState,
-  isRestoring: boolean,
-  hasOpened: boolean,
-  hasLeft: boolean,
-): OpeningOverlay | null {
+export function selectOpeningOverlay(facts: OpeningOverlayFacts): OpeningOverlay | null {
+  const { gateState, openingWait, bandOpening } = facts;
   if (gateState === 'sign-in-required') return null;
-  if (gateState === 'granted') return hasOpened && !hasLeft ? 'leaving' : null;
-  return isRestoring ? 'restoring' : gateState;
+  if (gateState === 'granted') return facts.hasOpened && !facts.hasLeft ? 'leaving' : null;
+  const isWaitingForDisk = facts.isRestoring || isReopening(openingWait, bandOpening);
+  return isWaitingForDisk ? 'restoring' : gateState;
 }
 
 export function isOpeningExit(animationName: string): boolean {

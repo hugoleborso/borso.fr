@@ -45,6 +45,7 @@ import { ConcertFriendsCard } from './ConcertFriendsCard';
 import { ConcertGearCard } from './ConcertGearCard';
 import { ConcertPublicPagePanel } from './ConcertPublicPagePanel';
 import { ConcertRegistrationsCard } from './ConcertRegistrationsCard';
+import { describeSessionDetail } from './session-detail.core';
 import { SessionSetlistPreviews } from './SessionSetlistPreviews';
 import { SessionTakes } from './SessionTakes';
 import { SessionTasks } from './SessionTasks';
@@ -134,10 +135,11 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
   const showView = (nextView: SessionView): void => {
     setSearchParams({ [SESSION_VIEW_PARAM]: nextView }, { replace: true });
   };
-  const isEditingConcert = isConcert && view === 'details' && isEditRequested;
-  const isFriendsListAlone = isConcert && view === 'details' && !isEditRequested;
-  const isFillingScreen =
-    isFriendsListAlone || view === 'setlist' || (isConcert && view === 'public');
+  const { isEditingConcert, isFillingScreen, areConcertActionsShown } = describeSessionDetail({
+    isConcert,
+    view,
+    isEditRequested,
+  });
   const pills = selectSessionPills({
     isLoading: practiceSongsOutcome !== 'read',
     isPractice,
@@ -260,7 +262,7 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
         className="mb-0 sm:mb-0 lg:mb-0"
         isTightOnLowPhone
         actions={
-          isConcert && !isEditingConcert ? (
+          areConcertActionsShown ? (
             <ConcertHeaderActions sessionId={session.id} onEdit={editConcert} />
           ) : null
         }

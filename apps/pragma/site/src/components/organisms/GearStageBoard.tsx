@@ -45,6 +45,7 @@ import { type SectionTab, SectionTabs } from '../molecules/SectionTabs';
 import { StageChannelList } from '../molecules/StageChannelList';
 import { StageGearRow } from '../molecules/StageGearRow';
 import { ConcertStage, type StageLoad } from './ConcertStage';
+import { describeGearStageBoard, type StageLayout, type StageTab } from './gear-stage-board.core';
 import { StageItemCard } from './StageItemCard';
 
 export interface GearStageBoardProps {
@@ -58,10 +59,6 @@ export interface GearStageBoardProps {
   readonly onChange: (change: Omit<GearItemChange, 'sessionId'>) => void;
   readonly onOpenSheet: (item: GearItemRecord | null) => void;
 }
-
-type StageTab = 'stage' | 'gear' | 'channels';
-
-type StageLayout = 'alone' | 'beside';
 
 const BOARD_CLASS_BY_LAYOUT = {
   alone: 'flex flex-1 flex-col',
@@ -101,7 +98,6 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
   const [isInstalledHidden, setIsInstalledHidden] = useState(false);
   const isStageAlone = useIsMediaQueryMatching(BREAKPOINT_STAGE_ALONE);
   const [pickedTab, setTab] = useState<StageTab>('stage');
-  const tab = pickedTab === 'stage' && !isStageAlone ? 'gear' : pickedTab;
   const [layers, setLayers] = useState<StageLayers>(EVERY_LAYER);
   const [load, setLoad] = useState<StageLoad>('loading');
   const [stageHost] = useState(createMovableHost);
@@ -122,6 +118,12 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
   );
   const venueName = props.venueName ?? t('gear.stage.venue');
   const selectedItem = findSelectedItem(items, selectedKey);
+  const { tab, layout, ...board } = describeGearStageBoard({
+    pickedTab,
+    isStageAlone,
+    selectedItem,
+    isCardOnlyFullScreen,
+  });
   const selectedCable = findStageCable(selectedItem?.stageObject ?? null);
   const focus = selectStageFocus(items, selectedItem, holderKey);
   const rows = listStageRows(items, { holderKey, isInstalledHidden });
@@ -217,10 +219,6 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
         <StageChannelList rows={channelRows} note={consoleNote} onSelect={showOnStage} />
       </>
     );
-  const isCardOnPage = selectedItem !== null && !isCardOnlyFullScreen;
-  const isStageShown = isCardOnPage || tab === (isStageAlone ? 'stage' : 'gear');
-  const isColumnShown = tab !== 'stage';
-  const layout = isStageAlone ? 'alone' : 'beside';
   const controls = (
     <>
       <SectionTabs label={t('gear.stage.tabsLabel')} tabs={tabs} value={tab} onChange={setTab} />
@@ -266,17 +264,17 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
 
   return (
     <div
-      data-gear-stage={isStageShown ? '' : undefined}
-      data-fills-screen={isStageShown && isStageAlone ? '' : undefined}
-      data-fits-screen={isStageAlone && !isStageShown ? true : undefined}
+      data-gear-stage={board.isStageShown ? '' : undefined}
+      data-fills-screen={board.isFillingScreen ? '' : undefined}
+      data-fits-screen={board.isFittingScreen ? true : undefined}
       className={
-        isStageShown ? BOARD_CLASS_BY_LAYOUT[layout] : 'flex min-h-0 max-w-[960px] flex-col'
+        board.isStageShown ? BOARD_CLASS_BY_LAYOUT[layout] : 'flex min-h-0 max-w-[960px] flex-col'
       }
     >
       {createPortal(stage, stageHost.element)}
       <div
         ref={isFullScreen ? undefined : stageHost.settleIn}
-        hidden={!isStageShown}
+        hidden={!board.isStageShown}
         className={STAGE_CLASS_BY_LAYOUT[layout]}
       />
       {isFullScreen ? (
@@ -289,14 +287,14 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
           <div ref={props.settleSheetIn} />
         </SceneStage>
       ) : null}
-      {isCardOnPage ? (
+      {board.isCardOnPage ? (
         <div className={CARD_COLUMN_CLASS}>{isFullScreen ? null : card}</div>
       ) : (
         <>
           {isStageAlone ? (
             <PinnedControls area={props.pinnedArea}>{controls}</PinnedControls>
           ) : null}
-          {isColumnShown ? (
+          {board.isColumnShown ? (
             <div className={COLUMN_CLASS}>
               {isStageAlone ? null : <div className={PINNED_COLUMN_TOP_CLASS}>{controls}</div>}
               {tab === 'gear' ? gearList : channelList}

@@ -26,12 +26,15 @@ export function BandSpotifyRow({ className }: BandSpotifyRowProps): JSX.Element 
   const isOnline = useIsOnline();
   const connection = useSpotifyConnection();
   const startAuthorization = useStartSpotifyAuthorization();
-  const row = projectBandSpotifyRow(connection.data);
+  const row = projectBandSpotifyRow({
+    connection: connection.data,
+    isOnline,
+    isStarting: startAuthorization.isPending,
+  });
   const detail = row.stateKey === null ? row.accountName : t(row.stateKey);
-  const isCutOff = row.actionKey !== null && !isOnline;
   const content = (
     <>
-      {isCutOff ? <OfflineGlyph size="sm" /> : <BrandLogo brand="spotify" />}
+      {row.isCutOff ? <OfflineGlyph size="sm" /> : <BrandLogo brand="spotify" />}
       {t('band.spotify.title')}
       <span className={DETAIL_CLASS}>{detail}</span>
     </>
@@ -42,11 +45,11 @@ export function BandSpotifyRow({ className }: BandSpotifyRowProps): JSX.Element 
   }
   return (
     <ListRow
-      className={composeClassName(className, isCutOff && DIMMED_CLASS)}
-      disabled={isCutOff || startAuthorization.isPending}
+      className={composeClassName(className, row.isCutOff && DIMMED_CLASS)}
+      disabled={row.isDisabled}
       onClick={() => startAuthorization.mutate()}
       trailing={
-        <span className={composeClassName('text-meta', !isCutOff && 'text-accent')}>
+        <span className={composeClassName('text-meta', !row.isCutOff && 'text-accent')}>
           {t(row.actionKey)}
         </span>
       }

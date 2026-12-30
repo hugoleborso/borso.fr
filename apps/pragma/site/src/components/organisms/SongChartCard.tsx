@@ -7,13 +7,9 @@ import { useTranslation } from 'react-i18next';
 import { readTextFromClipboard } from '../../lib/clipboard.adapter';
 import { readPdfTextItems } from '../../lib/pdf-text.adapter';
 import { recordProductEvent } from '../../observability/product-event.adapter';
-import { hasChosenChart, isChordTextKind } from '../../routes/catalog/chart-kind.utils';
 import { describeChordChartAdded } from '../../routes/catalog/chords-above-lyrics.core';
 import { layOutPdfText } from '../../routes/catalog/pdf-text-layout.core';
-import {
-  canMoveChartCard,
-  type SongChartCardDraft,
-} from '../../routes/catalog/song-chart-cards.core';
+import { type SongChartCardDraft } from '../../routes/catalog/song-chart-cards.core';
 import { Button } from '../atoms/Button';
 import { IconButton } from '../atoms/IconButton';
 import { Input } from '../atoms/Input';
@@ -27,6 +23,7 @@ import {
 import { FailureSentence } from '../molecules/FailureSentence';
 import { useChartUpload } from './chart-upload.hook';
 import { FileDrop } from './FileDrop';
+import { describeChartCard, MOVE_DOWN, MOVE_UP } from './song-chart-card.core';
 import { SongChordPreview } from './SongChordPreview';
 
 export interface SongChartCardProps {
@@ -44,8 +41,6 @@ export interface SongChartCardProps {
 const CHORD_TEXT_ID_PREFIX = 'song-chord-text';
 const CHART_LABEL_ID_PREFIX = 'song-chart-label';
 const IMAGE_ACCEPT = CHART_IMAGE_CONTENT_TYPES.join(',');
-const MOVE_UP = -1;
-const MOVE_DOWN = 1;
 
 function readChosenFile(event: ChangeEvent<HTMLInputElement>): File | null {
   return event.target.files?.[0] ?? null;
@@ -58,11 +53,13 @@ export function SongChartCard(props: SongChartCardProps): JSX.Element {
   const photoInput = useRef<HTMLInputElement>(null);
   const pdfInput = useRef<HTMLInputElement>(null);
   const [isReadingPdf, setIsReadingPdf] = useState(false);
-  const isBusy = isReadingPdf || chartUpload.isBusy;
-  const isChartChosen = hasChosenChart(props.card.kind);
-  const isChordText = isChordTextKind(props.card.kind);
-  const canMoveUp = canMoveChartCard(props.index, props.cardCount, MOVE_UP);
-  const canMoveDown = canMoveChartCard(props.index, props.cardCount, MOVE_DOWN);
+  const { isBusy, isChartChosen, isChordText, canMoveUp, canMoveDown } = describeChartCard({
+    chartKind: props.card.kind,
+    index: props.index,
+    cardCount: props.cardCount,
+    isReadingPdf,
+    isUploading: chartUpload.isBusy,
+  });
   const labelId = `${CHART_LABEL_ID_PREFIX}-${String(props.index)}`;
 
   const showText = (text: string): void => {

@@ -34,6 +34,7 @@ import {
 } from '../molecules/lineup-slots.core';
 import { MemberChip } from '../molecules/MemberChip';
 import { ReadStatus } from '../molecules/ReadStatus';
+import { isMatrixEmpty } from './mastery-matrix.core';
 
 export interface MasteryMatrixMember {
   readonly id: string;
@@ -183,6 +184,8 @@ export function MasteryMatrix({ members, instruments, outcome }: MasteryMatrixPr
     getCoreRowModel: getCoreRowModel(),
   });
 
+  const isEmpty = isMatrixEmpty(members, instruments);
+
   return (
     <section
       className="rounded-lg border border-rule bg-leaf py-2 low-phone:py-1 sm:p-4"
@@ -190,7 +193,7 @@ export function MasteryMatrix({ members, instruments, outcome }: MasteryMatrixPr
     >
       {defaults.data === undefined ? (
         <ReadStatus outcome={selectReadOutcome([defaults])} />
-      ) : members.length === 0 || instruments.length === 0 ? (
+      ) : isEmpty ? (
         <ReadStatus outcome={outcome}>
           <p className="text-meta text-ink-soft italic">{t('mastery.noData')}</p>
         </ReadStatus>

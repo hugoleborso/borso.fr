@@ -3,6 +3,7 @@
 import { useForm } from '@tanstack/react-form';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
+import { isSubmitDisabled } from '../../lib/form-submit.utils';
 import { composeClassName } from '../atoms/class-name.utils';
 import { deriveTonality } from '@domain/tonality.core';
 import { convertChordsAboveLyrics } from '../../routes/catalog/chords-above-lyrics.core';
@@ -253,7 +254,7 @@ export function SongEditForm({
             crumb={artistValue.length > 0 ? artistValue : t('catalog.crumb')}
             title={t(isNew ? 'catalog.newSong' : 'common.edit')}
             formId={SONG_EDIT_FORM_ID}
-            isSaveDisabled={!canSubmit || isSubmitting}
+            isSaveDisabled={isSubmitDisabled(canSubmit, isSubmitting)}
             section={section}
             onSectionChange={onSectionChange}
             takenTrack={takenTrack}

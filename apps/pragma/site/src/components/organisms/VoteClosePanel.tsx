@@ -22,7 +22,7 @@ import { useLongPressDragSensors } from '../molecules/drag-sensors.hook';
 import { RecordName } from '../atoms/RecordName';
 import { SectionTabs } from '../molecules/SectionTabs';
 import type { TallySong } from './VoteTally';
-import { listChangesSince } from './vote-close-changes.core';
+import { describeVoteClosing, listChangesSince } from './vote-close-changes.core';
 import { VoteProposalRow } from './VoteProposalRow';
 
 export interface VoteClosePanelProps {
@@ -73,8 +73,12 @@ export function VoteClosePanel({
       ? ''
       : t('voting.changedSince.others', { count: otherChanges.length }),
   ].join('');
-  const isOverTarget = keptSongIds.length > targetSongCount;
-  const leftOutSongs = addableSongs.filter((song) => !keptSongIds.includes(song.id));
+  const { leftOutSongs, isOverTarget, isCloseDisabled } = describeVoteClosing({
+    keptSongIds,
+    addableSongs,
+    targetSongCount,
+    isClosing,
+  });
 
   return (
     <section className="-mb-7 flex flex-col gap-3 px-4 low-phone:-mb-5 low-phone:gap-1 sm:px-9 lg:mb-0">
@@ -170,7 +174,7 @@ export function VoteClosePanel({
           type="button"
           variant="primary"
           className="flex-1"
-          disabled={keptSongIds.length === 0 || isClosing}
+          disabled={isCloseDisabled}
           onClick={() => onClose({ songIds: keptSongIds, itemsSeen })}
         >
           {t('voting.closeSubmit')}

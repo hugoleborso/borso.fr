@@ -4,6 +4,7 @@ import { PASSWORD_MIN_LENGTH } from '@domain/input-limits.core';
 import { useForm } from '@tanstack/react-form';
 import type { JSX, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { isSubmitDisabled } from '../../lib/form-submit.utils';
 import { Button } from '../atoms/Button';
 import { PasswordField } from '../molecules/PasswordField';
 
@@ -75,7 +76,7 @@ export function PasswordChangeForm(props: PasswordChangeFormProps): JSX.Element 
             type="submit"
             needsNetwork
             variant="secondary"
-            disabled={!canSubmit || isSubmitting}
+            disabled={isSubmitDisabled(canSubmit, isSubmitting)}
           >
             {t('account.changePassword')}
           </Button>

@@ -1,5 +1,7 @@
 /** @Feature concert-registrations */
 
+import { isSubmitDisabled } from '../../lib/form-submit.utils';
+
 export interface SearchableRegistration {
   readonly firstName: string;
   readonly email: string;
@@ -59,6 +61,40 @@ export function selectRegistrationsView<TRegistration extends DrawableRegistrati
     hasWinners,
     isWinnersOnly,
     shown: filterRegistrations(isWinnersOnly ? winners : registrations, query),
+  };
+}
+
+export interface RegistrationsCardFacts<TRegistration extends DrawableRegistration> {
+  readonly registrations: readonly TRegistration[] | undefined;
+  readonly isOutOfReach: boolean;
+  readonly isWriting: boolean;
+  readonly query: string;
+  readonly isWinnersFilterOn: boolean;
+}
+
+export interface RegistrationsCardView<
+  TRegistration extends DrawableRegistration,
+> extends RegistrationsView<TRegistration> {
+  readonly isSearchShown: boolean;
+  readonly isDrawDisabled: boolean;
+  readonly isEmptyNoted: boolean;
+  readonly isNoMatchNoted: boolean;
+}
+
+// @FollowsBlueprint core-view-projection
+export function describeRegistrationsCard<TRegistration extends DrawableRegistration>(
+  facts: RegistrationsCardFacts<TRegistration>,
+): RegistrationsCardView<TRegistration> {
+  const reachable = facts.isOutOfReach ? undefined : facts.registrations;
+  const registered = reachable ?? [];
+  const view = selectRegistrationsView(registered, facts.query, facts.isWinnersFilterOn);
+  const isAnyoneRegistered = registered.length > 0;
+  return {
+    ...view,
+    isSearchShown: isAnyoneRegistered,
+    isDrawDisabled: isSubmitDisabled(isAnyoneRegistered, facts.isWriting),
+    isEmptyNoted: !isAnyoneRegistered && !facts.isOutOfReach,
+    isNoMatchNoted: isAnyoneRegistered && view.shown.length === 0,
   };
 }
 

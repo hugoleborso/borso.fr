@@ -27,8 +27,8 @@ import { ConfirmDialog } from '../molecules/ConfirmDialog';
 import { PinnedControls } from '../atoms/PinnedControls';
 import { RecordName } from '../atoms/RecordName';
 import {
+  describeRegistrationsCard,
   isWinner,
-  selectRegistrationsView,
   selectRemovalQuestionKey,
 } from './registration-search.core';
 
@@ -131,14 +131,16 @@ export function ConcertRegistrationsCard({
   const [isWinnersFilterOn, setIsWinnersFilterOn] = useState(false);
   const [query, setQuery] = useState('');
   const isOutOfReach = useAreFriendsOutOfReach(sessionId);
-  const registeredPeople = isOutOfReach ? [] : (registrations.data?.registrations ?? []);
-  const { shown, winnerCount, hasWinners, isWinnersOnly } = selectRegistrationsView(
-    registeredPeople,
+  const isWriting = useAreRegistrationsWritten();
+  const view = describeRegistrationsCard({
+    registrations: registrations.data?.registrations,
+    isOutOfReach,
+    isWriting,
     query,
     isWinnersFilterOn,
-  );
+  });
+  const { shown, winnerCount, hasWinners, isWinnersOnly } = view;
   const drawErrorKey = selectDrawErrorKey(draw.error);
-  const isWriting = useAreRegistrationsWritten();
 
   const confirmRemoval = (registration: ConcertRegistrationEntry): void => {
     draw.reset();
@@ -177,7 +179,7 @@ export function ConcertRegistrationsCard({
     <>
       <PinnedControls area={pinnedArea}>
         <div className="flex flex-wrap items-center gap-2">
-          {registeredPeople.length === 0 ? null : (
+          {view.isSearchShown ? (
             <div className="relative min-w-36 flex-1">
               <span className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-ink-soft">
                 <Icon name="search" />
@@ -191,7 +193,7 @@ export function ConcertRegistrationsCard({
                 className="pr-1 pl-8"
               />
             </div>
-          )}
+          ) : null}
           {hasWinners ? (
             <Chip
               pressed={isWinnersOnly}
@@ -208,7 +210,7 @@ export function ConcertRegistrationsCard({
             labelDisplay="wide-only"
             needsNetwork={isOutOfReach}
             className="shrink-0"
-            disabled={registeredPeople.length === 0 || isWriting}
+            disabled={view.isDrawDisabled}
             onClick={drawOrAskFirst}
           >
             {t('sessions.drawWinners')}
@@ -222,12 +224,12 @@ export function ConcertRegistrationsCard({
         </FailureSentence>
       </PinnedControls>
       {isOutOfReach ? <OfflineStandIn /> : null}
-      {registeredPeople.length === 0 && !isOutOfReach ? (
+      {view.isEmptyNoted ? (
         <ReadStatus outcome={selectReadOutcome([registrations])}>
           <p className="m-0 text-meta text-ink-soft">{t('sessions.registrationsEmpty')}</p>
         </ReadStatus>
       ) : null}
-      {registeredPeople.length > 0 && shown.length === 0 ? (
+      {view.isNoMatchNoted ? (
         <p className="m-0 text-meta text-ink-soft">
           {t('sessions.registrationsNoMatch', { query: query.trim() })}
         </p>

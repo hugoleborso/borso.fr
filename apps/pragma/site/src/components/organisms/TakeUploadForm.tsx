@@ -20,6 +20,7 @@ import { Select } from '../atoms/Select';
 import { Sheet } from '../molecules/Sheet';
 import { TAKE_NOT_SAVED_MESSAGE_KEY } from './recording-sheet.core';
 import {
+  isTakeUploadDisabled,
   parseDateTimeLocalValue,
   readSessionChoice,
   selectNearestPractice,
@@ -112,17 +113,12 @@ export function TakeUploadForm({
       }}
       footer={
         <form.Subscribe
-          selector={(state) =>
-            [state.canSubmit, state.isSubmitting, state.values.file !== null] as const
+          selector={({ canSubmit, isSubmitting, values }) =>
+            isTakeUploadDisabled({ canSubmit, isSubmitting, file: values.file })
           }
         >
-          {([canSubmit, isSubmitting, hasFile]) => (
-            <Button
-              type="submit"
-              variant="primary"
-              icon="upload"
-              disabled={!canSubmit || isSubmitting || !hasFile}
-            >
+          {(isDisabled) => (
+            <Button type="submit" variant="primary" icon="upload" disabled={isDisabled}>
               {t('common.save')}
             </Button>
           )}

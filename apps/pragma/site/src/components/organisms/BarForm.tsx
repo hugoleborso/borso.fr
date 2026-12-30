@@ -5,6 +5,7 @@ import { useForm } from '@tanstack/react-form';
 import { type JSX, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { indexRows, keepIfStillThere } from '../../lib/found-row.utils';
+import { isSubmitDisabled } from '../../lib/form-submit.utils';
 import { Button } from '../atoms/Button';
 import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import {
@@ -146,7 +147,7 @@ export function BarForm({
                 type="submit"
                 variant="primary"
                 size="lg"
-                disabled={!canSubmit || isSubmitting}
+                disabled={isSubmitDisabled(canSubmit, isSubmitting)}
               >
                 {t('common.save')}
               </Button>

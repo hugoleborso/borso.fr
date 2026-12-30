@@ -2,6 +2,7 @@
 
 import { ApiError } from '../../lib/api.client';
 import { formatClockTime } from '../../lib/formatters.utils';
+import type { ReadOutcome } from '../../lib/read-outcome.utils';
 
 const VOTE_PATH_PREFIX = '/vote/';
 const SHORT_VOTE_PATH = '/vote';
@@ -92,4 +93,37 @@ export type VotePart = 'vote' | 'standing' | 'rounds';
 // @FollowsBlueprint core-decision
 export function isVotePartReachable(part: VotePart, isOnline: boolean): boolean {
   return isOnline || part === 'vote';
+}
+
+export interface VotingRoundPanelFacts<Round> {
+  readonly isOnline: boolean;
+  readonly part: VotePart;
+  readonly round: Round | null;
+  readonly pastRoundCount: number;
+  readonly outcome: ReadOutcome;
+  readonly isOpening: boolean;
+}
+
+export interface VotingRoundPanelView<Round> {
+  readonly runningRound: Round | null;
+  readonly isOpenDisabled: boolean;
+  readonly areTabsShown: boolean;
+  readonly isParticipationShown: boolean;
+  readonly isPartReachable: boolean;
+}
+
+// @FollowsBlueprint core-view-projection
+export function describeVotingRoundPanel<Round extends { readonly isOpen: boolean }>(
+  facts: VotingRoundPanelFacts<Round>,
+): VotingRoundPanelView<Round> {
+  const { isOnline, part, round, outcome } = facts;
+  const runningRound = isOnline && round?.isOpen === true ? round : null;
+  const areTabsShown = hasAnyRoundOpened(round, facts.pastRoundCount);
+  return {
+    runningRound,
+    isOpenDisabled: runningRound !== null || facts.isOpening,
+    areTabsShown,
+    isParticipationShown: isOnline && areTabsShown && outcome === 'read',
+    isPartReachable: isVotePartReachable(part, isOnline),
+  };
 }

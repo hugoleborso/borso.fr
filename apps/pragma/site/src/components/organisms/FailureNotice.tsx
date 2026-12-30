@@ -22,9 +22,10 @@ import {
 import { composeClassName } from '../atoms/class-name.utils';
 import { IconButton } from '../atoms/IconButton';
 import { RefusedChanges } from '../molecules/RefusedChanges';
+import { type FailurePlace, isFailureStripShown } from './failure-strip.core';
 
 export interface FailureNoticeProps {
-  readonly place?: 'over-page' | 'in-scene';
+  readonly place?: FailurePlace;
 }
 
 const LINE_CLASS = 'm-0 min-w-0 flex-1 py-2 low-phone:py-1';
@@ -40,7 +41,7 @@ const LOOK_BY_PLACE = {
     keepRoom: reserveRoomForSceneNotice,
     takePlace: standInForPageNotice,
   },
-} as const;
+} as const satisfies Readonly<Record<FailurePlace, object>>;
 
 // @FollowsBlueprint organism-query-owning
 export function FailureNotice({ place = 'over-page' }: FailureNoticeProps): JSX.Element {
@@ -50,9 +51,13 @@ export function FailureNotice({ place = 'over-page' }: FailureNoticeProps): JSX.
   const failedChangeKey = useSyncExternalStore(subscribeFailures, notice.readFailedChange);
   const refused = useSyncExternalStore(subscribeFailures, readToldRefusals);
   const isSceneTelling = useSyncExternalStore(subscribeFailures, hasSceneNotice);
-  const isLeftToScene = isSceneTelling && place === 'over-page';
-  const hasFailure = failedReadKey !== null || failedChangeKey !== null || refused.length > 0;
-  const hasSomethingToTell = !isLeftToScene && hasFailure;
+  const isStripShown = isFailureStripShown({
+    place,
+    isSceneTelling,
+    failedReadKey,
+    failedChangeKey,
+    refusedCount: refused.length,
+  });
   const look = LOOK_BY_PLACE[place];
   return (
     <div
@@ -61,7 +66,7 @@ export function FailureNotice({ place = 'over-page' }: FailureNoticeProps): JSX.
       data-failure-notice
       className={look.className}
     >
-      {hasSomethingToTell ? (
+      {isStripShown ? (
         <div
           data-top-strip
           ref={look.keepRoom}

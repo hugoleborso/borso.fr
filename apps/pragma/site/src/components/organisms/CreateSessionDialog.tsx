@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { indexRows, keepIfStillThere } from '../../lib/found-row.utils';
 import { lockFormDuring, whenSaved } from '../../lib/saving-follow-up.setup';
 import { useCreateSession } from '../../lib/queries/sessions.queries';
+import { isSubmitDisabled } from '../../lib/form-submit.utils';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
 import { Select } from '../atoms/Select';
@@ -182,7 +183,7 @@ export function CreateSessionDialog({
                 type="submit"
                 variant="primary"
                 icon="plus"
-                disabled={!canSubmit || isSubmitting}
+                disabled={isSubmitDisabled(canSubmit, isSubmitting)}
               >
                 {isSubmitting ? t('common.loading') : t('sessions.create.submit')}
               </Button>
@@ -248,7 +249,7 @@ export function CreateSessionDialog({
                 type="submit"
                 variant="primary"
                 icon="plus"
-                disabled={!canSubmit || isSubmitting}
+                disabled={isSubmitDisabled(canSubmit, isSubmitting)}
               >
                 {isSubmitting ? t('common.loading') : t('sessions.create.submit')}
               </Button>

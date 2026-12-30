@@ -4,6 +4,7 @@ import {
   isMomentToggleOnByDefault,
   placeMomentMarks,
   isMomentToggleOn,
+  isTakePlayable,
   selectCommentMoment,
 } from './take-player.core';
 
@@ -106,5 +107,13 @@ describe('placeMomentMarks', () => {
 
   it('marks nothing on a take whose length is unknown', () => {
     expect(placeMomentMarks(COMMENTS, 0)).toEqual([]);
+  });
+});
+
+describe('isTakePlayable', () => {
+  it('lets a take already playing go on when the network drops', () => {
+    expect(isTakePlayable(true, true)).toBe(true);
+    expect(isTakePlayable(false, false)).toBe(true);
+    expect(isTakePlayable(false, true)).toBe(false);
   });
 });

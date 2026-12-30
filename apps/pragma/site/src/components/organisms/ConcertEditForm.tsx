@@ -10,6 +10,7 @@ import { useForm } from '@tanstack/react-form';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
+import { isSubmitDisabled } from '../../lib/form-submit.utils';
 import { BottomActions } from '../atoms/BottomActions';
 import { Button } from '../atoms/Button';
 import { composeClassName } from '../atoms/class-name.utils';
@@ -159,7 +160,7 @@ export function ConcertEditForm({
               icon="check"
               type="submit"
               variant="primary"
-              disabled={!canSubmit || isSubmitting}
+              disabled={isSubmitDisabled(canSubmit, isSubmitting)}
             >
               {t('sessions.saveConcertDetails')}
             </Button>
