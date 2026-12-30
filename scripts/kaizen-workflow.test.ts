@@ -172,7 +172,7 @@ describe('the kaizen workflow', () => {
   it('starts from the pieces an earlier run wrote', async () => {
     const { labels } = await replay(
       { 'Challenge bar 1': review('C1') },
-      { ...ARGS, written: [BAR, LIST] },
+      { ...ARGS, groups: [BAR, LIST].map((group) => ({ ...group, isWritten: true })) },
     );
     expect(labels).toEqual([
       'Challenge bar 1',
@@ -182,6 +182,47 @@ describe('the kaizen workflow', () => {
       'Implement 1',
       'Test 1',
     ]);
+  });
+
+  it('takes a written piece back on what refused it, and analyses a group with no piece', async () => {
+    const refused = [{ checkpoint: 'S5', line: '', ask: 'why S5?' }];
+    const { labels, readPrompt } = await replay(
+      {},
+      { ...ARGS, groups: [{ ...BAR, isWritten: true, refused }, LIST] },
+    );
+    expect(labels.slice(0, 2)).toEqual(['Analyse bar 1', 'Analyse list 1']);
+    expect(readPrompt('Analyse bar 1')).toContain('why S5?');
+  });
+
+  it('hands over a second cause found inside one friction', async () => {
+    const { labels, readPrompt } = await replay({
+      'Challenge groups': { groups: [BOTH], changes: [] },
+      'Analyse bar 1': {
+        status: 'done',
+        summary: '',
+        blockedBy: '',
+        handedOver: [{ ...LIST, frictions: ['f1: the slow part'] }],
+      },
+    });
+    expect(labels).toContain('Analyse list 1');
+    expect(readPrompt('Analyse list 1')).toContain('a bar in the middle');
+  });
+
+  it('carries the others to the end when one agent dies', async () => {
+    const { outcome } = await replay({
+      'Analyse bar 1': Promise.reject(new Error('no space left on device')),
+      'Test 1': { list: passes },
+    });
+    expect(outcome).toMatchObject({
+      outcome: 'ready-for-the-operator',
+      stuck: [{ reason: 'no answer' }],
+    });
+  });
+
+  it('asks each agent but the builder to give its worktree back', async () => {
+    const { labels, readPrompt } = await replay();
+    const keeping = labels.filter((label) => !readPrompt(label)?.includes('give the disk back'));
+    expect(keeping).toEqual(['Implement 1']);
   });
 
   it('hands the wrong facts back with a chain that is refused', async () => {
