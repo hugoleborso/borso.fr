@@ -7,6 +7,8 @@ description: Use when the user asks for a Dantotsu, a root-cause analysis (RCA),
 
 Find the belief that made the faulty code feel right and the work condition that made it safe to hold, then remove that condition. Read [`standard.md`](./standard.md) first.
 
+The analysis is work of its own, done before any product code. Run the saved workflow `kaizen` on the defect, one run per defect. [`stations.md`](./stations.md) holds its four stations and what each review refuses. Write the entry from the pieces it accepted.
+
 ## Two modes
 
 - **Analysis**, the default. Write the countermeasure and the eradication as proposals with their cost, then ask which to ship. Change no product code. The entry says so on its first line, with `eradication-kind: knowledge` and `fix-commits: none (proposal under review)`.
@@ -18,7 +20,7 @@ Find the belief that made the faulty code feel right and the work condition that
 - Read the entries sharing two tags with it (`pnpm exec tsx .claude/skills/dantotsu/scripts/list.ts`). One that covers it goes in `recurs:`, and gains a row that `passes`. Why its fix failed is the root to dig.
 - Reproduce the defect. If the feature is unused, propose deleting it.
 - Before you call a vendor's behaviour a bug, read in its documentation whether our use is normal.
-- Hand the causal chain and the root cause, alone in a file, to the `dantotsu-reviewer` agent. Done when each way it returns is a row of the *Eradication* table, or cannot occur once what let the defect in is gone.
+- Each way the review of the causes returns is a row of the *Eradication* table, or cannot occur once what let the defect in is gone.
 
 ## The entry
 

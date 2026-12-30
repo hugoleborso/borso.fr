@@ -10,6 +10,13 @@ and that page says what the main session does before and after. The script
 holds everything else, once: the stages, each brief, the model and isolation
 of each agent, and the outcomes.
 
+[`kaizen.js`](./kaizen.js) analyses one defect and writes no product code. Four
+stations follow each other: facts, causes, solutions, page. A reviewer who did
+not write the piece stands after each one, sends it back with a question and
+never with the answer, and stops the run at the third refusal.
+[`stations.md`](../skills/dantotsu/stations.md) holds what each one refuses.
+`scripts/kaizen-workflow.test.ts` replays its order.
+
 ## How `feature-pipeline.js` is built
 
 - The orchestrator reads verdicts and decides the next step. It reads no

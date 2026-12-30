@@ -6,7 +6,7 @@ allowed-tools: Bash(${CLAUDE_PROJECT_DIR}/scripts/kaizen.sh help)
 
 # After-task kaizen
 
-Goal: fewer bugs and faster features, because the codebase has a better shape.
+Goal: fewer bugs and faster features, from a better shaped codebase.
 
 ## When to invoke
 
@@ -28,7 +28,9 @@ A decision after the go is a row, caused in the spec. A cause in a log is a hypo
 
 ## 2. Causal tree
 
-Draw one indented tree: each level answers "why?" to its parent, and rows sharing a cause meet at it. Number the roots. A defect a user saw or a red check named starts from the causal chain of [`standard.md`](../dantotsu/standard.md): replay it and measure each node.
+A defect a person met goes through the saved workflow `kaizen`, one run each, before any product code ([`stations.md`](../dantotsu/stations.md)). Its root joins the tree.
+
+Draw one indented tree: each level answers "why?" to its parent, and rows sharing a cause meet at it. 
 
 « I did not check » is no cause, and a rule to check is tape. Ask what made the wrong line the easiest. A root that explains one row is too low.
 
