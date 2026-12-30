@@ -141,3 +141,7 @@
 2026-12-30	screens-shown	block	1
 2026-12-30	session-start	context	3
 2026-12-30	worktree-dependencies	context	8
+2026-12-30	no-broad-kill	refuse	1
+2026-12-30	notification-gets-no-reply	context	9
+2026-12-30	session-start	context	3
+2026-12-30	worktree-dependencies	context	2

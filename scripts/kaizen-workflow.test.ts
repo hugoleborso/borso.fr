@@ -47,7 +47,9 @@ const BAR = { slug: 'bar', title: 'the bar', shared: 'its height', frictions: ['
 const LIST = { slug: 'list', title: 'the list', shared: 'its query', frictions: ['f2'] };
 const BOTH = { ...BAR, frictions: ['f1', 'f2'] };
 const CHAIN_AND_SOLUTION = [
-  ...Array.from({ length: 9 }, (_, index) => `C${String(index + 1)}`),
+  ...Array.from({ length: 7 }, (_, index) => `C${String(index + 1)}`),
+  'F1',
+  'F2',
   ...Array.from({ length: 7 }, (_, index) => `S${String(index + 1)}`),
 ];
 const TEST = ['T1', 'T2', 'T3', 'T4'];
@@ -63,6 +65,8 @@ function grade(ids: readonly string[], broken: readonly string[] = []) {
 
 const review = (...broken: readonly string[]) => ({
   checkpoints: grade(CHAIN_AND_SOLUTION, broken),
+  whys: [],
+  whyUnderTheRoot: '',
   notes: [],
 });
 const verdict = (sendBackTo: string, ...broken: readonly string[]) => ({
@@ -135,14 +139,25 @@ describe('the kaizen workflow', () => {
   });
 
   it('sends back the chain alone when both the chain and the solution are broken', async () => {
-    const { readPrompt } = await replay({ 'Challenge bar 1': review('C3', 'S1') });
-    expect(readPrompt('Analyse bar 2')).toContain('why C3?');
+    const { readPrompt } = await replay({ 'Challenge bar 1': review('C2', 'S1') });
+    expect(readPrompt('Analyse bar 2')).toContain('why C2?');
     expect(readPrompt('Analyse bar 2')).not.toContain('why S1?');
   });
 
   it('sends back a solution that misses the root once the chain stands', async () => {
     const { readPrompt } = await replay({ 'Challenge bar 1': review('S1') });
     expect(readPrompt('Analyse bar 2')).toContain('why S1?');
+  });
+
+  it('carries a wrong fact to the next hand without a refusal', async () => {
+    const { labels, readPrompt } = await replay({ 'Challenge bar 1': review('F1') });
+    expect(labels).not.toContain('Analyse bar 2');
+    expect(readPrompt('Implement 1')).toContain('why F1?');
+  });
+
+  it('hands the wrong facts back with a chain that is refused', async () => {
+    const { readPrompt } = await replay({ 'Challenge bar 1': review('C1', 'F2') });
+    expect(readPrompt('Analyse bar 2')).toContain('why F2?');
   });
 
   it('hands the frictions of another cause to another agent', async () => {
@@ -155,7 +170,7 @@ describe('the kaizen workflow', () => {
   });
 
   it('stops before any code when an analysis is refused three times', async () => {
-    const refused = review('C7');
+    const refused = review('C5');
     const { outcome, labels } = await replay({
       'Challenge bar 1': refused,
       'Challenge bar 2': refused,
@@ -188,7 +203,7 @@ describe('the kaizen workflow', () => {
   });
 
   it('grades exactly the checkpoints the document numbers', () => {
-    const numbered = [...readFileSync(STATIONS_PATH, 'utf8').matchAll(/^- \*\*([CST]\d)\*\*/gmu)];
+    const numbered = [...readFileSync(STATIONS_PATH, 'utf8').matchAll(/^- \*\*([CFST]\d)\*\*/gmu)];
     expect(numbered.map(([, id]) => id)).toEqual([...CHAIN_AND_SOLUTION, ...TEST]);
   });
 

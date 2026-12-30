@@ -19,7 +19,8 @@ if (frictions.length === 0 || branch === '' || workDir === '') {
 
 const REFUSALS = 3;
 const STATIONS = '.claude/skills/dantotsu/stations.md';
-const CHAIN = ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9'];
+const CHAIN = ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7'];
+const FACTS = ['F1', 'F2'];
 const SOLUTION = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7'];
 const TEST = ['T1', 'T2', 'T3', 'T4'];
 
@@ -60,7 +61,18 @@ const grades = (ids) =>
       ]),
     ),
   );
-const REVIEW = record({ checkpoints: grades([...CHAIN, ...SOLUTION]), notes: LINES });
+const WHY = record({
+  upper: TEXT,
+  lower: TEXT,
+  otherCause: { type: 'string', description: 'what else could have made the upper point happen' },
+  ruledOutBy: { type: 'string', description: 'what you read or ran, empty when nothing does' },
+});
+const REVIEW = record({
+  whys: { type: 'array', items: WHY },
+  whyUnderTheRoot: TEXT,
+  checkpoints: grades([...CHAIN, ...FACTS, ...SOLUTION]),
+  notes: LINES,
+});
 
 function listBroken(checkpoints, ids) {
   return ids
@@ -79,6 +91,7 @@ ${words}
 
 Claude Code's worktree guard reads the text of each Bash call and refuses one that mentions git beside anything else, such as a pipe, a loop, a heredoc or a second command. Run each git command alone on its line, and put multi-step work in a script file you run with \`bash <file>\`.
 Keep each Bash call to one or two reads. Production is read only: SELECT, get, list and describe calls, never a write, a deploy or a load test against it.
+The branch may already hold a first repair of a friction, and an entry in docs/dantotsus/ that the operator refused. Analyse the defect where it was born, before that repair, and keep, change or remove the repair on what you find.
 Read whole, first: ${STATIONS}, then .claude/skills/dantotsu/standard.md.`;
 const startFrom = (commit) =>
   `Your worktree starts on main. Before you read or change anything, run \`git reset --hard ${commit}\` in it.`;
@@ -140,12 +153,16 @@ async function analyse(opened, commit, sentBackByTest) {
   let subject = opened;
   let refused = sentBackByTest;
   let studies = [];
-  const settle = async (result) => [{ ...result, subject }, ...(await Promise.all(studies)).flat()];
+  let facts = [];
+  const settle = async (result) => [
+    { ...result, subject, facts },
+    ...(await Promise.all(studies)).flat(),
+  ];
   for (let round = 1; round <= REFUSALS; round += 1) {
     const about = `${COMMON}\n${startFrom(commit)} ${ONLY_WORK_DIR}\n\nThe group « ${subject.title} », which shares: ${subject.shared}\n${show(subject.frictions.map((id) => byId.get(id)))}\n\n`;
     const sentBack =
       refused.length > 0
-        ? `\nThe piece was refused on these checkpoints. Answer each one by going to see again, never by rewording:\n${show(refused)}`
+        ? `\nThe piece was refused on these checkpoints. Answer each one by going to see again, never by rewording:\n${show(refused)}\nPut these facts right on the way:\n${show(facts)}`
         : '';
     const written = await agent(
       `${about}Find its root cause, then its solutions. An analysis comes first: go and see the traces, the logs, the database, the version that was live, and replay the gestures with scripts/dev-server.sh. Read the code at the version that failed, the commit that wrote it, its spec and its session. Only once the chain stands, build each option as a prototype in your worktree, run it on the defect, and keep its diff as a file.
@@ -165,8 +182,8 @@ When some of these frictions turn out to have another cause, analyse one cause a
     subject = handed.subject;
     studies = [...studies, ...handed.others.map((other) => analyse(openFolder(other), commit, []))];
     const review = await agent(
-      `${about}You did not write ${subject.piece}. Read it with its pictures and its diffs, and grade each checkpoint of *Causal chain* and *Correction and eradication*, strictly.
-Start with the chain. Read each « pourquoi » aloud, open each snippet at its commit, rerun two of its measures, and ask why once more under the root. When a checkpoint of the chain is broken, grade the S ones not-judged. When the chain stands, judge the solutions as an experienced tech lead: look yourself for a better countermeasure, and check that the one chosen removes the root that was found.
+      `${about}You did not write ${subject.piece}. Read it with its pictures and its diffs, and grade each checkpoint of *Causal chain*, *Facts* and *Correction and eradication*.
+Your work is the causal chain. Fill \`whys\` with every pair of points: ask « pourquoi ? » from the upper one, look in the code and the history for another cause that would explain it as well, and say what rules it out. Then ask why once more under the root, and write what you found in \`whyUnderTheRoot\`. Be strict there. A detail of a figure, a time or a source is a fact: correct it, and spend no round on it. When a checkpoint of the chain is broken, grade the S ones not-judged. When the chain stands, judge the solutions as an experienced tech lead: look yourself for a better countermeasure, and check that the one chosen removes the root that was found.
 It answers these frictions: ${subject.frictions.join(', ')}. Write your review at ${workDir}/${subject.slug}/review-${round}.md.`,
       {
         label: `Challenge ${subject.slug} ${round}`,
@@ -178,6 +195,7 @@ It answers these frictions: ${subject.frictions.join(', ')}. Write your review a
     );
     if (review === null) return settle({ isAccepted: false, reason: 'no review' });
     refused = listRefused(review);
+    facts = listBroken(review.checkpoints, FACTS);
     log(
       `${subject.slug}, round ${round}: ${refused.map((one) => one.checkpoint).join(' ') || 'accepted'}`,
     );
@@ -202,10 +220,15 @@ for (let round = 1; round <= REFUSALS; round += 1) {
   const stuck = studied.filter(({ isAccepted }) => !isAccepted);
   if (stuck.length > 0) return stop('Analyse', { stuck });
   const pieces = studied.map(({ subject }) => subject.piece);
+  const facts = studied.flatMap(({ subject, facts: wrong }) =>
+    wrong.map((fact) => ({ piece: subject.piece, ...fact })),
+  );
 
   phase('Implement');
   const built = await agent(
     `${COMMON}\n${startFrom(head)}\n\nImplement the accepted solutions of these pieces, correction and eradication, all of them in one line of commits: ${pieces.join(', ')}. Each holds its cause, its chosen option and the diff of its prototype. When two of them change the same code, keep what both ask. Follow docs/standards/ and write the dantotsu each piece asks for, from docs/dantotsus/_template.md. Commit in your worktree, push nothing, and return your last commit in \`sha\`.${
+      facts.length > 0 ? `\nPut these facts right in the pieces first:\n${show(facts)}` : ''
+    }${
       toRepair.length > 0
         ? `\nThe tester refused this. Repair the cause of each point:\n${show(toRepair)}`
         : ''
@@ -220,7 +243,7 @@ for (let round = 1; round <= REFUSALS; round += 1) {
   phase('Test');
   const slugs = studied.map(({ subject }) => subject.slug);
   const verdicts = await agent(
-    `${COMMON}\n${startFrom(head)} Commit nothing.\n\nYou built none of this. Test and challenge each solution on commit ${head}, against the checkpoints of *Test*: ${pieces.join(', ')}. Replay the gestures of each piece on ${branch} and on ${head}, plant each defect again in another file and in another application, and look for the way through it.
+    `${COMMON}\n${startFrom(head)} Commit nothing.\n\nYou built none of this. Test and challenge each solution on commit ${head}, against the checkpoints of *Test*: ${pieces.join(', ')}. Replay the gestures of each piece on the version its chain shows failing and on ${head}, plant each defect again in another file and in another application, and look for the way through it.
 Put the pictures and the final diffs beside each piece, name them in it, and check it with \`pnpm exec tsx scripts/kaizen/kaizen-page.ts check <piece>\`.
 For each one, \`sendBackTo\` is \`nobody\` when every checkpoint holds, \`implementation\` when the code misses the accepted solution, \`cause\` when the solution is in place and the defect still finds a way.`,
     {

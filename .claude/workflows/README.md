@@ -18,7 +18,8 @@ accepted solution, and another tests them.
 challenge grades.
 
 - The challenger answers every checkpoint, because the schema requires each
-  number. A broken causal chain sends back the chain alone.
+  number. A broken causal chain sends back the chain alone, and a
+  wrong fact goes with the piece to be put right without a refusal.
 - The tester sends a solution back to its implementation or to its cause.
 - An analyst who finds two causes keeps one and hands the other frictions to a
   new analyst.

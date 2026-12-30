@@ -1,6 +1,6 @@
 # The checkpoints of a kaizen
 
-[`.claude/workflows/kaizen.js`](../../workflows/kaizen.js) runs the stations. Each review grades every checkpoint of its station by its number, with the line of the piece that holds it or breaks it. One broken checkpoint sends the piece back with a question, never with the answer. A remark that breaks no checkpoint is a note and sends nothing back. The third refusal stops the run.
+[`.claude/workflows/kaizen.js`](../../workflows/kaizen.js) runs the stations. Each review grades every checkpoint of its station by its number, with the line of the piece that holds it or breaks it. One broken checkpoint, a fact aside, sends the piece back with a question, never with the answer. A remark that breaks no checkpoint is a note and sends nothing back. The third refusal stops the run.
 
 ## Groups
 
@@ -10,17 +10,22 @@
 
 ## Causal chain, graded before anything else
 
-A broken checkpoint here leaves the solution ungraded, because it would answer the wrong cause.
+This is what a challenge is for. The challenger answers « Pourquoi ? » between every two points, with the other cause that could have made the upper one happen, then asks it once more under the root. A broken checkpoint leaves the solution ungraded, because it would answer the wrong cause.
 
-- **C1** The impact shows what the user saw beside what they should have seen, with the gestures that led there and exact figures, each with who measured it. No solution in it.
-- **C2** The points cascade. Read from the symptom down with « Pourquoi ? » between two points, each one makes the one above happen, alone or with the neighbour drawn beside it.
-- **C3** Each point is a fact that happened. The absence of a solution is never one: « no test », « nothing forced », « nobody removed it ». Ask what was there and did its work.
-- **C4** Each point shows its real code, by path, lines and commit, with the value obtained, the value expected and the tool that read them. What nobody observed is written « hypothèse », with what would settle it.
-- **C5** Each point is concrete. A script, a table, a setting, a component carries its name, and a technical term its exact one. « un réglage » is refused, `worktree.baseRef` in `.claude/settings.json` passes.
-- **C6** One line of defect, where obtained leaves expected, and a trigger anyone replays in seconds.
-- **C7** The chain is dug. Below the faulty line it goes on through the commit, the spec or the example that produced it, and explains the platform or the library from its documentation or its source. One more why finds nothing a person could change.
-- **C8** The root names the false idea, as thought and actually, on a Man, Machine, Method or Material condition. It is proven by a quoted source or a replay. Knowing it, the author writes the right code the first time.
-- **C9** Each layer that let the defect through has its own specific reason.
+- **C1** The points cascade. Read from the symptom down with « Pourquoi ? » between two points, each one makes the one above happen, alone or with the neighbour drawn beside it. No other cause explains the upper one as well.
+- **C2** Each point is something that happened. The absence of a solution is never one: « no test », « nothing forced », « nobody removed it ». Ask what was there and did its work.
+- **C3** Each point is concrete. A script, a table, a setting, a component carries its name, and a technical term its exact one. « un réglage » is refused, `worktree.baseRef` in `.claude/settings.json` passes.
+- **C4** One line of defect, where obtained leaves expected, and a trigger anyone replays.
+- **C5** The chain is dug. Below the faulty line it goes on through the commit, the spec or the example that produced it, and explains the platform or the library from its documentation or its source. One more why finds nothing a person could change.
+- **C6** The root names the false idea, as thought and actually, on a Man, Machine, Method or Material condition. It is proven by a quoted source or a replay. Knowing it, the author writes the right code the first time.
+- **C7** Each layer that let the defect through has its own specific reason.
+
+## Facts, corrected on the way
+
+A wrong or missing fact never sends a piece back. It is written with its correction, and whoever takes the piece next puts it right. A fact whose correction changes a point of the chain or the root is a broken C1 or C6, and the line says which point falls.
+
+- **F1** The impact shows what the user saw beside what they should have seen, with the gestures that led there and the figures, each with who measured it. No solution in it.
+- **F2** Each point shows its real code, by path, lines and commit, with the value obtained, the value expected and the tool that read them. What nobody observed is written « hypothèse », with what would settle it.
 
 ## Correction and eradication
 
