@@ -83,3 +83,36 @@ export function selectEntranceErrorKeys(
     selectInvalidFields(values).map((field) => [field, ERROR_KEYS_BY_MODE[values.mode][field]]),
   );
 }
+
+interface EntranceSend {
+  readonly variables: EntranceAttempt | undefined;
+  readonly error: unknown;
+  readonly isPending: boolean;
+}
+
+export interface EntranceFormFacts {
+  readonly values: EntranceValues;
+  readonly submittedMode: EntranceMode | null;
+  readonly signUp: EntranceSend;
+  readonly signIn: EntranceSend;
+}
+
+export interface EntranceFormView {
+  readonly isSignUp: boolean;
+  readonly errorKeys: ReturnType<typeof selectEntranceErrorKeys>;
+  readonly isPending: boolean;
+  readonly failure: unknown;
+}
+
+// @FollowsBlueprint core-view-projection
+export function describeEntranceForm(facts: EntranceFormFacts): EntranceFormView {
+  const { values, submittedMode, signUp, signIn } = facts;
+  const isSignUp = values.mode === 'sign-up';
+  const attempt = isSignUp ? signUp : signIn;
+  return {
+    isSignUp,
+    errorKeys: selectEntranceErrorKeys(values, submittedMode),
+    isPending: signUp.isPending || signIn.isPending,
+    failure: isAttemptOf(attempt.variables, values) ? attempt.error : null,
+  };
+}

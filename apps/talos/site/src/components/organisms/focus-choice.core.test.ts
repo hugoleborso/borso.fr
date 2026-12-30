@@ -3,7 +3,7 @@ import {
   addOwnCandidate,
   buildChoiceList,
   buildFocusItems,
-  canValidateSelection,
+  describeFocusForm,
   editHorizon,
   type FocusChoices,
   NO_FOCUS_CHOICES,
@@ -149,11 +149,35 @@ describe('selectRank', () => {
   });
 });
 
-describe('canValidateSelection', () => {
-  it('needs one kept candidate, however many', () => {
-    expect(canValidateSelection([])).toBe(false);
-    expect(canValidateSelection([ATLAS])).toBe(true);
-    expect(canValidateSelection([ATLAS, SPORT, ACME, ATLAS])).toBe(true);
+describe('describeFocusForm', () => {
+  const FACTS = {
+    list: [ATLAS],
+    kept: [ATLAS],
+    isReadMissing: false,
+    isCurrentFocusUnknown: false,
+    isSending: false,
+  };
+
+  it('needs one kept candidate, however many, and warns past the recommended number', () => {
+    expect(describeFocusForm({ ...FACTS, kept: [] }).canValidate).toBe(false);
+    expect(describeFocusForm(FACTS)).toMatchObject({ canValidate: true, isOverloaded: false });
+    expect(describeFocusForm({ ...FACTS, kept: [ATLAS, SPORT, ACME, ATLAS] })).toMatchObject({
+      canValidate: true,
+      isOverloaded: true,
+    });
+  });
+
+  it('never replaces a focus it could not read, nor sends twice', () => {
+    expect(describeFocusForm({ ...FACTS, isCurrentFocusUnknown: true }).canValidate).toBe(false);
+    expect(describeFocusForm({ ...FACTS, isSending: true }).canValidate).toBe(false);
+  });
+
+  it('says there is no candidate only once every list was read', () => {
+    expect(describeFocusForm({ ...FACTS, list: [] }).isEmptyNoteShown).toBe(true);
+    expect(describeFocusForm({ ...FACTS, list: [], isReadMissing: true }).isEmptyNoteShown).toBe(
+      false,
+    );
+    expect(describeFocusForm(FACTS).isEmptyNoteShown).toBe(false);
   });
 });
 

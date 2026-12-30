@@ -21,6 +21,11 @@ export interface TopicGroup<Todo, Commitment, Topic> {
 }
 
 const AWAITED_DIRECTION = 'awaited';
+const ONE_GLANCE_TITLE_LENGTH = 80;
+
+export function isReadAtOneGlance(title: string): boolean {
+  return title.length <= ONE_GLANCE_TITLE_LENGTH;
+}
 
 export function selectAwaitedCommitments<Commitment extends { readonly direction: string | null }>(
   commitments: readonly Commitment[],

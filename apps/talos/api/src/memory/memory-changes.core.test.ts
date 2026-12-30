@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  canRetryWrite,
   appendJournalSection,
   appendLineUnderHeading,
   chunkOperations,
@@ -9,7 +10,6 @@ import {
   decodeJsonText,
   estimateWrittenRows,
   isEventRecorded,
-  isRetryableConflict,
   MAXIMUM_BYTES_PER_TRANSACTION,
   MAXIMUM_ROWS_PER_TRANSACTION,
   selectOperationSubject,
@@ -88,11 +88,16 @@ describe('chunkOperations', () => {
   });
 });
 
-describe('isRetryableConflict', () => {
+describe('canRetryWrite', () => {
   it('retries only an optimistic concurrency failure', () => {
-    expect(isRetryableConflict({ code: '40001' })).toBe(true);
-    expect(isRetryableConflict({ code: '23505' })).toBe(false);
-    expect(isRetryableConflict(new Error('x'))).toBe(false);
+    expect(canRetryWrite({ code: '40001' }, 1)).toBe(true);
+    expect(canRetryWrite({ code: '23505' }, 1)).toBe(false);
+    expect(canRetryWrite(new Error('x'), 1)).toBe(false);
+  });
+
+  it('gives up on the third attempt', () => {
+    expect(canRetryWrite({ code: '40001' }, 2)).toBe(true);
+    expect(canRetryWrite({ code: '40001' }, 3)).toBe(false);
   });
 });
 

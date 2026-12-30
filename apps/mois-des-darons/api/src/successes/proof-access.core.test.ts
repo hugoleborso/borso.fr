@@ -5,6 +5,7 @@ import {
   isAuthorOrAdmin,
   type ProofFacts,
   selectProofAccess,
+  selectStoredProof,
 } from './proof-access.core';
 
 const PROOF_KEY = 'proofs/member-1/one.jpg';
@@ -58,5 +59,25 @@ describe('getReadableProofKey', () => {
 describe('isAuthorOrAdmin', () => {
   it('is false for another member', () => {
     expect(isAuthorOrAdmin(SHARED, STRANGER)).toBe(false);
+  });
+});
+
+describe('selectStoredProof', () => {
+  it('keeps the photo with the readers its author chose', () => {
+    expect(selectStoredProof({ proofKey: PROOF_KEY, isProofAdminsOnly: true })).toEqual({
+      proofKey: PROOF_KEY,
+      isProofAdminsOnly: true,
+    });
+    expect(selectStoredProof({ proofKey: PROOF_KEY, isProofAdminsOnly: false })).toEqual({
+      proofKey: PROOF_KEY,
+      isProofAdminsOnly: false,
+    });
+  });
+
+  it('hides nothing from anybody when there is no photo', () => {
+    expect(selectStoredProof({ isProofAdminsOnly: true })).toEqual({
+      proofKey: null,
+      isProofAdminsOnly: false,
+    });
   });
 });

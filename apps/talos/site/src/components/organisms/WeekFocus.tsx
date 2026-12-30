@@ -1,4 +1,3 @@
-import { RECOMMENDED_FOCUS_ITEMS } from '@domain/focus.core';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -39,7 +38,7 @@ export function WeekFocus(): JSX.Element {
           <p className="m-0 py-2 text-body-sm text-ink-muted">{t('today.focus.none')}</p>
         ) : (
           <ScrollingList className="flex flex-wrap gap-x-1.5 gap-y-3 py-1.5">
-            {matchedItems.map(({ item, topic }, index) => {
+            {matchedItems.map(({ item, topic, isBeyondRecommended }, index) => {
               const wordsKey = selectWeatherWordsKey(topic?.weather ?? null);
               return (
                 <FocusChip
@@ -47,7 +46,7 @@ export function WeekFocus(): JSX.Element {
                   title={item.title}
                   weatherWords={wordsKey === null ? null : t(wordsKey)}
                   dotClassName={selectWeatherFillClass(topic?.weather ?? null)}
-                  isBeyondRecommended={index >= RECOMMENDED_FOCUS_ITEMS}
+                  isBeyondRecommended={isBeyondRecommended}
                   onOpen={() => setOpenIndex(index)}
                 />
               );

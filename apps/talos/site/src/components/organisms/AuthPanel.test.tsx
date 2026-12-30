@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
@@ -11,6 +11,7 @@ import {
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import { sessionKeys } from '../../lib/queries/session.queries';
 import { AuthPanel } from './AuthPanel';
 
 const passkeyAdapter = vi.hoisted(() => ({
@@ -40,9 +41,9 @@ function serveAuth({ registered, refusedPath, status }: AuthApi): FetchStub {
   });
 }
 
-function renderPanel(): void {
+function renderPanel(client = createIsolatedQueryClient()): void {
   render(
-    <QueryClientProvider client={createIsolatedQueryClient()}>
+    <QueryClientProvider client={client}>
       <MemoryRouter>
         <AuthPanel />
       </MemoryRouter>
@@ -141,6 +142,20 @@ describe('the sign-in panel', () => {
     });
     held.resolve(jsonResponse({ error: 'refus' }, 401));
     expect(await screen.findByText(registered ? 'Passkey refusée' : 'Code incorrect')).toBeTruthy();
+  });
+
+  it('keeps the sign-in button when a later read of the session fails', async () => {
+    const answers = [jsonResponse({ signedIn: false, registered: true })];
+    fetchStub = stubFetch(async () => await Promise.resolve(answers.shift() ?? Response.error()));
+    const client = createIsolatedQueryClient();
+    renderPanel(client);
+    const label = { name: 'Se connecter avec une passkey' };
+    await screen.findByRole('button', label);
+    await act(async () => await client.refetchQueries());
+    await waitFor(() => {
+      expect(client.getQueryState(sessionKeys.current())?.status).toBe('error');
+    });
+    expect(screen.getByRole('button', label)).toBeTruthy();
   });
 
   it('says the passkey is refused when signing in with it is', async () => {

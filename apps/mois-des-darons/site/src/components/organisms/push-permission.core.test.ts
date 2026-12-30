@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  describeAlertsToggle,
   isAlertsSwitchLocked,
   type PushCapabilities,
   selectAlertsNoteKey,
@@ -50,5 +51,34 @@ describe('the switch', () => {
       null,
       null,
     ]);
+  });
+});
+
+describe('describeAlertsToggle', () => {
+  const READ = { capabilities: ANDROID, isSubscribed: false, isSwitching: false };
+  const FREE = { noteKey: null, isOn: false, isDisabled: false, isInstallNeeded: false };
+
+  it('follows the device once its subscription is read', () => {
+    expect(describeAlertsToggle(READ)).toEqual(FREE);
+    expect(describeAlertsToggle({ ...READ, isSubscribed: true })).toEqual({ ...FREE, isOn: true });
+  });
+
+  it('holds the switch until the subscription is read, and while it changes', () => {
+    expect(describeAlertsToggle({ ...READ, isSubscribed: undefined }).isDisabled).toBe(true);
+    expect(describeAlertsToggle({ ...READ, isSwitching: true }).isDisabled).toBe(true);
+  });
+
+  it('stays open to invite an iPhone to install the app, read or not', () => {
+    const iphone = { ...READ, capabilities: SAFARI, isSubscribed: undefined };
+    expect(describeAlertsToggle(iphone)).toEqual({ ...FREE, isInstallNeeded: true });
+  });
+
+  it('locks and says why when the browser refuses', () => {
+    const capabilities = { ...ANDROID, notificationPermission: 'denied' } as const;
+    expect(describeAlertsToggle({ ...READ, capabilities })).toEqual({
+      ...FREE,
+      noteKey: 'alerts.blocked',
+      isDisabled: true,
+    });
   });
 });

@@ -19,3 +19,23 @@ export function selectLargestFit(
   }
   return fitting;
 }
+
+interface MeasuredText {
+  readonly scrollWidth: number;
+  readonly offsetHeight: number;
+}
+
+interface MeasuredBox {
+  readonly clientWidth: number;
+  readonly clientHeight: number;
+}
+
+export interface TextFit {
+  readonly isHeld: boolean;
+  readonly isOverfull: boolean;
+}
+
+export function describeTextFit(text: MeasuredText, box: MeasuredBox): TextFit {
+  const isOverfull = text.offsetHeight > box.clientHeight;
+  return { isHeld: text.scrollWidth <= box.clientWidth && !isOverfull, isOverfull };
+}

@@ -67,6 +67,7 @@ function drawPage(queryClient: QueryClient, isSheetOpen: boolean, onClose: () =>
           <FocusTopicSheet
             matched={{
               item: { title: TOPIC_TITLE },
+              isBeyondRecommended: false,
               topic: {
                 page: TOPIC_PAGE,
                 title: TOPIC_TITLE,

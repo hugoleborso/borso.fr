@@ -1,5 +1,6 @@
 import type { PageTitles } from '@domain/markdown-page.core';
 import { foldForSearch } from '@domain/search.core';
+import type { QueryRead } from '@borso/shared/query-cache/query-read';
 import { readTitleText } from '../../lib/plain-text.core';
 
 export const SEARCH_DEBOUNCE_MS = 250;
@@ -17,6 +18,29 @@ export function normaliseSearchQuery(rawQuery: string): string {
 
 export function isSearchableQuery(query: string): boolean {
   return normaliseSearchQuery(query).length >= MINIMUM_QUERY_LENGTH;
+}
+
+export interface BrainSearchRead<Hit> extends QueryRead<readonly Hit[]> {
+  readonly isPending: boolean;
+  readonly isError: boolean;
+}
+
+export interface BrainSearchView<Hit> {
+  readonly isFailureShown: boolean;
+  readonly isLoading: boolean;
+  readonly hits: readonly Hit[] | null;
+}
+
+export function describeBrainSearch<Hit>(
+  isSearchable: boolean,
+  search: BrainSearchRead<Hit>,
+): BrainSearchView<Hit> {
+  if (!isSearchable) return { isFailureShown: false, isLoading: false, hits: null };
+  return {
+    isFailureShown: search.isError,
+    isLoading: search.isPending,
+    hits: search.data ?? null,
+  };
 }
 
 interface ExcerptLine {

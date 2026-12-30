@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  describeEntranceForm,
   EMPTY_ENTRANCE_VALUES,
   isAttemptOf,
   type EntranceValues,
@@ -116,6 +117,50 @@ describe('selectEntranceErrorKeys', () => {
     ).toEqual({
       pseudo: 'entrance.error.pseudo-missing',
       password: 'entrance.error.password-missing',
+    });
+  });
+});
+
+describe('describeEntranceForm', () => {
+  const IDLE = { variables: undefined, error: null, isPending: false };
+  const REFUSED = {
+    variables: { pseudo: NEWCOMER.pseudo, password: NEWCOMER.password },
+    error: 'refused',
+    isPending: false,
+  };
+  const FACTS = { values: NEWCOMER, submittedMode: null, signUp: IDLE, signIn: IDLE };
+  const RETURNING: EntranceValues = { ...NEWCOMER, mode: 'sign-in' };
+
+  it('is free, with nothing to say, before the first try', () => {
+    expect(describeEntranceForm(FACTS)).toEqual({
+      isSignUp: true,
+      errorKeys: {},
+      isPending: false,
+      failure: null,
+    });
+    expect(describeEntranceForm({ ...FACTS, values: RETURNING }).isSignUp).toBe(false);
+  });
+
+  it('waits while either request is on its way', () => {
+    const sending = { ...IDLE, isPending: true };
+    expect(describeEntranceForm({ ...FACTS, signUp: sending }).isPending).toBe(true);
+    expect(describeEntranceForm({ ...FACTS, signIn: sending }).isPending).toBe(true);
+  });
+
+  it('says the refusal of the mode on screen, for the values on screen', () => {
+    expect(describeEntranceForm({ ...FACTS, signUp: REFUSED }).failure).toBe('refused');
+    expect(describeEntranceForm({ ...FACTS, signIn: REFUSED }).failure).toBeNull();
+    const returning = { ...FACTS, values: RETURNING };
+    expect(describeEntranceForm({ ...returning, signIn: REFUSED }).failure).toBe('refused');
+    expect(describeEntranceForm({ ...returning, signUp: REFUSED }).failure).toBeNull();
+    const retyped = { ...NEWCOMER, password: 'marteau-43' };
+    expect(describeEntranceForm({ ...FACTS, values: retyped, signUp: REFUSED }).failure).toBeNull();
+  });
+
+  it('names the refused fields once the mode was tried', () => {
+    const values = { ...NEWCOMER, password: '' };
+    expect(describeEntranceForm({ ...FACTS, values, submittedMode: 'sign-up' }).errorKeys).toEqual({
+      password: 'entrance.error.password',
     });
   });
 });

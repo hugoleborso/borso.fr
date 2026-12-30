@@ -2,11 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { formatParisDate } from '../helpers/calendar/paris-clock.utils';
 import { TalosError } from '../helpers/errors/talos-error.types';
 import {
+  canRetryWrite,
   chunkOperations,
   composeEventSummary,
   isEventRecorded,
-  isRetryableConflict,
-  MAXIMUM_CONFLICT_ATTEMPTS,
   type OperationChunk,
   selectOperationSubject,
 } from './memory-changes.core';
@@ -35,6 +34,7 @@ import {
 import {
   type ChangeResponse,
   composeChangeResponse,
+  composeResponseAfterChunk,
   composeUnfinishedResponse,
   isBatchRunning,
   type OperationResult,
@@ -206,7 +206,7 @@ async function applyChunkWithRetry<Outcome>(
   try {
     return await work();
   } catch (error) {
-    if (attempt >= MAXIMUM_CONFLICT_ATTEMPTS || !isRetryableConflict(error)) throw error;
+    if (!canRetryWrite(error, attempt)) throw error;
     addWideEventFields({ 'memory.write_attempts': attempt + 1 });
     return await applyChunkWithRetry(work, attempt + 1);
   }
@@ -263,8 +263,6 @@ export async function applyChanges(
   const appliedResults: OperationResult[] = [];
   const committed = chunks.map(() => false);
   for (const [chunkIndex, chunk] of chunks.entries()) {
-    const isLastChunk = chunkIndex === chunks.length - 1;
-    const committedAfterChunk = chunks.map((_chunk, index) => index <= chunkIndex);
     try {
       const applied = await applyChunkWithRetry(() =>
         runInMemoryTransaction(async (executor) => {
@@ -272,10 +270,11 @@ export async function applyChanges(
             chunkIndex > 0 || (await didClaimBatch(executor, request, caller, chunks));
           if (!isOwnBatch) return null;
           const chunkResults = await applyChunk(executor, request, operations, chunk, caller);
-          const appliedSoFar = [...appliedResults, ...chunkResults];
-          const response = isLastChunk
-            ? composeChangeResponse(appliedSoFar, chunks, committedAfterChunk, null)
-            : composeUnfinishedResponse(appliedSoFar, chunks, committedAfterChunk);
+          const response = composeResponseAfterChunk(
+            [...appliedResults, ...chunkResults],
+            chunks,
+            chunkIndex,
+          );
           await updateChangeBatchResult(executor, request.idempotencyKey, JSON.stringify(response));
           return chunkResults;
         }),

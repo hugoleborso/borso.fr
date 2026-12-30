@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { isSearchableQuery, normaliseSearchQuery, selectExcerptText } from './brain-search.core';
+import {
+  describeBrainSearch,
+  isSearchableQuery,
+  normaliseSearchQuery,
+  selectExcerptText,
+} from './brain-search.core';
 
 describe('the search query', () => {
   it('is trimmed', () => {
@@ -9,6 +14,40 @@ describe('the search query', () => {
   it('needs two characters once trimmed', () => {
     expect(isSearchableQuery(' ab ')).toBe(true);
     expect(isSearchableQuery(' a ')).toBe(false);
+  });
+});
+
+describe('describeBrainSearch', () => {
+  const FOUND = ['Séville'];
+
+  it('shows nothing of a search for a text too short', () => {
+    expect(describeBrainSearch(false, { data: FOUND, isPending: true, isError: true })).toEqual({
+      isFailureShown: false,
+      isLoading: false,
+      hits: null,
+    });
+  });
+
+  it('waits, then shows what was found', () => {
+    const waiting = { data: undefined, isPending: true, isError: false };
+    expect(describeBrainSearch(true, waiting)).toEqual({
+      isFailureShown: false,
+      isLoading: true,
+      hits: null,
+    });
+    expect(describeBrainSearch(true, { data: FOUND, isPending: false, isError: false })).toEqual({
+      isFailureShown: false,
+      isLoading: false,
+      hits: FOUND,
+    });
+  });
+
+  it('keeps what was found beside the failure of a later read', () => {
+    expect(describeBrainSearch(true, { data: FOUND, isPending: false, isError: true })).toEqual({
+      isFailureShown: true,
+      isLoading: false,
+      hits: FOUND,
+    });
   });
 });
 

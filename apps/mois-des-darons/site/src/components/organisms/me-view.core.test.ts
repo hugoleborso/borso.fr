@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseMeView, selectMePlace, selectPanelBesideMe } from './me-view.core';
+import { canBeAlerted, parseMeView, selectMePlace, selectPanelBesideMe } from './me-view.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('parseMeView', () => {
@@ -26,5 +26,14 @@ describe('selectPanelBesideMe', () => {
   it('keeps the panel that was opened', () => {
     expect(selectPanelBesideMe('team', true)).toBe('team');
     expect(selectPanelBesideMe('assistant', true)).toBe('assistant');
+  });
+});
+
+describe('canBeAlerted', () => {
+  it('offers the alerts of the votes to an admin until the month is over', () => {
+    expect(canBeAlerted(true, 'before')).toBe(true);
+    expect(canBeAlerted(true, 'running')).toBe(true);
+    expect(canBeAlerted(true, 'over')).toBe(false);
+    expect(canBeAlerted(false, 'running')).toBe(false);
   });
 });

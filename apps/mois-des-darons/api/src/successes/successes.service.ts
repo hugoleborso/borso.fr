@@ -11,7 +11,7 @@ import { assertPhotoCanBeUsed, mintPhotoReadAddress } from '../photos/photos.ser
 import type { TaskReading } from '../tasks/task-view.core';
 import { pickTaskId } from '../tasks/task-tool.core';
 import { getTask, listTasks, lockExistingTask } from '../tasks/tasks.service';
-import { getReadableProofKey, type SuccessViewer } from './proof-access.core';
+import { getReadableProofKey, selectStoredProof, type SuccessViewer } from './proof-access.core';
 import { assertLimitIsNotReached } from './success-limit.core';
 import { confirmDeclaration, projectFeedForTool, projectSuccessForTool } from './success-tool.core';
 import { projectSuccesses, type StoredSuccess, type SuccessView } from './success-view.core';
@@ -89,8 +89,7 @@ export async function declareSuccess(
       taskId,
       memberId,
       declaredAt: now,
-      proofKey: proofKey ?? null,
-      isProofAdminsOnly: hasProof && declaration.isProofAdminsOnly,
+      ...selectStoredProof(declaration),
     });
   });
   recordProductEvent({ event: 'success_declared', hasProof });

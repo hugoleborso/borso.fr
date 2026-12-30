@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupTodosByTopic, selectAwaitedCommitments } from './todo-topics.core';
+import { groupTodosByTopic, isReadAtOneGlance, selectAwaitedCommitments } from './todo-topics.core';
 
 const TODAY = '2026-12-09';
 const ATLAS = {
@@ -110,5 +110,12 @@ describe('selectAwaitedCommitments', () => {
         { path: 'c', direction: null },
       ]),
     ).toStrictEqual([awaited]);
+  });
+});
+
+describe('isReadAtOneGlance', () => {
+  it('sends a title past 80 letters to the reader', () => {
+    expect(isReadAtOneGlance('a'.repeat(80))).toBe(true);
+    expect(isReadAtOneGlance('a'.repeat(81))).toBe(false);
   });
 });

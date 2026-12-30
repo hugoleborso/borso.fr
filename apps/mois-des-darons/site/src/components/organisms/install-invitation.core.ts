@@ -17,3 +17,20 @@ function isAppleTouchDevice({ userAgent, maxTouchPoints }: DeviceDisplay): boole
 export function isInstallMissing(display: DeviceDisplay): boolean {
   return isAppleTouchDevice(display) && !display.isStandalone;
 }
+
+export function isInvitationShown(display: DeviceDisplay, isDismissed: boolean): boolean {
+  return isInstallMissing(display) && !isDismissed;
+}
+
+interface DisplayReading extends Omit<DeviceDisplay, 'isStandalone'> {
+  readonly isHomeScreenApp: boolean;
+  readonly hasStandaloneDisplay: boolean;
+}
+
+export function describeDeviceDisplay(reading: DisplayReading): DeviceDisplay {
+  return {
+    userAgent: reading.userAgent,
+    maxTouchPoints: reading.maxTouchPoints,
+    isStandalone: reading.isHomeScreenApp || reading.hasStandaloneDisplay,
+  };
+}

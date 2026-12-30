@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isReportableFailure, selectErrorResponse } from './error-response.core';
+import { isMemoryConflict, isReportableFailure, selectErrorResponse } from './error-response.core';
 import { TalosError } from './talos-error.types';
 
 describe('selectErrorResponse', () => {
@@ -58,4 +58,12 @@ describe('isReportableFailure', () => {
       expect(isReportableFailure(failure)).toBe(false);
     },
   );
+});
+
+describe('isMemoryConflict', () => {
+  it('knows the refusal of a write somebody else overtook from every other failure', () => {
+    expect(isMemoryConflict(new TalosError('memory-conflict'))).toBe(true);
+    expect(isMemoryConflict(new TalosError('memory-not-found'))).toBe(false);
+    expect(isMemoryConflict({ code: 'memory-conflict' })).toBe(false);
+  });
 });

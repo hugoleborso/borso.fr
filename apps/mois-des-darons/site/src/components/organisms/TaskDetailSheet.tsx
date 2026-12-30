@@ -12,14 +12,7 @@ import { Icon } from '../atoms/Icon';
 import { ScoreFigure } from '../atoms/ScoreFigure';
 import { LongText } from '../molecules/LongText';
 import { Sheet } from '../molecules/Sheet';
-import {
-  canChangeLimit,
-  canDeleteTask,
-  selectDeclarationStep,
-  selectDoneLabelKey,
-  selectVoteSection,
-  type TaskReader,
-} from './task-detail.core';
+import { describeTaskDetail, selectDoneLabelKey, type TaskReader } from './task-detail.core';
 import { DeleteTaskButton } from './DeleteTaskButton';
 import { TaskLimitPanel } from './TaskLimitPanel';
 import { VotePanel } from './VotePanel';
@@ -48,12 +41,10 @@ export function TaskDetailSheet({
   const { status } = task;
   const isAdopted = status.kind === 'adopted';
   const isDiscarded = status.kind === 'discarded';
-  const isLimitOpen = canChangeLimit(task, reader);
-  const isDeletable = canDeleteTask(task, reader);
-  const voteSection = selectVoteSection(task, reader);
+  const { isLimitOpen, isLimitPanelShown, canDelete, voteSection, declarationStep } =
+    describeTaskDetail(task, reader, { isDone, isChangingLimit });
   const isOwnVote = voteSection.kind === 'own';
   const areVotesRevealed = voteSection.kind === 'revealed';
-  const declarationStep = selectDeclarationStep(task, isDone, reader.phase);
   const isToDeclare = declarationStep === 'declare';
   const isAlreadyDone = declarationStep === 'done';
 
@@ -119,16 +110,10 @@ export function TaskDetailSheet({
               <Icon name="edit" className="size-5" />
             </Button>
           ) : null}
-          <DeleteTaskButton
-            taskId={task.id}
-            canDelete={isDeletable && !isChangingLimit}
-            onDeleted={onClose}
-          />
+          <DeleteTaskButton taskId={task.id} canDelete={canDelete} onDeleted={onClose} />
         </div>
       </div>
-      {isLimitOpen && isChangingLimit ? (
-        <TaskLimitPanel taskId={task.id} limit={task.limit} />
-      ) : null}
+      {isLimitPanelShown ? <TaskLimitPanel taskId={task.id} limit={task.limit} /> : null}
       {task.detail === null ? null : (
         <LongText
           title={task.title}

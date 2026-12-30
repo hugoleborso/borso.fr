@@ -15,6 +15,10 @@ export function buildTodoCreation(draft: TodoDraft): { text: string; dueDate?: s
   return draft.dueDate.length > 0 ? { text, dueDate: draft.dueDate } : { text };
 }
 
+export function selectRefusedDraft(refused: TodoDraft, typedSince: TodoDraft): TodoDraft | null {
+  return typedSince.text === '' && typedSince.dueDate === '' ? refused : null;
+}
+
 export function buildTodoEdit(
   original: { readonly text: string; readonly dueDate?: string },
   draft: TodoDraft,

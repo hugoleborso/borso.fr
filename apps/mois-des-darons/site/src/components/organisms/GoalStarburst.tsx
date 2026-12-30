@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Icon } from '../atoms/Icon';
 import { Starburst } from '../atoms/Starburst';
 import { Sheet } from '../molecules/Sheet';
+import { selectGoalStarburstView } from './goal-starburst.core';
 import { GoalForm } from './GoalForm';
 
 interface GoalStarburstProps {
@@ -20,9 +21,10 @@ export function GoalStarburst({ goalPoints, phase, isChangeable = false }: GoalS
   const [isPicking, setIsPicking] = useState(false);
 
   const isMissing = goalPoints === null;
-  const canChange = isChangeable && phase === 'before';
-  const isLocked = isChangeable && phase === 'running';
-  if (!isMissing && !canChange) {
+  const view = selectGoalStarburstView({ goalPoints, phase, isChangeable });
+  const isLocked = view === 'locked';
+  if (view === 'hidden') return null;
+  if (view !== 'pickable') {
     return (
       <span className="relative">
         <Starburst label={t('goal.label')}>{goalPoints}</Starburst>
@@ -38,7 +40,6 @@ export function GoalStarburst({ goalPoints, phase, isChangeable = false }: GoalS
       </span>
     );
   }
-  if (phase === 'over') return null;
   return (
     <>
       <button

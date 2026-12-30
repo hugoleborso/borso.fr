@@ -8,6 +8,7 @@ import { composeClassName } from '../atoms/class-name.utils';
 import { Icon, type IconName } from '../atoms/Icon';
 import { MeanderRail, type MeanderRailProps } from '../atoms/MeanderRail';
 import { PRESSABLE_CLASS_NAME, usePressGesture } from '../../lib/press-gesture.hook';
+import { describeTodoRowText } from './todo-row.core';
 
 export type TodoRowNoteTone = 'muted' | 'danger';
 
@@ -25,8 +26,6 @@ export interface TodoRowLink {
   readonly href: string;
   readonly label: string;
 }
-
-const WRAPPED_TEXT_LENGTH = 110;
 
 const NOTE_CLASS_NAME: Readonly<Record<TodoRowNoteTone, string>> = {
   muted: 'text-ink-muted',
@@ -53,20 +52,20 @@ export interface TodoRowProps {
 
 function WholeOnDemand({
   text,
-  notes,
+  readerLines,
   preview,
 }: {
   readonly text: string;
-  readonly notes: readonly TodoRowNote[];
+  readonly readerLines: readonly string[] | null;
   readonly preview: JSX.Element;
 }): JSX.Element {
-  if (notes.every((note) => note.text.length <= WRAPPED_TEXT_LENGTH)) return preview;
+  if (readerLines === null) return preview;
   return (
     <div className="flex flex-col max-h-36">
       <LongText
         title={text}
         titleLine={preview}
-        whole={[text, ...notes.map((note) => note.text)].map((line) => (
+        whole={readerLines.map((line) => (
           <p key={line} className="m-0 mb-3 text-reading wrap-anywhere">
             {line}
           </p>
@@ -134,6 +133,7 @@ export function TodoRow({
     ...(onDelete === undefined ? {} : { onSwipeLeft: onDelete }),
     ...(onLongPress === undefined ? {} : { onLongPress }),
   });
+  const { isTextCut, readerLines } = describeTodoRowText(text, notes);
   const isSwipingRight = press.swipeOffset > 0;
   const isSwipingLeft = press.swipeOffset < 0;
   return (
@@ -175,7 +175,7 @@ export function TodoRow({
         <div className="min-w-0 flex-1">
           <WholeOnDemand
             text={text}
-            notes={notes}
+            readerLines={readerLines}
             preview={
               <button
                 type="button"
@@ -187,7 +187,7 @@ export function TodoRow({
                   <span
                     className={composeClassName(
                       isDone ? 'text-ink-muted line-through' : 'text-ink',
-                      text.length > WRAPPED_TEXT_LENGTH && 'line-clamp-3',
+                      isTextCut && 'line-clamp-3',
                     )}
                   >
                     {text}

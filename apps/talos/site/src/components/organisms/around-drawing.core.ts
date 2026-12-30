@@ -126,3 +126,13 @@ export function fadeColor(color: string, opacity: number): string {
   }
   return color.replace(RGB_COLOR_PATTERN, `rgba($1, ${String(opacity)})`);
 }
+
+interface PushedGraph {
+  readonly instance: unknown;
+  readonly data: unknown;
+}
+
+export function isGraphPushed(pushed: PushedGraph | null, next: PushedGraph): boolean {
+  if (pushed === null) return false;
+  return pushed.instance === next.instance && pushed.data === next.data;
+}

@@ -1,4 +1,9 @@
-import { type FocusItem, focusTitleSchema, MAXIMUM_FOCUS_ITEMS } from '@domain/focus.core';
+import {
+  type FocusItem,
+  focusTitleSchema,
+  isFocusOverloaded,
+  MAXIMUM_FOCUS_ITEMS,
+} from '@domain/focus.core';
 import { foldForSearch } from '@domain/search.core';
 import { addDaysToIsoDay } from '../../lib/calendar-day.utils';
 
@@ -88,8 +93,27 @@ export function selectRank(kept: readonly FocusCandidateShape[], title: string):
   return position === -1 ? null : position + 1;
 }
 
-export function canValidateSelection(kept: readonly FocusCandidateShape[]): boolean {
-  return kept.length > 0;
+export interface FocusFormFacts {
+  readonly list: readonly FocusCandidateShape[];
+  readonly kept: readonly FocusCandidateShape[];
+  readonly isReadMissing: boolean;
+  readonly isCurrentFocusUnknown: boolean;
+  readonly isSending: boolean;
+}
+
+export interface FocusFormView {
+  readonly isOverloaded: boolean;
+  readonly isEmptyNoteShown: boolean;
+  readonly canValidate: boolean;
+}
+
+export function describeFocusForm(facts: FocusFormFacts): FocusFormView {
+  const { list, kept, isReadMissing, isCurrentFocusUnknown, isSending } = facts;
+  return {
+    isOverloaded: isFocusOverloaded(kept.length),
+    isEmptyNoteShown: list.length === 0 && !isReadMissing,
+    canValidate: kept.length > 0 && !isCurrentFocusUnknown && !isSending,
+  };
 }
 
 export function readOwnTitle(

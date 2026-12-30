@@ -8,11 +8,16 @@ import {
 
 describe('selectAuthStep', () => {
   it('asks for the bootstrap code before the first passkey exists', () => {
-    expect(selectAuthStep(false)).toBe('register');
+    expect(selectAuthStep({ data: { registered: false } }, true)).toBe('register');
   });
 
   it('asks for the passkey once one is registered', () => {
-    expect(selectAuthStep(true)).toBe('sign-in');
+    expect(selectAuthStep({ data: { registered: true } }, true)).toBe('sign-in');
+  });
+
+  it('offers nothing before the session is read, nor to a browser without passkeys', () => {
+    expect(selectAuthStep({ data: undefined }, true)).toBeNull();
+    expect(selectAuthStep({ data: { registered: true } }, false)).toBeNull();
   });
 });
 
@@ -54,7 +59,11 @@ describe('selectAuthErrorKey', () => {
 
 describe('canSubmitBootstrapCode', () => {
   it('needs a code that is not blank', () => {
-    expect(canSubmitBootstrapCode(' 1234 ')).toBe(true);
-    expect(canSubmitBootstrapCode('  ')).toBe(false);
+    expect(canSubmitBootstrapCode(' 1234 ', false)).toBe(true);
+    expect(canSubmitBootstrapCode('  ', false)).toBe(false);
+  });
+
+  it('is sent once', () => {
+    expect(canSubmitBootstrapCode('1234', true)).toBe(false);
   });
 });

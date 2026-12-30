@@ -24,6 +24,7 @@ import {
   replaceWith,
   usePlace,
 } from '../lib/navigation.store';
+import { isReadMissing } from '../lib/queries/failed-reads.core';
 import { useSuccesses } from '../lib/queries/successes.queries';
 import { useTasks } from '../lib/queries/tasks.queries';
 import type { ScreenPageProps } from './screen-page.types';
@@ -63,7 +64,7 @@ export function TasksPage({ member, competition }: ScreenPageProps) {
 
   const renderTasks = () => {
     if (tasks.data === undefined || successes.data === undefined) {
-      const hasFailed = tasks.isError || successes.isError;
+      const hasFailed = isReadMissing([tasks, successes]);
       return hasFailed ? (
         <LoadFailure
           onRetry={() => {

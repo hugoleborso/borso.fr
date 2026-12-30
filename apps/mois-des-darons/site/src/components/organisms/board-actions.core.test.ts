@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { buildBoardContent, buildNumber } from '../../../../test/board-content-utils';
-import { canDeleteBoard, findVersionToDecide, selectProposalStep } from './board-actions.core';
+import {
+  canDeleteBoard,
+  findVersionToDecide,
+  selectProposalOffer,
+  selectProposalStep,
+} from './board-actions.core';
 
 const CONTENT = buildBoardContent({ name: 'Qui dort ?' });
 const OTHER = buildBoardContent({ name: 'Qui ronfle ?' });
@@ -55,5 +60,17 @@ describe('findVersionToDecide', () => {
     expect(findVersionToDecide(board, { ...ADMIN, isAdmin: false })).toBeNull();
     expect(findVersionToDecide(board, { ...ADMIN, phase: 'over' })).toBeNull();
     expect(findVersionToDecide(board, { ...ADMIN, phase: 'before' })).toBe('v1');
+  });
+});
+
+describe('selectProposalOffer', () => {
+  it.each([
+    ['ready', false, 'open'],
+    ['ready', true, 'locked'],
+    ['incomplete', false, 'locked'],
+    ['nothing-new', false, 'hidden'],
+    ['nothing-new', true, 'hidden'],
+  ] as const)('draws a board %s, while it is sent: %s', (step, isPending, offer) => {
+    expect(selectProposalOffer(step, isPending)).toBe(offer);
   });
 });

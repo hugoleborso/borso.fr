@@ -97,7 +97,7 @@ function RegisterStep({ onAttempt, onSignedIn, onFailure }: StepProps): JSX.Elem
             type="submit"
             variant="primary"
             size="lg"
-            disabled={isSubmitting || !canSubmitBootstrapCode(code)}
+            disabled={!canSubmitBootstrapCode(code, isSubmitting)}
           >
             {t('auth.register.submit')}
           </Button>
@@ -116,9 +116,10 @@ export function AuthPanel(): JSX.Element {
   const session = useSession();
   const [failure, setFailure] = useState<AuthFailure | undefined>(undefined);
   const isSupported = isPasskeySupported();
-  const Step = STEP_VIEW[selectAuthStep(session.data?.registered === true)];
+  const step = selectAuthStep(session, isSupported);
   if (session.data?.signedIn === true) return <Navigate to="/" replace />;
 
+  const Step = step === null ? null : STEP_VIEW[step];
   return (
     <CenteredScreen>
       <div className="w-full max-w-sm flex flex-col gap-4">
@@ -129,7 +130,7 @@ export function AuthPanel(): JSX.Element {
         </div>
         {session.isPending ? <Spinner label={t('common.loading')} /> : null}
         {isSupported ? null : <Notice tone="danger">{t('auth.unsupported')}</Notice>}
-        {session.isSuccess && isSupported ? (
+        {Step === null ? null : (
           <Step
             onAttempt={() => {
               setFailure(undefined);
@@ -141,7 +142,7 @@ export function AuthPanel(): JSX.Element {
               setFailure(readAuthFailure(error));
             }}
           />
-        ) : null}
+        )}
         {failure === undefined ? null : (
           <Notice tone="danger">{t(selectAuthErrorKey(failure))}</Notice>
         )}

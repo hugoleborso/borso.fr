@@ -12,7 +12,7 @@ import { usePage } from '../../lib/queries/brain.queries';
 import { readTitleText } from '../../lib/plain-text.core';
 import { normalisePagePath } from '../../lib/wikilinks.core';
 import { blankTitleLine } from './brain-page-title.core';
-import { mergeSources, readSourceList } from './source-reference.core';
+import { describeCommitmentTabs } from './commitment-tabs.core';
 import { SourceList } from './SourceList';
 
 const NOT_FOUND_STATUS = 404;
@@ -73,21 +73,19 @@ export function CommitmentWithSources({
 }: CommitmentWithSourcesProps): JSX.Element {
   const { t } = useTranslation();
   const page = usePage(normalisePagePath(path));
-  const sources = mergeSources(ownSource, readSourceList(page.data?.frontMatter.sources));
-  const isTitleAlone =
-    isTitleAbove && page.data !== undefined && blankTitleLine(page.data.markdown).trim() === '';
+  const { isTextShown, sources } = describeCommitmentTabs(page.data, ownSource, isTitleAbove);
   return (
     <ContentTabs
       tabs={[
-        ...(isTitleAlone
-          ? []
-          : [
+        ...(isTextShown
+          ? [
               {
                 value: 'commitment',
                 label: t('detail.commitment'),
                 content: <CommitmentText path={path} isTitleAbove={isTitleAbove} />,
               },
-            ]),
+            ]
+          : []),
         ...(sources.length === 0
           ? []
           : [

@@ -1,4 +1,4 @@
-import { MAXIMUM_FOCUS_ITEMS } from '@domain/focus.core';
+import { MAXIMUM_FOCUS_ITEMS, RECOMMENDED_FOCUS_ITEMS } from '@domain/focus.core';
 import { foldForSearch } from '@domain/search.core';
 
 export interface TitledItem {
@@ -16,6 +16,7 @@ export interface PagedTopic extends TitledItem {
 export interface MatchedFocusItem<Item, Topic> {
   readonly item: Item;
   readonly topic: Topic | null;
+  readonly isBeyondRecommended: boolean;
 }
 
 export interface TopicTodo {
@@ -39,7 +40,7 @@ export function matchFocusTopics<Item extends FocusItemShape, Topic extends Page
   return items
     .filter(hasTitle)
     .slice(0, MAXIMUM_FOCUS_ITEMS)
-    .map((item) => ({
+    .map((item, index) => ({
       item,
       topic:
         topics.find((topic) =>
@@ -47,6 +48,7 @@ export function matchFocusTopics<Item extends FocusItemShape, Topic extends Page
             ? foldTitle(topic.title) === foldTitle(item.title)
             : topic.page === item.topic,
         ) ?? null,
+      isBeyondRecommended: index >= RECOMMENDED_FOCUS_ITEMS,
     }));
 }
 

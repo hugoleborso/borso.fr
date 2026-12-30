@@ -13,9 +13,9 @@ describe('matchFocusTopics', () => {
         [SERRE, ATLAS, { ...ATLAS, page: 'second-brain/projets/doublon' }],
       ),
     ).toStrictEqual([
-      { item: { title: ' revue atlas ' }, topic: ATLAS },
-      { item: { title: 'Révue Atlas' }, topic: ATLAS },
-      { item: { title: 'Revue Atlas 2' }, topic: null },
+      { item: { title: ' revue atlas ' }, topic: ATLAS, isBeyondRecommended: false },
+      { item: { title: 'Révue Atlas' }, topic: ATLAS, isBeyondRecommended: false },
+      { item: { title: 'Revue Atlas 2' }, topic: null, isBeyondRecommended: false },
     ]);
   });
 
@@ -29,8 +29,12 @@ describe('matchFocusTopics', () => {
         [SERRE, ATLAS],
       ),
     ).toStrictEqual([
-      { item: { title: 'Autre nom', topic: ATLAS.page }, topic: ATLAS },
-      { item: { title: 'Serre', topic: 'second-brain/projets/disparu' }, topic: null },
+      { item: { title: 'Autre nom', topic: ATLAS.page }, topic: ATLAS, isBeyondRecommended: false },
+      {
+        item: { title: 'Serre', topic: 'second-brain/projets/disparu' },
+        topic: null,
+        isBeyondRecommended: false,
+      },
     ]);
   });
 
@@ -52,6 +56,15 @@ describe('matchFocusTopics', () => {
         [],
       ).map((matched) => matched.item.title),
     ).toStrictEqual(['Un', 'Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Sept', 'Huit']);
+  });
+});
+
+describe('the recommended number of focus items', () => {
+  it('sets apart every item past the third', () => {
+    const focusItems = ['Un', 'Deux', 'Trois', 'Quatre'].map((title) => ({ title }));
+    expect(
+      matchFocusTopics(focusItems, []).map((matched) => matched.isBeyondRecommended),
+    ).toStrictEqual([false, false, false, true]);
   });
 });
 

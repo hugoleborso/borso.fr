@@ -1,3 +1,4 @@
+import type { CompetitionPhase } from '@domain/competition.types';
 import type { ScreenName } from '../../lib/navigation.core';
 
 const TEAM_ADDRESS_NAME = 'equipe';
@@ -29,4 +30,8 @@ export function selectMePlace(view: MeView): (typeof PLACE_BY_VIEW)[MeView] {
 export function selectPanelBesideMe(view: MeView, isAdmin: boolean): MePanel {
   if (view !== 'me') return view;
   return isAdmin ? 'team' : 'assistant';
+}
+
+export function canBeAlerted(isAdmin: boolean, phase: CompetitionPhase): boolean {
+  return isAdmin && phase !== 'over';
 }

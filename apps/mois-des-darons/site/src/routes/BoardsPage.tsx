@@ -6,10 +6,10 @@ import { PageHeader } from '../components/molecules/PageHeader';
 import { findVersionToDecide } from '../components/organisms/board-actions.core';
 import {
   type BoardVersion,
-  type OpenedBoard,
   canCompose,
-  findOpenedBoard,
+  followOpenedBoard,
   getVersionAddressName,
+  type ShownBoard,
 } from '../components/organisms/board-faces.core';
 import { BoardList } from '../components/organisms/BoardList';
 import { BoardComposer } from '../components/organisms/BoardComposer';
@@ -24,14 +24,11 @@ import type { ScreenPageProps } from './screen-page.types';
 export function BoardsPage({ member, competition }: ScreenPageProps) {
   const { t } = useTranslation();
   const place = usePlace();
-  const { boardId, boardVersion, componentId } = place;
+  const { boardId, componentId } = place;
   const boards = useBoards();
   const [decisionFailure, setDecisionFailure] = useState<unknown>(null);
-  const [lastShown, setLastShown] = useState<Pick<OpenedBoard, 'id' | 'version'> | null>(null);
-  const isStillOpen = lastShown?.id === boardId;
-  const askedVersion = isStillOpen ? getVersionAddressName(lastShown.version) : boardVersion;
-  const opened = findOpenedBoard(boards.data?.boards ?? [], boardId, askedVersion);
-  const hasMoved = opened?.id !== lastShown?.id || opened?.version !== lastShown?.version;
+  const [lastShown, setLastShown] = useState<ShownBoard | null>(null);
+  const { opened, hasMoved } = followOpenedBoard(boards.data?.boards ?? [], place, lastShown);
   if (hasMoved) setLastShown(opened);
 
   if (boardId !== null && boards.data === undefined) {

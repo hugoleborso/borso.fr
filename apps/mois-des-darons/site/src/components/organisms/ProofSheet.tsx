@@ -8,6 +8,7 @@ import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
 import { Portrait } from '../atoms/Portrait';
 import { Sheet } from '../molecules/Sheet';
+import { selectRefusalStep } from './refuse-success-form.core';
 import { RefuseSuccessForm } from './RefuseSuccessForm';
 import { FittedName } from '../atoms/FittedName';
 
@@ -25,6 +26,9 @@ export function ProofSheet({ success, canRefuse, isRefusing, onRefuse, onClose }
   const { id, task, declaredBy, points } = success;
   const { memberId, pseudo, photoVersion } = declaredBy;
   const hasPhoto = success.proof === 'visible';
+  const refusalStep = selectRefusalStep(canRefuse, isRefusing);
+  const isRefusalOffered = refusalStep === 'offered';
+  const isReasonAsked = refusalStep === 'asked';
   return (
     <Sheet title={task.title} width={hasPhoto ? 'photo' : 'form'} onClose={onClose}>
       {hasPhoto ? (
@@ -44,7 +48,7 @@ export function ProofSheet({ success, canRefuse, isRefusing, onRefuse, onClose }
         />
         <FittedName className="flex-1 text-[1.0625rem] font-bold">{pseudo}</FittedName>
         <span className="font-display text-3xl">{points}</span>
-        {canRefuse && !isRefusing ? (
+        {isRefusalOffered ? (
           <span className="grid basis-full lg:basis-auto">
             <Button
               variant="quiet"
@@ -58,7 +62,7 @@ export function ProofSheet({ success, canRefuse, isRefusing, onRefuse, onClose }
           </span>
         ) : null}
       </div>
-      {canRefuse && isRefusing ? <RefuseSuccessForm successId={id} onRefused={onClose} /> : null}
+      {isReasonAsked ? <RefuseSuccessForm successId={id} onRefused={onClose} /> : null}
     </Sheet>
   );
 }

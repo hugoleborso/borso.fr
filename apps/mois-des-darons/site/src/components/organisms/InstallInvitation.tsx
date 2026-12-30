@@ -6,13 +6,13 @@ import { storeInstallDismissal, useIsInstallDismissed } from '../../lib/install-
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
 import { InstallSteps } from '../molecules/InstallSteps';
-import { isInstallMissing } from './install-invitation.core';
+import { isInvitationShown } from './install-invitation.core';
 
 // @FollowsBlueprint organism-presentational
 export function InstallInvitation() {
   const { t } = useTranslation();
   const isDismissed = useIsInstallDismissed();
-  if (isDismissed || !isInstallMissing(readDeviceDisplay())) return null;
+  if (!isInvitationShown(readDeviceDisplay(), isDismissed)) return null;
   return (
     <aside
       data-install-invitation

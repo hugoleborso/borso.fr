@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildTodoCreation, buildTodoEdit, canCreateTodo } from './todo-form.core';
+import {
+  buildTodoCreation,
+  buildTodoEdit,
+  canCreateTodo,
+  selectRefusedDraft,
+} from './todo-form.core';
 
 describe('canCreateTodo', () => {
   it('needs a text that is not blank', () => {
@@ -60,5 +65,15 @@ describe('buildTodoEdit', () => {
     ).toStrictEqual({
       dueDate: '2026-10-09',
     });
+  });
+});
+
+describe('selectRefusedDraft', () => {
+  const refused = { text: 'Appeler Lucie', dueDate: '2026-10-09' };
+
+  it('gives a refused todo back to an empty field, and never over what was typed since', () => {
+    expect(selectRefusedDraft(refused, { text: '', dueDate: '' })).toBe(refused);
+    expect(selectRefusedDraft(refused, { text: 'Autre', dueDate: '' })).toBeNull();
+    expect(selectRefusedDraft(refused, { text: '', dueDate: '2026-10-10' })).toBeNull();
   });
 });

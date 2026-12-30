@@ -10,11 +10,7 @@ import { ListRow } from '../atoms/ListRow';
 import { Switch } from '../atoms/Switch';
 import { InstallSteps } from '../molecules/InstallSteps';
 import { Sheet } from '../molecules/Sheet';
-import {
-  isAlertsSwitchLocked,
-  selectAlertsNoteKey,
-  selectAlertsState,
-} from './push-permission.core';
+import { describeAlertsToggle } from './push-permission.core';
 
 // @FollowsBlueprint organism-mutation-panel
 export function AlertsToggle() {
@@ -22,10 +18,11 @@ export function AlertsToggle() {
   const [isInvited, setIsInvited] = useState(false);
   const alerts = useAreAlertsOn();
   const switchAlerts = useSwitchAlerts();
-  const state = selectAlertsState(readPushCapabilities(), alerts.data ?? false);
-  const noteKey = selectAlertsNoteKey(state);
-  const isInstallNeeded = state === 'needs-install';
-  const isUnread = state === 'off' && alerts.data === undefined;
+  const { noteKey, isOn, isDisabled, isInstallNeeded } = describeAlertsToggle({
+    capabilities: readPushCapabilities(),
+    isSubscribed: alerts.data,
+    isSwitching: switchAlerts.isPending,
+  });
   const failure = switchAlerts.error;
   const note = noteKey === null ? null : t(noteKey);
 
@@ -38,8 +35,8 @@ export function AlertsToggle() {
         end={
           <Switch
             label={t('alerts.label')}
-            isOn={state === 'on'}
-            isDisabled={isAlertsSwitchLocked(state) || switchAlerts.isPending || isUnread}
+            isOn={isOn}
+            isDisabled={isDisabled}
             onChange={(isWanted) => {
               if (isInstallNeeded) setIsInvited(true);
               else switchAlerts.mutate(isWanted);

@@ -57,3 +57,32 @@ const DONE_KEY_BY_LIMIT = {
 export function selectDoneLabelKey(limit: TaskLimit): (typeof DONE_KEY_BY_LIMIT)[TaskLimit] {
   return DONE_KEY_BY_LIMIT[limit];
 }
+
+export interface TaskDetailState {
+  readonly isDone: boolean;
+  readonly isChangingLimit: boolean;
+}
+
+export interface TaskDetailView {
+  readonly isLimitOpen: boolean;
+  readonly isLimitPanelShown: boolean;
+  readonly canDelete: boolean;
+  readonly voteSection: VoteSection;
+  readonly declarationStep: DeclarationStep;
+}
+
+// @FollowsBlueprint core-view-projection
+export function describeTaskDetail(
+  task: Task,
+  reader: TaskReader,
+  { isDone, isChangingLimit }: TaskDetailState,
+): TaskDetailView {
+  const isLimitOpen = canChangeLimit(task, reader);
+  return {
+    isLimitOpen,
+    isLimitPanelShown: isLimitOpen && isChangingLimit,
+    canDelete: canDeleteTask(task, reader) && !isChangingLimit,
+    voteSection: selectVoteSection(task, reader),
+    declarationStep: selectDeclarationStep(task, isDone, reader.phase),
+  };
+}

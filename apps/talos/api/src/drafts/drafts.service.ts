@@ -6,7 +6,8 @@ import {
   readContentFiles,
 } from '../content/content.service';
 import { formatParisDate } from '../helpers/calendar/paris-clock.utils';
-import { isTalosError, TalosError } from '../helpers/errors/talos-error.types';
+import { isMemoryConflict } from '../helpers/errors/error-response.core';
+import { TalosError } from '../helpers/errors/talos-error.types';
 import { attachPageTitles, readMemoryDraft, recordPwaChanges } from '../memory/memory-pwa.service';
 import {
   buildDraftPath,
@@ -79,7 +80,7 @@ async function editStoredDraft(
       change.now,
     );
   } catch (error) {
-    if (isTalosError(error) && error.code === 'memory-conflict') return { kind: 'conflict' };
+    if (isMemoryConflict(error)) return { kind: 'conflict' };
     throw error;
   }
   return fileEdit.outcome;

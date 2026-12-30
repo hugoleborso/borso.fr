@@ -10,7 +10,7 @@ import { openScreen } from '../lib/navigation.core';
 import { navigateTo } from '../lib/navigation.store';
 import type { SignedInMember } from '../lib/queries/account.queries';
 import { useAnswerConsent, useConsentRequest } from '../lib/queries/assistant-grants.queries';
-import { selectConsentView } from './consent.core';
+import { describeConsent } from './consent.core';
 
 interface ConsentPageProps {
   readonly member: SignedInMember;
@@ -22,13 +22,15 @@ export function ConsentPage({ member, query }: ConsentPageProps) {
   const { t } = useTranslation();
   const request = useConsentRequest(query);
   const answer = useAnswerConsent(query);
-  const view = selectConsentView({
+  const { step, isAnswered } = describeConsent({
     isDescribed: request.data !== undefined,
     readFailure: request.error,
     answerFailure: answer.error,
+    isAnswering: answer.isPending,
+    hasAnswered: answer.isSuccess,
   });
-  const isInvalid = view === 'invalid';
-  const contentByView = {
+  const isInvalid = step === 'invalid';
+  const contentByStep = {
     loading: null,
     unreachable: <LoadFailure onRetry={() => void request.refetch()} />,
     invalid: (
@@ -48,7 +50,7 @@ export function ConsentPage({ member, query }: ConsentPageProps) {
       <ConsentQuestion
         member={member}
         failure={answer.error}
-        isAnswered={answer.isPending || answer.isSuccess}
+        isAnswered={isAnswered}
         onAnswer={answer.mutate}
       />
     ),
@@ -65,7 +67,7 @@ export function ConsentPage({ member, query }: ConsentPageProps) {
         )
       }
     >
-      {contentByView[view]}
+      {contentByStep[step]}
     </EntranceLayout>
   );
 }

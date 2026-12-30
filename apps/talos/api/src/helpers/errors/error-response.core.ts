@@ -40,6 +40,10 @@ export function selectErrorResponse(failure: unknown): ErrorResponse {
   );
 }
 
+export function isMemoryConflict(failure: unknown): boolean {
+  return isTalosError(failure) && failure.code === 'memory-conflict';
+}
+
 export function isReportableFailure(failure: unknown): boolean {
   return selectErrorResponse(failure).status === UNEXPECTED_FAILURE_STATUS;
 }

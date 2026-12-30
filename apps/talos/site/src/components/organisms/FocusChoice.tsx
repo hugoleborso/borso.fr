@@ -1,5 +1,5 @@
 import type { PageTitles } from '@domain/markdown-page.core';
-import { type FocusItem, isFocusOverloaded, RECOMMENDED_FOCUS_ITEMS } from '@domain/focus.core';
+import { type FocusItem, RECOMMENDED_FOCUS_ITEMS } from '@domain/focus.core';
 import { useForm } from '@tanstack/react-form';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -23,7 +23,7 @@ import {
   addOwnCandidate,
   buildChoiceList,
   buildFocusItems,
-  canValidateSelection,
+  describeFocusForm,
   editHorizon,
   type FocusCandidateShape,
   type FocusChoices,
@@ -121,7 +121,13 @@ function FocusChoiceForm({
       formApi.reset();
     },
   });
-  const isOverloaded = isFocusOverloaded(kept.length);
+  const { isOverloaded, isEmptyNoteShown, canValidate } = describeFocusForm({
+    list,
+    kept,
+    isReadMissing: onRetry !== null,
+    isCurrentFocusUnknown,
+    isSending: replaceFocus.isPending,
+  });
   const weekStart = selectWeekStart(generatedAt);
   const progress = t('focus.choice.progress', {
     count: kept.length,
@@ -146,7 +152,7 @@ function FocusChoiceForm({
           <QueryState layout="row" isPending={isRetrying} onRetry={onRetry} />
         </div>
       )}
-      {list.length === 0 && onRetry === null ? (
+      {isEmptyNoteShown ? (
         <p className="m-0 py-2 text-body-sm text-ink-muted">{t('focus.choice.empty')}</p>
       ) : null}
       <ScrollingList className="flex flex-col flex-1 gap-[calc(var(--room)*2/3)] *:shrink-0">
@@ -195,7 +201,7 @@ function FocusChoiceForm({
         variant="primary"
         size="lg"
         className="w-full mt-(--room) mb-[calc(var(--room)*4/3)] shrink-0 short:mb-0"
-        disabled={isCurrentFocusUnknown || !canValidateSelection(kept) || replaceFocus.isPending}
+        disabled={!canValidate}
         onClick={() => {
           replaceFocus.mutate(
             { items: buildFocusItems(kept, editedHorizons) },

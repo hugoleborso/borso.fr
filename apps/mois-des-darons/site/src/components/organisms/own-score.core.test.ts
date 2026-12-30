@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { composeOwnScore } from './own-score.core';
+import { composeOwnScore, describeOwnPoster } from './own-score.core';
 
 function buildRanked(memberId: string, rank: number, points: number) {
   return { memberId, rank, points, pseudo: memberId, photoVersion: null, goalPoints: null };
@@ -38,5 +38,30 @@ describe('composeOwnScore', () => {
 
   it('leaves room for the title of the honours board', () => {
     expect(composeOwnScore('m1', [buildRanked('m1', 1, 10)], 'over').figureSize).toBe('medium');
+  });
+});
+
+describe('describeOwnPoster', () => {
+  const MEMBER = { id: 'm1', pseudo: 'MAMMOUTH MOQUEUR' };
+  const describeWith = (points: number) =>
+    describeOwnPoster(MEMBER, [buildRanked('m1', 1, points)], 'running');
+
+  it('writes the name alone until the standings are read', () => {
+    expect(describeOwnPoster(MEMBER, undefined, 'running')).toEqual({
+      nameFit: 'short',
+      score: null,
+    });
+  });
+
+  it('draws the score smaller from a thousand points, and the name from ten thousand', () => {
+    const scores = [999, 1_000, 9_999, 10_000].map(describeWith);
+    expect(scores.map(({ score }) => score?.figureSize)).toEqual([
+      'medium',
+      'small',
+      'small',
+      'small',
+    ]);
+    expect(scores.map(({ nameFit }) => nameFit)).toEqual(['short', 'short', 'short', 'medium']);
+    expect(scores[0]?.score?.points).toBe(999);
   });
 });

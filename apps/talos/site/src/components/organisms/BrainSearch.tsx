@@ -18,6 +18,7 @@ import { buildPageHref } from '../../lib/wikilinks.core';
 import { LatePages } from './LatePages';
 import { MemoryShortcuts } from './MemoryShortcuts';
 import {
+  describeBrainSearch,
   isSearchableQuery,
   normaliseSearchQuery,
   SEARCH_DEBOUNCE_MS,
@@ -34,7 +35,8 @@ export function BrainSearch(): JSX.Element {
   const { settledValue, settleLater } = useSettledValue('', SEARCH_DEBOUNCE_MS);
   const query = normaliseSearchQuery(settledValue);
   const isSearchable = isSearchableQuery(query);
-  const searchHits = useBrainSearch(query, isSearchable);
+  const search = useBrainSearch(query, isSearchable);
+  const { isFailureShown, isLoading, hits } = describeBrainSearch(isSearchable, search);
 
   return (
     <div className={ROOM_CLASS_NAME}>
@@ -83,14 +85,14 @@ export function BrainSearch(): JSX.Element {
             <MemoryShortcuts />
           </>
         )}
-        {isSearchable && searchHits.isError ? (
-          <QueryState isPending={false} onRetry={() => void searchHits.refetch()} />
+        {isFailureShown ? (
+          <QueryState isPending={false} onRetry={() => void search.refetch()} />
         ) : null}
-        {isSearchable && searchHits.isPending ? <Spinner label={t('common.loading')} /> : null}
-        {isSearchable && searchHits.data !== undefined ? (
+        {isLoading ? <Spinner label={t('common.loading')} /> : null}
+        {hits === null ? null : (
           <Card padding="none" className="px-4">
             <ul className="m-0 p-0 list-none">
-              {searchHits.data.map((result) => (
+              {hits.map((result) => (
                 <SearchResultRow
                   key={result.path}
                   href={buildPageHref(result.path)}
@@ -105,14 +107,14 @@ export function BrainSearch(): JSX.Element {
                   }}
                 />
               ))}
-              {searchHits.data.length === 0 ? (
+              {hits.length === 0 ? (
                 <li>
                   <EmptyState icon="search" label={t('brain.search.empty')} />
                 </li>
               ) : null}
             </ul>
           </Card>
-        ) : null}
+        )}
       </div>
     </div>
   );

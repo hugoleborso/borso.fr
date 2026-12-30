@@ -1,10 +1,15 @@
+import type { QueryRead } from '@borso/shared/query-cache/query-read';
 import type { ParseKeys } from 'i18next';
 
 export type AuthStep = 'register' | 'sign-in';
 
 // @FollowsBlueprint core-view-intent
-export function selectAuthStep(isRegistered: boolean): AuthStep {
-  return isRegistered ? 'sign-in' : 'register';
+export function selectAuthStep(
+  session: QueryRead<{ readonly registered: boolean }>,
+  isPasskeySupported: boolean,
+): AuthStep | null {
+  if (!isPasskeySupported || session.data === undefined) return null;
+  return session.data.registered ? 'sign-in' : 'register';
 }
 
 export interface FailedAuthRequest {
@@ -46,6 +51,6 @@ export function selectAuthErrorKey(failure: AuthFailure): ParseKeys {
   return REFUSED_KEY_BY_REQUEST[failure.request];
 }
 
-export function canSubmitBootstrapCode(code: string): boolean {
-  return code.trim().length > 0;
+export function canSubmitBootstrapCode(code: string, isSubmitting: boolean): boolean {
+  return code.trim() !== '' && !isSubmitting;
 }

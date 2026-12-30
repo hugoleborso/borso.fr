@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { selectWholeLinesHeight } from './whole-lines.core';
+import {
+  isBelowTheCut,
+  isTextClipped,
+  isWiderThanItsFrame,
+  selectWholeLinesHeight,
+} from './whole-lines.core';
 
 const LINES = [
   { top: 4, bottom: 24 },
@@ -47,5 +52,28 @@ describe('selectWholeLinesHeight', () => {
 
   it('never goes below zero', () => {
     expect(selectWholeLinesHeight([{ top: -3, bottom: 17 }], [], 10)).toBe(0);
+  });
+});
+
+describe('isTextClipped', () => {
+  it('counts the place of the hint as room, and forgives one pixel of rounding', () => {
+    const room = { frameHeight: 100, hintHeight: 20 };
+    expect(isTextClipped({ ...room, contentHeight: 121 })).toBe(false);
+    expect(isTextClipped({ ...room, contentHeight: 122 })).toBe(true);
+  });
+});
+
+describe('isWiderThanItsFrame', () => {
+  it('holds from the first pixel out', () => {
+    expect(isWiderThanItsFrame({ scrollWidth: 300, clientWidth: 300 })).toBe(false);
+    expect(isWiderThanItsFrame({ scrollWidth: 301, clientWidth: 300 })).toBe(true);
+  });
+});
+
+describe('isBelowTheCut', () => {
+  it('keeps a link whose first line shows whole, and one that is not drawn', () => {
+    expect(isBelowTheCut({ top: 4, bottom: 24 }, 24)).toBe(false);
+    expect(isBelowTheCut({ top: 4, bottom: 24 }, 23)).toBe(true);
+    expect(isBelowTheCut(undefined, 24)).toBe(false);
   });
 });

@@ -8,6 +8,7 @@ import { useUploadPhoto } from '../../lib/queries/photos.queries';
 import { FailureNote } from '../atoms/FailureNote';
 import { Portrait } from '../atoms/Portrait';
 import { PhotoSourceButton } from '../molecules/PhotoSourceButton';
+import { describePortraitSend } from './portrait-picker.core';
 
 interface PortraitPickerProps {
   readonly member: SignedInMember;
@@ -19,7 +20,7 @@ export function PortraitPicker({ member, isFrozen }: PortraitPickerProps) {
   const { t } = useTranslation();
   const uploadPhoto = useUploadPhoto();
   const changePortrait = useChangePortrait();
-  const isPending = uploadPhoto.isPending || changePortrait.isPending;
+  const { isPending, error } = describePortraitSend(uploadPhoto, changePortrait);
 
   const send = (file: File) => {
     changePortrait.reset();
@@ -62,7 +63,7 @@ export function PortraitPicker({ member, isFrozen }: PortraitPickerProps) {
         data-portrait-failure=""
         className="block w-0 *:w-[calc(100vw-2.5rem)] empty:hidden lg:w-auto lg:*:w-auto"
       >
-        <FailureNote failure={uploadPhoto.error ?? changePortrait.error} />
+        <FailureNote failure={error} />
       </span>
     </div>
   );

@@ -7,7 +7,7 @@ import { Icon } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
 import { DISPLAY_LOCALE, formatShortDay } from '../../lib/calendar-day.utils';
 import { useCreateTodo } from '../../lib/queries/todos.queries';
-import { buildTodoCreation, canCreateTodo } from './todo-form.core';
+import { buildTodoCreation, canCreateTodo, selectRefusedDraft } from './todo-form.core';
 
 export interface TodoQuickAddProps {
   readonly list: TodoListName;
@@ -22,10 +22,10 @@ export function TodoQuickAdd({ list, placeholder }: TodoQuickAddProps): JSX.Elem
     defaultValues: { text: '', dueDate: '' },
     onSubmit: ({ value, formApi }) => {
       createTodo.mutateAsync(buildTodoCreation(value)).catch(() => {
-        const typedSince = formApi.state.values;
-        if (typedSince.text !== '' || typedSince.dueDate !== '') return;
-        formApi.setFieldValue('text', value.text);
-        formApi.setFieldValue('dueDate', value.dueDate);
+        const refused = selectRefusedDraft(value, formApi.state.values);
+        if (refused === null) return;
+        formApi.setFieldValue('text', refused.text);
+        formApi.setFieldValue('dueDate', refused.dueDate);
       });
       formApi.reset();
     },

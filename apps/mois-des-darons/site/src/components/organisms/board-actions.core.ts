@@ -1,6 +1,6 @@
+import { isBoardComplete } from '@domain/board-layout.core';
 import type { BoardContent } from '@domain/board.types';
 import type { CompetitionPhase } from '@domain/competition.types';
-import { INPUT_BOUNDS } from '@domain/input-bounds.core';
 import { hashKey } from '@tanstack/react-query';
 import type { OpenedBoard } from './board-faces.core';
 
@@ -15,11 +15,17 @@ export function selectProposalStep(
   content: BoardContent,
   { waiting, published }: Pick<OpenedBoard, 'waiting' | 'published'>,
 ): ProposalStep {
-  const hasName = content.name.trim().length >= INPUT_BOUNDS.boardNameLength.minimum;
-  if (!hasName || content.components.length === 0) return 'incomplete';
+  if (!isBoardComplete(content)) return 'incomplete';
   const lastSent = waiting?.content ?? published;
   const isAlreadySent = lastSent !== null && isSameContent(content, lastSent);
   return isAlreadySent ? 'nothing-new' : 'ready';
+}
+
+export type ProposalOffer = 'hidden' | 'locked' | 'open';
+
+export function selectProposalOffer(step: ProposalStep, isPending: boolean): ProposalOffer {
+  if (step === 'nothing-new') return 'hidden';
+  return step === 'incomplete' || isPending ? 'locked' : 'open';
 }
 
 export function canDeleteBoard({ published }: Pick<OpenedBoard, 'published'>): boolean {

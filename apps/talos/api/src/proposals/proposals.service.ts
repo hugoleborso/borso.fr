@@ -13,7 +13,8 @@ import {
   readContentFiles,
 } from '../content/content.service';
 import { formatParisMinute } from '../helpers/calendar/paris-clock.utils';
-import { isTalosError, TalosError } from '../helpers/errors/talos-error.types';
+import { isMemoryConflict } from '../helpers/errors/error-response.core';
+import { TalosError } from '../helpers/errors/talos-error.types';
 import {
   attachPageTitles,
   attachPageTitlesToOne,
@@ -78,7 +79,7 @@ async function editProposal<Outcome>(edit: ProposalEdit<Outcome>): Promise<Outco
       edit.now,
     );
   } catch (error) {
-    if (isTalosError(error) && error.code === 'memory-conflict') return edit.overtaken;
+    if (isMemoryConflict(error)) return edit.overtaken;
     throw error;
   }
   return fileEdit.outcome;
