@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  hasLeftTapRange,
+  isDragDue,
   isMainPress,
-  isTapOnSquare,
   isTrailingClick,
   locateAimedSquare,
   locateCell,
@@ -11,6 +10,7 @@ import {
   measureShift,
   placeOnSquare,
   selectBoardAim,
+  selectBoardTap,
 } from './board-pointer.utils';
 
 const BOX = { left: 10, top: 20, width: 800 };
@@ -83,20 +83,17 @@ describe('the square a drop aims at', () => {
 describe('a tap or a drag', () => {
   const start = { x: 100, y: 100 };
 
-  it('lets a finger tremble further than a mouse', () => {
-    expect(hasLeftTapRange(start, { x: 108, y: 100 }, 'touch')).toBe(false);
-    expect(hasLeftTapRange(start, { x: 100, y: 109 }, 'touch')).toBe(true);
-    expect(hasLeftTapRange(start, { x: 103, y: 100 }, 'mouse')).toBe(false);
-    expect(hasLeftTapRange(start, { x: 97, y: 97 }, 'mouse')).toBe(true);
-    expect(measureShift(start, { x: 97, y: 104 })).toEqual({ x: -3, y: 4 });
-  });
+  function pressWith(pointerType: string) {
+    return { start, square: 'a8', pointerType, wasSelected: false };
+  }
 
-  it('takes a release on the pressed square or within the tremble as a tap', () => {
-    const press = { start, square: 'e4', pointerType: 'touch' };
-    expect(isTapOnSquare(press, { x: 130, y: 100 }, 'e4')).toBe(true);
-    expect(isTapOnSquare(press, { x: 105, y: 100 }, 'f4')).toBe(true);
-    expect(isTapOnSquare(press, { x: 130, y: 100 }, 'f4')).toBe(false);
-    expect(isTapOnSquare(press, { x: 130, y: 100 }, null)).toBe(false);
+  it('drags your own piece once a finger moved further than it trembles, and a mouse sooner', () => {
+    expect(isDragDue(pressWith('touch'), { x: 108, y: 100 }, true)).toBe(false);
+    expect(isDragDue(pressWith('touch'), { x: 100, y: 109 }, true)).toBe(true);
+    expect(isDragDue(pressWith('mouse'), { x: 103, y: 100 }, true)).toBe(false);
+    expect(isDragDue(pressWith('mouse'), { x: 97, y: 97 }, true)).toBe(true);
+    expect(isDragDue(pressWith('mouse'), { x: 97, y: 97 }, false)).toBe(false);
+    expect(measureShift(start, { x: 97, y: 104 })).toEqual({ x: -3, y: 4 });
   });
 
   it('follows the first finger and the main button only', () => {
@@ -108,5 +105,52 @@ describe('a tap or a drag', () => {
   it('tells the click a release brings from a click of its own', () => {
     expect(isTrailingClick(1099, 1000)).toBe(true);
     expect(isTrailingClick(1100, 1000)).toBe(false);
+  });
+});
+
+describe('selectBoardTap', () => {
+  const atTheEdge = { x: 108, y: 60 };
+  const press = { start: atTheEdge, square: 'a8', pointerType: 'touch', wasSelected: false };
+  const release = {
+    press,
+    point: atTheEdge,
+    box: BOX,
+    orientation: 'white',
+    selectedSquare: 'a8',
+    isOwnPiece: true,
+    aimedSquares: [],
+  } as const;
+
+  it('takes a release on the pressed square, or within the tremble, as a tap', () => {
+    const tap = { square: 'a8', isChosenByThisPress: true };
+    expect(selectBoardTap({ ...release, point: { x: 20, y: 30 } })).toEqual(tap);
+    expect(selectBoardTap({ ...release, point: { x: 114, y: 60 } })).toEqual(tap);
+    expect(selectBoardTap({ ...release, point: { x: 150, y: 60 } })).toBeNull();
+    expect(selectBoardTap({ ...release, point: { x: 5000, y: 60 } })).toBeNull();
+  });
+
+  it('knows a piece this very press chose from one chosen before', () => {
+    expect(
+      selectBoardTap({ ...release, press: { ...press, wasSelected: true } })?.isChosenByThisPress,
+    ).toBe(false);
+    expect(selectBoardTap({ ...release, selectedSquare: 'e2' })?.isChosenByThisPress).toBe(false);
+  });
+
+  it('gives a tap beside a target to that target, unless it falls on your own piece', () => {
+    const aimed = { ...release, aimedSquares: ['b8'] };
+    expect(selectBoardTap({ ...aimed, isOwnPiece: false })).toEqual({
+      square: 'b8',
+      isChosenByThisPress: false,
+    });
+    expect(selectBoardTap(aimed)?.square).toBe('a8');
+  });
+
+  it('stays on the pressed square with no target near, even when a finger started off the board', () => {
+    const isOwnPiece = false;
+    expect(selectBoardTap({ ...release, isOwnPiece })?.square).toBe('a8');
+    const farStart = { ...press, start: { x: -5000, y: 60 } };
+    expect(
+      selectBoardTap({ ...release, isOwnPiece, press: farStart, point: atTheEdge })?.square,
+    ).toBe('a8');
   });
 });

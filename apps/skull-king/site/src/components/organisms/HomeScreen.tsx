@@ -11,18 +11,14 @@ import { useCreateGame } from '@site/lib/queries/game.queries';
 import { readRejectionCode } from '@borso/shared/http/rejection-code';
 import { selectCreateErrorKey } from '@site/lib/translation-keys.core';
 import {
-  canSeatAnother,
-  canStartGame,
+  describeHomeTable,
   replacePlayer,
   type RosterPlayer,
-  seatAccount,
   seatPlayer,
-  selectAbsentRegulars,
   selectFreeMark,
   selectNewSeatAvatar,
   selectTypedSeat,
   unseatPlayer,
-  withAccountFirst,
 } from '@site/lib/roster.core';
 import { loadLastPirate, loadRegulars, saveLastPirate, saveRegulars } from '@site/lib/roster.store';
 import { Button } from '../atoms/Button';
@@ -52,10 +48,12 @@ export function HomeScreen() {
   const account = useMe().data ?? null;
   const myGames = useMyGames(account !== null);
 
-  const accountSeat = seatAccount(account, regulars);
-  const seated = withAccountFirst(accountSeat, table);
-  const absentRegulars = selectAbsentRegulars(regulars, seated);
-  const canAdd = canSeatAnother(seated);
+  const { accountSeat, seated, offeredRegulars, canAdd, isStartBlocked } = describeHomeTable({
+    account,
+    regulars,
+    table,
+    isCreating: createGame.isPending,
+  });
   // eslint-disable-next-line borso/no-default-on-unread-data -- the button of the past games is drawn once there is one, no sentence says there is none
   const recentGames = sortNewestFirst(myGames.data ?? []);
   const shownRejection = isNaming ? null : readRejectionCode(createGame.error);
@@ -125,19 +123,17 @@ export function HomeScreen() {
               }}
             />
           ))}
-          {canAdd
-            ? absentRegulars.map((regular) => (
-                <RosterMark
-                  key={regular.name}
-                  player={regular}
-                  isSeated={false}
-                  label={t('home.addRegular', { name: regular.name })}
-                  onPress={() => {
-                    setTable(seatPlayer(table, regular));
-                  }}
-                />
-              ))
-            : null}
+          {offeredRegulars.map((regular) => (
+            <RosterMark
+              key={regular.name}
+              player={regular}
+              isSeated={false}
+              label={t('home.addRegular', { name: regular.name })}
+              onPress={() => {
+                setTable(seatPlayer(table, regular));
+              }}
+            />
+          ))}
           {canAdd ? (
             <li className="flex min-h-22.5 snap-start flex-col items-center">
               <Button
@@ -189,12 +185,7 @@ export function HomeScreen() {
 
       <div className="flex flex-col gap-4 px-4 short:gap-3">
         <ErrorNote code={shownRejection} selectKey={selectCreateErrorKey} />
-        <Button
-          variant="primary"
-          disabled={!canStartGame(seated) || createGame.isPending}
-          onClick={startGame}
-          className="w-full"
-        >
+        <Button variant="primary" disabled={isStartBlocked} onClick={startGame} className="w-full">
           <Glyph name="play" />
           {t('home.play')}
         </Button>

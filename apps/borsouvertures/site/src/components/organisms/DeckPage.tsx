@@ -11,10 +11,10 @@ import { IconButton } from '@/components/molecules/IconButton';
 import type { CalendarDay } from '@domain/calendar-day.core';
 import { findDeck, hasMovesToPlay } from '@/decks/card.core';
 import type { BuiltDeck } from '@/decks/deck.utils';
+import { type DeckSection, describeDeckPage } from '@/decks/deck-page.core';
 import { selectDeckName } from '@/decks/idea.utils';
 import { openScreen } from '@/navigation/navigation.store';
 import { deckGameMachine } from '@/opponent/deck-game-machine.setup';
-import { isDeckGameOn } from '@/opponent/deck-game-machine.utils';
 import { buildDeckPreviewFen } from '@/openings/previews.utils';
 import { type DeckProgress, findDeckProgress } from '@/review/daily-plan.core';
 import { type DeckActionKind, selectDeckAction } from '@/review/line-progress.core';
@@ -25,13 +25,9 @@ import { DeckGame } from './DeckGame';
 import { DeckGameStart } from './DeckGameStart';
 import type { AppScreenProps } from './screen.types';
 
-type DeckSection = 'lines' | 'traps' | 'play';
-
 const DECK_TABS_ID = 'deck';
 
 const PAGE_CLASS = 'flex flex-col gap-4 sideways:gap-1.5 w-full max-w-xl mx-auto lg:max-w-none';
-
-const DECK_SECTIONS = ['lines', 'traps', 'play'] as const satisfies readonly DeckSection[];
 
 const SECTION_LABEL_KEY_BY_SECTION = {
   lines: 'decks.sections.lines',
@@ -166,7 +162,13 @@ export function DeckPage({ decks, deckId }: AppScreenProps) {
     i18n.getResource(i18n.language, 'translation', deck.nameKey),
     deck.nameKey,
   );
-  if (deck.lines.length === 0) {
+  const { body, sections, hasTraps } = describeDeckPage({
+    deck,
+    progress: deckProgress,
+    game,
+    shownSection,
+  });
+  if (body === 'cards') {
     return (
       <div className={PAGE_CLASS}>
         <DeckHeader deck={deck} name={name} />
@@ -174,15 +176,14 @@ export function DeckPage({ decks, deckId }: AppScreenProps) {
       </div>
     );
   }
-  if (shownSection === 'play' && isDeckGameOn(game, deck.id)) {
+  if (body === 'game') {
     return <DeckGame deck={deck} deckName={name} snapshot={game} />;
   }
-  const hasTraps = deckProgress.cardIds.length > 0;
   return (
     <div className={PAGE_CLASS}>
       <DeckHeader deck={deck} name={name} />
       <SectionTabs
-        tabs={DECK_SECTIONS.filter((section) => section !== 'traps' || hasTraps).map((section) => ({
+        tabs={sections.map((section) => ({
           id: section,
           label: t(SECTION_LABEL_KEY_BY_SECTION[section]),
         }))}

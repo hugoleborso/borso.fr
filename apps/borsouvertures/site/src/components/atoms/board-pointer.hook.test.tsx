@@ -370,6 +370,30 @@ describe('a press that is no plain tap nor drag', () => {
   });
 });
 
+describe('the right button of the mouse', () => {
+  it('marks a square, until the next tap', () => {
+    render(buildBoard({}));
+    const square = getSquare('d4');
+    fireEvent.mouseDown(square, { button: 2 });
+    fireEvent.mouseUp(square, { button: 2 });
+    expect(readColour('d4')).toBe('rgba(213, 43, 30, 0.6)');
+    fireEvent.mouseDown(square, { button: 0 });
+    fireEvent.mouseUp(square, { button: 0 });
+    fireEvent.click(square);
+    expect(readColour('d4')).toBe('');
+  });
+
+  it('marks nothing unless it is both pressed and released there', () => {
+    render(buildBoard({}));
+    const square = getSquare('d4');
+    fireEvent.mouseDown(square, { button: 0 });
+    fireEvent.mouseUp(square, { button: 2 });
+    fireEvent.mouseDown(square, { button: 2 });
+    fireEvent.mouseUp(square, { button: 0 });
+    expect(readColour('d4')).toBe('');
+  });
+});
+
 describe('a move played while the opponent answers', () => {
   it('waits on the board, then plays once the answer has landed', () => {
     vi.useFakeTimers();

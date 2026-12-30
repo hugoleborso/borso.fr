@@ -2,6 +2,7 @@ import { MAXIMUM_BID_BANANAS, MINIMUM_BID_BANANAS, refuseBid } from '@domain/bid
 import { useForm } from '@tanstack/react-form';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import { isBidHeldBack } from '@site/lib/game-phase.core';
 import { useSpeechBid } from '@site/lib/speech-bid.hook';
 import { FreeGap } from '../atoms/FreeGap';
 import { ChunkyButton } from '../atoms/ChunkyButton';
@@ -140,7 +141,11 @@ export function BidPad({ onBid, submitting }: BidPadProps) {
               tone="leaf"
               size="medium"
               className="w-full flex-1"
-              disabled={submitting || !canSubmit || amount === ''}
+              disabled={isBidHeldBack({
+                typedAmount: amount,
+                isAmountValid: canSubmit,
+                isSending: submitting,
+              })}
             >
               {submitting ? t('game.submittingBid') : t('game.submitBid')}
             </ChunkyButton>

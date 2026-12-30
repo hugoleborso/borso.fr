@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { BroadcastGame } from '@site/lib/game-broadcast.core';
-import { sortByStashDescending } from '@site/lib/game-summary.core';
-import { isLastRoundShowing } from '@site/lib/game-phase.core';
+import { describeGameBoard } from '@site/lib/game-phase.core';
 import { FreeGap } from '../atoms/FreeGap';
 import { CrateCard } from '../molecules/CrateCard';
 import { PlayerCard } from '../molecules/PlayerCard';
@@ -30,9 +29,7 @@ export function GameBoard({
   onBid,
 }: GameBoardProps) {
   const { t } = useTranslation();
-  const isYouHaveBid = game.viewerBid !== null;
-  const isBidExpected = areYouSeated && !isYouHaveBid;
-  const isRevealShowing = isLastRoundShowing(game.lastRound !== null, isYouHaveBid);
+  const { isBidExpected, isRevealShowing, players } = describeGameBoard(game, areYouSeated);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-1.5 short:gap-0">
@@ -45,7 +42,7 @@ export function GameBoard({
       />
 
       <FreeGap />
-      {isYouHaveBid ? (
+      {game.viewerBid === null ? null : (
         <section className="shrink-0 rounded-chunk border-[3px] border-ink bg-leaf-soft px-4 py-2 text-center shadow-chunk">
           <p className="text-tiny font-extrabold uppercase tracking-widest text-ink-soft">
             {t('game.yourBid')}
@@ -53,7 +50,7 @@ export function GameBoard({
           <p className="text-4xl font-black leading-none tabular-nums">{game.viewerBid}</p>
           <p className="mt-1 text-xs font-bold text-ink-soft">{t('game.waiting')}</p>
         </section>
-      ) : null}
+      )}
       {isBidExpected ? <BidPad onBid={onBid} submitting={submitting} /> : null}
 
       <FreeGap />
@@ -61,16 +58,15 @@ export function GameBoard({
         <RoundReveal game={game} />
       ) : (
         <ul className="grid min-h-0 flex-1 auto-rows-min grid-cols-2 content-start narrow:grid-cols-1 gap-1 short:flex-none">
-          {sortByStashDescending(game.players).map((player) => (
+          {players.map((player) => (
             <PlayerCard
               key={player.id}
               nickname={player.nickname}
               avatar={player.avatar}
               stashBananas={player.stashBananas}
               isHost={player.isHost}
-              isYou={player.id === game.viewerId}
-              hasBid={player.hasBid}
-              showBidState
+              isYou={player.isYou}
+              isAsleep={player.isAsleep}
             />
           ))}
         </ul>

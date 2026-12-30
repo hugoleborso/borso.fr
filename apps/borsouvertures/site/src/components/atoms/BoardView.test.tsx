@@ -217,32 +217,6 @@ describe('BoardView taps and drops', () => {
     renderPlayableBoard({ fen: WHITE_IN_CHECK });
     expect(readSquareLayer('e1').backgroundImage).toContain('213, 43, 30');
   });
-
-  it('marks a square on a right click and clears it on the next tap', () => {
-    renderPlayableBoard();
-    const square = document.querySelector('[data-square="d4"]');
-    if (square === null) throw new Error('no square d4');
-    fireEvent.mouseDown(square, { button: 2 });
-    fireEvent.mouseUp(square, { button: 2 });
-    expect(readSquareLayer('d4').backgroundColor).toBe('rgba(213, 43, 30, 0.6)');
-    fireEvent.mouseDown(square, { button: 0 });
-    fireEvent.mouseUp(square, { button: 0 });
-    tapSquare('d4');
-    expect(readSquareLayer('d4').backgroundColor).toBe('');
-  });
-});
-
-describe('BoardView marks', () => {
-  it('marks nothing unless the right button is both pressed and released there', () => {
-    renderPlayableBoard();
-    const square = document.querySelector('[data-square="d4"]');
-    if (square === null) throw new Error('no square d4');
-    fireEvent.mouseDown(square, { button: 0 });
-    fireEvent.mouseUp(square, { button: 2 });
-    fireEvent.mouseDown(square, { button: 2 });
-    fireEvent.mouseUp(square, { button: 0 });
-    expect(readSquareLayer('d4').backgroundColor).toBe('');
-  });
 });
 
 describe('BoardView evaluation bar', () => {

@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
-import { readStashDelta, type RoundStory, selectStoryTone } from '@site/lib/game-summary.core';
+import { describeStashDelta, type RoundStory, selectStoryTone } from '@site/lib/game-summary.core';
 import {
   countBananasInFlight,
   planBananaFlight,
@@ -16,8 +16,6 @@ export interface RoundStoryRowProps {
   readonly isYou: boolean;
 }
 
-const NOTHING_MOVED = 0;
-
 /**
  * @Blueprint molecule-outcome-in-one-line
  * @BlueprintName Molecule Outcome In One Line
@@ -26,7 +24,7 @@ const NOTHING_MOVED = 0;
  */
 export function RoundStoryRow({ story, isYou }: RoundStoryRowProps) {
   const { t } = useTranslation();
-  const delta = readStashDelta(story);
+  const delta = describeStashDelta(story);
   const spotlight = selectRoundSpotlight(story);
   const styling = selectSpotlightStyling(spotlight);
   const flight = planBananaFlight(countBananasInFlight(story, spotlight));
@@ -81,12 +79,9 @@ export function RoundStoryRow({ story, isYou }: RoundStoryRowProps) {
           iconClassName="h-4 w-4"
         />
         <span
-          className={clsx(
-            'block text-tiny font-extrabold leading-tight tabular-nums',
-            delta < NOTHING_MOVED ? 'text-coral' : 'text-ink-soft',
-          )}
+          className={clsx('block text-tiny font-extrabold leading-tight tabular-nums', delta.tone)}
         >
-          {delta > NOTHING_MOVED ? `+${delta}` : delta}
+          {delta.label}
         </span>
       </span>
     </li>

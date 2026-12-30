@@ -1,5 +1,6 @@
 import { Chess, type Move } from 'chess.js';
 import type { Opening } from '@/openings/types';
+import type { LineAddCheck } from '@/personal-deck/personal-deck.core';
 
 export interface ExplorerLine {
   openingName: string;
@@ -248,4 +249,18 @@ export function selectShownNames(candidate: ExplorerCandidate): ShownNames {
       : [candidate.namedHere, ...candidate.names.filter((name) => name !== candidate.namedHere)];
   const hiddenCount = Math.max(0, names.length - NAMES_SHOWN);
   return { shown: names.slice(0, NAMES_SHOWN), hiddenCount, hasHiddenNames: hiddenCount > 0 };
+}
+
+export interface ExplorerActions {
+  isAtStart: boolean;
+  isAddBlocked: boolean;
+}
+
+export function describeExplorerActions(
+  playedMovesUci: readonly string[],
+  addCheck: LineAddCheck,
+): ExplorerActions {
+  const isAtStart = playedMovesUci.length === 0;
+  const isInDeck = !addCheck.ok && addCheck.reason === 'already-in-deck';
+  return { isAtStart, isAddBlocked: isAtStart || isInDeck };
 }

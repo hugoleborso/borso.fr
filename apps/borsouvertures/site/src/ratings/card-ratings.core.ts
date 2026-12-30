@@ -22,3 +22,14 @@ export function listSkillsToRate(
 export function mergeCardRatings(ratingsBySkill: CardRatingsBySkill): CardRatings {
   return new Map([...ratingsBySkill.values()].flatMap((ratings) => [...ratings]));
 }
+
+const SKILLS_RATED_BY_THE_LOG: ReadonlySet<Skill> = new Set(['blunders']);
+
+export function listSkillsToLoad(
+  skills: readonly Skill[],
+  ratingsBySkill: CardRatingsBySkill,
+): Skill[] {
+  return skills.filter(
+    (skill) => !SKILLS_RATED_BY_THE_LOG.has(skill) && !ratingsBySkill.has(skill),
+  );
+}

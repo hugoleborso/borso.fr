@@ -15,7 +15,7 @@ import {
 } from '@site/lib/game-address.core';
 import { useGameSocket } from '@site/lib/game-socket.hook';
 import { useConfig, useGame, useMovePhase, type PhaseMove } from '@site/lib/queries/game.queries';
-import { isTableStillAt } from '@site/lib/table-place.core';
+import { describeMoveRefusal } from '@site/lib/table-place.core';
 import { readRejectionCode } from '@borso/shared/http/rejection-code';
 import { Button } from '@site/components/atoms/Button';
 import { ErrorNote } from '@site/components/atoms/ErrorNote';
@@ -78,10 +78,13 @@ export function RootPage() {
   if (watched.follow !== null) return <Navigate to={buildGameSearch(watched.follow, 'invite')} />;
 
   const { currentRound, phase } = game;
-  const hasTableMoved = movePhase.isError && !isTableStillAt(movePhase.variables.from, game);
-  const isRefusalOver = hasTableMoved && overtakenRefusal !== movePhase.error;
-  if (isRefusalOver) setOvertakenRefusal(movePhase.error);
-  const moveFailure = overtakenRefusal === movePhase.error ? null : movePhase.error;
+  const { isOvertakenNow, shownRefusal: moveFailure } = describeMoveRefusal({
+    refusal: movePhase.error,
+    leftFrom: movePhase.variables?.from,
+    overtakenRefusal,
+    game,
+  });
+  if (isOvertakenNow) setOvertakenRefusal(movePhase.error);
   const moveTable = (move: PhaseMove) => {
     movePhase.mutate({ ...move, from: { currentRound, phase } });
   };

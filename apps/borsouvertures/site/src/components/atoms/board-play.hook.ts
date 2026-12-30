@@ -31,6 +31,7 @@ import {
   selectRightReleaseState,
   selectTapStep,
 } from './board-interaction.utils';
+import { selectHeardMove } from './board-moves.utils';
 import { type BoardPointer, useBoardPointer } from './board-pointer.hook';
 import { type DroppedPiece, listShownSlides, type PieceSlide } from './board-slides.utils';
 
@@ -94,8 +95,8 @@ export function useBoardPlay({
     setPointer(step.state);
     const { move } = step;
     const isAccepted = move !== null && isMoveAccepted(move.uci);
-    const isSoundDue = isAccepted && isMoveSoundOn;
-    if (isSoundDue) playMoveSound(move.isCapture);
+    const heardMove = selectHeardMove(move, isAccepted, isMoveSoundOn);
+    if (heardMove !== null) playMoveSound(heardMove.isCapture);
     return isAccepted;
   }
 

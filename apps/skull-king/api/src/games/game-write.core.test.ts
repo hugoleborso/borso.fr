@@ -8,6 +8,8 @@ import {
   refuseRoundWrite,
   type RoundEntryFacts,
   decideSeatClaim,
+  isFinishedByTheLastRound,
+  isOneSeatPerAccount,
   seatTable,
   selectEntryChanges,
   selectPlayerChanges,
@@ -487,5 +489,26 @@ describe('selectPlayerChanges', () => {
     expect(selectPlayerChanges({ avatar: suggestAvatar(2) })).toStrictEqual({
       avatar: JSON.stringify(suggestAvatar(2)),
     });
+  });
+});
+
+describe('isOneSeatPerAccount', () => {
+  it.each([
+    ['nobody', [{}, { isMe: false }], true],
+    ['one player', [{ isMe: true }, { isMe: false }, {}], true],
+    ['two players', [{ isMe: true }, {}, { isMe: true }], false],
+  ])('answers for a table where %s sits as the creator', (_who, players, isAccepted) => {
+    expect(isOneSeatPerAccount(players)).toBe(isAccepted);
+  });
+});
+
+describe('isFinishedByTheLastRound', () => {
+  it.each([
+    [9, 'scoring', true],
+    [10, 'scoring', true],
+    [9, 'finished', false],
+    [10, 'finished', true],
+  ] as const)('answers for round %s asked to be %s', (round, phase, isAccepted) => {
+    expect(isFinishedByTheLastRound({ round, phase })).toBe(isAccepted);
   });
 });

@@ -5,6 +5,7 @@ import { pirateAvatarSchema } from '@domain/pirate-avatar.core';
 import { PLAYER_COLORS, PLAYER_ICONS, PLAYER_NAME_MAX_LENGTH } from '@domain/player-mark.core';
 import { MAXIMUM_PLAYERS, MINIMUM_PLAYERS, ROUND_COUNT, ROUND_PHASES } from '@domain/round.core';
 import { BID_ADJUSTMENTS, MAXIMUM_BONUS_COUNT, RASCAL_BETS } from '@domain/scoring.core';
+import { isFinishedByTheLastRound, isOneSeatPerAccount } from './game-write.core';
 
 const FIRST_ROUND = 1;
 const NO_TRICK = 0;
@@ -86,8 +87,6 @@ const nameSchema = z.string().trim().min(1).max(PLAYER_NAME_MAX_LENGTH);
 const iconSchema = z.enum(PLAYER_ICONS);
 const colorSchema = z.enum(PLAYER_COLORS);
 
-const MOST_SEATS_PER_ACCOUNT = 1;
-
 const seatToCreateSchema = z
   .object({
     name: nameSchema,
@@ -104,10 +103,7 @@ export const createGameSchema = z
       .array(seatToCreateSchema)
       .min(MINIMUM_PLAYERS)
       .max(MAXIMUM_PLAYERS)
-      .refine(
-        (players) =>
-          players.filter((player) => player.isMe === true).length <= MOST_SEATS_PER_ACCOUNT,
-      ),
+      .refine(isOneSeatPerAccount),
   })
   .strict();
 
@@ -158,7 +154,7 @@ export const movePhaseSchema = z
     phase: z.enum(ROUND_PHASES),
   })
   .strict()
-  .refine((target) => target.phase !== 'finished' || target.round === ROUND_COUNT);
+  .refine(isFinishedByTheLastRound);
 
 const joinCodeSchema = z.string().trim().length(JOIN_CODE_LENGTH).transform(normalizeJoinCode);
 

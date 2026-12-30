@@ -1,11 +1,14 @@
-import { isSignInPassword } from '@domain/sign-in.core';
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/atoms/Button';
 import { FailureMessage } from '@/components/atoms/FailureMessage';
 import { Panel } from '@/components/atoms/Panel';
-import { type SignInFailure, selectSignInFailure } from '@/lib/account-session.core';
+import {
+  describeSignInForm,
+  type SignInFailure,
+  selectSignInFailure,
+} from '@/lib/account-session.core';
 import { FIELD_CLASS } from '@/components/atoms/field-styles';
 import { useSignIn } from '@/lib/queries/account.queries';
 
@@ -17,11 +20,6 @@ const FAILURE_KEY_BY_FAILURE = {
   'auth-not-bootstrapped': 'account.refusal.auth-not-bootstrapped',
   unavailable: 'account.refusal.unavailable',
 } as const satisfies Record<SignInFailure, string>;
-
-const SUBMIT_KEY_BY_PENDING = {
-  pending: 'account.submitting',
-  idle: 'account.submit',
-} as const;
 
 function focusInView(field: HTMLInputElement | null): void {
   field?.focus({ preventScroll: true });
@@ -50,8 +48,7 @@ export function SignInScreen({ onClose }: SignInScreenProps) {
     },
   });
   const password = useSelector(form.store, (state) => state.values.password);
-  const isSubmittable = isSignInPassword(password) && !signIn.isPending;
-  const submitKey = SUBMIT_KEY_BY_PENDING[signIn.isPending ? 'pending' : 'idle'];
+  const { submitKey, isSubmitBlocked } = describeSignInForm(password, signIn.isPending);
 
   return (
     <Panel title={t('account.dialog-title')}>
@@ -82,7 +79,7 @@ export function SignInScreen({ onClose }: SignInScreenProps) {
           <Button
             label={t(submitKey)}
             variant="primary"
-            isDisabled={!isSubmittable}
+            isDisabled={isSubmitBlocked}
             onActivate={() => {
               void form.handleSubmit();
             }}

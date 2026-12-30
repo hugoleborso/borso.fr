@@ -6,13 +6,13 @@ import { type BoardPlayOptions, useBoardPlay } from './board-play.hook';
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const KNIGHT = { isSparePiece: false, piece: { pieceType: 'wN' } };
 
-function renderPlay(onMove: BoardPlayOptions['onMove'] = () => true) {
+function renderPlay(onMove: BoardPlayOptions['onMove'] = () => true, isMoveSoundOn = false) {
   return renderHook(() =>
     useBoardPlay({
       fen: START,
       orientation: 'white',
       mover: 'white',
-      isMoveSoundOn: false,
+      isMoveSoundOn,
       onMove,
       onQueuedMove: onMove,
       onSquareTap: () => undefined,
@@ -50,5 +50,25 @@ describe('a piece moved with the keyboard', () => {
     });
     expect(answers).toEqual([false, true]);
     expect(onMove.mock.calls).toEqual([['g1f3']]);
+  });
+
+  it('is heard when it is accepted and the sound is on', () => {
+    const openAudio = vi.fn(() => {
+      throw new Error('no audio here');
+    });
+    vi.stubGlobal('AudioContext', openAudio);
+    const piece = { isSparePiece: false, position: 'g1', pieceType: 'wN' };
+    const drop = { piece, sourceSquare: 'g1', targetSquare: 'f3' };
+    const silent = renderPlay(() => true, false);
+    const refused = renderPlay(() => false, true);
+    act(() => {
+      silent.current.events.onPieceDrop?.(drop);
+      refused.current.events.onPieceDrop?.(drop);
+    });
+    expect(openAudio).not.toHaveBeenCalled();
+    const heard = renderPlay(() => true, true);
+    act(() => void heard.current.events.onPieceDrop?.(drop));
+    expect(openAudio).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
   });
 });

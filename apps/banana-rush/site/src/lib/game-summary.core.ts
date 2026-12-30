@@ -57,8 +57,17 @@ export function sortByStashDescending(players: BroadcastGame['players']): Broadc
   return players.toSorted((left, right) => right.stashBananas - left.stashBananas);
 }
 
-export function readStashDelta(story: RoundStory): number {
-  return story.stashAfter - story.stashBefore;
+export interface StashDelta {
+  readonly label: string;
+  readonly tone: string;
+}
+
+export function describeStashDelta(story: RoundStory): StashDelta {
+  const delta = story.stashAfter - story.stashBefore;
+  return {
+    label: delta > NOTHING ? `+${delta}` : `${delta}`,
+    tone: delta < NOTHING ? 'text-coral' : 'text-ink-soft',
+  };
 }
 
 export function selectStoryTone(isBusted: boolean, isYou: boolean): string {

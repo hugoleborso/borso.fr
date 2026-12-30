@@ -20,10 +20,12 @@ import { useGameAnalysisProgress } from '@/games/game-analysis.store';
 import { refreshRecentGames, startGameImport, stopGameImport } from '@/games/game-import.setup';
 import { useGameImport } from '@/games/game-import.store';
 import {
+  type GamesSection,
   filterGames,
   selectRecalledCardIds,
   listTimeClassCounts,
   selectAnalysisOffer,
+  selectShownSection,
   toTimeClassFilter,
 } from '@/games/game-list.core';
 import {
@@ -39,8 +41,6 @@ import { useSessionStart } from '@/lib/session-start.hook';
 import { openScreen } from '@/navigation/navigation.store';
 import { readReviewLogRequest, useReviewLog } from '@/review/review-log.store';
 import { setPlayerName, useAppState } from '@/state/appState';
-
-type GamesSection = 'list' | 'import';
 
 const GAMES_TABS_ID = 'games';
 
@@ -194,7 +194,7 @@ export function GamesScreen() {
   useSessionStart(() => {
     if (hasGames) void refreshRecentGames(new Date());
   });
-  const isImportShown = !hasGames || section === 'import';
+  const isImportShown = selectShownSection(games.length, section) === 'import';
   return (
     <div className={SCREEN_CLASS_BY_GAMES[`${hasGames}`]}>
       <DisplayTitle text={t('games.title')} size="screen" />

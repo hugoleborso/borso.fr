@@ -149,6 +149,11 @@ describe('selectReadingState', () => {
     ['success', false, 'read'],
     ['success', true, 'read'],
   ] as const)('reads %s, paused by a lost network: %s, as %s', (status, isPaused, state) => {
-    expect(selectReadingState({ status, isPaused })).toBe(state);
+    const rounds = status === 'success' ? [] : undefined;
+    expect(selectReadingState({ data: rounds, status, isPaused })).toBe(state);
+  });
+
+  it('keeps the rounds it has read when their refresh fails', () => {
+    expect(selectReadingState({ data: [], status: 'error', isPaused: false })).toBe('read');
   });
 });

@@ -25,12 +25,17 @@ import {
   useStartGame,
 } from '@site/lib/queries/game.queries';
 import { useRoundClock } from '@site/lib/round-clock.hook';
-import { isJoinable, isRoundOver, isTurnedAway } from '@site/lib/game-phase.core';
+import { describeGamePage } from '@site/lib/game-phase.core';
 
 const WAIT_AFTER_REFUSAL_MS = 1_000;
 
 function readWaitAfter(failure: Error | null): number {
   return failure === null ? 0 : WAIT_AFTER_REFUSAL_MS;
+}
+
+function JoinTitle({ joinCode }: { readonly joinCode: string }) {
+  const { t } = useTranslation();
+  return <h1 className="shrink-0 text-2xl font-black">{t('join.title', { code: joinCode })}</h1>;
 }
 
 /**
@@ -67,11 +72,23 @@ export function GamePage() {
     game?.roundTimerSeconds ?? null,
   );
 
+  const rematchJoinCode = game?.rematchJoinCode ?? null;
+  const { screen, areYouSeated, isHost, isRoundToClose, isSeatToClaim, isPlayingAgain } =
+    describeGamePage({
+      game,
+      seat,
+      hasSeatAtRematch: rematchJoinCode !== null && loadSeat(rematchJoinCode) !== null,
+      secondsRemaining,
+      isRecapOpen,
+      requests: {
+        join: joinGame.status,
+        closeRound: resolveRound.status,
+        rematch: rematch.status,
+        claimSeat: claimRematchSeat.status,
+      },
+    });
+
   const { mutate: closeRound, error: closingFailure } = resolveRound;
-  const isRoundToClose =
-    isRoundOver(secondsRemaining, game?.status ?? null) &&
-    token !== null &&
-    (resolveRound.isIdle || resolveRound.isError);
 
   // eslint-disable-next-line borso/no-use-effect -- synchronises with an external system: the round deadline passed on the wall clock and the server has to be told, which is a request rather than anything this component renders
   useEffect(() => {
@@ -82,13 +99,7 @@ export function GamePage() {
     };
   }, [isRoundToClose, closingFailure, closeRound]);
 
-  const rematchJoinCode = game?.rematchJoinCode ?? null;
   const { mutate: claimSeat, error: claimFailure } = claimRematchSeat;
-  const isSeatToClaim =
-    rematchJoinCode !== null &&
-    token !== null &&
-    loadSeat(rematchJoinCode) === null &&
-    (claimRematchSeat.isIdle || claimRematchSeat.isError);
 
   // eslint-disable-next-line borso/no-use-effect -- synchronises with an external system: the rematch is announced by another phone over the socket, and this phone has to exchange its old token for the seat waiting for it before it can render the new table
   useEffect(() => {
@@ -104,10 +115,6 @@ export function GamePage() {
       clearTimeout(attempt);
     };
   }, [isSeatToClaim, claimFailure, claimSeat, navigate]);
-
-  const areYouSeated =
-    seat !== null && game?.players.some((player) => player.id === seat.playerId) === true;
-  const isHost = game?.players.find((player) => player.id === seat?.playerId)?.isHost ?? false;
 
   if (gameQuery.isPending) {
     return (
@@ -135,53 +142,52 @@ export function GamePage() {
     );
   }
 
-  const isNewcomer = isJoinable(areYouSeated, game.status);
-  const isTableClosed = isTurnedAway(game.freeSeats, joinGame.isPending);
-
-  if (isNewcomer) {
+  if (screen === 'full') {
     return (
       <AppShell>
         <div className="flex min-h-0 flex-1 flex-col gap-3">
-          <h1 className="shrink-0 text-2xl font-black">
-            {t('join.title', { code: game.joinCode })}
-          </h1>
-          {isTableClosed ? (
-            <>
-              <ErrorNote code="game-full" />
-              <ChunkyButton
-                onClick={() => {
-                  void navigate('/');
-                }}
-              >
-                {t('common.home')}
-              </ChunkyButton>
-            </>
-          ) : (
-            <>
-              <ErrorNote code={readRejectionCode(joinGame.error)} />
-              <JoinGameForm
-                takenAvatars={game.players.map((player) => player.avatar)}
-                submitting={joinGame.isPending}
-                onSubmit={(values) => {
-                  joinGame.mutate({ joinCode, body: values });
-                }}
-              />
-            </>
-          )}
+          <JoinTitle joinCode={game.joinCode} />
+          <ErrorNote code="game-full" />
+          <ChunkyButton
+            onClick={() => {
+              void navigate('/');
+            }}
+          >
+            {t('common.home')}
+          </ChunkyButton>
         </div>
       </AppShell>
     );
   }
 
-  const isWaitingInLobby = game.status === 'lobby';
-  const isPlaying = game.status === 'playing';
-  const isFinished = game.status === 'finished';
+  if (screen === 'join') {
+    return (
+      <AppShell>
+        <div className="flex min-h-0 flex-1 flex-col gap-3">
+          <JoinTitle joinCode={game.joinCode} />
+          <ErrorNote code={readRejectionCode(joinGame.error)} />
+          <JoinGameForm
+            takenAvatars={game.players.map((player) => player.avatar)}
+            submitting={joinGame.isPending}
+            onSubmit={(values) => {
+              joinGame.mutate({ joinCode, body: values });
+            }}
+          />
+        </div>
+      </AppShell>
+    );
+  }
+
+  const isInLobby = screen === 'lobby';
+  const isPlaying = screen === 'board';
+  const isRecap = screen === 'recap';
+  const isScoreboard = screen === 'scoreboard';
 
   return (
     <AppShell>
       <div className={clsx('flex min-h-0 flex-1 flex-col gap-2', isPlaying && 'short:gap-0')}>
         <ErrorNote code={readRejectionCode(placeBid.error ?? startGame.error ?? rematch.error)} />
-        {isWaitingInLobby ? (
+        {isInLobby ? (
           <LobbyPanel
             game={game}
             isHost={isHost}
@@ -202,7 +208,7 @@ export function GamePage() {
             }}
           />
         ) : null}
-        {isFinished && isRecapOpen ? (
+        {isRecap ? (
           <RoundRecap
             game={game}
             onClose={() => {
@@ -210,11 +216,11 @@ export function GamePage() {
             }}
           />
         ) : null}
-        {isFinished && !isRecapOpen ? (
+        {isScoreboard ? (
           <FinalScoreboard
             game={game}
             areYouSeated={areYouSeated}
-            playingAgain={rematch.isPending || claimRematchSeat.isPending}
+            playingAgain={isPlayingAgain}
             onRecap={() => {
               setIsRecapOpen(true);
             }}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  describeSignInForm,
   isSignedOutAnswer,
   isSuccessStatus,
   readAccountSession,
@@ -83,5 +84,19 @@ describe('readAccountSession', () => {
   it('answers null for a page that is not the API, such as the index served by a static host', () => {
     expect(readAccountSession({ signedIn: 'yes' })).toBeNull();
     expect(readAccountSession('<!doctype html>')).toBeNull();
+  });
+});
+
+describe('describeSignInForm', () => {
+  it('waits for a password, then lets it go once', () => {
+    expect(describeSignInForm('', false)).toEqual({
+      submitKey: 'account.submit',
+      isSubmitBlocked: true,
+    });
+    expect(describeSignInForm('secret', false).isSubmitBlocked).toBe(false);
+    expect(describeSignInForm('secret', true)).toEqual({
+      submitKey: 'account.submitting',
+      isSubmitBlocked: true,
+    });
   });
 });

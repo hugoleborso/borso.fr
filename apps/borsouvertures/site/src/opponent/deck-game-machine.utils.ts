@@ -299,7 +299,7 @@ export function createDeckGameMachine(options: DeckGameMachineOptions): DeckGame
   };
 }
 
-export function isDeckGameOn(snapshot: DeckGameSnapshot, deckId: string): boolean {
+export function isDeckGameOn(snapshot: Pick<DeckGameSnapshot, 'deckId'>, deckId: string): boolean {
   return snapshot.deckId === deckId;
 }
 

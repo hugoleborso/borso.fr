@@ -2,21 +2,13 @@
 /** @DependsOnExternal browser-service-worker */
 
 import { CARD_IMAGES } from '../lib/card-faces.core';
-import {
-  isCardImagePath,
-  isFingerprintedAssetPath,
-  isLiveGamePath,
-  isShellRequest,
-  SHELL_FONTS,
-  SHELL_PATHS,
-} from './sw-cache.utils';
+import { selectFetchStrategy, SHELL_FONTS, SHELL_PATHS } from './sw-cache.utils';
 
 declare const self: ServiceWorkerGlobalScope;
 
 const CACHE_VERSION = 'skull-king-v1';
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const ENTRY_POINT_URL = '/index.html';
-const READ_METHOD = 'GET';
 
 async function fillShellCache(): Promise<void> {
   const cache = await caches.open(SHELL_CACHE);
@@ -56,6 +48,11 @@ async function cacheFirst(request: Request): Promise<Response> {
   return response;
 }
 
+const ANSWER_BY_STRATEGY = {
+  'network-first': networkFirstFallingBackToShell,
+  'cache-first': cacheFirst,
+} as const;
+
 self.addEventListener('install', (event) => {
   event.waitUntil(fillShellCache());
   void self.skipWaiting();
@@ -68,20 +65,8 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method !== READ_METHOD) return;
-
-  const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
-  if (isLiveGamePath(url.pathname)) return;
-
-  const isShell = isShellRequest(request.mode, url.pathname);
-  if (isShell) {
-    event.respondWith(networkFirstFallingBackToShell(request));
-    return;
-  }
-
-  const isKeptAsset = isFingerprintedAssetPath(url.pathname) || isCardImagePath(url.pathname);
-  if (isKeptAsset) {
-    event.respondWith(cacheFirst(request));
-  }
+  const { method, mode, url } = request;
+  const strategy = selectFetchStrategy({ method, mode, url, siteOrigin: self.location.origin });
+  if (strategy === 'leave-to-browser') return;
+  event.respondWith(ANSWER_BY_STRATEGY[strategy](request));
 });

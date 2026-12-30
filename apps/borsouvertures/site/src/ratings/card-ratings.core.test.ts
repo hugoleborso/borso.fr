@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Skill } from '@/training/training-card.types';
-import { listAnsweredSkills, listSkillsToRate, mergeCardRatings } from './card-ratings.core';
+import {
+  listAnsweredSkills,
+  listSkillsToLoad,
+  listSkillsToRate,
+  mergeCardRatings,
+} from './card-ratings.core';
 
 const POSITION = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -';
 
@@ -36,5 +41,15 @@ describe('mergeCardRatings', () => {
         ['vision:b', 1000],
       ]),
     );
+  });
+});
+
+describe('listSkillsToLoad', () => {
+  it('leaves out the skills already read, and the blunders the log rates', () => {
+    const ratingsBySkill = new Map<Skill, ReadonlyMap<string, number>>([['words', new Map()]]);
+    expect(listSkillsToLoad(['words', 'vision', 'blunders', 'tactics'], ratingsBySkill)).toEqual([
+      'vision',
+      'tactics',
+    ]);
   });
 });

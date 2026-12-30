@@ -4,9 +4,8 @@ import { BrandMark } from '@/components/atoms/BrandMark';
 import { IconButton } from '@/components/molecules/IconButton';
 import { SessionExpiredBanner } from '@/components/molecules/SessionExpiredBanner';
 import { useAccountSession } from '@/lib/queries/account.queries';
-import { hasRoomForABand } from '@/navigation/app-screen.core';
+import { isSessionExpiryShown } from '@/navigation/app-screen.core';
 import { useAppScreen } from '@/navigation/navigation.store';
-import { isSessionExpiryShown } from '@/review/sync.core';
 import { useSyncStatus } from '@/review/sync.store';
 import { SettingsSheet } from './SettingsSheet';
 
@@ -19,8 +18,7 @@ export function TopBar() {
   const [settingsEntry, setSettingsEntry] = useState<SettingsEntry | null>(null);
   const syncStatus = useSyncStatus();
   const screen = useAppScreen();
-  const isSessionExpired =
-    isSessionExpiryShown(syncStatus, session.data) && hasRoomForABand(screen);
+  const isSessionExpired = isSessionExpiryShown(screen, syncStatus, session.data);
 
   return (
     <>

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   advanceCursor,
   isPulledPageDurable,
-  isSessionExpiryShown,
+  mergeExchangedRounds,
   applyPushReceipt,
   decideSyncOutcome,
   isAnotherRoundNeeded,
@@ -145,25 +145,6 @@ describe('isAnotherRoundNeeded', () => {
   });
 });
 
-describe('isSessionExpiryShown', () => {
-  it('shows the expiry once a 401 signed the device out', () => {
-    expect(isSessionExpiryShown('expired', { signedIn: false })).toBe(true);
-  });
-
-  it('hides it once the operator signed in again, even before a sync completes', () => {
-    expect(isSessionExpiryShown('expired', { signedIn: true })).toBe(false);
-  });
-
-  it('hides it when the API has not answered the session yet', () => {
-    expect(isSessionExpiryShown('expired', undefined)).toBe(false);
-  });
-
-  it('hides it for a device that was never signed in or signed out by hand', () => {
-    expect(isSessionExpiryShown('idle', { signedIn: false })).toBe(false);
-    expect(isSessionExpiryShown('synced', { signedIn: false })).toBe(false);
-  });
-});
-
 describe('selectSyncStatus', () => {
   it('shows synced after a full exchange and sync paused after a refusal', () => {
     expect(selectSyncStatus('synced', 'paused')).toBe('synced');
@@ -189,6 +170,33 @@ describe('hasUnpushedEvents', () => {
     expect(hasUnpushedEvents([pushed, buildReviewEvent(2, CARD, '2026-01-10T08:01:00.000Z')])).toBe(
       true,
     );
+  });
+
+  it('looks into every log', () => {
+    const waiting = buildReviewEvent(1, CARD, '2026-01-10T08:00:00.000Z');
+    expect(hasUnpushedEvents([], [waiting])).toBe(true);
+    expect(hasUnpushedEvents([waiting], [])).toBe(true);
+    expect(hasUnpushedEvents([], [])).toBe(false);
+  });
+});
+
+describe('mergeExchangedRounds', () => {
+  const settled = { failure: null, pushed: 2, pulled: 3, hasMore: false };
+
+  it('adds up what both streams exchanged', () => {
+    const other = { ...settled, pushed: 5, pulled: 7 };
+    expect(mergeExchangedRounds(settled, other)).toEqual({
+      failure: null,
+      pushed: 7,
+      pulled: 10,
+      hasMore: false,
+    });
+  });
+
+  it('has more to read as soon as one stream has', () => {
+    const unfinished = { ...settled, hasMore: true };
+    expect(mergeExchangedRounds(unfinished, settled).hasMore).toBe(true);
+    expect(mergeExchangedRounds(settled, unfinished).hasMore).toBe(true);
   });
 });
 

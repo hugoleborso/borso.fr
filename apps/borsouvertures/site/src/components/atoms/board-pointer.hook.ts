@@ -13,23 +13,20 @@ import type { BoardLanding } from './board-interaction.utils';
 import {
   type BoardBox,
   type BoardPoint,
-  hasLeftTapRange,
+  isDragDue,
   isMainPress,
-  isTapOnSquare,
   isTrailingClick,
   locateAimedSquare,
   locateSquare,
   locateSquareCentre,
   measureShift,
+  type PressedSquare,
   selectBoardAim,
+  selectBoardTap,
 } from './board-pointer.utils';
 
-interface BoardPress {
+interface BoardPress extends PressedSquare {
   pointerId: number;
-  pointerType: string;
-  start: BoardPoint;
-  square: string;
-  wasSelected: boolean;
   draggedPiece: HTMLElement | null;
 }
 
@@ -107,9 +104,7 @@ export function useBoardPointer({
   }
 
   function startDrag(board: HTMLElement, press: BoardPress, point: BoardPoint): HTMLElement | null {
-    const isDragDue =
-      canGrab(press.square) && hasLeftTapRange(press.start, point, press.pointerType);
-    if (!isDragDue) return null;
+    if (!isDragDue(press, point, canGrab(press.square))) return null;
     setGrabbing(board, true);
     onDragStart(press.square);
     return findPiece(board, press.square);
@@ -153,14 +148,16 @@ export function useBoardPointer({
   }
 
   function tapBoard(press: BoardPress, point: BoardPoint, box: BoardBox): void {
-    if (!isTapOnSquare(press, point, locateSquare(point, box, orientation))) return;
-    const isOwnPiece = canGrab(press.square);
-    if (isOwnPiece) {
-      onTap(press.square, !press.wasSelected && selectedSquare === press.square);
-      return;
-    }
-    const aimedSquares = listAimedSquares(selectedSquare ?? NO_SQUARE);
-    onTap(locateAimedSquare(press.start, box, orientation, aimedSquares) ?? press.square, false);
+    const tap = selectBoardTap({
+      press,
+      point,
+      box,
+      orientation,
+      selectedSquare,
+      isOwnPiece: canGrab(press.square),
+      aimedSquares: listAimedSquares(selectedSquare ?? NO_SQUARE),
+    });
+    if (tap !== null) onTap(tap.square, tap.isChosenByThisPress);
   }
 
   return {

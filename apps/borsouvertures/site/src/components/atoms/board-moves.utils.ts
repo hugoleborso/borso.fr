@@ -105,3 +105,11 @@ export function findPlayedSquares(previousFen: string | null, fen: string): Play
     .find((candidate) => readPositionFields(candidate.after) === position);
   return move === undefined ? null : { fromSquare: move.from, toSquare: move.to };
 }
+
+export function selectHeardMove<Move>(
+  move: Move,
+  isMoveAccepted: boolean,
+  isMoveSoundOn: boolean,
+): Move | null {
+  return isMoveAccepted && isMoveSoundOn ? move : null;
+}

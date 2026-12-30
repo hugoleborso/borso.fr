@@ -49,8 +49,7 @@ export function LobbyPanel({ game, isHost, starting, onStart }: LobbyPanelProps)
               stashBananas={player.stashBananas}
               isHost={player.isHost}
               isYou={player.id === game.viewerId}
-              hasBid={player.hasBid}
-              showBidState={false}
+              isAsleep={false}
             />
           ))}
         </ul>

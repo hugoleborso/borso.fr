@@ -19,6 +19,7 @@ import {
   selectHiddenMoves,
   selectHiddenMovesReplay,
   selectQuestionFen,
+  selectSquareCount,
 } from './training-snapshot.core';
 
 // @FollowsBlueprint test-pure-unit
@@ -145,5 +146,18 @@ describe('the piece of a promotion', () => {
     expect(isOnlyPieceMissing(INITIAL_SNAPSHOT, 'e7e8q')).toBe(false);
     const choice = buildTrainingCard('choice', { steps: [buildChoiceStep()] });
     expect(isOnlyPieceMissing({ ...mate, card: choice }, 'e7e8q')).toBe(false);
+  });
+});
+
+describe('selectSquareCount', () => {
+  it('counts the squares found when the answer holds several', () => {
+    const several = buildSquaresStep({ answerSquares: ['c3', 'a3'] });
+    expect(selectSquareCount(several, { foundSquares: ['c3'] })).toEqual({ found: 1, total: 2 });
+  });
+
+  it('counts nothing for one square, nor for another kind of step', () => {
+    const one = buildSquaresStep({ answerSquares: ['c3'] });
+    expect(selectSquareCount(one, { foundSquares: [] })).toBeNull();
+    expect(selectSquareCount(buildChoiceStep(), { foundSquares: [] })).toBeNull();
   });
 });

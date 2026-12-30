@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { PLAYER_NAME_MAX_LENGTH } from '@domain/player-mark.core';
 import { useCreateAccount, useSignIn, useSignOut } from '@site/lib/queries/account.queries';
 import { readRejectionCode } from '@borso/shared/http/rejection-code';
-import { type RosterPlayer, trimPlayerName } from '@site/lib/roster.core';
+import { describeNewAccount, type RosterPlayer } from '@site/lib/roster.core';
 import { Button } from '../atoms/Button';
 import { ErrorNote } from '../atoms/ErrorNote';
 import { Glyph } from '../atoms/Glyph';
@@ -28,7 +28,7 @@ export function AccountSheet({ account, suggestedMark, onClose }: AccountSheetPr
   const [draft, setDraft] = useState<RosterPlayer | null>(null);
   const failure = readRejectionCode(signIn.error ?? signOut.error ?? createAccount.error);
   const registrationFailure = readRejectionCode(createAccount.error);
-  const draftName = trimPlayerName(draft?.name ?? '');
+  const newAccount = describeNewAccount(draft?.name ?? '', createAccount.isPending);
 
   if (account !== null) {
     return (
@@ -97,9 +97,9 @@ export function AccountSheet({ account, suggestedMark, onClose }: AccountSheetPr
           variant="primary"
           aria-label={t('account.createWithPasskey')}
           className="w-full"
-          disabled={draftName === '' || createAccount.isPending}
+          disabled={newAccount.isCreateBlocked}
           onClick={() => {
-            createAccount.mutate({ ...draft, name: draftName }, { onSuccess: onClose });
+            createAccount.mutate({ ...draft, name: newAccount.name }, { onSuccess: onClose });
           }}
         >
           <Glyph name="key" className="size-6" />

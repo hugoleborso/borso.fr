@@ -1,4 +1,10 @@
-import { isMotionOver, parseDuration, selectCountedValue, selectFlight } from './motion.core';
+import {
+  isCountUpDrawn,
+  isMotionOver,
+  parseDuration,
+  selectCountedValue,
+  selectFlight,
+} from './motion.core';
 
 export type StopMotion = () => void;
 type MotionRef = (node: HTMLElement | null) => StopMotion;
@@ -131,7 +137,8 @@ export function slideCard(node: HTMLElement | null): StopMotion {
 // @FollowsBlueprint browser-edge-module
 export function buildCountUp({ from, to, format }: CountUpOptions): MotionRef {
   return (node) => {
-    if (node === null || from === to || !canAnimate(node)) return stopNothing;
+    if (node === null) return stopNothing;
+    if (!isCountUpDrawn({ from, to, isAnimatable: canAnimate(node) })) return stopNothing;
     const element = node;
     const delay = readDuration('--motion-count-delay');
     const duration = readDuration('--motion-count');

@@ -4,12 +4,7 @@ import { Button, type ButtonVariant } from '@/components/atoms/Button';
 import { Card } from '@/components/atoms/Card';
 import { GameProgressBar } from '@/components/atoms/GameProgressBar';
 import type { GameImportProgress } from '@/games/game-import.types';
-import {
-  type ImportAction,
-  selectImportAction,
-  selectImportMessage,
-  selectImportShare,
-} from '@/games/game-import-view.core';
+import { describeImportForm, type ImportAction } from '@/games/game-import-view.core';
 import type { GameSite } from '@/games/played-game.types';
 import { FIELD_CLASS } from '@/components/atoms/field-styles';
 import {
@@ -48,18 +43,20 @@ export function GameImportForm({
   const { t } = useTranslation();
   const [typedName, setTypedName] = useState(playerName);
   const siteName = t(SITE_KEY_BY_SITE[site]);
-  const action = selectImportAction(progress, storedCount);
-  const messageKey = IMPORT_MESSAGE_KEY_BY_MESSAGE[selectImportMessage(progress, storedCount)];
-  const share = selectImportShare(progress);
+  const { action, message, share, isRunning, isActionBlocked } = describeImportForm({
+    progress,
+    storedCount,
+    typedName,
+  });
+  const messageKey = IMPORT_MESSAGE_KEY_BY_MESSAGE[message];
   const hasStoredGames = storedCount > 0;
-  const isRunning = action === 'stop';
 
   function runAction(): void {
     if (isRunning) {
       onStop(site);
       return;
     }
-    if (typedName.trim() === '') return;
+    if (isActionBlocked) return;
     onSaveName(site, typedName);
     onImport(site);
   }
@@ -92,7 +89,7 @@ export function GameImportForm({
         <Button
           label={t(IMPORT_ACTION_KEY_BY_ACTION[action])}
           variant={VARIANT_BY_ACTION[action]}
-          isDisabled={!isRunning && typedName.trim() === ''}
+          isDisabled={isActionBlocked}
           onActivate={runAction}
         />
         {share === null ? null : (

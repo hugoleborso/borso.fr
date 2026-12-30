@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { BroadcastGame } from './game-broadcast.core';
 import {
   buildRoundStories,
-  readStashDelta,
+  describeStashDelta,
   selectStoryTone,
   sortByStashDescending,
 } from './game-summary.core';
@@ -93,7 +93,7 @@ describe('the row tone', () => {
   });
 });
 
-describe('readStashDelta', () => {
+describe('describeStashDelta', () => {
   const story = {
     playerId: 'p1',
     nickname: 'Hugo',
@@ -109,14 +109,20 @@ describe('readStashDelta', () => {
   };
 
   it('reads what a round added', () => {
-    expect(readStashDelta(story)).toBe(8);
+    expect(describeStashDelta(story)).toEqual({ label: '+8', tone: 'text-ink-soft' });
   });
 
   it('reads what a round took, as a negative number', () => {
-    expect(readStashDelta({ ...story, stashAfter: 0 })).toBe(-10);
+    expect(describeStashDelta({ ...story, stashAfter: 0 })).toEqual({
+      label: '-10',
+      tone: 'text-coral',
+    });
   });
 
   it('reads a round that moved nothing as zero', () => {
-    expect(readStashDelta({ ...story, stashAfter: 10 })).toBe(0);
+    expect(describeStashDelta({ ...story, stashAfter: 10 })).toEqual({
+      label: '0',
+      tone: 'text-ink-soft',
+    });
   });
 });

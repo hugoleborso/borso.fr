@@ -1,3 +1,4 @@
+import { hasRead, type QueryRead } from '@borso/shared/query-cache/query-read';
 import type { BroadcastPlayer, BroadcastRound } from './game-broadcast.core';
 import { buildStoriesForRound, type RoundStory } from './game-summary.core';
 
@@ -57,10 +58,12 @@ export function isNextStepBlocked(pageIndex: number, pageCount: number): boolean
 export type ReadingState = 'waiting' | 'failed' | 'read';
 
 // @FollowsBlueprint core-decision
-export function selectReadingState(query: {
-  readonly status: 'pending' | 'error' | 'success';
-  readonly isPaused: boolean;
-}): ReadingState {
-  if (query.status === 'success') return 'read';
+export function selectReadingState(
+  query: QueryRead<unknown> & {
+    readonly status: 'pending' | 'error' | 'success';
+    readonly isPaused: boolean;
+  },
+): ReadingState {
+  if (hasRead(query)) return 'read';
   return query.status === 'error' || query.isPaused ? 'failed' : 'waiting';
 }

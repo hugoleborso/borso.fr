@@ -5,6 +5,7 @@ import {
   listLegalTargets,
   selectLandingSquare,
   selectQueuedLandingSquare,
+  selectHeardMove,
 } from './board-moves.utils';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -158,5 +159,14 @@ describe('selectQueuedLandingSquare', () => {
   it('keeps any other square, and a position that names no castling right', () => {
     expect(selectQueuedLandingSquare(waiting, 'e1', 'f1')).toBe('f1');
     expect(selectQueuedLandingSquare('r3k2r/8/8/8/8/8/8/R3K2R', 'e1', 'h1')).toBe('h1');
+  });
+});
+
+describe('selectHeardMove', () => {
+  it('plays the accepted move, while the sound is on', () => {
+    const move = { uci: 'e4d5', isCapture: true };
+    expect(selectHeardMove(move, true, true)).toBe(move);
+    expect(selectHeardMove(move, false, true)).toBeNull();
+    expect(selectHeardMove(move, true, false)).toBeNull();
   });
 });

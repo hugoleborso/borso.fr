@@ -38,3 +38,13 @@ export function selectCountedValue(from: number, final: number, progress: number
   const easedShare = 1 - (1 - elapsedShare) ** EASE_OUT_POWER;
   return Math.round(from + (final - from) * easedShare);
 }
+
+export interface CountUpFacts {
+  from: number;
+  to: number;
+  isAnimatable: boolean;
+}
+
+export function isCountUpDrawn({ from, to, isAnimatable }: CountUpFacts): boolean {
+  return isAnimatable && from !== to;
+}
