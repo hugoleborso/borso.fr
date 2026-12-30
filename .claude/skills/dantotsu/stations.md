@@ -10,14 +10,14 @@
 
 ## Causal chain, graded before anything else
 
-This is what a challenge is for. The challenger answers « Pourquoi ? » between every two points, with the other cause that could have made the upper one happen, then asks it once more under the root. A broken checkpoint leaves the solution ungraded, because it would answer the wrong cause.
+This is what a challenge is for. The challenger answers « Pourquoi ? » between every two points, with the other cause that could have made the upper one happen, then asks it once more under the root. One more why always has an answer, so an answer alone breaks nothing. It breaks a checkpoint when it changes what must be repaired or what must become impossible to write, and the challenger names that change. Otherwise it is a note, and the chain stands. A broken checkpoint leaves the solution ungraded, because it would answer the wrong cause.
 
-- **C1** The points cascade. Read from the symptom down with « Pourquoi ? » between two points, each one makes the one above happen, alone or with the neighbour drawn beside it. No other cause explains the upper one as well.
+- **C1** The points cascade. Read from the symptom down with « Pourquoi ? » between two points, each one makes the one above happen, alone or with the neighbour drawn beside it. No other cause explains the upper one as well and asks for another solution.
 - **C2** Each point is something that happened. The absence of a solution is never one: « no test », « nothing forced », « nobody removed it ». Ask what was there and did its work.
 - **C3** Each point is concrete. A script, a table, a setting, a component carries its name, and a technical term its exact one. « un réglage » is refused, `worktree.baseRef` in `.claude/settings.json` passes.
 - **C4** One line of defect, where obtained leaves expected, and a trigger anyone replays.
-- **C5** The chain is dug. Below the faulty line it goes on through the commit, the spec or the example that produced it, and explains the platform or the library from its documentation or its source. One more why finds nothing a person could change.
-- **C6** The root names the false idea, as thought and actually, on a Man, Machine, Method or Material condition. It is proven by a quoted source or a replay. Knowing it, the author writes the right code the first time.
+- **C5** The chain is dug. Below the faulty line it goes on through the commit, the spec or the example that produced it, and explains the platform or the library from its documentation or its source. It stops at the first condition whose removal keeps this defect and its similar cases from being written. It owes no account of every person who met the line, nor of what each one thought: « Un script place la barre d'après la hauteur du viewport » was deep enough for the operator.
+- **C6** The root names the false idea, as thought and actually, on a Man, Machine, Method or Material condition. It is proven by a quoted source or a replay. Knowing it, the author writes the right code the first time. One author's idea is enough. A later copy or a past review that missed it is detection, in C7.
 - **C7** Each layer that let the defect through has its own specific reason.
 
 ## Facts, corrected on the way

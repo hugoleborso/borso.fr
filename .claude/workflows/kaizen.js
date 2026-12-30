@@ -2,7 +2,7 @@ export const meta = {
   name: 'kaizen',
   description: 'Take frictions to tested solutions, with a challenge after each station',
   whenToUse:
-    "Frictions, defects or the operator's comments to analyse and solve. Pass { frictions: [{ id, what, source }], operatorWords, branch, workDir } as args. It ends on the pieces of the page he challenges, before any merge.",
+    "Frictions, defects or the operator's comments to analyse and solve. Pass { frictions: [{ id, what, source }], operatorWords, branch, workDir } as args, and { written: [{ slug, title, shared, frictions }] } to challenge pieces an earlier run left in workDir. It ends on the pieces of the page he challenges, before any merge.",
   phases: [
     { title: 'Group', detail: 'one agent groups the frictions, another challenges the groups' },
     { title: 'Analyse', detail: 'one agent per group, causes then solutions, and one challenger' },
@@ -12,7 +12,7 @@ export const meta = {
 };
 
 const input = args || {};
-const { frictions = [], operatorWords = [], branch = '', workDir = '' } = input;
+const { frictions = [], operatorWords = [], branch = '', workDir = '', written = [] } = input;
 if (frictions.length === 0 || branch === '' || workDir === '') {
   return { outcome: 'not-ready', reason: 'Pass frictions, branch and workDir.' };
 }
@@ -68,10 +68,28 @@ const WHY = record({
   otherCause: { type: 'string', description: 'what else could have made the upper point happen' },
   ruledOutBy: { type: 'string', description: 'what you read or ran, empty when nothing does' },
 });
+const chainGrades = record(
+  Object.fromEntries(
+    CHAIN.map((id) => [
+      id,
+      record({
+        grade: { type: 'string', enum: ['holds', 'broken'] },
+        line: { type: 'string', description: 'the line of the piece that holds or breaks it' },
+        ask: { type: 'string', description: 'when broken, the question its author must answer' },
+        solutionThatChanges: {
+          type: 'string',
+          description:
+            'when broken, what must be repaired or made impossible instead of what the piece proposes, and empty when the solution stays the same',
+        },
+      }),
+    ]),
+  ),
+);
 const REVIEW = record({
   whys: { type: 'array', items: WHY },
   whyUnderTheRoot: TEXT,
-  checkpoints: grades([...CHAIN, ...FACTS, ...SOLUTION]),
+  chain: chainGrades,
+  checkpoints: grades([...FACTS, ...SOLUTION]),
   notes: LINES,
 });
 
@@ -81,10 +99,19 @@ function listBroken(checkpoints, ids) {
     .map((id) => ({ checkpoint: id, line: checkpoints[id].line, ask: checkpoints[id].ask }));
 }
 
-function listRefused({ checkpoints }) {
-  const chain = listBroken(checkpoints, CHAIN);
-  return chain.length > 0 ? chain : listBroken(checkpoints, SOLUTION);
+function listRefused({ chain, checkpoints }) {
+  const broken = listBroken(chain, CHAIN).filter(
+    ({ checkpoint }) => chain[checkpoint].solutionThatChanges.trim() !== '',
+  );
+  return broken.length > 0 ? broken : listBroken(checkpoints, SOLUTION);
 }
+
+const listToPutRight = ({ chain, checkpoints }) => [
+  ...listBroken(checkpoints, FACTS),
+  ...listBroken(chain, CHAIN).filter(
+    ({ checkpoint }) => chain[checkpoint].solutionThatChanges.trim() === '',
+  ),
+];
 
 const words = operatorWords.map((said) => `- « ${said} »`).join('\n') || '- nothing yet';
 const COMMON = `What the operator said, his words win over everything else:
@@ -150,7 +177,9 @@ function readHandedOver(subject, handedOver) {
     : { subject: { ...subject, frictions: [...own] }, others };
 }
 
-async function analyse(opened, commit, sentBackByTest) {
+const ALREADY_WRITTEN = { status: 'done', handedOver: [] };
+
+async function analyse(opened, commit, sentBackByTest, isWritten = false) {
   let subject = opened;
   let refused = sentBackByTest;
   let studies = [];
@@ -165,27 +194,30 @@ async function analyse(opened, commit, sentBackByTest) {
       refused.length > 0
         ? `\nThe piece was refused on these checkpoints. Answer each one by going to see again, never by rewording:\n${show(refused)}\nPut these facts right on the way:\n${show(facts)}`
         : '';
-    const written = await agent(
-      `${about}Find its root cause, then its solutions. An analysis comes first: go and see the traces, the logs, the database, the version that was live, and replay the gestures with scripts/dev-server.sh. Read the code at the version that failed, the commit that wrote it, its spec and its session. Only once the chain stands, build each option as a prototype in your worktree, run it on the defect, and keep its diff as a file.
+    const piece =
+      isWritten && round === 1
+        ? ALREADY_WRITTEN
+        : await agent(
+            `${about}Find its root cause, then its solutions. An analysis comes first: go and see the traces, the logs, the database, the version that was live, and replay the gestures with scripts/dev-server.sh. Read the code at the version that failed, the commit that wrote it, its spec and its session. Only once the chain stands, build each option as a prototype in your worktree, run it on the defect, and keep its diff as a file.
 Write the piece at ${subject.piece}, in French, in the shape scripts/kaizen/kaizen-page.core.ts declares, with its pictures and diffs beside it. \`pnpm exec tsx scripts/kaizen/kaizen-page.ts check ${subject.piece}\` must accept it: it cuts each snippet from git itself.
 When some of these frictions turn out to have another cause, analyse one cause and return the others in \`handedOver\`. Another agent takes them. Return blocked only when no path you have reaches a fact, and name the paths tried.${sentBack}`,
-      {
-        label: `Analyse ${subject.slug} ${round}`,
-        phase: 'Analyse',
-        schema: PIECE,
-        isolation: 'worktree',
-      },
-    );
-    if (written === null || written.status === 'blocked') {
-      return settle({ isAccepted: false, reason: written ? written.blockedBy : 'no answer' });
+            {
+              label: `Analyse ${subject.slug} ${round}`,
+              phase: 'Analyse',
+              schema: PIECE,
+              isolation: 'worktree',
+            },
+          );
+    if (piece === null || piece.status === 'blocked') {
+      return settle({ isAccepted: false, reason: piece ? piece.blockedBy : 'no answer' });
     }
-    const handed = readHandedOver(subject, written.handedOver);
+    const handed = readHandedOver(subject, piece.handedOver);
     subject = handed.subject;
     studies = [...studies, ...handed.others.map((other) => analyse(openFolder(other), commit, []))];
     const review = await agent(
       `${about}You did not write ${subject.piece}. Read it with its pictures and its diffs, and grade each checkpoint of *Causal chain*, *Facts* and *Correction and eradication*.
-Your work is the causal chain. Fill \`whys\` with every pair of points: ask « pourquoi ? » from the upper one, look in the code and the history for another cause that would explain it as well, and say what rules it out. Then ask why once more under the root, and write what you found in \`whyUnderTheRoot\`. Be strict there. A detail of a figure, a time or a source is a fact: correct it, and spend no round on it. When a checkpoint of the chain is broken, grade the S ones not-judged. When the chain stands, judge the solutions as an experienced tech lead: look yourself for a better countermeasure, and check that the one chosen removes the root that was found.
-It answers these frictions: ${subject.frictions.join(', ')}. Write your review at ${workDir}/${subject.slug}/review-${round}.md.`,
+Your work is the causal chain. Fill \`whys\` with every pair of points: ask « pourquoi ? » from the upper one, look in the code and the history for another cause that would explain it as well, and say what rules it out. Then ask why once more under the root, and write what you found in \`whyUnderTheRoot\`. A cause you found refuses the piece only when it asks for another solution: write that solution in \`solutionThatChanges\`. When the solution stays the same, leave it empty, and the point is put right on the way. When you grade a chain that no solution hangs on as broken, you send its author back into the archives for nothing. A detail of a figure, a time or a source is a fact: correct it, and spend no round on it. When a cause you found asks for another solution, grade the S ones not-judged. Otherwise judge the solutions as an experienced tech lead: look yourself for a better countermeasure, and check that the one chosen removes the root that was found.
+It answers these frictions: ${subject.frictions.join(', ')}. Write your review in ${workDir}/${subject.slug}, as review-<the first number not taken>.md.`,
       {
         label: `Challenge ${subject.slug} ${round}`,
         phase: 'Analyse',
@@ -196,7 +228,7 @@ It answers these frictions: ${subject.frictions.join(', ')}. Write your review a
     );
     if (review === null) return settle({ isAccepted: false, reason: 'no review' });
     refused = listRefused(review);
-    facts = listBroken(review.checkpoints, FACTS);
+    facts = listToPutRight(review);
     log(
       `${subject.slug}, round ${round}: ${refused.map((one) => one.checkpoint).join(' ') || 'accepted'}`,
     );
@@ -207,13 +239,15 @@ It answers these frictions: ${subject.frictions.join(', ')}. Write your review a
 
 const stop = (station, details) => ({ outcome: 'stopped', station, ...details });
 
-const groups = await group();
+const groups = written.length > 0 ? written : await group();
 if (groups === null) return stop('Group', { reason: 'no answer' });
 
 phase('Analyse');
 const work = {
   studied: (
-    await Promise.all(groups.map((subject) => analyse(openFolder(subject), branch, [])))
+    await Promise.all(
+      groups.map((subject) => analyse(openFolder(subject), branch, [], written.length > 0)),
+    )
   ).flat(),
 };
 let head = branch;
