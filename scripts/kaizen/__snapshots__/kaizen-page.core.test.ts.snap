@@ -15,6 +15,7 @@ exports[`the page of the kaizens > draws a whole kaizen, then one with nothing o
       pre { margin: 6px 0 0; font: 12px/1.55 ui-monospace, Menlo, monospace; background: var(--sunk); border-radius: 8px; padding: 8px 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
       pre i { display: block; font-style: normal; }
       pre .gone { color: var(--bad); } pre .added { color: var(--good); } pre .hunk { color: var(--soft); } pre .cut { background: var(--wsoft); }
+      code { font: 0.92em ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
       .path { display: block; margin-top: 6px; font: 13px/1.4 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
       .path span { display: block; font-size: 12px; color: var(--soft); }
       .with { font-size: 13px; color: var(--soft); overflow-wrap: anywhere; }
@@ -43,13 +44,13 @@ exports[`the page of the kaizens > draws a whole kaizen, then one with nothing o
 <li>
 <button class="pick-one" data-p="0">
 <b>1. La barre est à 252 px du bas</b>
-<span class="why">un calcul inutile</span>
+<span class="why">le calcul inutile</span>
 </button>
 </li>
 <li>
 <button class="pick-one" data-p="1">
 <b>2. Le second</b>
-<span class="why">un calcul inutile</span>
+<span class="why">le calcul inutile</span>
 </button>
 </li>
 </ul>
@@ -142,10 +143,10 @@ exports[`the page of the kaizens > draws a whole kaizen, then one with nothing o
 <div class="root">
 <p>
 <b>On croyait</b>
-<br>un cas oublié</p>
+<br>chaque cas oublié</p>
 <p>
 <b>En fait</b>
-<br>un calcul inutile</p>
+<br>le calcul inutile</p>
 </div>
 <details>
 <summary>La preuve</summary>
@@ -159,7 +160,8 @@ exports[`the page of the kaizens > draws a whole kaizen, then one with nothing o
 <div class="row-of">
 <div class="node line">
 <span class="here">La ligne du défaut</span>
-<b>La barre lit une variable.</b>
+<b>
+<code>bar.tsx</code> lit la hauteur.</b>
 <a class="path" href="https://github.com/hugoleborso/borso.fr/blob/da55aaf21/apps/pragma/bar.tsx#L19-L22">
 <b>bar.tsx:19</b>
 <span>apps/pragma/</span>
@@ -215,7 +217,8 @@ exports[`the page of the kaizens > draws a whole kaizen, then one with nothing o
 <div class="up">↑ parce que</div>
 <div class="row-of">
 <div class="node">
-<b>La barre lit une variable.</b>
+<b>
+<code>bar.tsx</code> lit la hauteur.</b>
 <a class="path" href="https://github.com/hugoleborso/borso.fr/blob/da55aaf21/apps/pragma/bar.tsx#L19-L22">
 <b>bar.tsx:19</b>
 <span>apps/pragma/</span>
@@ -268,7 +271,7 @@ exports[`the page of the kaizens > draws a whole kaizen, then one with nothing o
 <p class="with">Lu avec Sentry</p>
 </div>
 <div class="node">
-<b>Sa voisine.</b>
+<b>Sa voisine lit <code>bar.tsx</code>.</b>
 <a class="path" href="https://github.com/hugoleborso/borso.fr/blob/da55aaf21/apps/pragma/bar.tsx#L19-L22">
 <b>bar.tsx:19</b>
 <span>apps/pragma/</span>
@@ -338,10 +341,10 @@ exports[`the page of the kaizens > draws a whole kaizen, then one with nothing o
 <div class="root">
 <p>
 <b>On croyait</b>
-<br>un cas oublié</p>
+<br>chaque cas oublié</p>
 <p>
 <b>En fait</b>
-<br>un calcul inutile</p>
+<br>le calcul inutile</p>
 </div>
 <details>
 <summary>La preuve</summary>
@@ -355,7 +358,8 @@ exports[`the page of the kaizens > draws a whole kaizen, then one with nothing o
 <div class="row-of">
 <div class="node line">
 <span class="here">La ligne du défaut</span>
-<b>La barre lit une variable.</b>
+<b>
+<code>bar.tsx</code> lit la hauteur.</b>
 <a class="path" href="https://github.com/hugoleborso/borso.fr/blob/da55aaf21/apps/pragma/bar.tsx#L19-L22">
 <b>bar.tsx:19</b>
 <span>apps/pragma/</span>
@@ -411,7 +415,8 @@ exports[`the page of the kaizens > draws a whole kaizen, then one with nothing o
 <div class="up">↑ parce que</div>
 <div class="row-of">
 <div class="node">
-<b>La barre lit une variable.</b>
+<b>
+<code>bar.tsx</code> lit la hauteur.</b>
 <a class="path" href="https://github.com/hugoleborso/borso.fr/blob/da55aaf21/apps/pragma/bar.tsx#L19-L22">
 <b>bar.tsx:19</b>
 <span>apps/pragma/</span>
@@ -464,7 +469,7 @@ exports[`the page of the kaizens > draws a whole kaizen, then one with nothing o
 <p class="with">Lu avec Sentry</p>
 </div>
 <div class="node">
-<b>Sa voisine.</b>
+<b>Sa voisine lit <code>bar.tsx</code>.</b>
 <a class="path" href="https://github.com/hugoleborso/borso.fr/blob/da55aaf21/apps/pragma/bar.tsx#L19-L22">
 <b>bar.tsx:19</b>
 <span>apps/pragma/</span>

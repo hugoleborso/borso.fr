@@ -9,16 +9,16 @@ const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).
 const evidence = { says: 'le journal', log: 'run.log' };
 const both = { before: evidence, after: evidence };
 const point = {
-  says: 'un fait',
+  says: 'Le nom de `package.json`',
   code: { path: 'package.json', commit, from: 2, to: 2 },
   seen: 'a',
   expected: 'b',
   readWith: 'git',
 };
 const piece = {
-  title: 'Un écart',
+  title: 'Écart',
   impact: {
-    seen: { says: 'une image', picture: 'seen.png' },
+    seen: { says: 'son image', picture: 'seen.png' },
     expected: evidence,
     gestures: ['Il ouvre.'],
     figures: [{ says: '1', measuredWith: 'git' }],

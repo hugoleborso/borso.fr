@@ -11,7 +11,7 @@ To update, download both files at a newer commit, read them whole, and change th
 
 - It covers what the operator reads: each artifact, each message, each notification. A document for agents follows `/writing-for-agents`.
 - Its examples are English and the operator reads French. The patterns hold in both.
-- He has the application in mind, never its code. A kaizen page is the exception. It says each thing in screen words first, then shows the lines behind a toggle, or in the open under *Éradication*. Name what is on his screen and what he does there. A sentence that needs the code to make sense is rewritten, even when it is exact. « Dans une colonne de hauteur fixe, la partie qui s'étire paie pour tout ce qu'on ajoute » became « Le plateau est le seul élément de l'écran qui peut changer de taille. Si on ajoute quelque chose en dessous, c'est lui qui rétrécit ».
+- He is an engineer who has not opened the file. He understands a sentence by the exact name of what it speaks of, a file, a function or a library, because he can look that name up. A plain word in its place loses him. « Dans une colonne de hauteur fixe, la partie qui s'étire paie pour tout ce qu'on ajoute » named nothing. « Dans `GameScreen.tsx`, `BoardStage` rend sa hauteur à chaque bandeau ajouté dans sa colonne » names both. What is on his screen takes the name he sees there.
 - A comparison shows its difference when the page opens, with no button to press first. Mark on the picture what changed.
 
 ## The page he reads
@@ -23,4 +23,4 @@ Each artifact he reads starts as a copy of [`page-shell.html`](./page-shell.html
 - What moves or takes time is shown moving, from a replay or a small simulation he can start.
 - A tab fits the screen at 375 x 667 and at 1280 x 800. One list may scroll inside it.
 
-Look at a screenshot of each tab and each toggle at both sizes, light and dark, before you publish. Then read the page as someone who has never seen the code, and rewrite what they would not understand.
+Look at a screenshot of each tab and each toggle at both sizes, light and dark, before you publish.

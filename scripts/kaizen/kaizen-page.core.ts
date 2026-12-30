@@ -6,6 +6,14 @@ const FEWEST_OPTIONS = 3;
 const NBSP = '\u00A0';
 
 const words = z.string().trim().min(1);
+const QUOTED = /«[^»]*»|`[^`]*`/gu;
+const NAMELESS =
+  /(?<![\p{L}\p{N}’'-])(?:une?|quelques|plusieurs|certaine?s|diverse?s)\s+(?!fois|seule?\s)[\p{L}’'-]+|(?<=^|[.!?:]\s)(?:des\s+[\p{L}’'-]+|(?:ils?|elles?)\s+(?:croy|pens)ai\p{L}+)/iu;
+const prose = words.superRefine((text, context) => {
+  const nameless = NAMELESS.exec(text.replaceAll(QUOTED, '«»'))?.[0];
+  if (nameless === undefined) return;
+  context.addIssue(`« ${nameless} » names nothing, so write its exact name or its figure`);
+});
 const codeSchema = z.strictObject({
   path: words,
   commit: z.string().regex(/^[0-9a-f]{7,40}$/u),
@@ -15,26 +23,26 @@ const codeSchema = z.strictObject({
 const percent = z.number().min(0).max(100);
 const markSchema = z.strictObject({ left: percent, top: percent, width: percent, height: percent });
 const evidenceSchema = z.union([
-  z.strictObject({ says: words, picture: words, mark: markSchema.optional() }),
-  z.strictObject({ says: words, log: words }),
+  z.strictObject({ says: prose, picture: words, mark: markSchema.optional() }),
+  z.strictObject({ says: prose, log: words }),
 ]);
 const pointSchema = z.strictObject({
-  says: words,
+  says: prose,
   code: codeSchema,
-  seen: words,
-  expected: words,
+  seen: prose,
+  expected: prose,
   readWith: words,
   isLineOfDefect: z.boolean().default(false),
 });
 const replayedSchema = z.strictObject({ before: evidenceSchema, after: evidenceSchema });
 
 export const kaizenSchema = z.strictObject({
-  title: words,
+  title: prose,
   impact: z.strictObject({
     seen: evidenceSchema,
     expected: evidenceSchema,
-    gestures: z.array(words).min(1),
-    figures: z.array(z.strictObject({ says: words, measuredWith: words })).min(1),
+    gestures: z.array(prose).min(1),
+    figures: z.array(z.strictObject({ says: prose, measuredWith: words })).min(1),
   }),
   chain: z
     .array(z.array(pointSchema).min(1))
@@ -43,34 +51,34 @@ export const kaizenSchema = z.strictObject({
       (rows) => rows.flat().filter(({ isLineOfDefect }) => isLineOfDefect).length === 1,
       'the chain has one line of defect, no more and no less',
     ),
-  trigger: z.strictObject({ says: words, replay: words }),
+  trigger: z.strictObject({ says: prose, replay: words }),
   root: z.strictObject({
-    thought: words,
-    actually: words,
+    thought: prose,
+    actually: prose,
     kind: z.enum(['Man', 'Machine', 'Method', 'Material']),
-    proof: words,
+    proof: prose,
     source: words,
   }),
-  detection: z.array(z.strictObject({ layer: words, reason: words })).min(1),
+  detection: z.array(z.strictObject({ layer: prose, reason: prose })).min(1),
   options: z
-    .array(z.strictObject({ name: words, seenAt: words, result: words }))
+    .array(z.strictObject({ name: prose, seenAt: words, result: prose }))
     .min(FEWEST_OPTIONS),
   correction: z.strictObject({
-    says: words,
+    says: prose,
     diff: words,
     replayed: replayedSchema.nullable(),
   }),
   eradication: z.strictObject({
-    says: words,
-    gone: words,
+    says: prose,
+    gone: prose,
     diff: words,
     planted: z.strictObject({ command: words, answer: words }).nullable(),
-    siblings: z.strictObject({ command: words, found: z.array(words) }),
-    outOfOurHands: z.array(words),
+    siblings: z.strictObject({ command: words, found: z.array(prose) }),
+    outOfOurHands: z.array(prose),
   }),
-  visibleChanges: z.array(replayedSchema.extend({ app: words, says: words })),
+  visibleChanges: z.array(replayedSchema.extend({ app: words, says: prose })),
   check: z.strictObject({
-    measure: words,
+    measure: prose,
     command: words,
     today: words,
     expected: words,
@@ -103,6 +111,9 @@ function escapeHtml(text: string): string {
     .replaceAll(' »', `${NBSP}»`);
 }
 
+const renderText = (text: string): string =>
+  escapeHtml(text).replaceAll(/`([^`]+)`/gu, '<code>$1</code>');
+
 function renderLines(
   lines: readonly string[],
   readKind: (line: string, index: number) => string,
@@ -119,13 +130,38 @@ function dropSharedIndent(lines: readonly string[]): readonly string[] {
   return lines.map((line) => line.slice(shared));
 }
 
-function renderCode(code: Code, sources: KaizenSources): string {
+const EXACT_NAME = /(?=.*[\p{L}\p{N}]{3})(?=.*[^\p{Ll}])/u;
+const WORD_EDGE = /[\p{L}\p{N}_]/u;
+
+function hasWholeName(held: string, name: string): boolean {
+  const parts = held.split(name);
+  return parts
+    .slice(1)
+    .some(
+      (after, index) =>
+        !WORD_EDGE.test(String(parts[index]).slice(-1)) && !WORD_EDGE.test(after.slice(0, 1)),
+    );
+}
+
+function refuseNamesTheCodeLacks({ says, code }: Point, cut: readonly string[]): void {
+  const names = [...says.matchAll(/`([^`]+)`/gu)].map(([, name]) => String(name));
+  const held = [code.path, ...cut];
+  if (names.some((name) => EXACT_NAME.test(name) && held.some((line) => hasWholeName(line, name))))
+    return;
+  throw new Error(
+    `« ${says} » shows ${code.path} and names nothing of it: write between backticks one name its lines ${String(code.from)} to ${String(code.to)} hold`,
+  );
+}
+
+function renderCode(point: Point, sources: KaizenSources): string {
+  const { code } = point;
   const lines = sources.readCode(code).split('\n');
   if (code.from > code.to || code.to > lines.length) {
     throw new Error(
       `${code.path} has ${String(lines.length)} lines at ${code.commit}, so ${String(code.from)} to ${String(code.to)} cannot be cut from it`,
     );
   }
+  refuseNamesTheCodeLacks(point, lines.slice(code.from - 1, code.to));
   const start = Math.max(0, code.from - 1 - LINES_SHOWN_AROUND);
   const around = lines.slice(start, code.to + LINES_SHOWN_AROUND);
   const isCut = (index: number) => start + index + 1 >= code.from && start + index < code.to;
@@ -169,7 +205,7 @@ function renderEvidence(evidence: Evidence, sources: KaizenSources): string {
     'picture' in evidence
       ? `<div class="shot"><img alt="${escapeHtml(evidence.says)}" src="${sources.readPicture(evidence.picture)}">${renderMark(evidence.mark)}</div>`
       : renderLines(sources.readBeside(evidence.log).trimEnd().split('\n'), () => '');
-  return `${shown}<p>${escapeHtml(evidence.says)}</p>`;
+  return `${shown}<p>${renderText(evidence.says)}</p>`;
 }
 
 function renderPair(
@@ -182,18 +218,18 @@ function renderPair(
 
 function renderPoint(point: Point, sources: KaizenSources): string {
   const mark = point.isLineOfDefect ? '<span class="here">La ligne du défaut</span>' : '';
-  return `<div class="node${point.isLineOfDefect ? ' line' : ''}">${mark}<b>${escapeHtml(point.says)}</b>${renderCode(point.code, sources)}<div class="two"><div><small>Obtenu</small>${escapeHtml(point.seen)}</div><div><small>Attendu</small>${escapeHtml(point.expected)}</div></div><p class="with">Lu avec ${escapeHtml(point.readWith)}</p></div>`;
+  return `<div class="node${point.isLineOfDefect ? ' line' : ''}">${mark}<b>${renderText(point.says)}</b>${renderCode(point, sources)}<div class="two"><div><small>Obtenu</small>${renderText(point.seen)}</div><div><small>Attendu</small>${renderText(point.expected)}</div></div><p class="with">Lu avec ${renderText(point.readWith)}</p></div>`;
 }
 
 const renderItem = (title: string, text: string): string =>
-  `<li><b>${escapeHtml(title)}</b><span class="why">${escapeHtml(text)}</span></li>`;
+  `<li><b>${renderText(title)}</b><span class="why">${renderText(text)}</span></li>`;
 
 const renderList = (items: readonly string[]): string => `<ul class="items">${items.join('')}</ul>`;
 
 function renderImpact({ kaizen, sources }: SourcedKaizen): string {
   const { seen, expected, gestures, figures } = kaizen.impact;
   return `${renderPair(['Obtenu', seen], ['Attendu', expected], sources)}<h4>Ses gestes</h4><ol class="items">${gestures
-    .map((gesture) => `<li>${escapeHtml(gesture)}</li>`)
+    .map((gesture) => `<li>${renderText(gesture)}</li>`)
     .join(
       '',
     )}</ol><h4>Mesuré</h4>${renderList(figures.map(({ says, measuredWith }) => renderItem(says, measuredWith)))}`;
@@ -206,7 +242,7 @@ function renderCause({ kaizen, sources }: SourcedKaizen): string {
     (row) =>
       `<div class="row-of">${row.map((point) => renderPoint(point, sources)).join('')}</div>`,
   );
-  return `<div class="root"><p><b>On croyait</b><br>${escapeHtml(root.thought)}</p><p><b>En fait</b><br>${escapeHtml(root.actually)}</p></div><details><summary>La preuve</summary><p>${escapeHtml(root.proof)}</p><p class="with">${escapeHtml(root.source)}</p></details><div class="node"><b>${escapeHtml(kaizen.impact.seen.says)}</b></div>${why}${rows.join(why)}${why}<div class="node start"><b>${escapeHtml(trigger.says)}</b><p class="with">Se rejoue avec ${escapeHtml(trigger.replay)}</p></div><h4>Pourquoi personne ne l’a vu</h4>${renderList(detection.map(({ layer, reason }) => renderItem(layer, reason)))}`;
+  return `<div class="root"><p><b>On croyait</b><br>${renderText(root.thought)}</p><p><b>En fait</b><br>${renderText(root.actually)}</p></div><details><summary>La preuve</summary><p>${renderText(root.proof)}</p><p class="with">${renderText(root.source)}</p></details><div class="node"><b>${renderText(kaizen.impact.seen.says)}</b></div>${why}${rows.join(why)}${why}<div class="node start"><b>${renderText(trigger.says)}</b><p class="with">Se rejoue avec ${renderText(trigger.replay)}</p></div><h4>Pourquoi personne ne l’a vu</h4>${renderList(detection.map(({ layer, reason }) => renderItem(layer, reason)))}`;
 }
 
 function renderCorrection({ kaizen, sources }: SourcedKaizen): string {
@@ -215,7 +251,7 @@ function renderCorrection({ kaizen, sources }: SourcedKaizen): string {
     replayed === null
       ? ''
       : renderPair(['Avant', replayed.before], ['Après', replayed.after], sources);
-  return `<p>${escapeHtml(says)}</p>${renderDiff(diff, sources)}${pictures}<details><summary>Les options essayées</summary>${renderList(kaizen.options.map(({ name, seenAt, result }) => renderItem(name, `${result} (${seenAt})`)))}</details>`;
+  return `<p>${renderText(says)}</p>${renderDiff(diff, sources)}${pictures}<details><summary>Les options essayées</summary>${renderList(kaizen.options.map(({ name, seenAt, result }) => renderItem(name, `${result} (${seenAt})`)))}</details>`;
 }
 
 function renderEradication({ kaizen, sources }: SourcedKaizen): string {
@@ -228,11 +264,11 @@ function renderEradication({ kaizen, sources }: SourcedKaizen): string {
   const left =
     outOfOurHands.length === 0
       ? ''
-      : `<h4>Hors de nos mains</h4>${renderList(outOfOurHands.map((one) => `<li>${escapeHtml(one)}</li>`))}`;
-  return `<p>${escapeHtml(says)}</p><h4>Ce qui disparaît</h4><p>${escapeHtml(gone)}</p>${renderDiff(diff, sources)}${replanted}<h4>Les cas semblables</h4>${renderList(
+      : `<h4>Hors de nos mains</h4>${renderList(outOfOurHands.map((one) => `<li>${renderText(one)}</li>`))}`;
+  return `<p>${renderText(says)}</p><h4>Ce qui disparaît</h4><p>${renderText(gone)}</p>${renderDiff(diff, sources)}${replanted}<h4>Les cas semblables</h4>${renderList(
     [
-      ...siblings.found.map((one) => `<li>${escapeHtml(one)}</li>`),
-      `<li class="with">${escapeHtml(siblings.command)}</li>`,
+      ...siblings.found.map((one) => `<li>${renderText(one)}</li>`),
+      `<li class="with">${renderText(siblings.command)}</li>`,
     ],
   )}${left}<h4>Vérifié dans ${String(afterDays)} jours</h4>${renderList([renderItem(measure, `${today} aujourd’hui, ${expected} attendu`)])}`;
 }
@@ -248,7 +284,7 @@ function renderVisibleChanges({ kaizen, sources }: SourcedKaizen): string {
   return kaizen.visibleChanges
     .map(
       ({ app, says, before, after }) =>
-        `<li><b>${escapeHtml(app)}</b><p>${escapeHtml(says)}</p>${renderPair(['Avant', before], ['Après', after], sources)}</li>`,
+        `<li><b>${renderText(app)}</b><p>${renderText(says)}</p>${renderPair(['Avant', before], ['Après', after], sources)}</li>`,
     )
     .join('');
 }
@@ -257,7 +293,7 @@ function renderBody(all: readonly SourcedKaizen[]): string {
   const summary = all
     .map(
       ({ kaizen }, index) =>
-        `<li><button class="pick-one" data-p="${String(index)}"><b>${String(index + 1)}. ${escapeHtml(kaizen.title)}</b><span class="why">${escapeHtml(kaizen.root.actually)}</span></button></li>`,
+        `<li><button class="pick-one" data-p="${String(index)}"><b>${String(index + 1)}. ${renderText(kaizen.title)}</b><span class="why">${renderText(kaizen.root.actually)}</span></button></li>`,
     )
     .join('');
   const options = all
@@ -290,6 +326,7 @@ const STYLE = `
       pre { margin: 6px 0 0; font: 12px/1.55 ui-monospace, Menlo, monospace; background: var(--sunk); border-radius: 8px; padding: 8px 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
       pre i { display: block; font-style: normal; }
       pre .gone { color: var(--bad); } pre .added { color: var(--good); } pre .hunk { color: var(--soft); } pre .cut { background: var(--wsoft); }
+      code { font: 0.92em ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
       .path { display: block; margin-top: 6px; font: 13px/1.4 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
       .path span { display: block; font-size: 12px; color: var(--soft); }
       .with { font-size: 13px; color: var(--soft); overflow-wrap: anywhere; }

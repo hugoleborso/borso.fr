@@ -6,7 +6,7 @@ The operator reads it to learn how his software fails and to accept or challenge
 pnpm exec tsx scripts/kaizen/kaizen-page.ts build <page.html> "<subject>" "<state>" <kaizen.json>...
 ```
 
-It cuts each snippet from git, so no line of code is ever typed into a page, and it refuses a point of the chain without its code. The shape of `kaizen.json` is `kaizenSchema`, in `scripts/kaizen/kaizen-page.core.ts`. Change the page there, never in a built file.
+It cuts each snippet from git, so no line of code is ever typed into a page. What a page holds is defined once, by `kaizenSchema` in `scripts/kaizen/kaizen-page.core.ts`: a point of the chain has its path, its commit and its lines, its sentence names something those lines hold, and a sentence that names nothing is refused. Change the page there, never in a built file.
 
 A title is the gap to the standard in his words, « Archipel : le plateau fait 700 pixels de haut pendant un échange, au lieu de 824 », and never a story.
 
@@ -38,8 +38,8 @@ Then prove the cause: in that old version, change the faulty line alone and repl
 - At 375 px, crop a screenshot to the part that differs, and quote its message in the caption.
 - What you did not observe is written as a hypothesis, on the page too.
 - The checks the defect went through stay in the dantotsu. One that must change is part of the eradication.
-- Tell one story with one set of numbers. Say who each person is before you say what they thought (« l'agent qui a écrit l'écran », never « il »), call each tool by its name, and give a count or a ratio its two terms and its unit.
+- Tell one story with one set of numbers. Give a count or a ratio its two terms and its unit.
 - A diff he sees opens on one sentence: what happened before, what happens now.
 - Every open item says what is done about it. An alert or a case left unstudied is unfinished work, so study it before the page.
-- Before you send it, run `/humanizer` on the text, then hand the screenshots alone to a fresh `Explore` agent that knows nothing of the subject. It says what each view told it and what it had to read twice. Rewrite those, and repeat until nothing stops it.
+- Run `/humanizer` on the text of a piece before its challenge. The challenger opens each name in the repository, and nothing rewrites a sentence he accepted.
 - He answers by commenting on the page or in the chat, so no tab holds a button for it. A comment he sends to Claude wakes the session, so never go and look for one: that call asks him for a permission.

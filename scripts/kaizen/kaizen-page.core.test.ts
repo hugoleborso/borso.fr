@@ -35,7 +35,7 @@ const sources: KaizenSources = {
 const picture = { says: 'la barre', picture: 'bar.png' };
 const log = { says: 'le journal', log: 'run.log' };
 const point = {
-  says: 'La barre lit une variable.',
+  says: '`bar.tsx` lit la hauteur.',
   code: { path: 'apps/pragma/bar.tsx', commit: 'da55aaf21', from: 19, to: 22 },
   seen: 'bottom: 252px',
   expected: 'bottom: 0px',
@@ -49,11 +49,14 @@ const input = {
     gestures: ['Il quitte Pragma.', 'Il revient.'],
     figures: [{ says: '6 pertes', measuredWith: 'Sentry' }],
   },
-  chain: [[{ ...point, isLineOfDefect: true }], [point, { ...point, says: 'Sa voisine.' }]],
+  chain: [
+    [{ ...point, isLineOfDefect: true }],
+    [point, { ...point, says: 'Sa voisine lit `bar.tsx`.' }],
+  ],
   trigger: { says: 'Revenir dans la page.', replay: 'pnpm replay' },
   root: {
-    thought: 'un cas oublié',
-    actually: 'un calcul inutile',
+    thought: 'chaque cas oublié',
+    actually: 'le calcul inutile',
     kind: 'Method',
     proof: 'rejoué',
     source: 'WebKit',
@@ -93,6 +96,9 @@ const cut = (from: number, to: number) => () =>
     }),
   );
 
+const draw = (says: string) => () =>
+  render(parse({ chain: [[{ ...point, isLineOfDefect: true, says }], [point]] }));
+
 function refuse(changes: object): string {
   const parsed = kaizenSchema.safeParse({ ...input, ...changes });
   return parsed.success ? 'accepted' : describeRefusal(parsed.error);
@@ -129,6 +135,32 @@ describe('the piece of a kaizen', () => {
     expect(
       refuse({ chain: [[{ ...point, isLineOfDefect: true, code: long }], [point]] }),
     ).toContain('commit: ');
+  });
+
+  it.each([
+    ['Un script la place', 'Un script'],
+    ['Stryker lit quelques lignes', 'quelques lignes'],
+    ['Une règle', 'Une règle'],
+    ['Stryker compte. Des tests passent', 'Des tests'],
+    ['certaines pages', 'certaines pages'],
+    ['plusieurs envois', 'plusieurs envois'],
+    ['Il croyait la barre utile', 'Il croyait'],
+  ])('refuses « %s », which names nothing', (title, nameless) => {
+    expect(refuse({ title })).toBe(
+      `title: « ${nameless} » names nothing, so write its exact name or its figure`,
+    );
+  });
+
+  it.each([
+    'L’un des deux envois part',
+    'Aucune page, chacun la sienne',
+    'Alice lit « Un réglage de Claude Code »',
+    'Alice lance `git add une-page`',
+    'La hauteur des onglets',
+    'Alice ouvre une « Setlist » jaune',
+    'Le test part une fois, sur un seul fichier',
+  ])('accepts « %s »', (title) => {
+    expect(refuse({ title })).toBe('accepted');
   });
 
   it('refuses each empty list and says so when the piece is no object', () => {
@@ -179,6 +211,21 @@ describe('the page of the kaizens', () => {
     expect(cut(5, 4)).toThrow('so 5 to 4 cannot be cut');
     expect(cut(1, 1)()).toContain('bar.tsx:1</b>');
     expect(cut(40, 40)()).toContain('bar.tsx:40</b>');
+  });
+
+  it('refuses a point that names nothing its own snippet holds', () => {
+    expect(draw('Le moteur change de méthode')).toThrow(
+      '« Le moteur change de méthode » shows apps/pragma/bar.tsx and names nothing of it: write between backticks one name its lines 19 to 22 hold',
+    );
+    expect(draw('`line23` déborde')).toThrow('names nothing of it');
+    expect(draw('`line` déborde')).toThrow('names nothing of it');
+    expect(draw('`20` déborde')).toThrow('names nothing of it');
+    expect(draw('`const` déborde')).toThrow('names nothing of it');
+    expect(draw('`pps/pragma` déborde')).toThrow('names nothing of it');
+    expect(draw('`apps/pragm` déborde')).toThrow('names nothing of it');
+    expect(draw('`line22` déborde')()).toContain('<code>line22</code> déborde');
+    expect(draw('`line19` déborde')()).toContain('<code>line19</code> déborde');
+    expect(draw('`Stryker` lit `apps/pragma`')()).toContain('<code>Stryker</code>');
   });
 
   it('refuses a shell that lost its place for the tabs', () => {
