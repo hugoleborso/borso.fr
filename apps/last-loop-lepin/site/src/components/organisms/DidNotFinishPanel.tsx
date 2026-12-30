@@ -65,7 +65,7 @@ export function DidNotFinishPanel({
     sendAbout(onFailureChange, {
       send: recordDidNotFinish,
       variables: { ...target, outAtLoop: selectOutAtLoop(entry), reason: 'manual' },
-      about: entry.runner.displayName,
+      about: { fact: `standing:${entry.runner.slug}`, name: entry.runner.displayName },
       onSent: () => {
         recordAnalyticsEvent('dnf_validated', target);
       },
@@ -97,7 +97,7 @@ export function DidNotFinishPanel({
       sendAbout(onFailureChange, {
         send: catchupPunch,
         variables: { ...target, loopIndex },
-        about: confirmed.runner.displayName,
+        about: { fact: `standing:${confirmed.runner.slug}`, name: confirmed.runner.displayName },
         onSent: () => {
           recordAnalyticsEvent('correction_applied', target);
         },

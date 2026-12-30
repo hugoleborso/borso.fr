@@ -1,6 +1,7 @@
 import { MINIMUM_INTERVAL_MINUTES } from '@domain/edition-limits.core';
 import { buildBibText, buildRunnerBibLabel } from '@domain/bib-label.core';
 import type { RankedRunnerDto } from '../../lib/race.types';
+import type { SendSubject } from './admin-errors.core';
 
 const MINUTES_TO_MS = 60_000;
 const LATE_PROGRESS_THRESHOLD = 0.85;
@@ -300,4 +301,14 @@ export function describeRunnerForPunch(runner: {
   readonly displayName: string;
 }): string {
   return `${selectRunnerBibLabel(runner.bib)} ${runner.displayName}`.trim();
+}
+
+export function selectMarkFact({
+  runnerSlug,
+  stationId,
+}: {
+  readonly runnerSlug: string;
+  readonly stationId?: string;
+}): SendSubject['fact'] {
+  return stationId === undefined ? `punch:${runnerSlug}` : `passage:${stationId}:${runnerSlug}`;
 }

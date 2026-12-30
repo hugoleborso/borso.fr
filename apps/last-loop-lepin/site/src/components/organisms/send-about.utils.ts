@@ -1,8 +1,8 @@
 import type { RowSend } from '../../lib/row-send.types';
-import { type AdminErrorMessage } from './admin-errors.core';
+import type { AdminErrorMessage, Refusal, SendSubject } from './admin-errors.core';
 import {
   buildRefusal,
-  joinRefusals,
+  joinRefusal,
   type SelectReason,
   selectRefusalsStillToRetry,
   selectSendReason,
@@ -18,17 +18,17 @@ export type ReportFailure = (
 export interface SendAbout<Variables> {
   readonly send: RowSend<Variables>;
   readonly variables: Variables;
-  readonly about: string;
+  readonly about: SendSubject;
   readonly selectReason?: SelectReason;
   readonly onSent?: (answer: unknown) => void;
-  readonly onRefused?: (refusal: AdminErrorMessage, error: unknown) => void;
+  readonly onRefused?: (refusal: Refusal, error: unknown) => void;
 }
 
 /**
  * @Blueprint utils-named-send
  * @BlueprintName Named Send
  * @BlueprintUsage Use for every write a screen can send for several rows, so its refusal says which row it is about.
- * @BlueprintDescription Takes the `RowSend`, its variables and the name of its subject, and is the one place that turns a refusal into a message. The name is a required field, so a send without its subject does not compile. A new send clears the refusal on screen. A refusal that arrives beside another one joins it through `joinRefusals`, so neither hides whom the other is about.
+ * @BlueprintDescription Takes the `RowSend`, its variables and its subject, and is the one place that turns a refusal into a message. The subject is a required field, so a send without one does not compile. It holds the name the screen says and the fact the send writes, because two rows can share a name and one runner has several facts. A new send takes off the refusal of its own fact and every final one. A refusal that asks to try again stays until its fact is sent again.
  */
 export function sendAbout<Variables>(
   reportFailure: ReportFailure,
@@ -41,10 +41,10 @@ export function sendAbout<Variables>(
     onRefused,
   }: SendAbout<Variables>,
 ): void {
-  reportFailure((shown) => selectRefusalsStillToRetry(shown, about));
+  reportFailure((shown) => selectRefusalsStillToRetry(shown, about.fact));
   void send.mutateAsync(variables).then(onSent, (error: unknown) => {
     const refusal = buildRefusal(error, about, selectReason);
-    reportFailure((shown) => joinRefusals(shown, refusal));
+    reportFailure((shown) => joinRefusal(shown, refusal));
     onRefused?.(refusal, error);
   });
 }

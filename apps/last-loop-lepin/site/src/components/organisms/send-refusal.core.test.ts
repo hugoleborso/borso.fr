@@ -1,9 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../lib/api-error';
-import { ORGANISER_SIGN_OUT_FAILURE } from './admin-errors.core';
+import english from '../../i18n/en.json';
+import {
+  type AdminErrorKey,
+  type AdminErrorMessage,
+  ORGANISER_SIGN_OUT_FAILURE,
+  type Refusal,
+  type SendSubject,
+} from './admin-errors.core';
 import {
   buildRefusal,
-  joinRefusals,
+  dropRefusal,
+  joinRefusal,
   selectRefusalsStillToRetry,
   selectSendReason,
   selectShownNames,
@@ -39,40 +47,60 @@ describe('selectSendReason', () => {
   });
 });
 
+const LOST = new TypeError('Failed to fetch');
+const ALREADY_PUNCHED = new ApiError(409, { error: 'already-punched-this-loop' });
+const subjectOf = (name: string, fact: SendSubject['fact'] = `punch:${name}`) => ({ fact, name });
+const refuse = (name: string, error: Error = LOST, fact?: SendSubject['fact']) =>
+  buildRefusal(error, subjectOf(name, fact), selectSendReason);
+const show = (...refusals: readonly Refusal[]) =>
+  refusals.reduce<AdminErrorMessage | null>((shown, refusal) => joinRefusal(shown, refusal), null);
+
 describe('buildRefusal', () => {
   it('carries the subject of the send beside its reason', () => {
-    expect(buildRefusal(new ApiError(500, null), 'Alice', selectSendReason)).toEqual({
-      key: 'registration.error.generic',
-      about: ['Alice'],
-      parameters: { summary: '', detail: '', contentType: '', status: '' },
+    expect(refuse('Alice', new ApiError(500, null))).toEqual({
+      fact: 'punch:Alice',
+      name: 'Alice',
+      reason: 'registration.error.generic',
     });
   });
 });
 
-const refuseSend = (about: string, error: Error = new TypeError('Failed to fetch')) =>
-  buildRefusal(error, about, selectSendReason);
-
-describe('joinRefusals', () => {
-  const alreadyOut = new ApiError(400, { error: 'already-out' });
-
+describe('joinRefusal', () => {
   it('names every refused subject once, under the reason they share', () => {
-    const both = joinRefusals(refuseSend('Alice'), refuseSend('Bruno'));
-    expect(both).toEqual({ ...refuseSend('Alice'), about: ['Alice', 'Bruno'] });
-    expect(joinRefusals(both, refuseSend('Alice')).about).toEqual(['Alice', 'Bruno']);
+    const [alice, bruno] = [refuse('Alice'), refuse('Bruno')];
+    expect(show(alice, bruno, alice)).toEqual({
+      key: 'self-punch.no-connection',
+      about: ['Bruno', 'Alice'],
+      refusals: [bruno, alice],
+      parameters: { summary: '', detail: '', contentType: '', status: '' },
+    });
   });
 
   it('says a generic reason for two subjects refused for two reasons', () => {
-    expect(joinRefusals(refuseSend('Alice', alreadyOut), refuseSend('Bruno'))).toMatchObject({
+    expect(show(refuse('Alice', ALREADY_PUNCHED), refuse('Bruno'))).toMatchObject({
       key: 'registration.error.generic',
       about: ['Alice', 'Bruno'],
     });
   });
 
-  it('replaces a failure that has no subject, and is replaced by one', () => {
-    const refusal = refuseSend('Alice');
-    expect(joinRefusals(null, refusal)).toBe(refusal);
-    expect(joinRefusals(ORGANISER_SIGN_OUT_FAILURE, refusal)).toBe(refusal);
-    expect(joinRefusals(refusal, ORGANISER_SIGN_OUT_FAILURE)).toBe(ORGANISER_SIGN_OUT_FAILURE);
+  it('writes one name once when two of its facts are refused', () => {
+    const shown = show(refuse('Bob', LOST, 'registration:1'), refuse('Bob', LOST, 'password:bob'));
+    expect(shown?.about).toEqual(['Bob']);
+    expect(shown?.refusals).toHaveLength(2);
+  });
+
+  it('replaces a failure that has no subject', () => {
+    expect(joinRefusal(ORGANISER_SIGN_OUT_FAILURE, refuse('Alice'))).toEqual(show(refuse('Alice')));
+  });
+});
+
+describe('dropRefusal', () => {
+  it('takes off one fact, and leaves a final refusal and a failure without a subject', () => {
+    const final = refuse('Alice', ALREADY_PUNCHED);
+    expect(dropRefusal(show(final, refuse('Bruno')), 'punch:Bruno')).toEqual(show(final));
+    expect(dropRefusal(show(final), 'punch:Alice')).toBeNull();
+    expect(dropRefusal(null, 'punch:Alice')).toBeNull();
+    expect(dropRefusal(ORGANISER_SIGN_OUT_FAILURE, 'punch:Alice')).toBe(ORGANISER_SIGN_OUT_FAILURE);
   });
 });
 
@@ -91,33 +119,57 @@ describe('selectShownNames', () => {
   });
 });
 
+const REASONS_THAT_ASK_TO_TRY_AGAIN: readonly AdminErrorKey[] = [
+  'self-punch.interrupted',
+  'self-punch.no-connection',
+  'admin.password-reset.failed',
+  'registration.error.generic',
+  'follow.failed',
+];
+const REASONS_OF_A_SEND = /^(?:self-punch|admin\.password-reset|registration|follow)\./u;
+
+function listSentences(texts: object, prefix = ''): readonly string[] {
+  return Object.entries(texts).flatMap(([name, text]: [string, unknown]) =>
+    typeof text === 'object' && text !== null
+      ? listSentences(text, `${prefix}${name}.`)
+      : [`${prefix}${name}: ${String(text)}`],
+  );
+}
+
 describe('selectRefusalsStillToRetry', () => {
-  const lost = buildRefusal(new TypeError('Failed to fetch'), 'Alice', selectSendReason);
-  const both = joinRefusals(lost, { ...lost, about: ['Bruno'] });
-
-  it.each([
-    ['a lost connection', new TypeError('Failed to fetch'), selectSendReason],
-    ['a server error', new ApiError(500, null), selectSendReason],
-    ['a follow', new ApiError(500, null), () => 'follow.failed' as const],
-    ['a new password', new ApiError(500, null), () => 'admin.password-reset.failed' as const],
-  ])('keeps %s on screen while another subject is sent', (_cause, error, selectReason) => {
-    const refusal = buildRefusal(error, 'Alice', selectReason);
-    expect(selectRefusalsStillToRetry(refusal, 'Bruno')).toEqual(refusal);
+  it('knows every sentence of a send that asks to try again', () => {
+    const asking = listSentences(english)
+      .filter((sentence) => REASONS_OF_A_SEND.test(sentence))
+      .filter((sentence) => sentence.endsWith('Try again.'))
+      .map((sentence) => sentence.split(':')[0]);
+    expect(asking).toHaveLength(REASONS_THAT_ASK_TO_TRY_AGAIN.length);
+    expect(asking).toEqual(expect.arrayContaining([...REASONS_THAT_ASK_TO_TRY_AGAIN]));
   });
 
-  it('takes off the subject being sent again, and that one alone', () => {
-    expect(selectRefusalsStillToRetry(both, 'Alice')).toEqual({ ...lost, about: ['Bruno'] });
-    expect(selectRefusalsStillToRetry(lost, 'Alice')).toBeNull();
+  it.each(REASONS_THAT_ASK_TO_TRY_AGAIN)('keeps %s while another fact is sent', (reason) => {
+    const shown = show({ ...subjectOf('Alice'), reason });
+    expect(selectRefusalsStillToRetry(shown, 'punch:Bruno')).toEqual(shown);
   });
 
-  it('leaves out a refusal no new try would change, or that names nobody', () => {
-    const final = buildRefusal(
-      new ApiError(409, { error: 'already-punched-this-loop' }),
-      'Alice',
-      selectSendReason,
-    );
-    expect(selectRefusalsStillToRetry(final, 'Bruno')).toBeNull();
-    expect(selectRefusalsStillToRetry(ORGANISER_SIGN_OUT_FAILURE, 'Bruno')).toBeNull();
-    expect(selectRefusalsStillToRetry(null, 'Bruno')).toBeNull();
+  it('takes off the fact being sent again, and that one alone', () => {
+    const both = show(refuse('Alice'), refuse('Bruno'));
+    expect(selectRefusalsStillToRetry(both, 'punch:Alice')).toEqual(show(refuse('Bruno')));
+    expect(selectRefusalsStillToRetry(show(refuse('Alice')), 'punch:Alice')).toBeNull();
+  });
+
+  it('keeps the refund of a runner while his password is sent', () => {
+    const refund = show(refuse('Bob', LOST, 'registration:1'));
+    expect(selectRefusalsStillToRetry(refund, 'password:bob')).toEqual(refund);
+  });
+
+  it('leaves out a refusal no new try would change, even beside a lost one', () => {
+    const [lost, final] = [refuse('Bob'), refuse('Alice', ALREADY_PUNCHED)];
+    expect(selectRefusalsStillToRetry(show(lost, final), 'punch:Carl')).toEqual(show(lost));
+    expect(selectRefusalsStillToRetry(show(lost, final), 'punch:Bob')).toBeNull();
+  });
+
+  it('leaves out a failure that names nobody', () => {
+    expect(selectRefusalsStillToRetry(ORGANISER_SIGN_OUT_FAILURE, 'punch:Bruno')).toBeNull();
+    expect(selectRefusalsStillToRetry(null, 'punch:Bruno')).toBeNull();
   });
 });

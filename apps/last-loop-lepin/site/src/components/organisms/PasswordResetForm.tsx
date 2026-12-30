@@ -11,9 +11,9 @@ import { Button } from '../atoms/Button';
 import { MonoNote } from '../atoms/MonoNote';
 import { Show } from '../atoms/Show';
 import { FormField } from '../molecules/FormField';
-import { selectPasswordResetErrorKey } from './password-reset.core';
+import { selectPasswordFact, selectPasswordResetErrorKey } from './password-reset.core';
 import { type ReportFailure, sendAbout } from './send-about.utils';
-import { selectRefusalsStillToRetry } from './send-refusal.core';
+import { dropRefusal } from './send-refusal.core';
 
 interface PasswordResetFormProps {
   readonly idPrefix: string;
@@ -40,7 +40,7 @@ export function PasswordResetForm({
       sendAbout(onFailureChange, {
         send: reset,
         variables: { email: typedEmail, temporaryPassword: value.temporaryPassword },
-        about: runnerName ?? typedEmail,
+        about: { fact: selectPasswordFact(typedEmail), name: runnerName ?? typedEmail },
         selectReason: selectPasswordResetErrorKey,
       });
     },
@@ -65,8 +65,8 @@ export function PasswordResetForm({
               value={field.state.value}
               onValueChange={(value) => {
                 reset.reset();
-                const emailBefore = field.state.value.trim();
-                onFailureChange((shown) => selectRefusalsStillToRetry(shown, emailBefore));
+                const factBefore = selectPasswordFact(field.state.value);
+                onFailureChange((shown) => dropRefusal(shown, factBefore));
                 field.handleChange(value);
               }}
               onBlur={field.handleBlur}

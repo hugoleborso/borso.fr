@@ -130,3 +130,7 @@
 2026-12-30	knowledge-triggers	context	1
 2026-12-30	worktree-dependencies	context	2
 2026-12-30	notification-gets-no-reply	context	2
+2026-12-30	agent-work-folder	acted	2
+2026-12-30	notification-gets-no-reply	context	7
+2026-12-30	session-start	context	1
+2026-12-30	worktree-dependencies	context	4

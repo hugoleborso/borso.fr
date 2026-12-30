@@ -77,9 +77,21 @@ export type ChangedPartName =
   | { readonly labelKey: EditionPartLabelKey | SettingsPartLabelKey }
   | { readonly name: string };
 
+type WrittenFact = 'follow' | 'passage' | 'password' | 'punch' | 'registration' | 'standing';
+
+export interface SendSubject {
+  readonly fact: `${WrittenFact}:${string}`;
+  readonly name: string;
+}
+
+export interface Refusal extends SendSubject {
+  readonly reason: AdminErrorKey;
+}
+
 export interface AdminErrorMessage {
   readonly key: AdminErrorKey;
   readonly about?: readonly string[];
+  readonly refusals?: readonly Refusal[];
   readonly changedParts?: readonly ChangedPartName[];
   readonly isSettingsSave?: true;
   readonly parameters: {

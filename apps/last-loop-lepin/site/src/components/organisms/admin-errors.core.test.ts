@@ -11,7 +11,7 @@ import {
   selectRunnerCreateError,
   selectSettingsSaveError,
 } from './admin-errors.core';
-import { buildRefusal, selectSendReason } from './send-refusal.core';
+import { buildRefusal, joinRefusal, selectSendReason } from './send-refusal.core';
 
 const ZOD_BODY = {
   error: { issues: [{ path: ['startsAt'], message: 'Invalid datetime' }] },
@@ -174,8 +174,8 @@ const LOST_ACCESS: readonly (readonly [string, Error, string])[] = [
   ['a lost network', new TypeError('Failed to fetch'), 'self-punch.no-connection'],
 ];
 
-const refuseSend = (about: string, error: Error = new TypeError('Failed to fetch')) =>
-  buildRefusal(error, about, selectSendReason);
+const refuseSend = (name: string, error: Error) =>
+  joinRefusal(null, buildRefusal(error, { fact: 'punch:a', name }, selectSendReason));
 
 function refuseSettings(stationName: string | null, part = 'stations') {
   return new ApiError(409, { error: 'edition-part-changed', changed: [{ part, stationName }] });

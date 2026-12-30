@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../lib/api-error';
-import { selectPasswordResetErrorKey } from './password-reset.core';
+import { selectPasswordFact, selectPasswordResetErrorKey } from './password-reset.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('selectPasswordResetErrorKey', () => {
@@ -15,5 +15,11 @@ describe('selectPasswordResetErrorKey', () => {
       'admin.password-reset.failed',
     );
     expect(selectPasswordResetErrorKey(new Error('offline'))).toBe('admin.password-reset.failed');
+  });
+});
+
+describe('selectPasswordFact', () => {
+  it('is one fact for one account, however its address is typed', () => {
+    expect(selectPasswordFact(' Alice@Example.test ')).toBe('password:alice@example.test');
   });
 });

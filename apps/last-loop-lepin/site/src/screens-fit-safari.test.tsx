@@ -14,7 +14,11 @@ import {
 } from './components/molecules/date-picker-styles';
 import { HomeScreenHint } from './components/molecules/HomeScreenHint';
 import { RefusalText } from './components/organisms/RefusalText';
-import { buildRefusal, selectSendReason } from './components/organisms/send-refusal.core';
+import {
+  buildRefusal,
+  joinRefusal,
+  selectSendReason,
+} from './components/organisms/send-refusal.core';
 import { BibKeypad } from './components/organisms/BibKeypad';
 import { FinishRacePrompt } from './components/organisms/FinishRacePrompt';
 import { RegistrationSettingsForm } from './components/organisms/RegistrationSettingsForm';
@@ -351,7 +355,10 @@ describe('a failure naming a long runner', () => {
     'writes a name of %i characters whole, smaller past forty and on a short phone',
     (length, isSmaller) => {
       const name = 'W'.repeat(length);
-      const refusal = buildRefusal(new ApiError(409, null), name, selectSendReason);
+      const refusal = joinRefusal(
+        null,
+        buildRefusal(new ApiError(409, null), { fact: 'punch:w', name }, selectSendReason),
+      );
       cleanup();
       show(<RefusalText failure={refusal} />);
       const alert = screen.getByRole('alert');

@@ -21,11 +21,12 @@ import { HeadlineTicket } from '../atoms/HeadlineTicket';
 import { Select } from '../atoms/Select';
 import { Show } from '../atoms/Show';
 import { UndoBar } from '../atoms/UndoBar';
-import type { AdminErrorMessage } from './admin-errors.core';
+import type { Refusal, SendSubject } from './admin-errors.core';
 import { BibKeypad } from './BibKeypad';
 import {
   buildUndoRequests,
   describePunchPanel,
+  selectMarkFact,
   describeRunnerForPunch,
   EMPTY_PUNCH_OVERLAY,
   FINISH_PLACE,
@@ -131,6 +132,7 @@ export function PunchPanel({
 
   function sendMark<Variables>(
     runner: RunnerDto,
+    fact: SendSubject['fact'],
     send: RowSend<Variables>,
     variables: Variables,
     onSent: (answer: unknown) => void,
@@ -139,7 +141,7 @@ export function PunchPanel({
     sendAbout(onFailureChange, {
       send,
       variables,
-      about: runner.displayName,
+      about: { fact, name: runner.displayName },
       onSent,
       onRefused: () => {
         setOverlay((current) => withoutPendingPunch(current, loopIndex, runner.slug));
@@ -156,12 +158,18 @@ export function PunchPanel({
       loopIndex,
     };
     if (station !== null) {
-      sendMark(runner, recordPassage, { ...target, loopIndex, stationId: station.id }, () => {
-        setLastMark({ kind: 'passage', stationId: station.id, ...mark });
-      });
+      sendMark(
+        runner,
+        selectMarkFact({ ...target, stationId: station.id }),
+        recordPassage,
+        { ...target, loopIndex, stationId: station.id },
+        () => {
+          setLastMark({ kind: 'passage', stationId: station.id, ...mark });
+        },
+      );
       return;
     }
-    sendMark(runner, registerPunch, target, (body) => {
+    sendMark(runner, selectMarkFact(target), registerPunch, target, (body) => {
       recordAnalyticsEvent('loop_punched', target);
       const punchId = readPunchId(body);
       if (punchId === null) return;
@@ -173,9 +181,9 @@ export function PunchPanel({
     setLastMark(null);
     setOverlay((current) => withoutPendingPunch(current, mark.loopIndex, mark.runnerSlug));
     const undo = {
-      about: mark.name,
-      onRefused: (refusal: AdminErrorMessage) => {
-        if (refusal.key === 'admin.punch.punch-gone') return;
+      about: { fact: selectMarkFact(mark), name: mark.name },
+      onRefused: (refusal: Refusal) => {
+        if (refusal.reason === 'admin.punch.punch-gone') return;
         setLastMark((current) => current ?? mark);
         setOverlay((current) => withPunchBack(current, mark.loopIndex, mark.runnerSlug));
       },

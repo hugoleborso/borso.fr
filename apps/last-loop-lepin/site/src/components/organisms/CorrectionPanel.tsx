@@ -75,7 +75,7 @@ function PunchTimeField({
       sendAbout(onFailureChange, {
         send: correctPunch,
         variables: { punchId, editionSlug, runnerSlug: runner.slug, finishedAt: corrected },
-        about: runner.displayName,
+        about: { fact: `punch:${punchId}`, name: runner.displayName },
         onSent: () => {
           recordAnalyticsEvent('correction_applied', { editionSlug, punchId });
         },
@@ -119,7 +119,7 @@ function RunnerPunches({
     sendAbout(onFailureChange, {
       send: voidPunch,
       variables: { punchId, editionSlug, runnerSlug: runner.slug },
-      about: runner.displayName,
+      about: { fact: `punch:${punchId}`, name: runner.displayName },
       onSent: () => {
         recordAnalyticsEvent('correction_applied', { editionSlug, punchId });
       },

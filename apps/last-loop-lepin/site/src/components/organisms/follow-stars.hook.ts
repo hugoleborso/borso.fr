@@ -29,7 +29,7 @@ export function useFollowStars(editionSlug: string): FollowStars {
     sendAbout(setRefusal, {
       send: toggleFollow,
       variables: { runnerSlug: runner.slug, isFollowing },
-      about: runner.displayName,
+      about: { fact: `follow:${runner.slug}`, name: runner.displayName },
       selectReason: selectFollowReason,
     });
   }

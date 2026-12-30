@@ -226,6 +226,46 @@ describe('RegistrationsPanel', () => {
     expect(screen.getByRole('alert').textContent).toMatch(/^Bob Petit · /u);
   });
 
+  it('keeps a lost refund of a runner while a new password of the same runner is saved', async () => {
+    vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
+    const reset = vi.fn().mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    reset.mockResolvedValue(Response.json({}));
+    vi.stubGlobal('fetch', reset);
+    runAction.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    render(<OrganiserPage />);
+    await userEvent.click(screen.getByText('Mot de passe'));
+    await userEvent.type(screen.getByLabelText('Adresse e-mail du compte'), ROW.email);
+    await userEvent.type(screen.getByLabelText('Mot de passe provisoire'), 'boucle-de-juin-2027');
+    await userEvent.click(screen.getByRole('button', { name: 'Définir' }));
+    await screen.findByText(new RegExp(`^${ROW.email} · `, 'u'));
+    await userEvent.click(screen.getByText('Inscrits', { selector: 'button, label, label *' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Marquer remboursé' }));
+    await screen.findByText(new RegExp(`^${ROW.email}, Alice Martin · `, 'u'));
+    await userEvent.click(screen.getByRole('button', { name: 'Nouveau mot de passe' }));
+    const sheet = within(screen.getByRole('dialog'));
+    await userEvent.type(sheet.getByLabelText('Mot de passe provisoire'), 'boucle-de-juin-2027');
+    await userEvent.click(sheet.getByRole('button', { name: 'Définir' }));
+    await sheet.findByText(/défini pour/u);
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Alice Martin · Pas de connexion. Réessaie.',
+    );
+  });
+
+  it('keeps the lost write of an entry without an account while another such entry is written', async () => {
+    const unclaimed = { ...ROW, displayName: '' };
+    listRows.mockReturnValue([unclaimed, { ...unclaimed, requestId: 'second' }]);
+    vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
+    runAction.mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValue(undefined);
+    render(<OrganiserPage />);
+    const [first, second] = screen.getAllByRole('button', { name: 'Marquer remboursé' });
+    await userEvent.click(first!);
+    const alert = await screen.findByText(/^Sans compte · /u);
+    await userEvent.click(second!);
+    expect(alert.isConnected).toBe(true);
+    await userEvent.click(first!);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('keeps the refusal of the open sheet when the one of another arrives after it', async () => {
     listRows.mockReturnValue([ROW, BOB]);
     const refusals: (() => void)[] = [];

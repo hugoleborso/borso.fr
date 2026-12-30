@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { ALERTS_FAILURE } from './admin-errors.core';
-import { buildRefusal } from './send-refusal.core';
+import { buildRefusal, joinRefusal } from './send-refusal.core';
 import { selectLiveFailure } from './live-failure.core';
 
-const followRefusal = buildRefusal(null, 'Alice', () => 'follow.failed');
-const punchRefusal = buildRefusal(null, 'Bruno', () => 'self-punch.interrupted');
+const followRefusal = joinRefusal(
+  null,
+  buildRefusal(null, { fact: 'follow:alice', name: 'Alice' }, () => 'follow.failed'),
+);
+const punchRefusal = joinRefusal(
+  null,
+  buildRefusal(null, { fact: 'punch:bruno', name: 'Bruno' }, () => 'self-punch.interrupted'),
+);
 
 // @FollowsBlueprint test-pure-unit
 describe('selectLiveFailure', () => {

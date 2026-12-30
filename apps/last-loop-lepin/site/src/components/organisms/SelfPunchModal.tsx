@@ -72,7 +72,7 @@ export function SelfPunchModal({
         clientAccuracyM: null,
         ranBySlotIndex,
       },
-      about: runner.runner.displayName,
+      about: { fact: `punch:${runner.runner.slug}`, name: runner.runner.displayName },
       selectReason: selectPunchFailureKey,
       onSent: (body) => {
         setState((current) =>

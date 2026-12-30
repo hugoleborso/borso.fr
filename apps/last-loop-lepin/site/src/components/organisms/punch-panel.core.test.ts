@@ -12,6 +12,7 @@ import {
   readPunchId,
   selectRunnerBibLabel,
   selectRunnerBibText,
+  selectMarkFact,
   selectPunchTileTone,
   EMPTY_PUNCH_OVERLAY,
   listPunchTiles,
@@ -397,5 +398,12 @@ describe('describePunchPanel', () => {
     const passages = [{ runnerSlug: 'bob', stationId: 'bridge', loopIndex: 1 }];
     const view = describePunchPanel({ ...FACTS, stationId: 'bridge', passages });
     expect(view.counts).toEqual({ punched: 1, toPunch: 2 });
+  });
+});
+
+describe('selectMarkFact', () => {
+  it('tells a punch from a passage, and one station from another', () => {
+    expect(selectMarkFact({ runnerSlug: 'alice' })).toBe('punch:alice');
+    expect(selectMarkFact({ runnerSlug: 'alice', stationId: 'top' })).toBe('passage:top:alice');
   });
 });

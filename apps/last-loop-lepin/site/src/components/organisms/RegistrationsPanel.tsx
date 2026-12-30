@@ -87,7 +87,7 @@ export function RegistrationsPanel({
       sendAbout(onFailureChange, {
         send: mutationByAction[action],
         variables: { requestId },
-        about: name,
+        about: { fact: `registration:${requestId}`, name },
       });
     }
   }
