@@ -29,8 +29,9 @@ exports[`the page of the kaizens > draws a whole kaizen, then one with nothing o
       .path span { display: block; font-size: 12px; color: var(--soft); }
       .with { font-size: 13px; color: var(--soft); overflow-wrap: anywhere; }
       .two div { overflow-wrap: anywhere; } .node .with { margin-top: 6px; }
-      .row-of { display: grid; gap: 8px; } .node.start { border-style: dashed; }
+      .row-of { display: grid; gap: 8px; }
       .root { background: var(--ink); color: var(--paper); border-radius: 12px; padding: 12px 14px; }
+      .root h4 { margin: 0 0 8px; }
       .root p + p { margin-top: 8px; }
       .items li { padding: 8px 0; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere; } .items b { display: block; font-weight: 600; }
       ol.items { list-style: decimal inside; }
@@ -146,6 +147,7 @@ end</pre>
 <div class="chain" tabindex="0">
 <div class="one" data-of="0">
 <div class="root">
+<h4>Cause racine</h4>
 <p>
 <b>On croyait</b>
 <br>chaque cas oublié</p>
@@ -153,11 +155,10 @@ end</pre>
 <b>En fait</b>
 <br>le calcul inutile</p>
 </div>
-<details>
-<summary>La preuve</summary>
-<p>rejoué</p>
-<p class="with">WebKit</p>
-</details>
+<h4>Pour reproduire</h4>
+<p>Revenir dans la page.</p>
+<p class="with">Se rejoue avec pnpm replay</p>
+<h4>La chaîne causale</h4>
 <div class="node">
 <b>la barre</b>
 </div>
@@ -318,10 +319,20 @@ line33
 </div>
 </div>
 <div class="up">↑ parce que</div>
-<div class="node start">
-<b>Revenir dans la page.</b>
-<p class="with">Se rejoue avec pnpm replay</p>
+<div class="root">
+<h4>Cause racine</h4>
+<p>
+<b>On croyait</b>
+<br>chaque cas oublié</p>
+<p>
+<b>En fait</b>
+<br>le calcul inutile</p>
 </div>
+<details>
+<summary>La preuve</summary>
+<p>rejoué</p>
+<p class="with">WebKit</p>
+</details>
 <h4>Pourquoi personne ne l’a vu</h4>
 <ul class="items">
 <li>
@@ -332,6 +343,7 @@ line33
 </div>
 <div class="one" data-of="1">
 <div class="root">
+<h4>Cause racine</h4>
 <p>
 <b>On croyait</b>
 <br>chaque cas oublié</p>
@@ -339,11 +351,10 @@ line33
 <b>En fait</b>
 <br>le calcul inutile</p>
 </div>
-<details>
-<summary>La preuve</summary>
-<p>rejoué</p>
-<p class="with">WebKit</p>
-</details>
+<h4>Pour reproduire</h4>
+<p>Revenir dans la page.</p>
+<p class="with">Se rejoue avec pnpm replay</p>
+<h4>La chaîne causale</h4>
 <div class="node">
 <b>la barre</b>
 </div>
@@ -504,10 +515,20 @@ line33
 </div>
 </div>
 <div class="up">↑ parce que</div>
-<div class="node start">
-<b>Revenir dans la page.</b>
-<p class="with">Se rejoue avec pnpm replay</p>
+<div class="root">
+<h4>Cause racine</h4>
+<p>
+<b>On croyait</b>
+<br>chaque cas oublié</p>
+<p>
+<b>En fait</b>
+<br>le calcul inutile</p>
 </div>
+<details>
+<summary>La preuve</summary>
+<p>rejoué</p>
+<p class="with">WebKit</p>
+</details>
 <h4>Pourquoi personne ne l’a vu</h4>
 <ul class="items">
 <li>

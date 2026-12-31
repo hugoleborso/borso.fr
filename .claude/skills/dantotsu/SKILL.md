@@ -30,7 +30,9 @@ Copy the [template](../../../docs/dantotsus/_template.md) to `docs/dantotsus/<sl
 
 **Causal chain.** The drawing `standard.md` describes, as nested bullets.
 
-- Each node is an event someone observed, actual beside expected, under its concrete name: Stryker, the agent that wrote the commit.
+- « Parce que » is true between every two nodes. A chain is causes, never a succession of events.
+- Each node is a state someone observed, actual beside expected, under its concrete name.
+- The root cause is the last node, and the eradication treats that one.
 - The line of defect, when one exists, is quoted mid-chain. The chain goes on below it to the way we work. « V8 stores integer keys slowly » was too low for a red `main`: 28 pushes had landed on it. « The schema refuses 129 characters » was too low for a wrong message: a business decision lived outside the pure functions.
 
 **Root cause of occurrence.** *Thought ___, actually ___*, proven by a replay or a quoted source. Then ask once more which exemption, copy, step or earlier fix made that belief safe to hold.

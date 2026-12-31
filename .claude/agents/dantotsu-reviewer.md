@@ -27,8 +27,8 @@ Read these once, in full, before the first entry.
 
 ### 1. Does the analysis follow the method?
 
-- The causal chain descends, event by event, from what the user saw to the faulty line, then on through the events that produced the line, such as the commit that wrote it and the input it was built from.
-- Every point is an event. A missing solution ("nothing flags X", "there was no test") is detection, not chain. Context and background are not chain.
+- The causal chain descends from what the user saw, through the faulty line, to the root cause, its last point. « Because » is true between every two points: it is causes, not a succession of events. The commit, its date and the trials prove a point and are not one.
+- Every point is a state that was there and did its work. A missing solution ("nothing flags X", "there was no test") is detection, not chain. Context and background are not chain.
 - The root cause of occurrence is the misconception of whoever wrote the line, as *thought ___, actually ___*, tagged with its M. Typing, tests and review are detection, never root cause. The M tag entered the standard on 2026-11-27. For an older entry, a missing tag alone does not set the verdict: name the M the root cause lands on.
 - Detection failure causes are systemic and specific, never someone's carefulness.
 

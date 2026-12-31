@@ -188,6 +188,16 @@ describe('the page of the kaizens', () => {
     expect(render(parse(), bare).replaceAll('><', '>\n<')).toMatchSnapshot();
   });
 
+  it('shows the root on top and again as the last link, and the trigger above the chain', () => {
+    const html = render(parse());
+    const [before = '', inside = '', after = ''] = html.split('<h4>Cause racine</h4>');
+    expect(before).not.toContain('parce que');
+    expect(inside).toContain('<h4>Pour reproduire</h4><p>Revenir dans la page.</p>');
+    expect(inside.match(/parce que/gu)).toHaveLength(3);
+    expect(inside).toMatch(/parce que<\/div><div class="root">$/u);
+    expect(after).not.toContain('parce que');
+  });
+
   it('keeps the spaces of a French quotation and the signs of the code', () => {
     const html = render(parse({ title: '« a » & "b"' }));
     expect(html).toContain('«\u00A0a\u00A0» &amp; &quot;b&quot;');

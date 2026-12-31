@@ -13,12 +13,12 @@ A title is the gap to the standard in his words, « Archipel : le plateau fait 7
 | Tab | What it holds |
 | --- | --- |
 | Problème | What he saw beside what he should have seen, the difference framed by `mark`, then his gestures and the figures |
-| Cause | The root, as thought and actually. The chain under it goes from what he saw down to a condition of work, each point with its real code, the value obtained and the value expected |
+| Cause | The root, as thought and actually, then the gesture that reproduces it. The chain under them goes from what he saw down to the root, repeated as its last link, each point with its real code, the value obtained and the value expected |
 | Correction | What repairs this occurrence: the diff, then the same screen before and after |
 | Éradication | Why the next one cannot be written: what disappears, its diff, the defect written again elsewhere and refused, the similar cases, the figure to check later |
 | Changements visibles | Each screen that changes, before and after |
 
-Every sentence there holds code, a measure or a limit, on one line of a phone when it can. Read each « parce que » of *Cause* aloud: the node below must cause the one above, on one screen, with one set of figures.
+Every sentence there holds code, a measure or a limit, on one line of a phone when it can. Read each « parce que » of *Cause* aloud: the node below must cause the one above, on one screen, with one set of figures. What happened that day, such as a trial, a merge or a review, goes to the proof or to « Pourquoi personne ne l’a vu ».
 
 An eradication ships with the kaizen: the exemption, copy or step that let the defect in is deleted, or code holds it, such as a type, a single function every path goes through, a constraint of the database, a size taken from its box. A lint rule or a test guards it and never stands alone in that tab. A question to ask in the spec, a step in a skill, a line in a document or anything someone must remember is a wish, so it never appears in that tab. When it is worth keeping, *Correction* says it, and it ships in its skill. Read the code after the fix before you claim it: the path that let the defect through is often still there.
 

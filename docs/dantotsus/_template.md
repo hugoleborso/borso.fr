@@ -28,8 +28,8 @@ and who measured them.
 ## Causal chain
 
 - <What the user saw>
-  - <The event that caused it>
-    - <The event that caused that, down to the faulty line>
+  - because <the state of the code that makes it happen, with its value>
+    - because <the cause of that one, through the faulty line, down to the root cause>
 
 ## Root cause of occurrence
 

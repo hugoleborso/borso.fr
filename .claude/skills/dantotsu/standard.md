@@ -49,7 +49,8 @@ vulnerabilities or performance issues)
 
 Trace the defect back through the machine until it shows what you did not
 know. The chain is a drawing, read from the symptom at the top down to the
-user's action, and five things make it one:
+root cause, and « because » is true between every two nodes. It is not a
+succession of events. Five things make it one:
 
 1. **The symptom, as the user perceives it.** Actual beside expected, in the
    user's words and pictures.
@@ -58,20 +59,22 @@ user's action, and five things make it one:
    tool (a debugger, a log, a query, a browser measure). A node nobody
    observed is a guess, so mark it as a hypothesis or go and observe it. Two
    nodes stand side by side when both feed the one above.
-3. **A reproducible trigger.** The user action at the bottom, replayed at will
+3. **A reproducible trigger.** The user action, beside the chain, replayed at will
    in seconds. Build the replay first: it is what makes the nodes observable.
 4. **One line of defect.** Actual equals expected below it and leaves expected
    at it, up to the symptom. It is the line the chosen fix changes. Two lines
    of defect mean two chains, or a fix not chosen yet.
-5. **The cause of occurrence, in one sentence, beside the chain.** See step 3.
+5. **The root cause of occurrence at the very bottom.** The last node is the
+   one the eradication treats. See step 3.
 
 ```
+TRIGGER   a second movement on the same row
+
 SYMPTOM   the user saves a second movement    ACTUAL "data has changed"   EXPECTED "saved"
   ↑ server/validation.ts   previousTotal !== expectedTotal   ACTUAL true   EXPECTED false
   ↑ client/validation.ts   sum from June to May              ACTUAL 51691.26000000002   EXPECTED 51691.26
   ↑ shared/model.ts        budget: Record<Month, number>     ❌ LINE OF DEFECT   EXPECTED a decimal type
-  ↑ client/form.ts         the check runs before each save   as expected
-TRIGGER   a second movement on the same row
+ROOT      thought a JavaScript number holds cents exactly, actually it holds a binary approximation
 ```
 
 If a node sits in one of your dependencies, read its code.
@@ -184,8 +187,8 @@ In this repository, an entry joins that map through its `zone:`,
 ## Reaching a root cause: the 4M
 
 The causal chain does not stop at the faulty line. Below it, the chain goes
-on with the events that produced the line, such as the commit that wrote it and
-the input that commit was built from. Keep asking why until the answer is a
+on with why the line was written so, such as the belief of its author or the
+input it was built from. The commit and its date prove a node and are not one. Keep asking why until the answer is a
 work condition someone can change. The 4M
 break down the conditions in which someone produces value. A why that lands on
 one of them has reached a root cause.
@@ -238,15 +241,15 @@ they teach, condensed:
 
 ### Causal chain
 
-- It starts at what the user saw and descends, event by event, to the faulty
-  line, quoted with a comment on each step.
+- It starts at what the user saw and descends, cause by cause, through the
+  faulty line, quoted with a comment on each step, to the root cause.
 - Only the chain. Context the reader does not need distracts from the root
   cause and leads to the wrong countermeasure.
 - A code block that explains why the faulty line was written, such as a type
-  declaration, is not an event of the chain. It belongs to the causes.
-- What the IDE or the linter showed is not an event of the system. It belongs
+  declaration, is not a link of the chain. It proves the root cause.
+- What the IDE or the linter showed is not a cause. It belongs
   to detection.
-- A point that states a missing solution ("we did not do X") is not an event.
+- A point that states a missing solution ("we did not do X") is not a cause.
 
 ### Root cause of occurrence
 

@@ -228,7 +228,8 @@ function renderCause({ kaizen, sources }: SourcedKaizen): string {
     (row) =>
       `<div class="row-of">${row.map((point) => renderPoint(point, sources)).join('')}</div>`,
   );
-  return `<div class="root"><p><b>On croyait</b><br>${renderText(root.thought)}</p><p><b>En fait</b><br>${renderText(root.actually)}</p></div><details><summary>La preuve</summary><p>${renderText(root.proof)}</p><p class="with">${renderText(root.source)}</p></details><div class="node"><b>${renderText(kaizen.impact.seen.says)}</b></div>${why}${rows.join(why)}${why}<div class="node start"><b>${renderText(trigger.says)}</b><p class="with">Se rejoue avec ${renderText(trigger.replay)}</p></div><h4>Pourquoi personne ne l’a vu</h4>${renderList(detection.map(({ layer, reason }) => renderItem(layer, reason)))}`;
+  const cause = `<div class="root"><h4>Cause racine</h4><p><b>On croyait</b><br>${renderText(root.thought)}</p><p><b>En fait</b><br>${renderText(root.actually)}</p></div>`;
+  return `${cause}<h4>Pour reproduire</h4><p>${renderText(trigger.says)}</p><p class="with">Se rejoue avec ${renderText(trigger.replay)}</p><h4>La chaîne causale</h4><div class="node"><b>${renderText(kaizen.impact.seen.says)}</b></div>${why}${rows.join(why)}${why}${cause}<details><summary>La preuve</summary><p>${renderText(root.proof)}</p><p class="with">${renderText(root.source)}</p></details><h4>Pourquoi personne ne l’a vu</h4>${renderList(detection.map(({ layer, reason }) => renderItem(layer, reason)))}`;
 }
 
 function renderCorrection({ kaizen, sources }: SourcedKaizen): string {
@@ -326,8 +327,9 @@ const STYLE = `
       .path span { display: block; font-size: 12px; color: var(--soft); }
       .with { font-size: 13px; color: var(--soft); overflow-wrap: anywhere; }
       .two div { overflow-wrap: anywhere; } .node .with { margin-top: 6px; }
-      .row-of { display: grid; gap: 8px; } .node.start { border-style: dashed; }
+      .row-of { display: grid; gap: 8px; }
       .root { background: var(--ink); color: var(--paper); border-radius: 12px; padding: 12px 14px; }
+      .root h4 { margin: 0 0 8px; }
       .root p + p { margin-top: 8px; }
       .items li { padding: 8px 0; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere; } .items b { display: block; font-weight: 600; }
       ol.items { list-style: decimal inside; }
