@@ -103,8 +103,7 @@ No site can place an element from the height iOS announces, nor write `fixed`.
 `pinned` holds the position and takes the slide of the page back, and
 `followPageSlide` is its one reader. An entry of a site that never calls it, and
 `fixed` in a class of an HTML page, are refused by `stylesheet-contents.gate.ts`.
-`StudioRail.tsx` of Borso.fr keeps `fixed`, because it already animates
-`translate`. So does `les-filles.html`, a page with its own style, no text field
+`les-filles.html` keeps `fixed`, on a page with its own style, no text field
 and two decorations. A sheet still follows the keyboard
 while a field is typed in, through the height React Aria keeps on its overlay.
 

@@ -88,7 +88,7 @@ export function DraftView({ slug }: DraftViewProps): JSX.Element {
           <MessageText>{draft.body}</MessageText>
         </LongText>
       </div>
-      <div className="grid grid-cols-2 gap-2 shrink-0">
+      <div data-bottom-buttons className="grid grid-cols-2 gap-2 shrink-0">
         <Button variant="primary" onClick={() => actions.copy(draft.body)}>
           <Icon name="copy" size={18} />
           {t('drafts.copy')}

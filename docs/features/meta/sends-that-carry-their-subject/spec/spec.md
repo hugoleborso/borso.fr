@@ -36,6 +36,7 @@ It serves the volunteer who punches two runners arriving together, the organiser
 20. Last Loop Lepin, the admin screens. Two sends refused name both runners, even when the first was refused before the second left. A name leaves when the same write of the same row is sent again, or when another tab opens. A refused refund stays while a new password of the same runner is saved, and an entry without an account keeps its refusal while another one is written. They keep the reason they share. With two reasons, the alert says `Something went wrong. Try again.`
 21. Last Loop Lepin. A button held while its send is recorded is faded, wherever the styles of the buttons are used.
 22. Last Loop Lepin, a runner's page. A refused follow is said beside his star, without his name, which the header already shows. The list of his loop times keeps its height.
+23. Talos, the page of a proposal or of a draft. The message of the last gesture stands under the way back, so it covers none of the buttons at the foot of the page.
 
 ## Success
 

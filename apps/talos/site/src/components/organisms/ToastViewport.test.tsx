@@ -54,6 +54,18 @@ describe('the toast viewport', () => {
     tree.unmount();
   });
 
+  it('stands under the way back, away from the buttons at the foot of a page', () => {
+    const tree = mountWithClient(createIsolatedQueryClient(), <ToastViewport />);
+    const place = tree.container.querySelector('[aria-live]')?.className.split(' ') ?? [];
+    const forButtons = place.filter((name) => name.includes('data-bottom-buttons'));
+    expect(forButtons.map((name) => name.split(']:').at(-1)?.split('-')[0])).toEqual([
+      'bottom',
+      'top',
+    ]);
+    expect(forButtons[0]).toContain(':bottom-auto');
+    tree.unmount();
+  });
+
   it('replaces the previous toast with the next one', () => {
     const tree = mountWithClient(createIsolatedQueryClient(), <ToastViewport />);
     act(() => {

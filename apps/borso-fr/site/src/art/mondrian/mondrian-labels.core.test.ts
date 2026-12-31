@@ -38,11 +38,13 @@ describe('selectRailToggleLabelKey', () => {
 
 describe('selectRailClassName', () => {
   it('slides an open rail into the viewport', () => {
-    expect(selectRailClassName(true)).toBe('translate-y-0');
+    expect(selectRailClassName(true)).toBe('[transform:none]');
   });
 
   it('parks a closed rail above the viewport, out of reach of the keyboard', () => {
-    expect(selectRailClassName(false)).toBe('-translate-y-[101%] max-atelier-desk:invisible');
+    expect(selectRailClassName(false)).toBe(
+      '[transform:translateY(-101%)] max-atelier-desk:invisible',
+    );
   });
 });
 

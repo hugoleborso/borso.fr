@@ -89,7 +89,7 @@ export function ProposalDecisionForm({
         }
         onCoverClosed={() => setIsCommenting(false)}
       />
-      <div className="flex items-center justify-end gap-2 shrink-0">
+      <div data-bottom-buttons className="flex items-center justify-end gap-2 shrink-0">
         <Button
           variant="quiet"
           size="icon"
