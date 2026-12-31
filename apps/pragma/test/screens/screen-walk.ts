@@ -385,7 +385,9 @@ const SCREENS: readonly Listed[] = [
   ...STATE_SCREENS,
   ...ACCOUNT_SCREENS,
   { route: '/vote/:sessionId', address: '/vote/:concertId', device: SIGNED_OUT },
+  { route: '/', name: 'opened by a member, not measured', conditions: [] },
 ];
+const isOfTheBand = ({ route, device }: Listed): boolean => route !== '/' && device !== SIGNED_OUT;
 
 /**
  * @Blueprint test-screen-walk
@@ -399,6 +401,7 @@ export const screenWalk: ScreenWalk = {
     ...screen,
     name: name === undefined ? screen.route : `${screen.route} (${name})`,
     address: addressOf(address ?? screen.route),
+    isLive: isOfTheBand(screen),
     keptFull: Object.entries(ON_ONE_THING).flatMap(([route, kept]) =>
       screen.route.startsWith(route) ? kept : [],
     ),

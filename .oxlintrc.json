@@ -609,7 +609,7 @@
       }
     },
     {
-      "files": ["apps/*/site/**/*.{ts,tsx}"],
+      "files": ["apps/*/site/**/*.{ts,tsx}", "packages/shared/**/*.{ts,tsx}"],
       "rules": {
         "no-restricted-globals": [
           "error",

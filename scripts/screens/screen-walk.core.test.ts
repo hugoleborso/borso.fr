@@ -3,6 +3,7 @@ import {
   emptyLists,
   findAnswer,
   listDeclaredRoutes,
+  listLiveFaults,
   listLoadingTexts,
   listRouteFaults,
   planVisits,
@@ -92,6 +93,23 @@ describe('listRouteFaults for a site without <Route>', () => {
   });
 });
 
+describe('listLiveFaults', () => {
+  const live = { name: 'race', address: '/live', isLive: true };
+
+  it('refuses a walk that marks every screen, whatever the connection follows', () => {
+    expect(listLiveFaults({ screens: [live, { ...live, name: 'privacy' }] })).toEqual([
+      'the walk marks every screen isLive, so its connection follows no screen',
+    ]);
+  });
+
+  it('accepts a walk with a screen that needs no connection, or with no screen', () => {
+    expect(listLiveFaults({ screens: [live, { name: 'privacy', address: '/privacy' }] })).toEqual(
+      [],
+    );
+    expect(listLiveFaults({ screens: [] })).toEqual([]);
+  });
+});
+
 describe('selectVisits', () => {
   const visits = planVisits({
     ...WALK,
@@ -134,6 +152,7 @@ describe('planVisits', () => {
       shows: null,
       isLoading: false,
       isFailed: false,
+      isLive: false,
       device: { session: '1' },
       keptFull: [],
     });
@@ -164,6 +183,7 @@ describe('planVisits', () => {
           shows: 'h1',
           isLoading: true,
           isFailed: true,
+          isLive: true,
           steps: ['tab'],
           data: ['usual'],
           conditions: ['plain'],
@@ -184,6 +204,7 @@ describe('planVisits', () => {
       shows: '[role=dialog], [role=alertdialog], dialog[open]',
       isLoading: true,
       isFailed: true,
+      isLive: true,
       device: { session: '1', theme: 'dark' },
       data: 'usual',
       conditions: ['plain'],

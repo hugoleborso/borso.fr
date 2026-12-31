@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeDefects, type FoundDefect } from './defect-report.core';
+import { describeConnections, describeDefects, type FoundDefect } from './defect-report.core';
 
 const CUT: FoundDefect = {
   kind: 'cut',
@@ -51,5 +51,22 @@ describe('describeDefects', () => {
     expect(describeDefects([CUT, { ...CUT, screen: '/a' }, { ...CUT, screen: '/b' }])[0]).toContain(
       'also 2 more screens',
     );
+  });
+});
+
+describe('describeConnections', () => {
+  const opened = new Set(['updating ["auth","me"]', 'wss://live.example/']);
+
+  it('names what a screen not marked isLive opened, and the mark that opened nothing', () => {
+    expect(describeConnections(opened, false)).toMatchObject({
+      kind: 'opens a connection',
+      element: 'updating ["auth","me"] wss://live.example/',
+    });
+    expect(describeConnections(new Set(), true)).toMatchObject({ kind: 'opens no connection' });
+  });
+
+  it('says nothing when the mark and the page agree', () => {
+    expect(describeConnections(opened, true)).toBeNull();
+    expect(describeConnections(new Set(), false)).toBeNull();
   });
 });

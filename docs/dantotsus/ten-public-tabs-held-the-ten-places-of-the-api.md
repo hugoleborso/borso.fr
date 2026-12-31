@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#261'
 fix-commits: [self]
 eradication-kind: structure
-eradication-paths: [packages/shared/realtime/browser/connect-while-read.adapter.ts, .oxlintrc.json, apps/pragma/site/src/lib/member-screen.setup.ts, apps/pragma/site/src/main.test.ts]
+eradication-paths: [packages/shared/realtime/browser/connect-while-read.adapter.ts, .oxlintrc.json, apps/pragma/site/src/lib/member-screen.setup.ts, apps/pragma/site/src/main.test.ts, scripts/screens/walk-screens.ts]
 time-to-detect: 11 days
 tags: [pragma, lambda, concurrency, websocket, tanstack-query, frontend, mobile]
 zone: apps/pragma/site/src/main.tsx
@@ -124,11 +124,18 @@ near it: 7 places at most in December outside the two mornings of the ten tabs.
 ## Eradication
 
 A site opens a connection through `connectWhileRead` alone. It takes the query
-the messages update, never "signed in" nor "visible", so the false idea has no
-place to be written. It opens while a mounted component reads that query, and
-closes with the last one. oxlint refuses `WebSocket` and `EventSource` in every
-file of every site, whatever its name. Banana Rush, Skull King, Archipel and
-Pragma open theirs through it.
+the messages update and opens while a mounted component reads it. oxlint refuses
+`WebSocket` and `EventSource` in every file of every site and of
+`packages/shared`. Banana Rush, Skull King, Archipel and Pragma open theirs
+through it.
+
+"Signed in" could still be written there, as `updates: authKeys.signedInAccount()`,
+because the navigation bar reads the account on every page. The address of the
+page now decides. `pnpm screens`, which CI runs on every changed site, opens each
+screen at its address and refuses a connection on one its walk does not mark
+`isLive`, whatever opened it. A walk that marks every screen is refused too.
+`connectWhileRead` announces each opening, so a connection whose ticket the walk
+does not grant is seen as well.
 
 **Reference:** the commit adding this file.
 
@@ -146,10 +153,15 @@ Pragma open theirs through it.
 | The same in `live-race.store.ts`, bare, as `window.WebSocket` or as `EventSource` | `pnpm exec oxlint` | refused |
 | `<LiveRace />` mounted in `App.tsx`, whose `ref` opens the socket | `pnpm exec oxlint` | refused |
 | `new WebSocket` in `live-table.store.ts` of Banana Rush | `pnpm exec oxlint` | refused |
-| An author who names in `updates` a query his messages do not change and every page reads, such as the account | none, and `main.test.ts` holds it in Pragma alone | passes |
+| `new WebSocket` in a file of `packages/shared` | `pnpm exec oxlint` | refused |
+| `updates: []`, which every read matches | `pnpm exec tsc --noEmit` | refused |
+| `updates: authKeys.signedInAccount()` in `live-race.store.ts` of Last Loop Lépin, started from `main.tsx` | `pnpm screens last-loop-lepin` | refused |
+| `updates: editionKeys.current()`, which the navigation bar reads on every page too | `pnpm screens last-loop-lepin` | refused |
+| `const { WebSocket: Socket } = globalThis`, which `no-restricted-globals` does not see | `pnpm screens last-loop-lepin` | refused |
+| a walk that marks every screen, whatever the connection follows | `scripts/screens/screen-walk.core.test.ts` | refused |
 
-The last row keeps this entry open. Naming the account states something false
-about the messages, which a reviewer can read on that one line.
+The walk of Pragma opens `/` with the session of a member, the page and the state
+of this defect. It was left out of the walk until now.
 
 **Similar instances:** `grep -rnE "new (window\.|globalThis\.)?(WebSocket|EventSource)\(" apps/*/site packages/shared --include=*.ts --include=*.tsx`
 finds the shared function alone.

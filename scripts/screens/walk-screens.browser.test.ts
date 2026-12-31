@@ -235,6 +235,40 @@ describe('walkScreens', () => {
     ]);
   });
 
+  it.each([
+    ["new WebSocket('wss://live.example/?ticket=1')", 'wss://live.example/'],
+    [
+      "const { WebSocket: Socket } = globalThis; new Socket('wss://live.example/')",
+      'wss://live.example/',
+    ],
+    [
+      "dispatchEvent(new CustomEvent('live-connection-opened', { detail: ['auth', 'me'] }))",
+      'updating ["auth","me"]',
+    ],
+  ])('refuses %s on a screen not marked isLive, and only there', async (script, element) => {
+    const body = `<p>Privacy</p><script>${script}</script>`;
+    const refused = await walkPage(body);
+    expect(refused.faults).toEqual([expect.stringMatching(/^opens a connection: /u)]);
+    expect(refused.found[0]?.element).toBe(element);
+    const race = { name: 'race', address: '/', data: ['usual'], isLive: true } as const;
+    expect((await walkPage(body, { screens: [race] })).faults).toEqual([]);
+  });
+
+  it('refuses an event stream too', async () => {
+    const { faults } = await walkPage(
+      '<p>Privacy</p><script>new EventSource("/api/live")</script>',
+      { answers: { 'GET /api/live': () => ({}) } },
+    );
+    expect(faults).toEqual([expect.stringMatching(/^opens a connection: /u)]);
+  });
+
+  it('names a screen marked isLive that opens no connection', async () => {
+    const race = { name: 'race', address: '/', data: ['usual'], isLive: true } as const;
+    expect((await walkPage('<p>Race</p>', { screens: [race] })).faults).toEqual([
+      expect.stringMatching(/^opens no connection: /u),
+    ]);
+  });
+
   it('shoots each defect, on its size, data and condition', async () => {
     const { faults, pictures } = await walkPage(
       '<p style="white-space:nowrap;position:absolute;left:360px;margin:0">Long name</p>',

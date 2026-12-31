@@ -25,6 +25,7 @@ export interface WalkedScreen {
   readonly shows?: string;
   readonly isLoading?: boolean;
   readonly isFailed?: boolean;
+  readonly isLive?: boolean;
   readonly landsOn?: string;
   readonly now?: string;
   readonly answers?: Answers;

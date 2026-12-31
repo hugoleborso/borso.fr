@@ -307,6 +307,10 @@ one to copy.
   the page. Import the text from the French locale, or select by role when one
   selector covers them all. `isFailed` marks a screen walked for one, and
   every screen whose own answers fail a read with a 5xx.
+- `isLive` marks a screen that shows what a live connection updates. The command
+  refuses a connection on any other screen, however the site opened it, a marked
+  screen that opens none, and a walk that marks every screen. An unmeasured page
+  is still opened for it, with `conditions: []`.
 - `banner` holds the `steps` that raise every banner and what it `shows`. The
   command fails when it shows on no screen. The walk then measures again offline.
 - `has3dDecorOnly` opens the site without 3D, which a machine without a graphics

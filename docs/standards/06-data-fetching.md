@@ -217,8 +217,12 @@ connectWhileRead({ queryClient, updates: gameKeys.detail(code) }, (connect) => {
 The tabs of a browser share one session, so a public page looks signed in, and
 Firefox for Android calls a page it never displayed visible. Ask for the ticket
 of the connection inside the callback too, so that a page that needs no
-connection asks for none. In `updates`, name the data the messages change, never
-the account: an account is read on public pages.
+connection asks for none.
+
+`updates` names the data the messages change. A query every page reads, such as
+the account the navigation bar shows, would hold the connection on every page,
+so `pnpm screens` opens each screen and refuses a connection on one its walk does
+not mark `isLive`. See [10](./10-testing.md), *Every screen fits*.
 
 ## A background exchange no component renders
 
@@ -485,7 +489,7 @@ one test serve every site.
   `storage`, because that library then opens IndexedDB itself.
 
 - `oxlint:no-restricted-globals` rejects `WebSocket` and `EventSource`, bare or read
-  off `window` or `globalThis`, anywhere under an app's `site/`.
+  off `window` or `globalThis`, anywhere under an app's `site/` or `packages/shared/`.
 - `oxlint:borso/no-vendor-sdk-outside-adapter` rejects an import of a reporting
   SDK from anywhere under `site/` other than `observability/`.
 - `oxlint:borso/no-direct-api-fetch-in-site` rejects a `fetch` call whose URL

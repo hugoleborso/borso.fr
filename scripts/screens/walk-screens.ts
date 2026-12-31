@@ -2,10 +2,11 @@ import { cpus } from 'node:os';
 import { join } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import type { Browser, Page } from 'playwright';
+import { LIVE_CONNECTION_EVENT } from '../../packages/shared/realtime/browser/connect-while-read.core';
 import { launchChromium, WITHOUT_3D } from '../browser/chromium.setup';
 import { SCREENS, SCROLL_SCAN } from '../hooks/checks/screen-fits.core';
 import { startAnswerServer, type AnswerServer } from './answer-server';
-import type { FoundDefect } from './defect-report.core';
+import { describeConnections, type FoundDefect } from './defect-report.core';
 import { LAYOUT_SCAN } from './layout-scan-script';
 import type { LayoutDefect } from './layout-scan';
 import type { Visit } from './screen-walk.core';
@@ -98,6 +99,7 @@ interface OpenedVisit extends Pick<WalkOptions, 'walk' | 'shots' | 'loadingTexts
   readonly isTypedOnly: boolean;
   readonly walked: Walked;
   readonly wrong: string[];
+  readonly connections: Set<string>;
 }
 
 async function takeSteps(page: Page, steps: readonly WalkStep[]): Promise<void> {
@@ -207,6 +209,31 @@ async function measure(
   }
 }
 
+async function watchConnections(
+  page: Page,
+  { visit, walk: { socket: walked }, connections }: OpenedVisit,
+): Promise<void> {
+  await page.exposeFunction('noteLiveRead', (updates: string) => {
+    connections.add(`updating ${updates}`);
+  });
+  await page.addInitScript(
+    `addEventListener('${LIVE_CONNECTION_EVENT}', ({ detail }) => window.noteLiveRead(JSON.stringify(detail)))`,
+  );
+  page.on('request', (request) => {
+    if (request.resourceType() === 'eventsource') connections.add(request.url());
+  });
+  await page.routeWebSocket(/^/u, (socket) => {
+    const { origin, pathname } = new URL(socket.url());
+    connections.add(`${origin}${pathname}`);
+    if (walked === undefined || pathname !== walked.path) return;
+    for (const said of walked.greet(visit.data, socket.url())) socket.send(JSON.stringify(said));
+    socket.onMessage((message) => {
+      for (const said of walked.reply?.(String(message), visit.data) ?? [])
+        socket.send(JSON.stringify(said));
+    });
+  });
+}
+
 async function openVisit(page: Page, opened: OpenedVisit): Promise<void> {
   const { visit, walk, server, walked, wrong } = opened;
   page.setDefaultTimeout(STEP_TIMEOUT_MS);
@@ -228,19 +255,7 @@ async function openVisit(page: Page, opened: OpenedVisit): Promise<void> {
     for (const [name, value] of Object.entries(kept)) localStorage.setItem(name, value);
   }, visit.device);
   await page.addInitScript(`${START_CLOCK_AT}(${String(Date.parse(visit.now))})`);
-  if (walk.socket !== undefined) {
-    const { path, greet, reply } = walk.socket;
-    await page.routeWebSocket(
-      (url) => url.pathname === path,
-      (socket) => {
-        for (const said of greet(visit.data, socket.url())) socket.send(JSON.stringify(said));
-        socket.onMessage((message) => {
-          for (const said of reply?.(String(message), visit.data) ?? [])
-            socket.send(JSON.stringify(said));
-        });
-      },
-    );
-  }
+  await watchConnections(page, opened);
   await page.goto(`${server.url}${visit.address}`);
   await settle(page);
   await takeSteps(page, visit.steps);
@@ -334,16 +349,20 @@ async function walkOnce(browser: Browser, opened: OpenedVisit): Promise<void> {
     (await isDoneWithin(page.evaluate('undefined'), STEP_TIMEOUT_MS));
   const faults = new Set([...(isAnswering ? wrong : [LEAVES]), ...describeUnanswered(server)]);
   const { name, data } = visit;
-  for (const fault of faults)
-    walked.found.push({
-      kind: 'did not open',
-      element: name,
-      measure: fault,
+  const connected = isAnswering ? describeConnections(opened.connections, visit.isLive) : null;
+  const described = [
+    ...[...faults].map((measure) => ({ kind: 'did not open', element: name, measure })),
+    ...(connected === null ? [] : [connected]),
+  ];
+  walked.found.push(
+    ...described.map((defect) => ({
+      ...defect,
       screen: name,
       size,
       data,
-      condition: 'plain',
-    });
+      condition: 'plain' as const,
+    })),
+  );
   if (isAnswering && faults.size > 0)
     await isDoneWithin(shoot(page, shots, [name, data, 'did not open', size]), STEP_TIMEOUT_MS);
   await isDoneWithin(context.close(), CLOSE_LIMIT_MS);
@@ -375,6 +394,7 @@ export async function walkScreens(options: WalkOptions): Promise<Readonly<Walked
         isTypedOnly,
         walked,
         wrong: [],
+        connections: new Set(),
       });
       server.close();
     }

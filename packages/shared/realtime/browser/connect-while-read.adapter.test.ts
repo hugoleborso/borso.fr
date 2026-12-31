@@ -2,11 +2,12 @@
 import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { connectWhileRead } from './connect-while-read.adapter';
+import { LIVE_CONNECTION_EVENT } from './connect-while-read.core';
 
-const RUNNERS = ['runners', 'live'];
-const ACCOUNT = ['account'];
+const RUNNERS = ['runners', 'live'] as const;
+const ACCOUNT = ['account'] as const;
 
-function listenOn(updates: readonly string[] = RUNNERS) {
+function listenOn(updates: typeof RUNNERS | typeof ACCOUNT = RUNNERS) {
   const queryClient = new QueryClient();
   const close = vi.fn<() => void>();
   const open = vi.fn<Parameters<typeof connectWhileRead>[1]>(() => close);
@@ -82,6 +83,20 @@ describe('connectWhileRead', () => {
     window.dispatchEvent(new Event('resize'));
     expect(page.open).toHaveBeenCalledTimes(1);
     expect(page.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('announces each opening with the read that holds it, for the walk of the screens', () => {
+    const announced = vi.fn<(event: Event) => void>();
+    window.addEventListener(LIVE_CONNECTION_EVENT, announced);
+    const page = listenOn();
+    expect(announced).not.toHaveBeenCalled();
+    page.mountRead(RUNNERS)();
+    page.mountRead(RUNNERS);
+    window.removeEventListener(LIVE_CONNECTION_EVENT, announced);
+    expect(announced.mock.calls.map(([event]) => event)).toMatchObject([
+      { detail: RUNNERS },
+      { detail: RUNNERS },
+    ]);
   });
 
   it('hands over the browser connection to the address', () => {

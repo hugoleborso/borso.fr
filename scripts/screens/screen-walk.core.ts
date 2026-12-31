@@ -17,6 +17,7 @@ export interface Visit {
   readonly shows: string | null;
   readonly isLoading: boolean;
   readonly isFailed: boolean;
+  readonly isLive: boolean;
   readonly answers: Answers;
   readonly device: Readonly<Record<string, string>>;
   readonly data: ScreenData;
@@ -79,6 +80,13 @@ export function listRouteFaults(
   ];
 }
 
+export function listLiveFaults({ screens }: Pick<ScreenWalk, 'screens'>): readonly string[] {
+  const isEveryScreenLive = screens.length > 0 && screens.every(({ isLive }) => isLive === true);
+  return isEveryScreenLive
+    ? ['the walk marks every screen isLive, so its connection follows no screen']
+    : [];
+}
+
 export function selectVisits(
   visits: readonly Visit[],
   { only = '', shard }: { readonly only?: string | undefined; readonly shard: string },
@@ -103,6 +111,7 @@ function planScreen(walk: ScreenWalk, screen: WalkedScreen): readonly Visit[] {
     shows: screen.shows ?? null,
     isLoading: screen.isLoading ?? false,
     isFailed: screen.isFailed ?? false,
+    isLive: screen.isLive ?? false,
     answers: { ...walk.answers, ...screen.answers },
     device: { ...walk.device, ...screen.device },
     keptFull: [...(walk.keptFull ?? []), ...(screen.keptFull ?? [])],
