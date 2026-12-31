@@ -117,3 +117,7 @@ pragma's OC000 handling. The message match covers the case where it is not.
 OC001. That was wrong: any statement can, and pragma's reads did on every
 deploy, as [`the-read-every-deploy-could-break.md`](./the-read-every-deploy-could-break.md)
 records. skull-king's copy came later, with `ba0557404`.
+
+| Way | Run | Result |
+| --- | --- | --- |
+| A page that reads through a pool of ten connections that all hold the old schema, in [Pragma and Last Loop: a page that only reads answers 500](./the-read-every-deploy-could-break.md) | `infra/cdk/src/internal/migration-runner/concurrency-retry.utils.ts` | passes |

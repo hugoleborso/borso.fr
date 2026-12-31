@@ -129,3 +129,9 @@ app, it moves it into the package, and the second import admits it.
 What changed: the rule fired « when a session wants something that lives in another app ». ADR-2026-12-29T1811 adds a check that refuses an added file identical to another application's.
 Why: someone who starts an application by copying a folder wants nothing from another one, so Archipel and Mois des darons, created after this record, copied the logging.
 Implication for the original decision: still valid
+
+### Revision 2026-12-31: no application calls `drizzle(` any more
+
+What changed: the check on a `drizzle(` call that skips `retryingConflictAbortsOf` is gone. `scripts/gates/one-client-of-dsql.gate.ts` refuses any file that opens a client beside `buildDatabaseReader`.
+Why: every application had moved to `buildDatabaseReader`, so the check read a call none of them holds.
+Implication for the original decision: still valid

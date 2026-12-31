@@ -1,112 +1,154 @@
 ---
-date: 2026-11-04
+date: 2026-12-31
 introduced-at: conception
 detected-at: production
 severity: medium
-related-pr: '#193'
+related-pr: '#261'
 fix-commits: [self]
-eradication-level: 1
-eradication-paths: [packages/shared/persistence/database/conflict-abort.core.ts, scripts/gates/app-registration.gate.ts, apps/pragma/api/src/database/client.ts, apps/pragma/api/src/database/client.test.ts, apps/talos/api/src/database/client.test.ts]
+eradication-kind: check
+eradication-paths: [packages/shared/persistence/database/conflict-abort.core.ts, packages/shared/persistence/database/closed-connection.adapter.ts, packages/shared/persistence/database/database-reader.client.ts, scripts/gates/one-client-of-dsql.gate.ts]
 time-to-detect: days
-tags: [dsql, pragma, deploy, concurrency, sentry]
-zone: apps/pragma/api/src/database/client.ts
+tags: [dsql, pragma, last-loop-lepin, deploy, concurrency, sentry]
+zone: packages/shared/persistence/database/conflict-abort.core.ts
 recurs: [a-merge-raced-its-own-preview-teardown]
 ---
 
-# The read every deploy could break
+# Pragma and Last Loop: a page that only reads answers 500 after a schema change instead of 200
 
 ## User impact
 
-For a few minutes after each pragma deploy, a musician's screen or an assistant's tool call failed. These were requests that only read: the sign-in check, the shared secret, an assistant's token.
+The page of a musician shows an error when a preview has just created or deleted
+its schema on the database production shares.
 
-| | Seen | Expected |
+| Moment | Seen | Expected |
 | --- | --- | --- |
-| Opening pragma during a deploy | The request answers 500, and the screen shows an error | The screen loads, perhaps a few milliseconds later |
-| An assistant calling `POST /mcp` during a deploy | The tool call fails | The tool call answers |
+| 3 and 4 November, Pragma | 15 answers 500 (BORSOFR-1, 2, 6, 8, counted in Sentry on 4 November) | 200 |
+| 14 November, 21:21:23, Pragma (BORSOFR-N) | `GET /api/sessions` and `GET /api/realtime/ticket` answer 500 after three refusals in 61 ms. The next request of the site, 1.24 s later, gets 200 | 200 at once |
+| 16 December, Last Loop (BORSOFR-16) | The sweep of the registrations fails after five refusals in 1.54 s | It settles the seats |
+| 24 to 31 December, both | 42 requests, socket messages and sweeps refused at least once, none failed. A refused sweep takes 192 ms at the median, 91 ms without a refusal (`scripts/database/refused-statements.sh`) | The time of a sweep without a refusal |
 
-Sentry recorded 15 events in four issues, measured on 2026-11-04: BORSOFR-1 (7), BORSOFR-6 (4), BORSOFR-8 (3) and BORSOFR-2 (1). Each one fell within minutes of a pragma merge. BORSOFR-6 came at 19:24 UTC on 2026-11-03, two minutes after `ccf12bda` merged. BORSOFR-8 ran from 00:04 to 00:34 UTC on 2026-11-04, across the deploys of `5ce372fd` and `001f2451`.
+The state has no duration. It lasts until each old connection has run its next
+statement. The sweep runs each minute, and none of the 23 refused ones was
+refused again a minute later (measured, 24 to 31 December).
 
 ## Causal chain
 
-- The musician sees an error instead of the screen.
-  - Why? `requireMemberSession` threw on its first read, and Hono answered 500.
-    - Why? DSQL refused `select ... from app_config` with `schema has been updated by another transaction (OC001)`, SQLSTATE `40001` (Sentry event `69326315`).
-      - Why? The deploy's migration ran DDL on the cluster while the warm Lambda's session still held the old catalog.
-      - Why was the refusal not retried? The client every repository reads through sent each statement once.
+- `GET /api/sessions` answers 500 after three refusals, instead of 200.
+  - because each attempt leaves through the pool, which hands it to the
+    connection idle for the longest time. This is the line of defect:
 
-        ```ts
-        // apps/pragma/api/src/database/client.ts, before
-        cachedDatabase = drizzle(client, { schema }); // every statement runs once, read or write
-        ```
+    ```ts
+    return (...statement: Parameters<Client['unsafe']>) =>
+      retryingStatement(() => target.unsafe(...statement));
+    ```
 
-        - Why? PR #193 (`d117a320b`) added the retry as a helper each repository wraps around chosen writes, named for writes: `CONFLICTED_WRITE_MAX_ATTEMPTS = 3`, matching `OC000` and `40001` only.
-          - Why? Its author built it from the write conflicts they had seen. The AWS page that lists OC001 for any statement was not in their context (Material, inferred from the helper's name and codes).
+    and because each of the ten connections of that pool holds the old schema,
+    and refuses its next statement once. That is how Aurora DSQL works.
+
+    - because `retryingConflictAbortsOf` gives `OC001` the retry of `OC000`,
+      which receives the statement and never the connection:
+
+      ```ts
+      const CONFLICT_ABORT_CODES = new Set(['OC000', 'OC001', '40001']);
+      ```
+
+      - because its author believed that `OC001` is the refusal of `OC000`: a
+        statement that lost to another transaction, and wins once it runs again.
+
+**Trigger.** Ten connections are open, a preview finishes its schema, the page
+reads. `apps/pragma/api/src/database/client.test.ts` replays it.
 
 ## Root cause of occurrence
 
-*Thought only two writers touching the same row can lose to DSQL, so only writes need a retry. Actually any statement can lose, a plain `SELECT` included, when its session cached the schema before a DDL that every deploy runs.* (Material)
+*Thought `OC001` says « this statement lost to another transaction », so running
+it again anywhere is enough. Actually `OC001` says « this connection holds the
+old schema », so running it again is only sure on a connection that has read the
+new one.* (Man)
 
-[AWS, Concurrency control in Aurora DSQL](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/working-with-concurrency-control.html), read this session:
+[AWS, DDL and distributed transactions](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/working-with-ddl.html), read on 31 December:
 
-> **OC001 — Schema conflict.** The session's cached schema catalog is out of date. When Aurora DSQL detects that the catalog version has changed since the session loaded its cache, and the transaction can't safely rebase to the current version, the transaction receives the OC001 response. [...] Design your applications to implement retry logic to handle these responses.
+> a session that has been idle might still be operating with a stale catalog
+> version. On retry, the session refreshes its catalog cache and the transaction
+> typically succeeds.
 
-The belief is written down. `docs/dantotsus/a-merge-raced-its-own-preview-teardown.md` said pragma's retry "runs DML, which cannot meet OC001". That sentence now carries a correction pointing here.
+The two refusals carry the same SQLSTATE, `40001`. The retry was written on 24
+October for two writes to one setlist (`d117a320b`), and `06abedfd9` wrapped the
+whole client in it on 5 November, adding `OC001` to the list. The entry of 4
+November wrote why: « The refused attempt committed nothing, so running it again
+is safe ». True of `OC000`, and silent on the connection.
+
+Replayed on ten outdated connections: the two reads of 14 November met six
+refusals on six connections, and both answered 500.
 
 ## Detection failure causes
 
-- **Typing:** the retry was a function to call, not a property of the client. A repository that skipped it typechecked the same. No read was ever wrapped, and neither were the transactions in `voting.repository.ts` and `mastery.repository.ts`.
-- **Local and CI:** the e2e suites run on plain Postgres, which never answers OC001. No suite runs a migration while requests are in flight.
-- **Review:** the earlier dantotsu stated that DML cannot meet OC001. Nobody checked that against the AWS page.
-- **Monitoring:** Sentry captured every event from 2026-10-30, but no alert fired. The operator found the issues by asking for a review on 2026-11-04.
+- **Test of the retry:** its stand-in refused one statement in all, whichever
+  connection sent it. A second attempt passed anywhere, so the test held the
+  belief of the code.
+- **Local Postgres and CI:** Postgres never answers `OC001`.
+- **Plan of 14 November:** it read the 1.24 s as the length of the outage and
+  added waits. 1 s of it was the wait of the site before it asks again.
+- **Monitoring:** a refusal the retry absorbs ends as `success`.
+
+## Options
+
+Median of ten runs, every connection outdated, on a local Postgres standing for
+Aurora DSQL.
+
+| Option | Seen at | Result |
+| --- | --- | --- |
+| Leave it: five attempts with waits, pool of four | ours, live since 22 December | 0 of 10 refused, 1,516 ms. 45 of 45 refused when the schema changes every 175 ms. A transaction whose connection closes ends the process |
+| Hold the refused connection with `reserve()` | [AWS, Concurrency control](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/working-with-concurrency-control.html), « when possible, start the new transaction on the same connection » | 0 of 10, 17 to 24 ms. `reserve()` of postgres.js 3.4.9 never answers on a pool with nothing open, and the process ends when the held connection closes |
+| postgres.js 4 | [its releases](https://github.com/porsager/postgres/releases) | Both faults of `reserve()` are gone in 4.4.0. The server decides how each date is written, in eight applications |
+| The connector of AWS for postgres.js | `@aws/aurora-dsql-postgresjs-connector` 0.4.0, read | It runs `begin` again through the pool after a wait, and never a lone read |
+| Remove the waits only | ours | 0 of 10, 41 ms. 32 of 45 refused when the schema changes every 175 ms |
+| A connection opened for the statement refused twice (chosen) | ours | 0 of 10, 27 ms. 0 of 45, 21 ms |
 
 ## Countermeasure
 
-The database client now retries every refused statement and every refused transaction, up to three attempts in total. It does this for OC000, OC001 and `40001`, matched on the code or on the `(OC00x)` in the message. The refused attempt committed nothing, so running it again is safe. A statement sent outside a transaction runs again by itself. A transaction runs again from its first statement, because one of its statements cannot be replayed alone.
+A statement refused for a schema change runs again at once. After a second
+refusal it runs on a connection opened for it, which has read the new schema,
+and that connection is closed after the answer. A transaction runs again whole.
+`OC000` keeps its waits. The pool goes back from four connections to ten.
 
-Verified on local Postgres with a function that raises the OC001 message and SQLSTATE `40001` on its first call. `client.test.ts` passes for a single statement and for a transaction, which runs twice.
+When the database closes the connection during the second run, that request
+fails and the next ones answer, for a read, a transaction and a nested one. The
+code live until then ended the process on a transaction.
+
+ADR-2026-12-31T1148 holds the choice. In Pragma behind the stand-in, 39 requests
+followed one schema change, Aurora DSQL's stand-in refused ten statements, and
+no request failed.
 
 ## Eradication
 
-**Type:** structural impossibility (level 1), in every app on DSQL since the commit adding the shared package
+An application cannot write a retry of its own, because it cannot open a client:
+`buildDatabaseReader` is the one way to the database, and its retry gives
+`OC001` a connection that has read the schema. The stand-in of the tests
+refuses once per connection, as Aurora DSQL does, and no test may write another.
+The narrower rule of `app-registration.gate.ts` on `drizzle(` is gone.
 
-**Reference:** the commit adding this file, `06abedfd9` (PR #261)
+**Reference:** the commit rewriting this file.
 
 ```diff
--  cachedDatabase = drizzle(client, { schema });
-+  cachedDatabase = drizzle(retryingConflictAbortsOf(client), { schema });
+-  await wait(conflictRetryDelayAfter(attempt));
+-  return await retryingConflictAborts(write, wait, attempt + 1);
++  const connection = again.openConnection();
++  return await runUntilAnswered(run, { ...next, client: connection.client }, again);
 ```
 
-`getDatabase()` is the only way a repository reaches DSQL. Every statement and transaction now passes through `retryingConflictAbortsOf`, so no repository can send an unretried statement, whether it is a read, a write or a new file.
+`git grep -nE "from 'postgres'|dsql-signer'|drizzle-orm/postgres-js'"` finds three
+other clients outside the tests. The migration runner and the reader of agents each open one
+connection for one run, and `local-schema.setup.ts` never meets Aurora DSQL.
 
-**Proof it can fail:** planted on a scratch copy by reverting the line above, then running `vitest run --project back-e2e api/src/database/client.test.ts`:
-
-```text
- FAIL  |back-e2e| api/src/database/client.test.ts > a statement that loses to a deploy migration (back-e2e) > answers on its second run instead of failing the request
-Caused by: PostgresError: schema has been updated by another transaction (OC001)
-      Tests  1 failed (1)
-```
-
-**Similar instances:** found with the loop below, which counts `.transaction(` calls against retry calls per file. Nine repositories wrapped their transaction in `retryingConflictAborts`. `voting.repository.ts` and `mastery.repository.ts` wrapped nothing. Every per-call wrapper is now removed, eleven files in all, because the client retries each one. Nested inside the client, they had stretched a conflict to nine attempts.
-
-A real race keeps its outcome. A retried conditional claim, such as the OAuth code claim or the refresh rotation, sees the winner's commit, touches no row and answers `invalid_grant`. It never revokes the grant, because the replay verdict was computed before the claim.
-
-```bash
-for f in $(grep -rln "\.transaction(" apps/pragma/api/src --include=*.ts | grep -v test); do echo "$(grep -c '\.transaction(' $f) $(grep -c retryingConflictAborts $f) $f"; done
-```
-
-The pragma client is the `database-client` blueprint (`@Blueprint database-client` in `apps/pragma/api/src/database/client.ts`). `grep -rn "drizzle(" apps/*/api/src/database/client.ts` showed five other apps calling `drizzle(client, { schema })` with no retry: banana-rush, borsouvertures, last-loop-lepin, skull-king and talos. The eradication had changed the blueprint and not the code that copies it, so the class stayed open in five apps (Machine).
-
-What holds now:
-
-- The retry lives once, in `packages/shared/persistence/database/conflict-abort.core.ts`. Every app on DSQL imports `retryingConflictAbortsOf` from `@borso/shared/persistence/database/conflict-abort`, and each `getDatabase()` writes `drizzle(retryingConflictAbortsOf(client, waitFor), { schema })`.
-- `scripts/gates/app-registration.gate.ts` refuses an `apps/*/api/src/database/client.ts` whose `drizzle(` call does not pass through `retryingConflictAbortsOf`. It runs on the commit that touches a client and in CI.
-- Each app's `client.test.ts` holds the wrap with the OC001 probe above.
-
-**Proof it can fail, for every app:** planted on `talos` by writing `drizzle(client, { schema })` back into its client, `scripts/gates/app-registration.gate.ts` answers:
-
-```text
-[check-app-registration] talos's database client hands its connection to Drizzle without retryingConflictAbortsOf.
-[check-app-registration] 1 registration problem(s).
-```
-
-`skull-king` and `banana-rush` keep `retryOnConflictAbort`, from the same shared module, around their game writes, because eight phones writing one game need up to eight attempts and the client gives five. The client retry runs inside it.
+| Way | Run | Result |
+| --- | --- | --- |
+| answers a read, its date as the text Drizzle reads on every connection | `apps/pragma/api/src/database/client.test.ts` | refused |
+| commits a transaction, run again whole | `apps/pragma/api/src/database/client.test.ts` | refused |
+| fails only the request whose connection the database closes, and answers the next ones | `apps/pragma/api/src/database/client.test.ts` | refused |
+| a refusal that one retry on any connection clears | `scripts/gates/planted-defects.test.ts` | refused |
+| a client opened from the driver | `scripts/gates/planted-defects.test.ts` | refused |
+| a client Drizzle opens from an address | `scripts/gates/planted-defects.test.ts` | refused |
+| a client loaded later | `scripts/gates/planted-defects.test.ts` | refused |
+| a client loaded by require | `scripts/gates/planted-defects.test.ts` | refused |
+| a driver handed on by another file | `scripts/gates/planted-defects.test.ts` | refused |
+| a second client beside the shared one | `scripts/gates/planted-defects.test.ts` | refused |

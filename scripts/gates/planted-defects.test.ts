@@ -539,6 +539,67 @@ const PLANTED_DEFECTS: Readonly<Record<string, Plant>> = {
       },
     },
   },
+  'one-client-of-dsql': {
+    clean: {
+      'apps/demo/api/src/songs/song.repository.ts':
+        "import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';\nimport { type Sql } from 'postgres';\nimport { eq } from 'drizzle-orm';\nimport { text } from 'drizzle-orm/pg-core';\n",
+      'apps/demo/test/database-utils.ts': "import postgres from 'postgres';\n",
+      'packages/shared/persistence/database/database-reader.client.ts':
+        "import postgres from 'postgres';\n",
+    },
+    defects: {
+      'a refusal that one retry on any connection clears': {
+        tree: {
+          'apps/demo/api/src/database/client.test.ts':
+            "`IF nextval('schema_change_probe') = 1 THEN\n  RAISE EXCEPTION 'schema has been updated by another transaction (OC001)' USING ERRCODE = '40001';`\n",
+        },
+        names: 'raises the schema refusal (OC001) of Aurora DSQL by its own rule',
+      },
+      'a client opened from the driver': {
+        tree: {
+          'apps/demo/api/src/replica.client.ts':
+            "import postgres, { type Sql } from 'postgres';\nexport const replica: Sql = postgres(url);\n",
+        },
+        names: 'loads postgres, which opens its own connection',
+      },
+      'a client Drizzle opens from an address': {
+        tree: {
+          'apps/demo/api/src/replica.client.ts':
+            "import { drizzle } from 'drizzle-orm/postgres-js';\nexport const replica = drizzle(url);\n",
+        },
+        names: 'loads drizzle-orm/postgres-js',
+      },
+      'a client loaded later': {
+        tree: {
+          'apps/demo/api/src/replica.client.ts':
+            "const { default: postgres } = await import('postgres');\n",
+        },
+        names: 'loads postgres, which',
+      },
+      'a client loaded by require': {
+        tree: { 'apps/demo/api/src/replica.client.ts': "const postgres = require('postgres');\n" },
+        names: 'loads postgres, which',
+      },
+      'a driver handed on by another file': {
+        tree: { 'apps/demo/api/src/driver.ts': "export { default } from 'postgres';\n" },
+        names: 'loads postgres, which',
+      },
+      'a second client beside the shared one': {
+        tree: {
+          'packages/shared/persistence/replica.client.ts':
+            "import postgres from 'postgres';\nexport const replica = postgres(url);\n",
+        },
+        names: 'loads postgres, which',
+      },
+      'a password signed for a client of its own': {
+        tree: {
+          'infra/cdk/src/internal/third-reader/index.ts':
+            "import { DsqlSigner } from '@aws-sdk/dsql-signer';\n",
+        },
+        names: 'loads @aws-sdk/dsql-signer',
+      },
+    },
+  },
   'viewport-follows-keyboard': {
     clean: { 'apps/demo/site/index.html': PAGE },
     defects: {

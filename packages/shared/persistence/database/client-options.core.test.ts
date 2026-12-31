@@ -1,7 +1,5 @@
-import postgres from 'postgres';
 import { describe, expect, it, vi } from 'vitest';
 import { buildDsqlClientOptions, buildLocalClientOptions } from './client-options.core';
-import { CONFLICTED_WRITE_MAX_ATTEMPTS } from './conflict-abort.core';
 
 const CONNECTION = {
   endpoint: 'cluster.dsql.eu-west-3.on.aws',
@@ -16,9 +14,8 @@ describe('the options each database client is opened with', () => {
     const readPassword = vi.fn(async () => await Promise.resolve('token'));
 
     expect(buildDsqlClientOptions(CONNECTION, readPassword, {})).toEqual({
-      types: { bigint: postgres.BigInt },
+      types: {},
       fetch_types: false,
-      max: 4,
       host: 'cluster.dsql.eu-west-3.on.aws',
       port: 5432,
       database: 'postgres',
@@ -30,14 +27,8 @@ describe('the options each database client is opened with', () => {
     expect(readPassword).not.toHaveBeenCalled();
   });
 
-  it('holds fewer connections than a refused statement has attempts, so one attempt meets a session already refreshed', () => {
-    const { max } = buildDsqlClientOptions(CONNECTION, vi.fn(), {});
-
-    expect(max).toBeLessThan(CONFLICTED_WRITE_MAX_ATTEMPTS);
-  });
-
   it('reads the column types an application adds, in production and on a laptop alike', () => {
-    const types = { upperCaseText: UPPER_CASE_TEXT, bigint: postgres.BigInt };
+    const types = { upperCaseText: UPPER_CASE_TEXT };
 
     expect(buildLocalClientOptions({ upperCaseText: UPPER_CASE_TEXT })).toEqual({
       types,

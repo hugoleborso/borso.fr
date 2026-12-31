@@ -12,10 +12,16 @@ import {
   type ColumnTypes,
   type DsqlConnection,
 } from './client-options.core';
-import { measuringCallsOf, retryingConflictAbortsOf } from './conflict-abort.core';
+import { sendingNothingOnClosedConnections } from './closed-connection.adapter';
+import {
+  measuringCallsOf,
+  retryingConflictAbortsOf,
+  type SingleConnection,
+} from './conflict-abort.core';
 
 const DATABASE_DEPENDENCY = 'database';
 const DEFAULT_REGION = 'eu-west-3';
+const SECONDS_TO_CLOSE = 1;
 
 type Schema = Record<string, unknown>;
 
@@ -40,17 +46,21 @@ function readDsqlConnection(): DsqlConnection | null {
   return { endpoint, schemaName, roleName };
 }
 
-function openClient(columnTypes: ColumnTypes): Sql {
+function openClient(applicationTypes: ColumnTypes, size: { readonly max?: number } = {}): Sql {
+  const columnTypes = { ...applicationTypes, bigint: postgres.BigInt };
   const connection = readDsqlConnection();
   if (connection !== null) {
     const region = readEnv('AWS_REGION') ?? DEFAULT_REGION;
     const signer = new DsqlSigner({ hostname: connection.endpoint, region });
-    return postgres(
-      buildDsqlClientOptions(connection, () => signer.getDbConnectAuthToken(), columnTypes),
-    );
+    return postgres({
+      ...buildDsqlClientOptions(connection, () => signer.getDbConnectAuthToken(), columnTypes),
+      ...size,
+    });
   }
   const databaseUrl = readEnv('DATABASE_URL');
-  if (databaseUrl !== undefined) return postgres(databaseUrl, buildLocalClientOptions(columnTypes));
+  if (databaseUrl !== undefined) {
+    return postgres(databaseUrl, { ...buildLocalClientOptions(columnTypes), ...size });
+  }
   throw new Error(
     'Database not configured: set DSQL_ENDPOINT+DSQL_SCHEMA+DSQL_ROLE or DATABASE_URL.',
   );
@@ -60,22 +70,42 @@ async function waitFor(milliseconds: number): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
+function measuringCallsOfOneClient(client: Sql): Sql {
+  return measuringCallsOf(
+    sendingNothingOnClosedConnections(client),
+    async (call) => await measureOutboundCall(DATABASE_DEPENDENCY, call),
+  );
+}
+
+function openSingleConnection(columnTypes: ColumnTypes, pool: Sql): SingleConnection<Sql> {
+  const client = openClient(columnTypes, { max: 1 });
+  Object.assign(client.options.parsers, pool.options.parsers);
+  Object.assign(client.options.serializers, pool.options.serializers);
+  return {
+    client: measuringCallsOfOneClient(client),
+    close: async () => {
+      await client.end({ timeout: SECONDS_TO_CLOSE });
+    },
+  };
+}
+
 function openDatabase<AppSchema extends Schema>(
   schema: AppSchema,
   columnTypes: ColumnTypes,
 ): DatabaseOf<AppSchema> {
-  const measuredClient = measuringCallsOf(
-    openClient(columnTypes),
-    async (call) => await measureOutboundCall(DATABASE_DEPENDENCY, call),
-  );
-  return drizzle(retryingConflictAbortsOf(measuredClient, waitFor), { schema });
+  const pool = openClient(columnTypes);
+  const client = retryingConflictAbortsOf(measuringCallsOfOneClient(pool), {
+    openConnection: () => openSingleConnection(columnTypes, pool),
+    wait: waitFor,
+  });
+  return drizzle(client, { schema });
 }
 
 /**
  * @Blueprint database-client
  * @BlueprintName Database Client Singleton
  * @BlueprintUsage Use for the one `client.ts` a repository imports to reach the database, which hands the schema of the application to the shared reader.
- * @BlueprintDescription Builds the Drizzle client once per process and caches it, choosing the DSQL connection when the endpoint and schema variables are set and the plain `DATABASE_URL` otherwise. The DSQL password is a callback rather than a value, so the signer mints a fresh token per connection instead of one that expires with the container. `ExecutorOf` widens the client to include a transaction handle, which is how a repository runs the same query inside or outside a transaction. Every statement and every transaction is retried on a DSQL conflict, OC001 included when a deploy migrates the schema under live traffic, because a refused one committed nothing. The attempts wait 100, 200, 400 then 800 ms apart, because on 2026-11-14 a schema change on the shared cluster (inferred, previews migrate and clone their schemas there) failed three immediate attempts within 61 ms, and the same container answered again 1.24 s later (measured). A statement run alone is retried by itself; a transaction is retried whole, since one of its statements alone cannot be. Both clients turn `fetch_types` off, because postgres.js otherwise sends one `pg_catalog` query on every new connection to learn the array types, 313 ms of a 716 ms first connection on DSQL; the price is that an array comes back as its text form, so an application whose schema holds arrays passes the types that read them. The DSQL client opens fewer connections than a refused statement has attempts, because each connection that has not seen a schema change refuses once, and an attempt that meets a new one each time never lands (Sentry BORSOFR-16).
+ * @BlueprintDescription Builds the Drizzle client once per process and caches it, choosing the DSQL connection when the endpoint and schema variables are set and the plain `DATABASE_URL` otherwise. The DSQL password is a callback rather than a value, so the signer mints a fresh token per connection instead of one that expires with the container. `ExecutorOf` widens the client to include a transaction handle, which is how a repository runs the same query inside or outside a transaction. Every statement and every transaction Aurora DSQL refuses (40001) runs again, a transaction whole, because a refused one committed nothing. A write that lost to another write (OC000) waits 100, 200, 400 then 800 ms for the other one to end. A schema change (OC001) needs no wait, because the refusal belongs to the connection: each one opened before the change refuses its next statement once, however long ago the change ended. So the statement runs again at once, and after a second outdated connection on one opened for it, which holds the new schema. Both clients turn `fetch_types` off, because postgres.js otherwise sends one `pg_catalog` query on every new connection to learn the array types, 313 ms of a 716 ms first connection on DSQL; the price is that an array comes back as its text form, so an application whose schema holds arrays passes the types that read them.
  */
 export function buildDatabaseReader<AppSchema extends Schema>(
   schema: AppSchema,

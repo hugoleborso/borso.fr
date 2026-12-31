@@ -6,10 +6,13 @@ const CONFLICT_ABORT_CODES: ReadonlySet<string | null> = new Set<string | null>(
   '40001',
 ]);
 const CONFLICT_ABORT_IN_MESSAGE = /\((OC00[01])\)/u;
+const OUTDATED_CONNECTION_CODE = 'OC001';
+const OUTDATED_CONNECTION_IN_MESSAGE = /\(OC001\)/u;
 
 export const CONFLICTED_WRITE_MAX_ATTEMPTS = 5;
 const FIRST_CONFLICT_RETRY_DELAY_MS = 100;
 const CONFLICT_RETRY_DELAY_GROWTH = 2;
+const REFUSALS_BEFORE_A_NEW_CONNECTION = 2;
 
 export type Wait = (milliseconds: number) => Promise<void>;
 
@@ -40,6 +43,16 @@ export function isConflictAbort(error: unknown): boolean {
   return withMessage.success && CONFLICT_ABORT_IN_MESSAGE.test(withMessage.data.message);
 }
 
+export function isConnectionOutdated(error: unknown): boolean {
+  if (readErrorCode(error) === OUTDATED_CONNECTION_CODE) return true;
+  const withMessage = messageSchema.safeParse(error);
+  if (withMessage.success && OUTDATED_CONNECTION_IN_MESSAGE.test(withMessage.data.message)) {
+    return true;
+  }
+  const withCause = causeSchema.safeParse(error);
+  return withCause.success && isConnectionOutdated(withCause.data.cause);
+}
+
 export function isWorthRetrying(error: unknown, attempt: number): boolean {
   return attempt < CONFLICTED_WRITE_MAX_ATTEMPTS && isConflictAbort(error);
 }
@@ -67,33 +80,79 @@ export interface StartedStatement<Rows, Values> extends PromiseLike<Rows> {
   values(): PromiseLike<Values>;
 }
 
-export function retryingStatement<Rows, Values>(
-  start: () => StartedStatement<Rows, Values>,
-  wait: Wait,
-): RetriedStatement<Rows, Values> {
-  return {
-    // eslint-disable-next-line unicorn/no-thenable -- Drizzle awaits a postgres.js statement or calls its values(), and a statement starts only then, so the retried one must be a lazy thenable too
-    then: (onFulfilled, onRejected) =>
-      retryingConflictAborts(async () => await start(), wait).then(onFulfilled, onRejected),
-    values: async () => await retryingConflictAborts(async () => await start().values(), wait),
-  };
-}
-
 type UnsafeStatementRunner = (...statement: never[]) => StartedStatement<unknown, unknown>;
 type TransactionRunner = (...transaction: never[]) => Promise<unknown>;
 
-export function retryingConflictAbortsOf<
-  Client extends { unsafe: UnsafeStatementRunner; begin: TransactionRunner },
->(client: Client, wait: Wait): Client {
-  return new Proxy(client, {
+export interface PooledClient {
+  readonly unsafe: UnsafeStatementRunner;
+  readonly begin: TransactionRunner;
+}
+
+export interface SingleConnection<Client> {
+  readonly client: Client;
+  readonly close: () => Promise<void>;
+}
+
+export interface RunAgain<Client> {
+  readonly openConnection: () => SingleConnection<Client>;
+  readonly wait: Wait;
+}
+
+interface Attempt<Client> {
+  readonly client: Client;
+  readonly number: number;
+  readonly outdatedConnections: number;
+}
+
+async function runUntilAnswered<Client, Result>(
+  run: (client: Client) => PromiseLike<Result>,
+  { client, number, outdatedConnections }: Attempt<Client>,
+  again: RunAgain<Client>,
+): Promise<Result> {
+  let hasMetOutdatedConnection: boolean;
+  try {
+    return await run(client);
+  } catch (error) {
+    if (!isWorthRetrying(error, number)) throw error;
+    hasMetOutdatedConnection = isConnectionOutdated(error);
+  }
+  const next = { client, number: number + 1, outdatedConnections };
+  if (!hasMetOutdatedConnection) {
+    await again.wait(conflictRetryDelayAfter(number));
+    return await runUntilAnswered(run, next, again);
+  }
+  next.outdatedConnections += 1;
+  if (next.outdatedConnections !== REFUSALS_BEFORE_A_NEW_CONNECTION) {
+    return await runUntilAnswered(run, next, again);
+  }
+  const connection = again.openConnection();
+  try {
+    return await runUntilAnswered(run, { ...next, client: connection.client }, again);
+  } finally {
+    await connection.close();
+  }
+}
+
+export function retryingConflictAbortsOf<Client extends PooledClient>(
+  pool: Client,
+  again: RunAgain<Client>,
+): Client {
+  const answer = async <Result>(run: (client: Client) => PromiseLike<Result>): Promise<Result> =>
+    await runUntilAnswered(run, { client: pool, number: 1, outdatedConnections: 0 }, again);
+  return new Proxy(pool, {
     get(target, property, receiver): unknown {
       if (property === 'unsafe') {
         return (...statement: Parameters<Client['unsafe']>) =>
-          retryingStatement(() => target.unsafe(...statement), wait);
+          ({
+            // eslint-disable-next-line unicorn/no-thenable -- Drizzle awaits a postgres.js statement or calls its values(), and a statement starts only then, so the retried one must be a lazy thenable too
+            then: (onFulfilled, onRejected) =>
+              answer((client) => client.unsafe(...statement)).then(onFulfilled, onRejected),
+            values: async () => await answer((client) => client.unsafe(...statement).values()),
+          }) satisfies RetriedStatement<unknown, unknown>;
       }
       if (property === 'begin') {
         return async (...transaction: Parameters<Client['begin']>) =>
-          await retryingConflictAborts(async () => await target.begin(...transaction), wait);
+          await answer(async (client) => await client.begin(...transaction));
       }
       return Reflect.get(target, property, receiver);
     },
@@ -114,9 +173,10 @@ function measuringStatement<Rows, Values>(
   };
 }
 
-export function measuringCallsOf<
-  Client extends { unsafe: UnsafeStatementRunner; begin: TransactionRunner },
->(client: Client, measure: MeasureCall): Client {
+export function measuringCallsOf<Client extends PooledClient>(
+  client: Client,
+  measure: MeasureCall,
+): Client {
   return new Proxy(client, {
     get(target, property, receiver): unknown {
       if (property === 'unsafe') {

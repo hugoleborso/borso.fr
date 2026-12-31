@@ -106,17 +106,6 @@ const RULES: readonly Rule[] = [
       `${slug} owns migrations but its dev:db does not apply them, so pnpm dev serves an empty schema. Point it at test/dev-database.setup.ts. See docs/dantotsus/pnpm-dev-served-an-empty-database.md`,
   },
   {
-    isBroken: ({ read }) =>
-      read('api/src/database/client.ts')
-        .split('\n')
-        .some(
-          (line) =>
-            line.includes('drizzle(') && !/drizzle\(.*retryingConflictAbortsOf\(/u.test(line),
-        ),
-    why: (slug) =>
-      `${slug}'s database client hands its connection to Drizzle without retryingConflictAbortsOf. Build the client with buildDatabaseReader(schema), from @borso/shared/persistence/database/database-reader. See docs/dantotsus/the-read-every-deploy-could-break.md`,
-  },
-  {
     isBroken: ({ slug, has, read }) =>
       has('api/src') && !read(LOGGING).includes(`serviceName: '${slug}-api'`),
     why: (slug) =>

@@ -11,6 +11,7 @@
     "./persistence/database/conflict-abort": "./persistence/database/conflict-abort.core.ts",
     "./persistence/database/lock-waiters": "./persistence/database/lock-waiters.test-utils.ts",
     "./persistence/database/seen-change": "./persistence/database/seen-change.core.ts",
+    "./persistence/database/outdated-connections.test-utils": "./persistence/database/outdated-connections.test-utils.ts",
     "./persistence/database/local-schema": "./persistence/database/local-schema.setup.ts",
     "./persistence/database/database-reader": "./persistence/database/database-reader.client.ts",
     "./persistence/database/migration-audit.test-utils": "./persistence/database/migration-audit.test-utils.ts",

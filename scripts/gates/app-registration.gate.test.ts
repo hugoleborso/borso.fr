@@ -2,17 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { listRefusalsOf, type Tree } from './in-memory-repository.adapter.ts';
 import { gate } from './app-registration.gate.ts';
 
-const CLIENT_PATH = 'apps/demo/api/src/database/client.ts';
-
 const REGISTERED_TREE: Readonly<Record<string, string>> = {
   '.github/path-filters.yml': "demo: 'apps/demo/**'",
   'README.md': '# borso.fr',
   'apps/demo/api/src/helpers/observability/wide-event.setup.ts': "serviceName: 'demo-api'",
 };
-
-const RETRYING_CLIENT =
-  'cachedDatabase = drizzle(retryingConflictAbortsOf(client, waitFor), { schema });';
-const BARE_CLIENT = 'cachedDatabase = drizzle(client, { schema });';
 
 const PREVIEWED_APP = {
   'apps/demo/cdk/lib/stack.ts': "new PreviewableApp(this, 'App', { bucketNameSuffix: 'account' });",
@@ -35,31 +29,6 @@ describe('app-registration, on what git tracks', () => {
     expect(
       countRefusals({ 'apps/demo/package.json': '{}', '.github/path-filters.yml': filters }),
     ).toBe(1);
-  });
-});
-
-describe('app-registration, on a database client', () => {
-  it('passes a client that hands Drizzle the retrying connection', () => {
-    expect(countRefusals({ [CLIENT_PATH]: RETRYING_CLIENT })).toBe(0);
-  });
-
-  it('passes a client that decorates the retrying connection', () => {
-    const decorated =
-      'cachedDatabase = drizzle(measuring(retryingConflictAbortsOf(client, waitFor)), { schema });';
-    expect(countRefusals({ [CLIENT_PATH]: decorated })).toBe(0);
-  });
-
-  it('refuses a client that hands Drizzle its connection directly', () => {
-    expect(countRefusals({ [CLIENT_PATH]: BARE_CLIENT })).toBe(1);
-  });
-
-  it('refuses a client where one of two Drizzle calls skips the retry', () => {
-    expect(countRefusals({ [CLIENT_PATH]: `${RETRYING_CLIENT}\n${BARE_CLIENT}` })).toBe(1);
-  });
-
-  it('passes a client the shared package builds', () => {
-    const built = 'export const { getDatabase } = buildDatabaseReader(schema);';
-    expect(countRefusals({ [CLIENT_PATH]: built })).toBe(0);
   });
 });
 
