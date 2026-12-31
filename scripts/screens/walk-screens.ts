@@ -10,6 +10,8 @@ import { LAYOUT_SCAN } from './layout-scan-script';
 import type { LayoutDefect } from './layout-scan';
 import type { Visit } from './screen-walk.core';
 import type { Condition, ScreenWalk, WalkStep } from './screen-walk.types';
+import { TYPED_VALUE_SCAN } from './typed-value-scan-script';
+import type { TypedValueDefect } from './typed-value-scan';
 
 const STEP_TIMEOUT_MS = 10_000;
 const SETTLED_AGAIN_MS = 200;
@@ -85,6 +87,7 @@ interface WalkOptions {
   readonly shots: string | null;
   readonly loadingTexts: readonly string[];
   readonly visitLimitMs?: number;
+  readonly isTypedOnly?: boolean;
 }
 
 interface OpenedVisit extends Pick<WalkOptions, 'walk' | 'shots' | 'loadingTexts'> {
@@ -92,6 +95,7 @@ interface OpenedVisit extends Pick<WalkOptions, 'walk' | 'shots' | 'loadingTexts
   readonly server: AnswerServer;
   readonly sizes: typeof SCREENS;
   readonly visitLimitMs: number;
+  readonly isTypedOnly: boolean;
   readonly walked: Walked;
   readonly wrong: string[];
 }
@@ -206,7 +210,10 @@ async function measure(
 async function openVisit(page: Page, opened: OpenedVisit): Promise<void> {
   const { visit, walk, server, walked, wrong } = opened;
   page.setDefaultTimeout(STEP_TIMEOUT_MS);
-  page.on('pageerror', (error) => wrong.push(`throws ${error.message.split('\n')[0] ?? ''}`));
+  let isTyping = false;
+  page.on('pageerror', (error) => {
+    if (!isTyping) wrong.push(`throws ${error.message.split('\n')[0] ?? ''}`);
+  });
   page.on('request', (request) => {
     const { hostname, protocol } = new URL(request.url());
     const isOfThePage = !protocol.startsWith('http') || hostname === 'localhost';
@@ -255,7 +262,7 @@ async function openVisit(page: Page, opened: OpenedVisit): Promise<void> {
     if (isShown) await settle(page);
     else wrong.push(`does not show ${visit.shows}`);
   }
-  for (const condition of visit.conditions) {
+  for (const condition of opened.isTypedOnly ? [] : visit.conditions) {
     if (condition === 'banner' && walk.banner !== undefined) {
       await takeSteps(page, walk.banner.steps);
       if (await page.locator(walk.banner.shows).first().isVisible())
@@ -265,6 +272,26 @@ async function openVisit(page: Page, opened: OpenedVisit): Promise<void> {
     if (condition !== 'plain') await settle(page);
     await measure(page, opened, condition);
   }
+  isTyping = true;
+  await measureTypedValues(page, opened);
+}
+
+async function measureTypedValues(page: Page, opened: OpenedVisit): Promise<void> {
+  const { visit, sizes, shots, walked } = opened;
+  const [phone] = sizes;
+  if (phone === undefined || phone.width >= PHONE_WIDTH_LIMIT) return;
+  const { width, height } = phone;
+  await page.context().setOffline(false);
+  await page.route('**/api/**', async (route) => route.abort());
+  await page.setViewportSize({ width, height });
+  await settle(page);
+  const defects = await page.evaluate<readonly TypedValueDefect[]>(TYPED_VALUE_SCAN);
+  const { name: screen, data } = visit;
+  const size = `${String(width)}x${String(height)}`;
+  walked.found.push(
+    ...defects.map((defect) => ({ ...defect, screen, size, data, condition: 'plain' as const })),
+  );
+  if (defects.length > 0) await shoot(page, shots, [screen, data, 'typed', size]);
 }
 
 function describeUnanswered({ unanswered }: AnswerServer): readonly string[] {
@@ -323,7 +350,8 @@ async function walkOnce(browser: Browser, opened: OpenedVisit): Promise<void> {
 }
 
 export async function walkScreens(options: WalkOptions): Promise<Readonly<Walked>> {
-  const { folder, walk, visits, shots, loadingTexts, visitLimitMs = VISIT_LIMIT_MS } = options;
+  const { folder, walk, visits, shots, loadingTexts } = options;
+  const { visitLimitMs = VISIT_LIMIT_MS, isTypedOnly = false } = options;
   const walked: Walked = { found: [], bannersSeen: new Set(), measured: [] };
   const browser = await launchChromium([
     ...LAUNCH_ARGUMENTS,
@@ -331,7 +359,7 @@ export async function walkScreens(options: WalkOptions): Promise<Readonly<Walked
   ]);
   const groups = [
     SCREENS.filter(({ width }) => width < PHONE_WIDTH_LIMIT),
-    SCREENS.filter(({ width }) => width >= PHONE_WIDTH_LIMIT),
+    ...(isTypedOnly ? [] : [SCREENS.filter(({ width }) => width >= PHONE_WIDTH_LIMIT)]),
   ];
   const queue = visits.flatMap((visit) => groups.map((sizes) => ({ visit, sizes })));
   const work = async (): Promise<void> => {
@@ -344,6 +372,7 @@ export async function walkScreens(options: WalkOptions): Promise<Readonly<Walked
         shots,
         loadingTexts,
         visitLimitMs,
+        isTypedOnly,
         walked,
         wrong: [],
       });

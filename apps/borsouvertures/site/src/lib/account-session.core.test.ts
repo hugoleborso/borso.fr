@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  describeSignInForm,
   isSignedOutAnswer,
   isSuccessStatus,
   readAccountSession,
@@ -8,6 +7,7 @@ import {
   SignInRefusedError,
   selectAccountLinkView,
   selectSignInFailure,
+  selectSubmitKey,
 } from './account-session.core';
 
 // @FollowsBlueprint test-pure-unit
@@ -87,16 +87,9 @@ describe('readAccountSession', () => {
   });
 });
 
-describe('describeSignInForm', () => {
-  it('waits for a password, then lets it go once', () => {
-    expect(describeSignInForm('', false)).toEqual({
-      submitKey: 'account.submit',
-      isSubmitBlocked: true,
-    });
-    expect(describeSignInForm('secret', false).isSubmitBlocked).toBe(false);
-    expect(describeSignInForm('secret', true)).toEqual({
-      submitKey: 'account.submitting',
-      isSubmitBlocked: true,
-    });
+describe('selectSubmitKey', () => {
+  it('says that the password is on its way', () => {
+    expect(selectSubmitKey(false)).toBe('account.submit');
+    expect(selectSubmitKey(true)).toBe('account.submitting');
   });
 });

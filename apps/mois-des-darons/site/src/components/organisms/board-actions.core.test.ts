@@ -3,7 +3,7 @@ import { buildBoardContent, buildNumber } from '../../../../test/board-content-u
 import {
   canDeleteBoard,
   findVersionToDecide,
-  selectProposalOffer,
+  selectProposalRefusal,
   selectProposalStep,
 } from './board-actions.core';
 
@@ -15,8 +15,8 @@ const ADMIN = { isAdmin: true, phase: 'running' } as const;
 // @FollowsBlueprint test-pure-unit
 describe('selectProposalStep', () => {
   it.each([
-    ['no name', buildBoardContent({ name: '  ' }), 'incomplete'],
-    ['no component', buildBoardContent({ components: [] }), 'incomplete'],
+    ['no name', buildBoardContent({ name: '  ' }), 'nameless'],
+    ['no component', buildBoardContent({ components: [] }), 'empty'],
     ['a name of one letter and a component', buildBoardContent({ name: 'A' }), 'ready'],
   ])('reads a board never sent, with %s', (_board, content, step) => {
     expect(selectProposalStep(content, { waiting: null, published: null })).toBe(step);
@@ -63,14 +63,13 @@ describe('findVersionToDecide', () => {
   });
 });
 
-describe('selectProposalOffer', () => {
+describe('selectProposalRefusal', () => {
   it.each([
-    ['ready', false, 'open'],
-    ['ready', true, 'locked'],
-    ['incomplete', false, 'locked'],
-    ['nothing-new', false, 'hidden'],
-    ['nothing-new', true, 'hidden'],
-  ] as const)('draws a board %s, while it is sent: %s', (step, isPending, offer) => {
-    expect(selectProposalOffer(step, isPending)).toBe(offer);
+    ['nameless', 'boards.name-missing'],
+    ['empty', 'boards.component-missing'],
+    ['ready', null],
+    ['nothing-new', null],
+  ] as const)('says what a board %s misses: %s', (step, refusal) => {
+    expect(selectProposalRefusal(step)).toBe(refusal);
   });
 });

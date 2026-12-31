@@ -53,9 +53,7 @@ export function InstrumentFormSheet({
   const form = useForm({
     defaultValues: initialValues,
     onSubmit: async ({ value }) => {
-      const trimmedName = value.name.trim();
-      if (trimmedName.length === 0) return;
-      await onSave({ ...value, name: trimmedName });
+      await onSave({ ...value, name: value.name.trim() });
     },
   });
   const title = isNew ? t('instruments.newTitle') : t('instruments.editTitle');

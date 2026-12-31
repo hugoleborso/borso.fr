@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildFieldMarker, composeRefusalLine, selectShownRefusal } from './refused-field.core';
+import {
+  buildFieldMarker,
+  isLeftBlank,
+  composeRefusalLine,
+  selectShownRefusal,
+} from './refused-field.core';
 
 const PHONE = { fieldName: 'contactPhone', text: 'At most 32 characters' };
 const CITY = { fieldName: 'city', text: 'Fill this in' };
@@ -24,5 +29,20 @@ describe('composeRefusalLine', () => {
 
   it.each([null, undefined, '  '])('says the reason alone for a label of %j', (label) => {
     expect(composeRefusalLine(label, PHONE.text)).toBe('At most 32 characters');
+  });
+});
+
+describe('isLeftBlank', () => {
+  it.each([
+    [{ isConnected: true, required: true, type: 'text', value: ' ' }, true],
+    [{ isConnected: true, required: true, type: 'text', value: 'Camille' }, false],
+    [{ isConnected: true, required: true, type: 'password', value: ' ' }, false],
+    [{ isConnected: true, required: true, type: 'password', value: '' }, true],
+    [{ isConnected: true, required: false, type: 'text', value: '' }, false],
+    [{ isConnected: false, required: true, type: 'text', value: '' }, false],
+    [null, false],
+    [{ isConnected: true, type: 'button', value: '' }, false],
+  ])('reads %j as left blank: %s', (field, isBlank) => {
+    expect(isLeftBlank(field)).toBe(isBlank);
   });
 });

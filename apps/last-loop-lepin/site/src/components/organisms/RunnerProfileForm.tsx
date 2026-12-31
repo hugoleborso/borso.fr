@@ -22,6 +22,7 @@ import {
 } from './shotgun-card.core';
 
 const ID_PREFIX = 'runner-profile';
+const GAPS_NOTE_ID = 'runner-profile-gaps';
 
 interface RunnerProfileFormProps {
   readonly profile: RunnerProfileDto | null;
@@ -107,12 +108,12 @@ export function RunnerProfileForm({
         </Fragment>
       ))}
       <ShrinkingGap />
-      <FormGapsNote gaps={gaps} />
+      <FormGapsNote id={GAPS_NOTE_ID} gaps={gaps} />
       <ShrinkingGap />
       <button
         type="submit"
-        // eslint-disable-next-line borso/submit-names-what-it-refuses -- FormGapsNote, just above, names each field to fill in or correct
         disabled={!canSubmit}
+        aria-describedby={GAPS_NOTE_ID}
         className="flex min-h-12 items-center justify-center border-2 border-ink bg-rust px-4 font-display type-22 font-black uppercase text-on-rust disabled:opacity-50"
       >
         {t(selectLabel(isSubmitting, 'shotgun.profile.saving', 'shotgun.profile.save'))}

@@ -1,25 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MAXIMUM_GROUP_NAME_LENGTH } from '@domain/group.types';
 import type { LeaderboardAnswer } from '@site/lib/groups/groups.queries';
-import { describeGroupScreen, describeGroupsScreen, readGroupName } from './group-view.core';
-
-function formWith(name: string | null): FormData {
-  const form = new FormData();
-  if (name !== null) form.set('name', name);
-  return form;
-}
-
-// @FollowsBlueprint test-pure-unit
-describe('the name a group form sends', () => {
-  it('trims the name and keeps it within the limit', () => {
-    expect(readGroupName(formWith('  Les cousins  '))).toBe('Les cousins');
-    expect(readGroupName(formWith('x'.repeat(60)))).toHaveLength(MAXIMUM_GROUP_NAME_LENGTH);
-  });
-
-  it('reads an absent name as empty', () => {
-    expect(readGroupName(formWith(null))).toBe('');
-  });
-});
+import { describeGroupScreen, describeGroupsScreen } from './group-view.core';
 
 const UNREAD = { data: undefined, isLoadingError: false } as const;
 const FAILED = { data: undefined, isLoadingError: true } as const;
@@ -28,6 +9,7 @@ function read<Data>(data: Data) {
   return { data, isLoadingError: false };
 }
 
+// @FollowsBlueprint test-pure-unit
 describe('what the list of groups shows', () => {
   const PLAYER = { isGuest: false };
 

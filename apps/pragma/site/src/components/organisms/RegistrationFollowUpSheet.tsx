@@ -19,7 +19,6 @@ import {
   selectWishSearchLine,
   toggleChoice,
 } from '../../routes/concerts/concert-sign-up.core';
-import { isSubmitDisabled } from '../../lib/form-submit.utils';
 import { AlbumCover } from '../atoms/AlbumCover';
 import { Avatar } from '../atoms/Avatar';
 import { Button } from '../atoms/Button';
@@ -77,6 +76,13 @@ export function RegistrationFollowUpSheet({
   const isAmending = useIsSending(amend.sends, { registrationId: registration.registrationId });
   const form = useForm({
     defaultValues: NO_ANSWER,
+    validators: {
+      onSubmit: ({ value }) =>
+        keepIfStillThere(membersById, value.comingForMemberId) === null &&
+        value.wishedTrack === null
+          ? t('concerts.followUpEmpty')
+          : undefined,
+    },
     onSubmit: ({ value }) => {
       amend.mutate(
         {
@@ -149,25 +155,16 @@ export function RegistrationFollowUpSheet({
           >
             {t('concerts.skip')}
           </Button>
-          <form.Subscribe
-            selector={(state) =>
-              keepIfStillThere(membersById, state.values.comingForMemberId) !== null ||
-              state.values.wishedTrack !== null
-            }
+          <Button
+            icon="check"
+            variant="primary"
+            size="lg"
+            className="min-h-13 flex-[1.4]"
+            disabled={isAmending}
+            onClick={send}
           >
-            {(hasAnswer) => (
-              <Button
-                icon="check"
-                variant="primary"
-                size="lg"
-                className="min-h-13 flex-[1.4]"
-                disabled={isSubmitDisabled(hasAnswer, isAmending)}
-                onClick={send}
-              >
-                {t('concerts.send')}
-              </Button>
-            )}
-          </form.Subscribe>
+            {t('concerts.send')}
+          </Button>
         </div>
       }
     >

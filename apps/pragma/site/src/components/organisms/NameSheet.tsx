@@ -38,9 +38,7 @@ export function NameSheet({
   const form = useForm({
     defaultValues: { name: nameSeen },
     onSubmit: ({ value }) => {
-      const name = value.name.trim();
-      if (name.length === 0) return;
-      onSave(name, nameSeen);
+      onSave(value.name.trim(), nameSeen);
     },
   });
 
@@ -75,6 +73,7 @@ export function NameSheet({
             {fieldLabel}
             <Input
               data-sheet-focus
+              required
               value={field.state.value}
               maxLength={maxLength}
               onChange={(event) => field.handleChange(event.target.value)}

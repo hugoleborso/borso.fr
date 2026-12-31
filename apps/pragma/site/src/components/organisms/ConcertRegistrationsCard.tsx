@@ -28,6 +28,7 @@ import { PinnedControls } from '../atoms/PinnedControls';
 import { RecordName } from '../atoms/RecordName';
 import {
   describeRegistrationsCard,
+  isDrawHeld,
   isWinner,
   selectRemovalQuestionKey,
 } from './registration-search.core';
@@ -139,6 +140,11 @@ export function ConcertRegistrationsCard({
     query,
     isWinnersFilterOn,
   });
+  const isDrawDisabled = isDrawHeld({
+    registrations: registrations.data?.registrations,
+    isOutOfReach,
+    isWriting,
+  });
   const { shown, winnerCount, hasWinners, isWinnersOnly } = view;
   const drawErrorKey = selectDrawErrorKey(draw.error);
 
@@ -210,7 +216,7 @@ export function ConcertRegistrationsCard({
             labelDisplay="wide-only"
             needsNetwork={isOutOfReach}
             className="shrink-0"
-            disabled={view.isDrawDisabled}
+            disabled={isDrawDisabled}
             onClick={drawOrAskFirst}
           >
             {t('sessions.drawWinners')}

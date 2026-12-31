@@ -48,6 +48,33 @@ function BarCopiedFromTheGuide({ name = 'Le Bar', phone = '', onSend }: BarProps
   );
 }
 
+const editionSchema = z.object({ slug: z.string().regex(/^[a-z-]*$/u, 'Lowercase only') });
+
+function EditionTypedWithoutAField({ onSend }: BarProps): ReactElement {
+  const form = useForm({
+    defaultValues: { slug: '', isRelay: false },
+    validators: { onSubmit: editionSchema.extend({ isRelay: z.literal(true, 'Relay only') }) },
+    onSubmit: onSend,
+  });
+  return (
+    <form.Subscribe selector={(state) => state.values.slug}>
+      {(slug) => (
+        <>
+          <input
+            aria-label="slug"
+            required
+            value={slug}
+            onChange={(event) => form.setFieldValue('slug', event.target.value)}
+          />
+          <button type="button" onClick={() => void form.handleSubmit()}>
+            Create
+          </button>
+        </>
+      )}
+    </form.Subscribe>
+  );
+}
+
 const getField = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
 const pressSubmit = () => fireEvent.click(screen.getByRole('button'));
 
@@ -88,5 +115,25 @@ describe('useForm', () => {
       await sending.promise;
     });
     expect(onSend).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['La Boucle!', 'Lowercase only'],
+    [' ', 'Fill this in'],
+  ])('names the field typed without a form.Field when it holds %j', async (typed, text) => {
+    const onSend = vi.fn();
+    render(<EditionTypedWithoutAField onSend={onSend} />);
+    fireEvent.change(getField('slug'), { target: { value: typed } });
+    pressSubmit();
+    await waitFor(() => expect(getField('slug').validationMessage).toBe(text));
+    expect(onSend).not.toHaveBeenCalled();
+  });
+
+  it('answers on the pressed button when nothing drew the refused field', async () => {
+    render(<EditionTypedWithoutAField onSend={vi.fn()} />);
+    fireEvent.change(getField('slug'), { target: { value: 'lepin' } });
+    pressSubmit();
+    const button = screen.getByRole<HTMLButtonElement>('button');
+    await waitFor(() => expect(button.validationMessage).toBe('Relay only'));
   });
 });

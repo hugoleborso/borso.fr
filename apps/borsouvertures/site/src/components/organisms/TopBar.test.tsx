@@ -153,7 +153,8 @@ describe('TopBar', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     expect(screen.getByRole('heading', { name: 'Sign in to sync' })).toBeTruthy();
     const submit = screen.getByRole('button', { name: 'Sign in' });
-    expect(submit).toHaveProperty('disabled', true);
+    await userEvent.click(submit);
+    expect(fetchMock).not.toHaveBeenCalled();
     await userEvent.type(screen.getByLabelText('Password'), 'correct-horse');
     await userEvent.click(submit);
     expect(await screen.findByRole('button', { name: 'Sign out' })).toBeTruthy();

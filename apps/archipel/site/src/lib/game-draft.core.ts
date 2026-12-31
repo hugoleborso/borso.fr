@@ -213,10 +213,6 @@ export function composeCreateBody(draft: GameDraft, nickname: string): CreateGam
   };
 }
 
-export function canOpenLobby(nickname: string): boolean {
-  return nickname.trim().length > 0;
-}
-
 export const SOLO_BOT_LEVEL: BotLevel = 'casual';
 const SOLO_SEAT_COUNT: SeatCount = 4;
 

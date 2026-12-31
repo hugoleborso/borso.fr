@@ -4,7 +4,7 @@ import type { CompetitionPhase } from '@domain/competition.types';
 import { hashKey } from '@tanstack/react-query';
 import type { OpenedBoard } from './board-faces.core';
 
-export type ProposalStep = 'incomplete' | 'ready' | 'nothing-new';
+export type ProposalStep = 'nameless' | 'empty' | 'ready' | 'nothing-new';
 
 function isSameContent(left: BoardContent, right: BoardContent): boolean {
   return hashKey([left.name.trim(), left.components]) === hashKey([right.name, right.components]);
@@ -15,17 +15,19 @@ export function selectProposalStep(
   content: BoardContent,
   { waiting, published }: Pick<OpenedBoard, 'waiting' | 'published'>,
 ): ProposalStep {
-  if (!isBoardComplete(content)) return 'incomplete';
+  if (content.name.trim() === '') return 'nameless';
+  if (!isBoardComplete(content)) return 'empty';
   const lastSent = waiting?.content ?? published;
   const isAlreadySent = lastSent !== null && isSameContent(content, lastSent);
   return isAlreadySent ? 'nothing-new' : 'ready';
 }
 
-export type ProposalOffer = 'hidden' | 'locked' | 'open';
-
-export function selectProposalOffer(step: ProposalStep, isPending: boolean): ProposalOffer {
-  if (step === 'nothing-new') return 'hidden';
-  return step === 'incomplete' || isPending ? 'locked' : 'open';
+// @FollowsBlueprint core-decision
+export function selectProposalRefusal(
+  step: ProposalStep,
+): 'boards.name-missing' | 'boards.component-missing' | null {
+  if (step === 'nameless') return 'boards.name-missing';
+  return step === 'empty' ? 'boards.component-missing' : null;
 }
 
 export function canDeleteBoard({ published }: Pick<OpenedBoard, 'published'>): boolean {

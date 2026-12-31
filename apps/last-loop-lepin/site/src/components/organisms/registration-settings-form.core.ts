@@ -258,6 +258,9 @@ export const SETTINGS_TABS: readonly SettingsTab[] = [
   'organisers',
 ];
 
+export const INVALID_FIELD_NOTE_IDS =
+  'config-invalid-date config-invalid-price config-invalid-iban config-invalid-whatsapp';
+
 const INVALIDATABLE_FIELDS_BY_TAB: Readonly<Record<SettingsTab, readonly SettingsFieldName[]>> = {
   shotgun: ['shotgunOpensAt'],
   payment: ['price', 'relayPrice', 'payeeIban', 'whatsappUrl'],

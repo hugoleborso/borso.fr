@@ -2,7 +2,7 @@
 # Opens every screen of one application on the six sizes, with each data and
 # condition of its walk, and prints what does not fit, one entry per defect.
 #
-#   pnpm screens <app> [--only <pattern>] [--shots <folder>] [--shard <n>/<count>] [--skip-build]
+#   pnpm screens <app> [--only <pattern>] [--shots <folder>] [--shard <n>/<count>] [--typed] [--skip-build]
 #
 # See docs/standards/10-testing.md, *Every screen fits*.
 

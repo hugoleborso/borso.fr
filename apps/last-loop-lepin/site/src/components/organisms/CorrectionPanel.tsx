@@ -1,7 +1,9 @@
 import { useIsSending, WaitOfRow } from '@borso/shared/query-cache/row-mutation';
+import { useForm } from '@borso/shared/form/form';
 import clsx from 'clsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { z } from 'zod';
 import { formatHourMinute } from '../../lib/formatters.utils';
 import { selectLabel } from '../../lib/label.utils';
 import { listPresent } from '../../lib/optional.utils';
@@ -24,7 +26,6 @@ import { TimeOfDayField } from '../molecules/TimeOfDayField';
 import {
   buildCorrectedFinishedAt,
   countRunnerLoopFinishes,
-  isCorrectionHeldBack,
   selectPunchTone,
   selectToggledRunner,
 } from './correction-panel.core';
@@ -35,6 +36,8 @@ const PUNCH_ROW_CLASS =
 
 const PUNCH_TIME_CELL_CLASS =
   'col-span-2 col-start-2 row-start-2 short:col-span-1 short:col-start-auto short:row-start-auto sm:col-span-1 sm:col-start-auto sm:row-start-auto max-[374px]:col-span-3! max-[374px]:col-start-2! max-[374px]:row-start-2!';
+
+const punchTimeSchema = z.object({ timeOfDay: z.string().min(1) });
 
 interface CorrectionPanelProps {
   readonly edition: RaceEditionDto;
@@ -69,36 +72,37 @@ function PunchTimeField({
 }: PunchTimeFieldProps) {
   const { t } = useTranslation();
   const correctPunch = useCorrectPunch();
-  const [timeOfDay, setTimeOfDay] = useState(() => formatHourMinute(new Date(finishedAt)));
-  const correctedFinishedAt = buildCorrectedFinishedAt(finishedAt, timeOfDay);
   const target = { punchId, editionSlug, runnerSlug: runner.slug };
   const isCorrecting = useIsSending(correctPunch.sends, target);
-
-  function saveCorrection(): void {
-    for (const corrected of listPresent(correctedFinishedAt)) {
-      sendAbout(onFailureChange, {
-        send: correctPunch,
-        variables: { ...target, finishedAt: corrected },
-        about: { fact: `punch:${punchId}`, name: runner.displayName },
-        onSent: () => {
-          recordAnalyticsEvent('correction_applied', { editionSlug, punchId });
-        },
-      });
-    }
-  }
+  const form = useForm({
+    defaultValues: { timeOfDay: formatHourMinute(new Date(finishedAt)) },
+    validators: { onSubmit: punchTimeSchema },
+    onSubmit: ({ value }) => {
+      for (const corrected of listPresent(buildCorrectedFinishedAt(finishedAt, value.timeOfDay))) {
+        sendAbout(onFailureChange, {
+          send: correctPunch,
+          variables: { ...target, finishedAt: corrected },
+          about: { fact: `punch:${punchId}`, name: runner.displayName },
+          onSent: () => {
+            recordAnalyticsEvent('correction_applied', { editionSlug, punchId });
+          },
+        });
+      }
+    },
+  });
 
   return (
     <span className={clsx('flex min-w-0 items-center gap-2 short:gap-1', PUNCH_TIME_CELL_CLASS)}>
-      <TimeOfDayField
-        label={t('admin.corrections.time-label', { loop: loopIndex })}
-        value={timeOfDay}
-        onValueChange={setTimeOfDay}
-      />
-      <Button
-        size="small"
-        onClick={saveCorrection}
-        disabled={isCorrectionHeldBack(isCorrecting, correctedFinishedAt)}
-      >
+      <form.Field name="timeOfDay">
+        {(field) => (
+          <TimeOfDayField
+            label={t('admin.corrections.time-label', { loop: loopIndex })}
+            value={field.state.value}
+            onValueChange={field.handleChange}
+          />
+        )}
+      </form.Field>
+      <Button size="small" onClick={() => void form.handleSubmit()} disabled={isCorrecting}>
         {t('admin.corrections.correct-action')}
       </Button>
     </span>

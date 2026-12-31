@@ -24,6 +24,7 @@
     "done": "Signed in. Your games follow you."
   },
   "signUp": {
+    "passwordLimit": "At most {{count}} characters.",
     "passwordHint": "At least 10 characters.",
     "submit": "Create the account",
     "done": "Account created."

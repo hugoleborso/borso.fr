@@ -749,11 +749,17 @@ describe('BoardsPage', () => {
     });
   });
 
-  it('proposes no board without a name or a component', async () => {
+  it('says on Proposer that a board has no component, and proposes nothing', async () => {
     replaceWith({ ...openScreen('boards'), boardId: 'own' });
-    visitBoards({ boards: [{ ...OWN_DRAFT, draft: { ...SENT, components: [] } }] });
+    const { requests } = visitBoards({
+      boards: [{ ...OWN_DRAFT, draft: { ...SENT, components: [] } }],
+    });
     const button = await screen.findByRole<HTMLButtonElement>('button', { name: 'Proposer' });
-    expect(button.disabled).toBe(true);
+    await userEvent.click(button);
+    await waitFor(() => {
+      expect(button.validationMessage).toBe('Il manque un composant');
+    });
+    expect(requests).toEqual([]);
   });
 
   it('deletes a board once it is confirmed, and goes back to the list', async () => {

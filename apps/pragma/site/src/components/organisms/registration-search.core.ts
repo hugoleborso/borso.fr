@@ -76,9 +76,21 @@ export interface RegistrationsCardView<
   TRegistration extends DrawableRegistration,
 > extends RegistrationsView<TRegistration> {
   readonly isSearchShown: boolean;
-  readonly isDrawDisabled: boolean;
   readonly isEmptyNoted: boolean;
   readonly isNoMatchNoted: boolean;
+}
+
+// @FollowsBlueprint core-decision
+export function isDrawHeld({
+  registrations,
+  isOutOfReach,
+  isWriting,
+}: Pick<
+  RegistrationsCardFacts<DrawableRegistration>,
+  'registrations' | 'isOutOfReach' | 'isWriting'
+>): boolean {
+  const isAnyoneRegistered = !isOutOfReach && (registrations ?? []).length > 0;
+  return isSubmitDisabled(isAnyoneRegistered, isWriting);
 }
 
 // @FollowsBlueprint core-view-projection
@@ -92,7 +104,6 @@ export function describeRegistrationsCard<TRegistration extends DrawableRegistra
   return {
     ...view,
     isSearchShown: isAnyoneRegistered,
-    isDrawDisabled: isSubmitDisabled(isAnyoneRegistered, facts.isWriting),
     isEmptyNoted: !isAnyoneRegistered && !facts.isOutOfReach,
     isNoMatchNoted: isAnyoneRegistered && view.shown.length === 0,
   };

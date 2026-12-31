@@ -217,18 +217,24 @@ app's `domain/`. A test of the number would only write it a second time.
 Six `useState` calls for six fields, with a hand-written submit handler, is
 banned.
 
-A submit button stays pressable whatever is typed, and pressing it names the
-first refused field. The browser says which field to correct only when a form
-is submitted, which a disabled button forbids. The library's `useForm` turns
+A button stays pressable whatever is typed, and pressing it names the first
+refused field. The browser says which field to correct only when a form is
+submitted, which a disabled button forbids. The library's `useForm` turns
 `canSubmit` false on a refused value, so a button copied from its guide went
 grey and said nothing. The shared one keeps `canSubmit` true, gives the
 browser the reason from the validator, and ignores a second press while the
 first is being sent. Disable the button only while the form is being sent, and
 put any other condition in the form's validators.
 
-The one exception is a form that names what is missing on the screen while its
-button is disabled, as last-loop-lepin's `FormGapsNote` does from
-`form-gaps.core.ts`. It says where in the disable comment of its button.
+The shared `useForm` finds the refused field by `form.Field`, or by the control
+the person typed in when the form calls `form.setFieldValue`. When the field is
+not on the screen, the pressed button says it. Mark a field that must hold a
+value `required`. The browser accepts one space there, and the shared form
+refuses it.
+
+A button may stay disabled when its reason already stands on the screen, as
+last-loop-lepin's `FormGapsNote` writes it. It then points at that line with
+`aria-describedby`.
 
 ## Tables
 
@@ -504,4 +510,8 @@ one test serve every site.
 - `reviewer` checks that a form goes through `useForm` rather than a chain of
   `useState`, and that a grid goes through `useReactTable`.
 - `oxlint:borso/submit-names-what-it-refuses` rejects the library's `useForm`
-  in a site, and a submit button disabled by anything but a send in flight.
+  in a site, a submit button disabled by anything but a send in flight, and any
+  button disabled by a value typed in the same file.
+- `gate:screens` types in each field of each screen, and rejects a button that a
+  value disables with no line saying why, whatever file computes it, and a submit
+  that sends nothing and says nothing.

@@ -64,6 +64,10 @@ export function SongEditForm({
   const { t } = useTranslation();
   const form = useForm({
     defaultValues,
+    validators: {
+      onSubmit: ({ value }) =>
+        value.title.trim() === '' ? { fields: { title: t('catalog.titleMissing') } } : undefined,
+    },
     onSubmit: async ({ value }) => {
       await onSubmit(value);
     },
@@ -89,7 +93,6 @@ export function SongEditForm({
 
   const addLink = (): void => {
     const trimmed = newLinkUrl.trim();
-    if (trimmed.length === 0) return;
     const added = { url: trimmed, provider: detectProvider(trimmed), comment: '' };
     form.setFieldValue('links', [...form.getFieldValue('links'), added]);
     setNewLinkUrl('');

@@ -22,13 +22,14 @@ const { values: options, positionals } = parseArgs({
     shots: { type: 'string' },
     shard: { type: 'string', default: '1/1' },
     'skip-build': { type: 'boolean', default: false },
+    typed: { type: 'boolean', default: false },
   },
 });
 const [app = ''] = positionals;
 const walkFile = join('apps', app, 'test', 'screens', 'screen-walk.ts');
 if (app === '' || !existsSync(join('apps', app))) {
   process.stderr.write(
-    'usage: pnpm screens <app> [--only <pattern of a screen name>] [--shots <folder>] [--shard <n>/<count>] [--skip-build]\nOpens every screen of the application on the six sizes and prints what does not fit.\n',
+    'usage: pnpm screens <app> [--only <pattern of a screen name>] [--shots <folder>] [--shard <n>/<count>] [--typed] [--skip-build]\nOpens every screen of the application on the six sizes and prints what does not fit. --typed only types in its fields and presses its buttons.\n',
   );
   process.exit(2);
 }
@@ -61,7 +62,9 @@ const loadingTexts = listLoadingTexts(
     (path): unknown => JSON.parse(readFileSync(path, 'utf8')),
   ),
 );
-const visits = selectVisits(planVisits(screenWalk), options);
+const visits = selectVisits(planVisits(screenWalk), options).filter(
+  ({ data }) => !options.typed || data === 'usual',
+);
 if (visits.length === 0) {
   process.stderr.write(`no screen of ${app} matches ${options.only ?? options.shard}\n`);
   process.exit(1);
@@ -75,9 +78,13 @@ const { found, bannersSeen, measured } = await walkScreens({
   visits,
   shots,
   loadingTexts,
+  isTypedOnly: options.typed,
 });
 const isBannerLost =
-  screenWalk.banner !== undefined && options.only === undefined && bannersSeen.size === 0;
+  screenWalk.banner !== undefined &&
+  options.only === undefined &&
+  !options.typed &&
+  bannersSeen.size === 0;
 const lines = [
   ...listRouteFaults(declared, screenWalk),
   ...(isBannerLost ? ['the banner of the walk shows on no screen'] : []),

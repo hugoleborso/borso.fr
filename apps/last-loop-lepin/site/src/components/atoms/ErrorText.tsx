@@ -7,12 +7,13 @@ const ERROR_TEXT_CLASS =
 interface ErrorTextProps {
   readonly children: ReactNode;
   readonly className?: string;
+  readonly id?: string;
 }
 
 // @FollowsBlueprint atom-plain
-export function ErrorText({ children, className }: ErrorTextProps) {
+export function ErrorText({ children, className, id }: ErrorTextProps) {
   return (
-    <div role="alert" className={clsx(ERROR_TEXT_CLASS, className)}>
+    <div id={id} role="alert" className={clsx(ERROR_TEXT_CLASS, className)}>
       {children}
     </div>
   );

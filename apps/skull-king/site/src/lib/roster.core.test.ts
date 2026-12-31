@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import {
   canSeatAnother,
   describeHomeTable,
-  describeNewAccount,
   canStartGame,
   readRegulars,
   rememberRegulars,
@@ -333,19 +332,5 @@ describe('describeHomeTable', () => {
     const table = [HUGO, LEA, MAX];
     expect(describeHomeTable({ ...facts, table }).isStartBlocked).toBe(false);
     expect(describeHomeTable({ ...facts, table, isCreating: true }).isStartBlocked).toBe(true);
-  });
-});
-
-describe('describeNewAccount', () => {
-  it('creates the account under the trimmed name', () => {
-    expect(describeNewAccount(' Anne ', false)).toEqual({ name: 'Anne', isCreateBlocked: false });
-  });
-
-  it('waits for a name', () => {
-    expect(describeNewAccount('  ', false)).toEqual({ name: '', isCreateBlocked: true });
-  });
-
-  it('holds the button while the account is created', () => {
-    expect(describeNewAccount('Anne', true).isCreateBlocked).toBe(true);
   });
 });

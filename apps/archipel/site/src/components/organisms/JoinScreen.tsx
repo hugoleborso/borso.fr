@@ -1,3 +1,4 @@
+import { useForm } from '@borso/shared/form/form';
 import { selectColourLabelKey, selectModeLabelKey } from '@site/lib/game-labels.core';
 import {
   MAXIMUM_NICKNAME_LENGTH,
@@ -13,7 +14,6 @@ import { ColourChoice } from '@site/components/molecules/ColourChoice';
 import { SeatFace } from '@site/components/molecules/SeatFace';
 import { ScreenHeader } from '@site/components/molecules/ScreenHeader';
 import { loadProfile } from '@site/lib/device-profile.store';
-import { canOpenLobby } from '@site/lib/game-draft.core';
 import type { GameCache } from '@site/lib/game-cache.core';
 import {
   countSeated,
@@ -37,12 +37,17 @@ interface JoinScreenProps {
 // @FollowsBlueprint organism-query-owning
 export function JoinScreen({ cache, onJoined }: JoinScreenProps) {
   const { t } = useTranslation('lobby');
-  const [nickname, setNickname] = useState(() => loadProfile().nickname);
   const taken = listTakenColours(cache);
   const [colour, setColour] = useState<PlayerColour | null>(() =>
     selectFreeColour(taken, PLAYER_COLOURS),
   );
   const joinGame = useJoinGame(cache.code);
+  const form = useForm({
+    defaultValues: { nickname: loadProfile().nickname },
+    onSubmit: ({ value }) => {
+      joinGame.mutate({ nickname: value.nickname.trim(), colour }, { onSuccess: onJoined });
+    },
+  });
   const { settings } = cache.view;
   const isFull = isTableFull(cache);
 
@@ -99,13 +104,18 @@ export function JoinScreen({ cache, onJoined }: JoinScreenProps) {
           </div>
         </TableCard>
         <h2 className="text-ink-soft text-label">{t('seats.nickname')}</h2>
-        <TextField
-          value={nickname}
-          label={t('seats.nickname')}
-          placeholder={t('seats.nicknamePlaceholder')}
-          onChange={setNickname}
-          maxLength={MAXIMUM_NICKNAME_LENGTH}
-        />
+        <form.Field name="nickname">
+          {(field) => (
+            <TextField
+              value={field.state.value}
+              label={t('seats.nickname')}
+              placeholder={t('seats.nicknamePlaceholder')}
+              onChange={field.handleChange}
+              maxLength={MAXIMUM_NICKNAME_LENGTH}
+              isRequired
+            />
+          )}
+        </form.Field>
         <h2 className="text-ink-soft text-label">{t('join.colour')}</h2>
         <ColourChoice
           chosen={colour}
@@ -123,11 +133,8 @@ export function JoinScreen({ cache, onJoined }: JoinScreenProps) {
       <TableButton
         tone="primary"
         size="action"
-        isDisabled={!canOpenLobby(nickname)}
         isBusy={joinGame.isPending}
-        onPress={() =>
-          joinGame.mutate({ nickname: nickname.trim(), colour }, { onSuccess: onJoined })
-        }
+        onPress={() => void form.handleSubmit()}
       >
         <GameIcon concept={isFull ? 'ui.spectator' : 'ui.join'} size={22} />
         {isFull ? t('join.watch') : t('join.submit')}

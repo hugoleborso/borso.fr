@@ -194,7 +194,11 @@ describe('CreateSeatsScreen', () => {
     });
     vi.stubGlobal('fetch', fetchStub);
     mount(withQueries(<CreateSeatsScreen />));
-    expect(getButton(translate('seats.open')).disabled).toBe(true);
+    press(translate('seats.open'));
+    await settle();
+    expect(fetchStub).not.toHaveBeenCalledWith('/api/games', expect.anything());
+    const nickname = findLabelled(translate('seats.nickname'));
+    expect(nickname?.matches(':invalid')).toBe(true);
     expect(getButton(translate('seats.open')).className).toContain(RAISED_BUTTON_CLASS_BY_TONE.go);
     typeInto(translate('seats.nickname'), 'Camille');
     press(translate('seats.open'));

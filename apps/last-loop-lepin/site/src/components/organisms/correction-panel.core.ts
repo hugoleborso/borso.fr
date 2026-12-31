@@ -34,10 +34,3 @@ export function buildCorrectedFinishedAt(
   corrected.setHours(Number(groups.hours), Number(groups.minutes), 0, 0);
   return corrected.toISOString();
 }
-
-export function isCorrectionHeldBack(
-  isSending: boolean,
-  correctedFinishedAt: string | null,
-): boolean {
-  return isSending || correctedFinishedAt === null;
-}

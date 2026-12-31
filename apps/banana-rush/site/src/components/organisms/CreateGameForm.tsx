@@ -104,6 +104,11 @@ export function CreateGameForm({ submitting, onSubmit }: CreateGameFormProps) {
               }}
               className="w-full rounded-chunk border-[3px] border-ink bg-cream px-4 py-2 text-lg short:py-1.5 font-extrabold shadow-chunk-sm outline-none focus-visible:bg-peel-soft"
             />
+            {field.state.meta.errors.length > 0 ? (
+              <p className="mt-1 text-xs short:mt-0.5 font-bold text-coral">
+                {field.state.meta.errors.join(' ')}
+              </p>
+            ) : null}
           </div>
         )}
       </form.Field>

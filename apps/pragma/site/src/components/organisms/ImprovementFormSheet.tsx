@@ -47,9 +47,7 @@ export function ImprovementFormSheet({
   const form = useForm({
     defaultValues: initialValues,
     onSubmit: async ({ value }) => {
-      const title = value.title.trim();
-      if (title.length === 0) return;
-      await onSave({ ...value, title });
+      await onSave({ ...value, title: value.title.trim() });
     },
   });
   const sheetTitle = isNew ? t('improvements.newTitle') : t('improvements.editTitle');
@@ -89,6 +87,7 @@ export function ImprovementFormSheet({
               {t('improvements.titleField')}
               <Input
                 data-sheet-focus
+                required
                 value={field.state.value}
                 maxLength={IMPROVEMENT_TITLE_MAX_LENGTH}
                 onChange={(event) => field.handleChange(event.target.value)}

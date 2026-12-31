@@ -20,3 +20,23 @@ export function selectShownRefusal(
 export function composeRefusalLine(label: string | null | undefined, text: string): string {
   return [label?.trim() ?? '', text].filter((part) => part !== '').join(' · ');
 }
+
+interface TypedField {
+  readonly isConnected: boolean;
+  readonly required?: boolean;
+  readonly type: string;
+  readonly value: string;
+}
+
+export function isLeftBlank(field: TypedField | null): boolean {
+  if (field?.isConnected !== true) return false;
+  const { required, type, value } = field;
+  const written = type === 'password' ? value : value.trim();
+  return required === true && written === '';
+}
+
+export function listBlankNames(
+  controls: ReadonlyMap<string, TypedField | null>,
+): readonly string[] {
+  return [...controls].flatMap(([fieldName, control]) => (isLeftBlank(control) ? [fieldName] : []));
+}

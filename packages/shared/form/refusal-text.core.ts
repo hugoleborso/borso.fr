@@ -5,6 +5,7 @@ const refusalSchema = z.union([
   z.string().transform((text) => ({ code: 'told', text }) as const),
   z.object({ code: z.literal('too_small'), origin: z.string(), minimum: bound }),
   z.object({ code: z.literal('too_big'), origin: z.string(), maximum: bound }),
+  z.object({ code: z.literal('invalid_format'), message: z.string().regex(/^(?!Invalid )/u) }),
 ]);
 
 interface RefusalTexts {
@@ -41,18 +42,24 @@ const TYPED_TEXT = 'string';
 // @FollowsBlueprint core-decision
 export function describeRefusal(refusal: unknown, language: string): string {
   const texts = language.startsWith('fr') ? TEXTS.fr : TEXTS.en;
+  const locale = language === '' ? undefined : language;
   const { data: reason } = refusalSchema.safeParse(refusal);
   if (reason === undefined) return texts.toCorrect;
   if (reason.code === 'told') return reason.text;
+  if (reason.code === 'invalid_format') return `${texts.toCorrect} · ${reason.message}`;
   if (reason.code === 'too_big') {
-    const maximum = reason.maximum.toLocaleString(language);
+    const maximum = reason.maximum.toLocaleString(locale);
     return reason.origin === TYPED_TEXT ? texts.tooLong(maximum) : texts.tooHigh(maximum);
   }
   if (reason.origin !== 'number' && Number(reason.minimum) === FEWEST_TO_BE_FILLED) {
     return texts.empty;
   }
-  const minimum = reason.minimum.toLocaleString(language);
+  const minimum = reason.minimum.toLocaleString(locale);
   return reason.origin === TYPED_TEXT ? texts.tooShort(minimum) : texts.tooLow(minimum);
+}
+
+export function describeBlank(language: string): string {
+  return (language.startsWith('fr') ? TEXTS.fr : TEXTS.en).empty;
 }
 
 interface JudgedForm {

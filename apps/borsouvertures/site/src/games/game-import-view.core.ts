@@ -44,7 +44,6 @@ function selectImportShare({ status, readSteps, totalSteps }: GameImportProgress
 export interface ImportFormFacts {
   readonly progress: GameImportProgress;
   readonly storedCount: number;
-  readonly typedName: string;
 }
 
 export interface ImportFormView {
@@ -52,18 +51,16 @@ export interface ImportFormView {
   readonly message: ImportMessage;
   readonly share: number | null;
   readonly isRunning: boolean;
-  readonly isActionBlocked: boolean;
 }
 
 // @FollowsBlueprint core-view-projection
 export function describeImportForm(facts: ImportFormFacts): ImportFormView {
-  const { progress, storedCount, typedName } = facts;
+  const { progress, storedCount } = facts;
   const isRunning = progress.status === 'running';
   return {
     action: selectImportAction(progress, storedCount),
     message: selectImportMessage(progress, storedCount),
     share: selectImportShare(progress),
     isRunning,
-    isActionBlocked: !isRunning && typedName.trim() === '',
   };
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   describeRegistrationsCard,
+  isDrawHeld,
   filterRegistrations,
   isWinner,
   selectRegistrationsView,
@@ -100,7 +101,6 @@ describe('describeRegistrationsCard', () => {
       isWinnersOnly: false,
       shown: [marc],
       isSearchShown: true,
-      isDrawDisabled: false,
       isEmptyNoted: false,
       isNoMatchNoted: false,
     });
@@ -114,7 +114,11 @@ describe('describeRegistrationsCard', () => {
   });
 
   it('draws nobody while a registration is being written', () => {
-    expect(describeRegistrationsCard({ ...CARD, isWriting: true }).isDrawDisabled).toBe(true);
+    expect(isDrawHeld(CARD)).toBe(false);
+    expect(isDrawHeld({ ...CARD, isWriting: true })).toBe(true);
+    expect(isDrawHeld({ ...CARD, isOutOfReach: true })).toBe(true);
+    expect(isDrawHeld({ ...CARD, registrations: [] })).toBe(true);
+    expect(isDrawHeld({ ...CARD, registrations: undefined })).toBe(true);
   });
 
   it('notes a search that matches nobody', () => {
@@ -128,7 +132,6 @@ describe('describeRegistrationsCard', () => {
     expect(describeRegistrationsCard({ ...CARD, registrations })).toMatchObject({
       shown: [],
       isSearchShown: false,
-      isDrawDisabled: true,
       isEmptyNoted: true,
       isNoMatchNoted: false,
     });
@@ -137,7 +140,6 @@ describe('describeRegistrationsCard', () => {
   it('shows nobody and claims nothing while the list is out of reach', () => {
     expect(describeRegistrationsCard({ ...CARD, isOutOfReach: true })).toMatchObject({
       shown: [],
-      isDrawDisabled: true,
       isEmptyNoted: false,
       isNoMatchNoted: false,
     });

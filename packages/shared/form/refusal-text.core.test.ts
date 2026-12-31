@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { describeRefusal, listRefusals } from './refusal-text.core';
+import { describeBlank, describeRefusal, listRefusals } from './refusal-text.core';
 
 function readRefusal(schema: z.ZodType, value: unknown): unknown {
   return schema.safeParse(value).error?.issues[0];
@@ -54,5 +54,27 @@ describe('listRefusals', () => {
     expect(listRefusals({ fieldMeta: {}, errors: ['Two bars share a name'] }, 'en')).toEqual([
       { fieldName: 'the form', text: 'Two bars share a name' },
     ]);
+  });
+});
+
+describe('describeBlank', () => {
+  it('asks for the field in the language of the page', () => {
+    expect([describeBlank('en'), describeBlank('fr-FR')]).toEqual(['Fill this in', 'À remplir']);
+  });
+});
+
+describe('a page that declares no language', () => {
+  it('still reads the limit', () => {
+    const issue = readRefusal(z.string().max(32), 'x'.repeat(33));
+    expect(describeRefusal(issue, '')).toBe('At most 32 characters');
+  });
+});
+
+describe('a refused format', () => {
+  it('adds what the schema accepts, when the schema says it', () => {
+    const slug = z.string().regex(/^[a-z-]+$/u, 'a-z -');
+    expect(describeRefusal(readRefusal(slug, 'La Boucle!'), 'fr')).toBe('À corriger · a-z -');
+    const digits = z.string().regex(/^[0-9]+$/u);
+    expect(describeRefusal(readRefusal(digits, 'a'), 'fr')).toBe('À corriger');
   });
 });

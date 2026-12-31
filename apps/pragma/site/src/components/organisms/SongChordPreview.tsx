@@ -1,11 +1,15 @@
 /** @Feature songs */
 
+import { useForm } from '@borso/shared/form/form';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { z } from 'zod';
 import { convertChordsAboveLyrics } from '../../routes/catalog/chords-above-lyrics.core';
 import { IconButton } from '../atoms/IconButton';
 import { TextViewerSheet } from '../molecules/TextViewerSheet';
 import { ChordChartViewer } from './ChordChartViewer';
+
+const previewSchema = z.object({ chordText: z.string().trim().min(1) });
 
 interface SongChordPreviewProps {
   readonly chordText: string;
@@ -15,7 +19,11 @@ interface SongChordPreviewProps {
 export function SongChordPreview({ chordText }: SongChordPreviewProps): JSX.Element {
   const { t } = useTranslation();
   const [isViewerOpen, setIsViewerOpen] = useState(false);
-  const isBlank = chordText.trim().length === 0;
+  const form = useForm({
+    defaultValues: { chordText },
+    validators: { onSubmit: previewSchema },
+    onSubmit: () => setIsViewerOpen(true),
+  });
   const conversion = convertChordsAboveLyrics(chordText);
   return (
     <>
@@ -23,8 +31,7 @@ export function SongChordPreview({ chordText }: SongChordPreviewProps): JSX.Elem
         variant="secondary"
         icon="eye"
         label={t('catalog.chartPreview')}
-        disabled={isBlank}
-        onClick={() => setIsViewerOpen(true)}
+        onClick={() => void form.handleSubmit()}
       />
       {isViewerOpen ? (
         <TextViewerSheet name={t('catalog.previewTitle')} onClose={() => setIsViewerOpen(false)}>

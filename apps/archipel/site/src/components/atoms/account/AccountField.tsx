@@ -10,6 +10,8 @@ interface AccountFieldProps {
   readonly autoComplete: string;
   readonly defaultValue?: string;
   readonly minLength?: number;
+  readonly pattern?: string;
+  readonly patternReason?: string;
   readonly hint?: string;
   readonly trailing?: ReactNode;
 }
@@ -23,6 +25,8 @@ export function AccountField({
   autoComplete,
   defaultValue,
   minLength,
+  pattern,
+  patternReason,
   hint,
   trailing,
 }: AccountFieldProps) {
@@ -50,6 +54,8 @@ export function AccountField({
           autoComplete={autoComplete}
           defaultValue={defaultValue}
           minLength={minLength}
+          pattern={pattern}
+          title={patternReason}
           required
           aria-describedby={hasHint ? hintId : undefined}
         />

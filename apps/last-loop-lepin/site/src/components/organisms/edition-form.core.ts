@@ -78,7 +78,7 @@ export const editionFormValuesSchema = z
       .string()
       .min(MINIMUM_EDITION_SLUG_LENGTH)
       .max(MAXIMUM_EDITION_SLUG_LENGTH)
-      .regex(SLUG_CHARACTERS_PATTERN, 'lowercase letters, digits and dashes only'),
+      .regex(SLUG_CHARACTERS_PATTERN, 'a-z 0-9 -'),
     displayName: z.string().min(1).max(MAXIMUM_EDITION_NAME_LENGTH),
     startsAt: z.string().min(1),
     endsAt: z.string().min(1),

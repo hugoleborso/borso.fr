@@ -47,6 +47,7 @@ import {
 import { describeShotgunForm } from './shotgun-view.core';
 
 const ID_PREFIX = 'shotgun';
+const GAPS_NOTE_ID = 'shotgun-gaps';
 const PAYMENT_PATH = '/paiement';
 
 const KIND_TAB_CLASS =
@@ -281,12 +282,12 @@ export function ShotgunForm({
         </Show>
         {teamName}
         <ShrinkingGap />
-        <FormGapsNote gaps={gaps} />
+        <FormGapsNote id={GAPS_NOTE_ID} gaps={gaps} />
         <ShrinkingGap />
         <button
           type="submit"
-          // eslint-disable-next-line borso/submit-names-what-it-refuses -- FormGapsNote, just above, names each field to fill in or correct
           disabled={!canSubmit}
+          aria-describedby={GAPS_NOTE_ID}
           className={SUBMIT_CLASS}
         >
           {submitLabel}

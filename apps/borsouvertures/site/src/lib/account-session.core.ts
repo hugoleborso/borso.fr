@@ -1,4 +1,4 @@
-import { isSignInPassword, parseSignInRefusal, type SignInRefusal } from '@domain/sign-in.core';
+import { parseSignInRefusal, type SignInRefusal } from '@domain/sign-in.core';
 import { z } from 'zod';
 
 export type SignInFailure = SignInRefusal | 'unavailable';
@@ -55,14 +55,6 @@ export function readAccountSession(body: unknown): AccountSession | null {
   return session.success ? { signedIn: session.data.signedIn } : null;
 }
 
-export interface SignInFormView {
-  readonly submitKey: 'account.submitting' | 'account.submit';
-  readonly isSubmitBlocked: boolean;
-}
-
-export function describeSignInForm(password: string, isPending: boolean): SignInFormView {
-  return {
-    submitKey: isPending ? 'account.submitting' : 'account.submit',
-    isSubmitBlocked: isPending || !isSignInPassword(password),
-  };
+export function selectSubmitKey(isPending: boolean): 'account.submitting' | 'account.submit' {
+  return isPending ? 'account.submitting' : 'account.submit';
 }

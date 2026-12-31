@@ -45,6 +45,7 @@ export interface AddSongFormProps {
 }
 
 const SEARCH_DEBOUNCE_MS = 400;
+const TITLE_MISSING_ID = 'add-song-title-missing';
 
 // @FollowsBlueprint organism-query-owning
 export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
@@ -177,7 +178,7 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
       {takenTrack === null ? null : <DeezerTrackTakenNotice takenTrack={takenTrack} />}
       <BottomActions>
         {isAddable ? null : (
-          <p className="m-0 text-meta text-ink-soft" role="status">
+          <p id={TITLE_MISSING_ID} className="m-0 text-meta text-ink-soft" role="status">
             {t('catalog.titleMissing')}
           </p>
         )}
@@ -186,6 +187,7 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
           size="lg"
           icon="plus"
           disabled={isSubmitDisabled(isAddable, isAdding)}
+          aria-describedby={TITLE_MISSING_ID}
           onClick={() => void form.handleSubmit()}
         >
           {t('catalog.addSong')}

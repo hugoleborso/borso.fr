@@ -219,13 +219,3 @@ export function describeHomeTable(facts: HomeTableFacts): HomeTableView {
     isStartBlocked: !canStartGame(seated) || facts.isCreating,
   };
 }
-
-export interface NewAccountView {
-  readonly name: string;
-  readonly isCreateBlocked: boolean;
-}
-
-export function describeNewAccount(typedName: string, isCreating: boolean): NewAccountView {
-  const name = trimPlayerName(typedName);
-  return { name, isCreateBlocked: name === '' || isCreating };
-}

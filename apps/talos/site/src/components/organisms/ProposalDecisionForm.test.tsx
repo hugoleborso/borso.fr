@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { MAXIMUM_DECISION_COMMENT_LENGTH } from '@domain/proposal.core';
 import userEvent from '@testing-library/user-event';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -54,19 +55,20 @@ describe('ProposalDecisionForm', () => {
     );
   }
 
-  function clickButton(label: string): void {
+  async function clickButton(label: string): Promise<void> {
     const button = [...container.querySelectorAll('button')].find(
       (candidate) => candidate.textContent === label,
     );
-    act(() => {
+    await act(async () => {
       button?.click();
+      await Promise.resolve();
     });
   }
 
-  it('shows one button per option in the agent order, with Refuse and Comment and no Accept', () => {
+  it('shows one button per option in the agent order, with Refuse and Comment and no Accept', async () => {
     renderForm(OPTIONS);
     expect(readButtonLabels()).toEqual(['Pourquoi', 'Choix', 'Commenter', 'Refuser']);
-    clickButton('Choix');
+    await clickButton('Choix');
     expect(readButtonLabels()).toEqual([
       'Pourquoi',
       'Choix',
@@ -78,7 +80,7 @@ describe('ProposalDecisionForm', () => {
     ]);
   });
 
-  it('puts the comment field in place of the tab content, and a tab closes it', () => {
+  it('puts the comment field in place of the tab content, and a tab closes it', async () => {
     renderForm(OPTIONS);
     expect(container.textContent).toContain('La raison');
     act(() => {
@@ -86,7 +88,7 @@ describe('ProposalDecisionForm', () => {
     });
     expect(container.querySelector('textarea')).not.toBeNull();
     expect(container.textContent).not.toContain('La raison');
-    clickButton('Pourquoi');
+    await clickButton('Pourquoi');
     expect(container.querySelector('textarea')).toBeNull();
     expect(container.textContent).toContain('La raison');
   });
@@ -97,28 +99,41 @@ describe('ProposalDecisionForm', () => {
       container.querySelector<HTMLButtonElement>('button[aria-label="Commenter"]')?.click();
     });
     await userEvent.type(container.querySelector('textarea') ?? container, '  le soir ');
-    clickButton('Choix');
-    clickButton('jeudi');
+    await clickButton('Choix');
+    await clickButton('jeudi');
     expect(decided).toEqual([{ decision: 'acceptee', option: 'jeudi', comment: 'le soir' }]);
   });
 
-  it('names the page an option links to, and sends the option as it is stored', () => {
+  it('names the page an option links to, and sends the option as it is stored', async () => {
     renderForm(['Écrire à [[p/berenice]]', 'Attendre']);
-    clickButton('Choix');
-    clickButton('Écrire à Bérénice Castelnau');
+    await clickButton('Choix');
+    await clickButton('Écrire à Bérénice Castelnau');
     expect(decided).toEqual([{ decision: 'acceptee', option: 'Écrire à [[p/berenice]]' }]);
   });
 
-  it('refuses without an option', () => {
+  it('refuses without an option', async () => {
     renderForm(OPTIONS);
-    clickButton('Refuser');
+    await clickButton('Refuser');
     expect(decided).toEqual([{ decision: 'refusee' }]);
   });
 
-  it('keeps Accept, Refuse and Comment on a proposal without options', () => {
+  it('keeps Accept, Refuse and Comment on a proposal without options', async () => {
     renderForm([]);
     expect(readButtonLabels()).toEqual(['Commenter', 'Refuser', 'Accepter']);
-    clickButton('Accepter');
+    await clickButton('Accepter');
     expect(decided).toEqual([{ decision: 'acceptee' }]);
+  });
+
+  it('names the comment the API would refuse, and sends no decision', async () => {
+    renderForm(OPTIONS);
+    act(() => {
+      container.querySelector<HTMLButtonElement>('button[aria-label="Commenter"]')?.click();
+    });
+    const comment = container.querySelector('textarea');
+    await userEvent.click(comment ?? container);
+    await userEvent.paste('x'.repeat(MAXIMUM_DECISION_COMMENT_LENGTH + 1));
+    await clickButton('Refuser');
+    await expect.poll(() => comment?.validationMessage).toMatch(/^At most 2.000 characters$/u);
+    expect(decided).toEqual([]);
   });
 });

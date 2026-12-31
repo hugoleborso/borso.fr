@@ -21,6 +21,7 @@ import { OrganiserListEditor } from './OrganiserListEditor';
 import {
   describeSettingsForm,
   hasInvalidField,
+  INVALID_FIELD_NOTE_IDS,
   type PaymentLabelRoom,
   SEAT_COUNTER_BOUNDS,
   type SeatCounterName,
@@ -113,7 +114,9 @@ export function RegistrationSettingsForm({
           </div>
           <Show when={invalidFields.has('shotgunOpensAt')}>
             <ShrinkingGap />
-            <ErrorText className="short:-my-1">{t('admin.config.invalid-date')}</ErrorText>
+            <ErrorText id="config-invalid-date" className="short:-my-1">
+              {t('admin.config.invalid-date')}
+            </ErrorText>
           </Show>
           <ShrinkingGap />
           <div className="grid grid-cols-2 items-end gap-3 short:gap-1 sideways:grid-cols-4">
@@ -214,10 +217,12 @@ export function RegistrationSettingsForm({
             <ShrinkingGap />
             <div className="flex flex-wrap justify-between gap-x-3 short:-my-1">
               <Show when={view.isPriceInvalid}>
-                <ErrorText>{t('admin.config.invalid-price')}</ErrorText>
+                <ErrorText id="config-invalid-price">{t('admin.config.invalid-price')}</ErrorText>
               </Show>
               <Show when={view.isIbanInvalid}>
-                <ErrorText className="ml-auto">{t('admin.config.invalid-iban')}</ErrorText>
+                <ErrorText id="config-invalid-iban" className="ml-auto">
+                  {t('admin.config.invalid-iban')}
+                </ErrorText>
               </Show>
             </div>
           </Show>
@@ -260,7 +265,10 @@ export function RegistrationSettingsForm({
           </div>
           <Show when={invalidFields.has('whatsappUrl')}>
             <ShrinkingGap />
-            <ErrorText className="short:-mt-1 short:-mb-0.5 short:font-display! short:text-[11px]! short:leading-tight!">
+            <ErrorText
+              id="config-invalid-whatsapp"
+              className="short:-mt-1 short:-mb-0.5 short:font-display! short:text-[11px]! short:leading-tight!"
+            >
               {t('admin.config.invalid-whatsapp')}
             </ErrorText>
           </Show>
@@ -278,9 +286,7 @@ export function RegistrationSettingsForm({
           <OrganiserListEditor
             emails={values.organiserEmails}
             signedInEmail={signedInEmail}
-            onEmailsChange={(emails) => {
-              setField('organiserEmails', emails);
-            }}
+            onEmailsChange={(emails) => setField('organiserEmails', emails)}
           />
         </Show>
       </TabPanel>
@@ -291,8 +297,8 @@ export function RegistrationSettingsForm({
       <ShrinkingGap />
       <button
         type="submit"
-        // eslint-disable-next-line borso/submit-names-what-it-refuses -- an ErrorText stands under each field in view.invalidFields, and its tab is marked
         disabled={!view.canSave}
+        aria-describedby={INVALID_FIELD_NOTE_IDS}
         className="flex min-h-12 short:min-h-11 shrink-0 items-center justify-center border-2 border-ink bg-rust px-4 font-display type-22 font-black uppercase text-on-rust disabled:opacity-50"
       >
         {t(selectLabel(isSaving, 'admin.config.saving', 'admin.config.save'))}

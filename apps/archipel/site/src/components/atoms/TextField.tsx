@@ -6,6 +6,7 @@ interface TextFieldProps {
   readonly maxLength?: number;
   readonly placeholder?: string;
   readonly pattern?: string;
+  readonly isRequired?: boolean;
   readonly isCode?: boolean;
 }
 
@@ -17,6 +18,7 @@ export function TextField({
   maxLength,
   placeholder,
   pattern,
+  isRequired = pattern !== undefined,
   isCode = false,
 }: TextFieldProps) {
   return (
@@ -26,7 +28,7 @@ export function TextField({
       placeholder={placeholder}
       maxLength={maxLength}
       pattern={pattern}
-      required={pattern !== undefined}
+      required={isRequired}
       autoComplete="off"
       autoCapitalize={isCode ? 'characters' : 'words'}
       spellCheck={false}

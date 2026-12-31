@@ -6,7 +6,7 @@ severity: medium
 related-pr: none (commit 3fd1e8aac of 2026-05-25)
 fix-commits: [self]
 eradication-kind: check
-eradication-paths: [packages/shared/form/form.hook.ts, lint-rules/submit-names-what-it-refuses.js]
+eradication-paths: [packages/shared/form/form.hook.ts, scripts/screens/typed-value-scan.ts, lint-rules/submit-names-what-it-refuses.js]
 time-to-detect: days
 tags: [frontend, forms, pragma]
 zone: apps/pragma/site/src/components/organisms/BarForm.tsx
@@ -42,17 +42,22 @@ browser.
     disabled={!canSubmit || isSubmitting}
     ```
 
-    - because commit 3fd1e8aac copied the button from the
-      [guide of TanStack Form](https://github.com/TanStack/form/blob/%40tanstack/react-form%401.32.0/docs/framework/react/guides/basic-concepts.md),
-      with the same selector and the same `disabled`. In its parent the button
-      was never disabled, and the browser named an empty field.
+    - because the button is a copy of the one of `Login.tsx`, the same
+      `disabled={!canSubmit || isSubmitting}` to the character (acc12fc3b, 40
+      minutes before 3fd1e8aac), itself the button of the
+      [guide of TanStack Form](https://github.com/TanStack/form/blob/%40tanstack/react-form%401.32.0/docs/framework/react/guides/basic-concepts.md).
+      Before the copy the button was never disabled, and the browser named an
+      empty field.
 
       - because its author believed that a disabled button only blocks the
-        sending, and that the browser still names the field. The same commit
-        keeps `required` on Nom beside the disabled button. This belief is a
-        hypothesis: the commit carries no link to its conversation.
+        sending, and that the browser still names the field. `Login.tsx` keeps
+        `required` and `minLength={8}` beside its disabled button, and the bar
+        keeps `required` on Nom. This belief is a hypothesis: neither commit
+        carries a link to its conversation.
 
 **Trigger.** Type 33 characters or more in Téléphone, or « 300 p » in Capacité.
+The 36 characters grey the button since 9514a2ffb lowered the limit of the form
+from 256 to 32.
 `packages/shared/form/form.hook.test.tsx` replays it on the button of the guide.
 
 ## Root cause of occurrence
@@ -77,7 +82,7 @@ Capacité. The 36 characters stay silent, because that limit is in Zod.
   time the constant the form and the API already share.
 - **Standard 06:** its rule on greyed buttons dates from 17 December and asked a
   reviewer to read each one. 28 buttons stayed grey and silent.
-- **`pnpm screens`:** it types nothing, so `canSubmit` stays true.
+- **`pnpm screens`:** it typed nothing, so `canSubmit` stayed true.
 
 ## Options
 
@@ -88,6 +93,7 @@ Capacité. The 36 characters stay silent, because that limit is in Zod.
 | Drop `disabled` alone | ours, Chromium | « 300 p » is named, the 36 characters and the blank name are not |
 | A line under the button saying what is missing | `FormGapsNote` of Last Loop | Works where it exists. Each author has to think of it |
 | `canSubmitWhenInvalid` and `onSubmitInvalid` of TanStack Form, with the browser's `setCustomValidity` | [Focus management, TanStack Form](https://github.com/TanStack/form/blob/%40tanstack/react-form%401.32.0/docs/framework/react/guides/focus-management.md), which focuses the first refused field | The 4 values above are named, 0 request leaves |
+| Type in every field of every screen in `pnpm screens`, and look at the buttons | ours | 17 more buttons on 8 applications, whatever file computes the condition |
 
 ## Countermeasure
 
@@ -97,31 +103,57 @@ now refuses above 100 000 as the API does.
 
 ## Eradication
 
-The button of the library's guide, copied word for word, names the refused
-field. `useForm` of `@borso/shared/form/form` keeps `canSubmit` true and gives
-the browser the reason from the validator. In a site, lint refuses the library's
-`useForm`, and a submit button disabled by anything but a send in flight.
+A value typed in a field no longer silences a button, in any application. Three
+places hold it, each for what the one before cannot see.
 
-The rule knows a send by its name, such as `isSubmitting` or `isPending`, so a
-value named like one passes. A button outside a form, with its own `onClick`, is
-not judged.
+- **The form.** `useForm` of `@borso/shared/form/form` keeps `canSubmit` true and
+  gives the browser the reason from the validator. It finds the field through
+  `form.Field`, or through the control the person typed in when the form calls
+  `form.setFieldValue`. The pressed button says it when the field is not on the
+  screen. A `required` field holding one space is refused, which the browser
+  alone accepts.
+- **The lint, while the author writes.** It refuses the library's `useForm`, a
+  submit button disabled by anything but a send in flight, and any button
+  disabled by a value typed in the same file, whatever its `type` and handler.
+- **The walk, on every pull request.** `pnpm screens` types nothing, a space, a
+  letter, two digits and a full value in every field of every screen. It refuses
+  a button one of them greys with no line saying why, and a submit that sends
+  nothing and says nothing.
+
+A button may stay grey when its `aria-describedby` points at a line that says
+why. The walk reads that line.
+
+The lint does not follow a condition computed in another file, nor one named like
+a send, such as `isPending`. The walk sees both, on the screens `apps/<app>/test/screens/screen-walk.ts` opens. It never
+presses a `type="button"`, which may delete, so a handler that returns in silence
+there is seen by nobody unless it goes through the shared form.
 
 **Reference:** the commit adding this file.
 
 ```diff
--import { useForm } from '@tanstack/react-form';
-+import { useForm } from '@borso/shared/form/form';
--                disabled={isSubmitDisabled(canSubmit, isSubmitting)}
-+                disabled={isSubmitting}
+-  const canJoin = isCompleteJoinCode(normalized);
++  const joinForm = useForm({
++    defaultValues: { code: '' },
++    validators: { onSubmit: joinFormSchema },
+-            disabled={!canJoin}
+             onClick={() => {
+-              void navigate(`/partie/${normalized}`);
++              void joinForm.handleSubmit();
 ```
 
-The rule run on the sites before the repair found 57 `useForm` of the library
-and 32 buttons. 4 buttons of Last Loop keep `disabled`, each with where its
-screen says why.
+`for app in $(ls -d apps/*/test/screens | cut -d/ -f2); do pnpm screens "$app" --typed; done`
+printed 17 buttons before the repair and none after it, on 1053 screens and sheets.
+One of them is « Proposer » of Mois des darons, whose condition sits in another
+file.
 
 | Way | Run | Result |
 | --- | --- | --- |
 | `disabled={!canSubmit}` written again in `TaskForm.tsx` of Pragma | `lint-rules/submit-names-what-it-refuses.test.js` | refused |
 | the library's `useForm` imported in a new file of Skull King | `lint-rules/submit-names-what-it-refuses.test.js` | refused |
 | names the refused field when the submit button copied from the guide is pressed | `packages/shared/form/form.hook.test.tsx` | refused |
+| `isDisabled={isPhoneTooLong(phone)} onActivate={…}` on the `Button` of Borsouvertures, which has no `type` | `lint-rules/submit-names-what-it-refuses.test.js` | refused |
+| `<Button type="button" disabled={isTooLong} onClick={…}>` under the shared `useForm` | `lint-rules/submit-names-what-it-refuses.test.js` | refused |
+| `disabled={!canJoin}` on a join code held by `useState`, with no form | `lint-rules/submit-names-what-it-refuses.test.js` | refused |
+| names the field typed without a form.Field when it holds | `packages/shared/form/form.hook.test.tsx` | refused |
+| names the button a typed value greys, whatever draws it | `scripts/screens/typed-value-scan.browser.test.ts` | refused |
 | a `disabled` computed from a value but named `isPending` | `lint-rules/submit-names-what-it-refuses.test.js` | passes |

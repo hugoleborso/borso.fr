@@ -1,14 +1,14 @@
 import { useForm } from '@borso/shared/form/form';
-import { useSelector } from '@tanstack/react-form';
+import { SIGN_IN_PASSWORD_MAX_LENGTH } from '@domain/sign-in.core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/atoms/Button';
 import { FailureMessage } from '@/components/atoms/FailureMessage';
 import { Panel } from '@/components/atoms/Panel';
 import {
-  describeSignInForm,
-  type SignInFailure,
   selectSignInFailure,
+  selectSubmitKey,
+  type SignInFailure,
 } from '@/lib/account-session.core';
 import { FIELD_CLASS } from '@/components/atoms/field-styles';
 import { useSignIn } from '@/lib/queries/account.queries';
@@ -48,8 +48,6 @@ export function SignInScreen({ onClose }: SignInScreenProps) {
         });
     },
   });
-  const password = useSelector(form.store, (state) => state.values.password);
-  const { submitKey, isSubmitBlocked } = describeSignInForm(password, signIn.isPending);
 
   return (
     <Panel title={t('account.dialog-title')}>
@@ -63,27 +61,31 @@ export function SignInScreen({ onClose }: SignInScreenProps) {
         <p className="max-w-[65ch] text-sm text-ink-muted">{t('account.dialog-hint')}</p>
         <label className="flex flex-col gap-1 font-semibold" htmlFor={PASSWORD_FIELD_ID}>
           {t('account.password')}
-          <input
-            ref={focusInView}
-            id={PASSWORD_FIELD_ID}
-            className={FIELD_CLASS}
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(event) => {
-              form.setFieldValue('password', event.target.value);
-            }}
-          />
+          <form.Field name="password">
+            {(field) => (
+              <input
+                ref={focusInView}
+                id={PASSWORD_FIELD_ID}
+                className={FIELD_CLASS}
+                type="password"
+                autoComplete="current-password"
+                required
+                maxLength={SIGN_IN_PASSWORD_MAX_LENGTH}
+                value={field.state.value}
+                onChange={(event) => {
+                  field.handleChange(event.target.value);
+                }}
+              />
+            )}
+          </form.Field>
         </label>
         {failure === null ? null : <FailureMessage message={t(FAILURE_KEY_BY_FAILURE[failure])} />}
         <div className="flex flex-wrap items-center gap-3">
           <Button
-            label={t(submitKey)}
+            label={t(selectSubmitKey(signIn.isPending))}
             variant="primary"
-            isDisabled={isSubmitBlocked}
-            onActivate={() => {
-              void form.handleSubmit();
-            }}
+            type="submit"
+            isDisabled={signIn.isPending}
           />
           <Button label={t('account.close')} onActivate={onClose} />
         </div>

@@ -14,8 +14,8 @@ function buildProgress(change: Partial<GameImportProgress>): GameImportProgress 
   };
 }
 
-function describeForm(change: Partial<GameImportProgress>, storedCount = 0, typedName = 'reader') {
-  return describeImportForm({ progress: buildProgress(change), storedCount, typedName });
+function describeForm(change: Partial<GameImportProgress>, storedCount = 0) {
+  return describeImportForm({ progress: buildProgress(change), storedCount });
 }
 
 // @FollowsBlueprint test-pure-unit
@@ -64,15 +64,8 @@ describe('the share of an import', () => {
 });
 
 describe('the button of the import form', () => {
-  it('waits for a name to import, and can always stop an import', () => {
-    expect(describeForm({ status: 'idle' }, 0, ' ')).toMatchObject({
-      isRunning: false,
-      isActionBlocked: true,
-    });
-    expect(describeForm({ status: 'idle' }).isActionBlocked).toBe(false);
-    expect(describeForm({ status: 'running' }, 0, '')).toMatchObject({
-      isRunning: true,
-      isActionBlocked: false,
-    });
+  it('stops an import that runs', () => {
+    expect(describeForm({ status: 'idle' }).isRunning).toBe(false);
+    expect(describeForm({ status: 'running' }).isRunning).toBe(true);
   });
 });
