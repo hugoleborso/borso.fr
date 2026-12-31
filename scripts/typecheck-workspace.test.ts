@@ -187,4 +187,12 @@ describe('a type check that keeps its state', () => {
     );
     expect(named.stdout).toBe('');
   });
+
+  it('is what every workspace calls, so none types tsc by hand', () => {
+    const typed = spawnSync('git', ['grep', '-nE', '"typecheck.*tsc ', '--', '*package.json'], {
+      encoding: 'utf8',
+    });
+    expect(typed.stdout).toBe('');
+    expect(typed.status).toBe(1);
+  });
 });

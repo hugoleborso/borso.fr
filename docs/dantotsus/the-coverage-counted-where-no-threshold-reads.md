@@ -6,7 +6,7 @@ severity: low
 related-pr: '#610'
 fix-commits: [self]
 eradication-kind: structure
-eradication-paths: [.husky/pre-push]
+eradication-paths: [scripts/app-core-tests.sh, .husky/pre-push, .github/workflows/full-suite.yml]
 time-to-detect: four days
 tags: [coverage, vitest, pre-push, gates, ci]
 zone: .husky/pre-push
@@ -66,20 +66,37 @@ archipel's tests, and no threshold needs them ».
 
 ## Countermeasure
 
-`run_app_tests` in the hook runs the two projects one after the other. The
-second starts even when the first fails.
+`scripts/app-core-tests.sh` runs the two projects one after the other, with
+coverage on `core` alone. The second starts even when the first fails.
 
 ## Eradication
 
+One script makes the choice. The push, the suite of `main`, `/route`, the
+technical validator and the feature pipeline call it, so no author writes the
+flag for an application. `ci.yml` keeps its own lines, because it splits the
+tests over several machines, and it already counted right.
+
 The split happens only when `test:core` names these two projects exactly. A
 third project added there runs whole under coverage, so none is left out in
-silence. Planted in Pragma and Archipel: a failing test in each project, a gap in
-a gated file with a test, and a gated file without one. The gate failed each time.
+silence. Planted: a failing test in `core-ungated` of Pragma, and a gated file
+without a test in Talos. The script failed each time.
 
-**Reference:** the commit adding this file.
+**Reference:** the commit that adds `scripts/app-core-tests.sh`.
+
+```diff
+- pnpm --filter "@borso-app/$app" run test:core --changed "$push_base" --coverage
++ scripts/app-core-tests.sh "$app" --changed "$push_base"
+```
+
+**Success check.** On 2027-01-14,
+`git grep -nE "test:core.*--coverage" -- .claude .husky .github` prints nothing.
+It prints nothing today, and found the push, `full-suite.yml` and three
+instructions before.
 
 | Way | Run | Result |
 | --- | --- | --- |
-| The push counts coverage on `core-ungated` | `.husky/pre-push`, on `ec6bb55bd` | refused |
-| `main` counts it too, after a merge | `.github/workflows/full-suite.yml:79` | passes |
-| Agents count it, because their instructions carry the old line | `git grep -n "test:core --changed" -- .claude`, in `/route`, the technical validator and the feature pipeline | passes |
+| counts coverage on the gated project alone, where an application splits the others off | `scripts/app-core-tests.test.ts` | refused |
+| counts coverage on the whole suite of any other application | `scripts/app-core-tests.test.ts` | refused |
+| `main` counts it on `core-ungated` after a merge | `scripts/app-core-tests.sh`, called by `full-suite.yml` | refused |
+| An agent copies the old line from its instructions | `git grep -nE "test:core.*--coverage" -- .claude` finds none | refused |
+| An author writes the old line again in a workflow | nothing refuses it, `git grep -nE "test:core.*--coverage"` finds it | passes |

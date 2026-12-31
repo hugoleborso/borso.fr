@@ -93,4 +93,4 @@ still on the push. None runs Stryker (measured 2026-11-27).
 
 | Way | Run | Result |
 | --- | --- | --- |
-| Agents run their own checks at the same instant, outside the lock of the push, in [Kaizen: the core tests of Last Loop take 450 s in an agent's hands instead of 53 s](./the-tests-that-shared-four-processors-with-every-other-agent.md) | `isBuiltApart: true` with 21 groups, on 2026-12-31 | passes |
+| Agents run their own checks at the same instant, outside the lock of the push, which multiplies [the price of each check](./the-check-that-starts-over-after-each-edit.md) | `isBuiltApart: true` with 21 groups, on 2026-12-31 | passes |

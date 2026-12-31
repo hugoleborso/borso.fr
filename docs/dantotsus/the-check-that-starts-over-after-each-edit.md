@@ -1,0 +1,138 @@
+---
+date: 2026-12-31
+introduced-at: implementation
+detected-at: local
+severity: medium
+related-pr: '#564'
+fix-commits: [self]
+eradication-kind: structure
+eradication-paths: [scripts/typecheck-workspace.sh, pnpm-workspace.yaml]
+time-to-detect: eight days
+tags: [typescript, agents, testing, pnpm, ci]
+zone: apps/pragma/package.json
+recurs: none (a-typecheck-that-answered-from-an-earlier-run is about a wrong answer, this one is about the price of the right one)
+---
+
+# Pragma: 26 s to check the types after one edited component instead of 10 s
+
+## User impact
+
+The operator asked why each agent task spends so long on tests. His guess was
+that the tests are slow, and that agents and hooks rerun everything all the time.
+
+| Commands of agents holding a check, on 2026-12-31 | Minutes |
+| --- | --- |
+| All of them | 1,430 |
+| With a test | 614 |
+| With lint or types and no test | 550 |
+
+Over the test commands, a quarter are the first run of these files by the agent.
+Up to 70 % run the same files again after an edit. 2 % run them again with
+nothing changed, 5 % at most. So agents rarely rerun for nothing. They edit and
+check again, and the price of that check is what they wait for.
+
+| One component of Pragma edited, then checked, load 17 to 27 | Seen | Expected |
+| --- | --- | --- |
+| Types, wait, two runs | 23.7 and 27.8 s | 11.8 and 7.6 s |
+| Types, computing | 34.3 and 30.3 s | 10.2 and 9.2 s |
+
+« Expected » is the same check once repaired. The other two checks of the same
+edit are lint, 4.7 to 5.5 s, and the four tests of the component, 5.5 s.
+
+## Causal chain
+
+- An agent edits `ConcertFriendsCard.tsx` and waits 26 s for the types.
+  - because `tsc` reads and checks the 2,119 files of Pragma, and 4 import this one:
+
+    ```json
+    "typecheck": "tsc -p tsconfig.cdk.json --noEmit && tsc --noEmit"
+    ```
+
+    - because the option that keeps the work of the last run was taken out on
+      2026-12-23. It had answered « no error » on a tree that held some.
+      - because the repair stopped at the option. Which edit it missed was
+        written down as unknown, and the compiler had the defect.
+
+**Trigger.** In `apps/pragma`, add a line to
+`site/src/components/organisms/ConcertFriendsCard.tsx`, then `pnpm run typecheck`.
+
+The load multiplies this price. The whole suite of `packages/shared` takes 201 s
+at a load of 42 to 70, 66 s at 10 to 27, and 19 s in CI. Making each command wait
+its turn moves the wait and removes none of it (six copies, two trials).
+
+## Root cause of occurrence
+
+*Thought a check that keeps its last run cannot be trusted, actually TypeScript
+7.0.2 did not follow one kind of change, a global type, and 7.1.2 follows it.*
+(Machine)
+
+Replay in Last Loop, 4 errors planted on a global type. 7.0.2 gives 0 errors with
+the state kept and 4 without. 7.1.2 gives 4 and 4.
+
+## Detection failure causes
+
+- **The entry of 2026-12-23:** it measured 10.9 s against 3.1 s on a quiet machine, one run. It did not count how often agents pay it, 343 type checks on 2026-12-31, 274 of them not the first of their agent.
+- **The first analyses of this entry:** they looked at the tests, because the question named them. Types and lint without a test hold 550 minutes.
+- **CI:** it checks once per push, on a machine of its own.
+
+## Options
+
+| Option | Seen at | Result |
+| --- | --- | --- |
+| Leave it | ours, measured | 23.7 and 27.8 s |
+| Only change the compiler, 7.0.2 to 7.1.2 | ours, measured | A full check of the main configuration falls from 28 and 32 s to 14 and 16 s. An edit still costs a full check |
+| Keep the state on 7.0.2 | ours, the state before 2026-12-23 | It misses global types. Refused |
+| Keep the state on 7.1.2, with what it misses covered | [TypeScript, `incremental`](https://www.typescriptlang.org/tsconfig/incremental.html), the cover is ours | 11.8 and 7.6 s. **Shipped** |
+| Lint less of the program for one file | ours, `scripts/lint-staged-files.sh` already does | It misses 2 errors on a planted file, because it leaves out the source that widens a type. No cheaper form is proven |
+| Keep what Vitest transformed | ours, `vitest --experimental.fsModuleCache` | 5.5 s falls to 4.1 and 3.3 s, one file. Its answers were not put to the test, and it is experimental. Not proposed |
+| Only delete: no type check before the push | ours, reasoned | The error comes back from the push, minutes later. Set aside |
+
+## Countermeasure
+
+Every `typecheck` script calls `scripts/typecheck-workspace.sh`. It keeps the
+state of `tsc` in the checkout, out of git.
+
+| Wait in seconds, two runs, both configurations | Pragma before | Pragma after | Last Loop before | Last Loop after |
+| --- | --- | --- | --- | --- |
+| First run | 34.6, 36.7 | 23.3, 17.4 | 13.5, 14.1 | 9.6, 9.5 |
+| Nothing changed | 26.9, 37.2 | 7.0, 4.6 | 15.1, 13.6 | 5.4, 4.7 |
+| One component changed | 23.7, 27.8 | 11.8, 7.6 | 8.5, 10.4 | 6.8, 6.6 |
+| The same one again | 23.0, 24.8 | 8.8, 6.7 | 12.0, 13.3 | 5.1, 4.8 |
+| An error in it | 27.7, 34.8 | 26.3, 21.3 | 14.8, 14.7 | 12.6, 13.2 |
+
+**Where it saves nothing.** When an exported type changes, or at the first edit
+of a file many others import, `tsc` checks what depends on it, up to everything.
+On 105 states made of real commits and planted errors, keeping the state changed
+the median wait little: 10.8 s against 11.3 s in Pragma, 4.8 against 4.1 in
+Archipel.
+
+## Eradication
+
+An application has no `tsc` line of its own to get wrong, and the script starts
+from nothing whenever the compiler, the lockfile or the configurations change.
+The push and CI always start from nothing, so a hole nobody knows is caught there.
+
+**Reference:** the commit that adds `scripts/typecheck-workspace.sh`.
+
+```diff
+- "typecheck": "tsc -p tsconfig.cdk.json --noEmit && tsc --noEmit"
++ "typecheck": "../../scripts/typecheck-workspace.sh tsconfig.cdk.json tsconfig.json"
+```
+
+**Success check.** On 2027-01-07, in `apps/pragma`, add a line to
+`ConcertFriendsCard.tsx` after a first check, then `time pnpm run typecheck`.
+23.7 and 27.8 s before, 12 s or less expected at a load under 27.
+
+| Way | Run | Result |
+| --- | --- | --- |
+| An edit starts the whole application over | `pnpm run typecheck` in `apps/pragma`, second row of the table above | refused |
+| the file that changed | `scripts/typecheck-workspace.test.ts` | refused |
+| a file that reads it | `scripts/typecheck-workspace.test.ts` | refused |
+| a file that reads a type made global, which TypeScript 7.0.2 missed | `scripts/typecheck-workspace.test.ts` | refused |
+| every file, for an option turned on | `scripts/typecheck-workspace.test.ts` | refused |
+| sees a file that is gone | `scripts/typecheck-workspace.test.ts` | refused |
+| does not repeat an error already repaired, which TypeScript 7.1.2 does on its own | `scripts/typecheck-workspace.test.ts` | refused |
+| follows a switch of branch, both ways | `scripts/typecheck-workspace.test.ts` | refused |
+| starts from nothing when a dependency is installed, whose global types tsc does not follow | `scripts/typecheck-workspace.test.ts` | refused |
+| answers each of several checks at once, and keeps one whole state | `scripts/typecheck-workspace.test.ts` | refused |
+| is what every workspace calls, so none types tsc by hand | `scripts/typecheck-workspace.test.ts` | refused |
