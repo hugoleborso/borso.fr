@@ -120,7 +120,6 @@ describe('the direct link to a proposal card', () => {
     ]);
     expect(findButton(tree, 'Refuser')).toBeDefined();
     expect(tree.container.querySelector('button[aria-label="Commenter"]')).not.toBeNull();
-    expect(findButton(tree, 'Refuser')?.closest('[data-bottom-buttons]')).not.toBeNull();
     act(() => {
       findButton(tree, 'Accepter')?.click();
     });

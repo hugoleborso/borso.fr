@@ -200,6 +200,20 @@ describe('the bottom bars of a phone', () => {
     expect(await readSheetPadding(page)).toBe('0px');
   });
 
+  it('leave the header where iOS slid it while a field is typed in', async () => {
+    const readTranslation = () =>
+      page
+        .locator(SEARCH_FIELD)
+        .evaluate((field) => getComputedStyle(field.closest('.pinned') ?? field).translate);
+
+    await page.locator(SEARCH_FIELD).focus();
+    await show(page, SHORT_AREA_OF_THE_REPORTED_LOSS);
+    expect(await readTranslation()).toBe('none');
+
+    await page.locator(SEARCH_FIELD).blur();
+    expect(await readTranslation()).toBe('0px 79px');
+  });
+
   it('leave a dialog where iOS slid it while its field is typed in', async () => {
     await page.evaluate(() => {
       const dialog = document.createElement('dialog');

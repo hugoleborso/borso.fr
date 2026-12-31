@@ -3,6 +3,7 @@ import { useForm } from '@tanstack/react-form';
 import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BottomButtons } from '../atoms/BottomButtons';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
 import { ScrollingList } from '../atoms/ScrollingList';
@@ -89,7 +90,7 @@ export function ProposalDecisionForm({
         }
         onCoverClosed={() => setIsCommenting(false)}
       />
-      <div data-bottom-buttons className="flex items-center justify-end gap-2 shrink-0">
+      <BottomButtons className="flex items-center justify-end">
         <Button
           variant="quiet"
           size="icon"
@@ -117,7 +118,7 @@ export function ProposalDecisionForm({
             {t('proposals.accept')}
           </Button>
         )}
-      </div>
+      </BottomButtons>
     </div>
   );
 }

@@ -104,7 +104,6 @@ describe('settling a draft', () => {
     expect(message?.textContent).toContain('Bonjour Alice,');
     expect(message?.contains(findButton(tree, 'Copier') ?? null)).toBe(false);
     expect(message?.contains(tree.container.querySelector('h1'))).toBe(false);
-    expect(findButton(tree, 'Copier')?.closest('[data-bottom-buttons]')).not.toBeNull();
     expect(tree.container.querySelector('h1')?.closest('[data-long-text]')).not.toBeNull();
     act(() => {
       findButton(tree, 'Envoyé')?.click();

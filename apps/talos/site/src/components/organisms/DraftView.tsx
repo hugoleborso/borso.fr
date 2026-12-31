@@ -2,6 +2,7 @@ import { isDraftReady } from '@domain/draft-status.core';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { BottomButtons } from '../atoms/BottomButtons';
 import { Button } from '../atoms/Button';
 import { buttonVariants } from '../atoms/button.variants';
 import { Chip } from '../atoms/Chip';
@@ -88,7 +89,7 @@ export function DraftView({ slug }: DraftViewProps): JSX.Element {
           <MessageText>{draft.body}</MessageText>
         </LongText>
       </div>
-      <div data-bottom-buttons className="grid grid-cols-2 gap-2 shrink-0">
+      <BottomButtons className="grid grid-cols-2">
         <Button variant="primary" onClick={() => actions.copy(draft.body)}>
           <Icon name="copy" size={18} />
           {t('drafts.copy')}
@@ -129,7 +130,7 @@ export function DraftView({ slug }: DraftViewProps): JSX.Element {
             </Button>
           </>
         ) : null}
-      </div>
+      </BottomButtons>
     </ScreenFrame>
   );
 }

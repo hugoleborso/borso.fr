@@ -197,3 +197,5 @@
 2026-12-31	screen-fits	context	1
 2026-12-31	screenshot-page-health	context	1
 2026-12-31	worktree-dependencies	context	2
+2026-12-31	agent-work-folder	acted	3
+2026-12-31	worktree-dependencies	context	8
