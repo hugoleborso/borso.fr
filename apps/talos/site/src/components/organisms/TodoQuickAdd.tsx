@@ -1,4 +1,5 @@
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
+import { todoTextSchema } from '@domain/todo.core';
 import type { TodoListName } from '@domain/todo-list.core';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,7 +8,7 @@ import { Icon } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
 import { DISPLAY_LOCALE, formatShortDay } from '../../lib/calendar-day.utils';
 import { useCreateTodo } from '../../lib/queries/todos.queries';
-import { buildTodoCreation, canCreateTodo, selectRefusedDraft } from './todo-form.core';
+import { buildTodoCreation, selectRefusedDraft } from './todo-form.core';
 
 export interface TodoQuickAddProps {
   readonly list: TodoListName;
@@ -43,7 +44,7 @@ export function TodoQuickAdd({ list, placeholder }: TodoQuickAddProps): JSX.Elem
           void form.handleSubmit();
         }}
       >
-        <form.Field name="text">
+        <form.Field name="text" validators={{ onChange: todoTextSchema }}>
           {(field) => (
             <Input
               aria-label={placeholder}
@@ -73,19 +74,9 @@ export function TodoQuickAdd({ list, placeholder }: TodoQuickAddProps): JSX.Elem
             </label>
           )}
         </form.Field>
-        <form.Subscribe selector={(state) => state.values.text}>
-          {(text) => (
-            <Button
-              type="submit"
-              variant="primary"
-              size="icon"
-              aria-label={t('todo.add.submit')}
-              disabled={!canCreateTodo(text)}
-            >
-              <Icon name="plus" size={20} />
-            </Button>
-          )}
-        </form.Subscribe>
+        <Button type="submit" variant="primary" size="icon" aria-label={t('todo.add.submit')}>
+          <Icon name="plus" size={20} />
+        </Button>
       </form>
     </div>
   );

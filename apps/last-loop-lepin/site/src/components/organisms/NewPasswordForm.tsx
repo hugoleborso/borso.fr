@@ -1,4 +1,4 @@
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MAXIMUM_PASSWORD_LENGTH, MINIMUM_PASSWORD_LENGTH } from '@domain/account-limits.core';

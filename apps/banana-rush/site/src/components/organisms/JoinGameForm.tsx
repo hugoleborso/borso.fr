@@ -4,7 +4,7 @@ import {
   NICKNAME_MAX_LENGTH,
   selectFreeAvatars,
 } from '@domain/monkey.core';
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import { useTranslation } from 'react-i18next';
 import { ChunkyButton } from '../atoms/ChunkyButton';
 import { FieldLabel } from '../atoms/FieldLabel';
@@ -63,11 +63,6 @@ export function JoinGameForm({ takenAvatars, submitting, onSubmit }: JoinGameFor
               }}
               className="w-full rounded-chunk border-[3px] border-ink bg-cream px-4 py-2 text-lg font-extrabold shadow-chunk-sm outline-none focus-visible:bg-peel-soft"
             />
-            {field.state.meta.errors.length > 0 ? (
-              <p className="mt-1.5 text-sm font-bold text-coral">
-                {field.state.meta.errors.join(' ')}
-              </p>
-            ) : null}
           </div>
         )}
       </form.Field>

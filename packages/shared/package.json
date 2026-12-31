@@ -81,7 +81,8 @@
     "./realtime/local-socket": "./realtime/local-socket.core.ts",
     "./realtime/socket-answer": "./realtime/socket-answer.middleware.ts",
     "./service-worker/service-worker": "./service-worker/service-worker.setup.ts",
-    "./modal-dialog/modal-dialog": "./modal-dialog/modal-dialog.adapter.ts"
+    "./modal-dialog/modal-dialog": "./modal-dialog/modal-dialog.adapter.ts",
+    "./form/form": "./form/form.hook.ts"
   },
   "scripts": {
     "typecheck": "../../scripts/typecheck-workspace.sh",
@@ -98,6 +99,7 @@
     "@aws-sdk/dsql-signer": "catalog:",
     "@better-auth/passkey": "catalog:",
     "@sentry/react": "catalog:",
+    "@tanstack/react-form": "catalog:",
     "@tanstack/react-query": "catalog:",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",

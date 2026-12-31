@@ -52,6 +52,7 @@ import noUseEffect from './no-use-effect.js';
 import noVendorSdkOutsideAdapter from './no-vendor-sdk-outside-adapter.js';
 import noVerticalScrollContainer from './no-vertical-scroll-container.js';
 import fixedIsPinned from './fixed-is-pinned.js';
+import submitNamesWhatItRefuses from './submit-names-what-it-refuses.js';
 import noVisualViewportInLayout from './no-visual-viewport-in-layout.js';
 import pureFunctionsLiveInCoreFiles from './pure-functions-live-in-core-files.js';
 import testFileHasSiblingSource from './test-file-has-sibling-source.js';
@@ -128,6 +129,7 @@ export const borsoPlugin = {
     'no-vertical-scroll-container': noVerticalScrollContainer,
     'fixed-is-pinned': fixedIsPinned,
     'request-schema-in-schema-file': requestSchemaInSchemaFile,
+    'submit-names-what-it-refuses': submitNamesWhatItRefuses,
     'no-visual-viewport-in-layout': noVisualViewportInLayout,
     'pure-functions-live-in-core-files': pureFunctionsLiveInCoreFiles,
     'test-file-has-sibling-source': testFileHasSiblingSource,

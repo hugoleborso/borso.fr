@@ -64,7 +64,12 @@ export function RegistrationFormTabs({
           />
           <ShrinkingGap />
           <Show when={hasNoGap(gaps)}>
-            <button type="submit" disabled={!isSubmittable} className={SUBMIT_CLASS}>
+            <button
+              type="submit"
+              // eslint-disable-next-line borso/submit-names-what-it-refuses -- the button itself reads « waiver.to-sign », the one thing left to do on this tab
+              disabled={!isSubmittable}
+              className={SUBMIT_CLASS}
+            >
               <Show when={hasAcceptedWaiver}>{submit}</Show>
               <Show when={!hasAcceptedWaiver}>
                 {t('waiver.to-sign')}

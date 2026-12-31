@@ -1,7 +1,8 @@
 /** @Feature successes */
 
 import { useIsSending } from '@borso/shared/query-cache/row-mutation';
-import { useForm, useSelector } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
+import { useSelector } from '@tanstack/react-form';
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { type Success, useDeclareSuccess } from '../../lib/queries/successes.queries';

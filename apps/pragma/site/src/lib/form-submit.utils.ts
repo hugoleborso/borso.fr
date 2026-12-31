@@ -5,3 +5,7 @@ export function isSubmitDisabled(
 ): boolean {
   return canSubmit !== true || isSubmitting === true;
 }
+
+export function isEitherSending(isOneSending: boolean, isOtherSending: boolean): boolean {
+  return isOneSending || isOtherSending;
+}

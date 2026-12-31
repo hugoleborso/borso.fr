@@ -1,8 +1,9 @@
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { isCompleteJoinCode, JOIN_CODE_LENGTH, normalizeJoinCode } from '@domain/join-code.core';
+import { z } from 'zod';
+import { JOIN_CODE_LENGTH, normalizeJoinCode } from '@domain/join-code.core';
 import { PLAYER_NAME_MAX_LENGTH } from '@domain/player-mark.core';
 import { buildGameSearch } from '@site/lib/game-address.core';
 import { sortNewestFirst } from '@site/lib/my-games.core';
@@ -32,6 +33,8 @@ import { focusWhenPainted } from '../../lib/focus-when-painted.adapter';
 import { AccountSheet } from './AccountSheet';
 import { MyGamesSheet } from './MyGamesSheet';
 import { PirateSheet } from './PirateSheet';
+
+const joinCodeSchema = z.string().length(JOIN_CODE_LENGTH);
 
 // @FollowsBlueprint organism-form-of-closed-choices
 export function HomeScreen() {
@@ -74,8 +77,7 @@ export function HomeScreen() {
   const joinForm = useForm({
     defaultValues: { code: '' },
     onSubmit: ({ value }) => {
-      const isJoinable = isCompleteJoinCode(value.code);
-      if (isJoinable) void navigate(buildGameSearch(value.code, null));
+      void navigate(buildGameSearch(value.code, null));
     },
   });
 
@@ -197,7 +199,7 @@ export function HomeScreen() {
             void joinForm.handleSubmit();
           }}
         >
-          <joinForm.Field name="code">
+          <joinForm.Field name="code" validators={{ onChange: joinCodeSchema }}>
             {(field) => (
               <label className="flex min-w-0 flex-1">
                 <span className="sr-only">{t('home.joinCode')}</span>
@@ -239,18 +241,9 @@ export function HomeScreen() {
               <Glyph name="history" />
             </Button>
           )}
-          <joinForm.Subscribe selector={(state) => isCompleteJoinCode(state.values.code)}>
-            {(canJoin) => (
-              <Button
-                type="submit"
-                variant="outline"
-                aria-label={t('home.join')}
-                disabled={!canJoin}
-              >
-                <Glyph name="arrow" strokeWidth={2.2} />
-              </Button>
-            )}
-          </joinForm.Subscribe>
+          <Button type="submit" variant="outline" aria-label={t('home.join')}>
+            <Glyph name="arrow" strokeWidth={2.2} />
+          </Button>
         </form>
       </div>
 

@@ -1,9 +1,8 @@
 /** @Feature songs */
 
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import { isSubmitDisabled } from '../../lib/form-submit.utils';
 import { composeClassName } from '../atoms/class-name.utils';
 import { deriveTonality } from '@domain/tonality.core';
 import { convertChordsAboveLyrics } from '../../routes/catalog/chords-above-lyrics.core';
@@ -240,11 +239,9 @@ export function SongEditForm({
       )}
     >
       <form.Subscribe
-        selector={(state) =>
-          [state.values.artist, state.values.title, state.canSubmit, state.isSubmitting] as const
-        }
+        selector={(state) => [state.values.artist, state.values.title, state.isSubmitting] as const}
       >
-        {([artistValue, titleValue, canSubmit, isSubmitting]) => (
+        {([artistValue, titleValue, isSubmitting]) => (
           <SongEditHeader
             back={
               isExistingSong
@@ -254,7 +251,7 @@ export function SongEditForm({
             crumb={artistValue.length > 0 ? artistValue : t('catalog.crumb')}
             title={t(isNew ? 'catalog.newSong' : 'common.edit')}
             formId={SONG_EDIT_FORM_ID}
-            isSaveDisabled={isSubmitDisabled(canSubmit, isSubmitting)}
+            isSaving={isSubmitting}
             section={section}
             onSectionChange={onSectionChange}
             takenTrack={takenTrack}

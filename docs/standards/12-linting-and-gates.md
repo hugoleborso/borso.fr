@@ -146,6 +146,7 @@ There is no cache: the whole repository takes under a minute.
 | `borso/no-one-sided-stripe`                            | [08](./08-styling.md)                                      |
 | `borso/fixed-is-pinned`            | a dantotsu, [08](./08-styling.md)                          |
 | `borso/no-visual-viewport-in-layout`                   | a dantotsu, [08](./08-styling.md)                          |
+| `borso/submit-names-what-it-refuses`                   | a dantotsu, [06](./06-data-fetching.md)                    |
 | `borso/no-vertical-scroll-container`                   | [05](./05-frontend-architecture.md), [08](./08-styling.md) |
 
 Six of the rules above came across from the Biome grit plugins, which are

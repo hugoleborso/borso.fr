@@ -6,14 +6,13 @@ import {
   type InstrumentFamily,
   type InstrumentIcon,
 } from '@domain/instrument.core';
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   INSTRUMENT_FAMILY_LABEL_KEY,
   INSTRUMENT_ICON_LABEL_KEY,
 } from '../../routes/instruments/instruments-page.core';
-import { isSubmitDisabled } from '../../lib/form-submit.utils';
 import { Button } from '../atoms/Button';
 import { Chip } from '../atoms/Chip';
 import { Icon, type IconName } from '../atoms/Icon';
@@ -72,15 +71,9 @@ export function InstrumentFormSheet({
         void form.handleSubmit().catch(() => undefined);
       }}
       footer={
-        <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting]}>
-          {([canSubmit, isSubmitting]) => (
-            <Button
-              icon="check"
-              type="submit"
-              variant="primary"
-              size="lg"
-              disabled={isSubmitDisabled(canSubmit, isSubmitting)}
-            >
+        <form.Subscribe selector={(state) => state.isSubmitting}>
+          {(isSubmitting) => (
+            <Button icon="check" type="submit" variant="primary" size="lg" disabled={isSubmitting}>
               {t('common.save')}
             </Button>
           )}

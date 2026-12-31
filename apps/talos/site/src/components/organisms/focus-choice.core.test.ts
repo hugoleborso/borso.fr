@@ -8,8 +8,8 @@ import {
   type FocusChoices,
   NO_FOCUS_CHOICES,
   readHorizon,
-  readOwnTitle,
   selectKeptCandidates,
+  selectOwnTitleRefusal,
   selectRank,
   selectReadsPhase,
   selectWeekStart,
@@ -181,14 +181,15 @@ describe('describeFocusForm', () => {
   });
 });
 
-describe('readOwnTitle', () => {
-  it('trims a valid title, and refuses an empty one, a duplicate or a forbidden character', () => {
-    expect(readOwnTitle([ATLAS], '  Préparer Noël ')).toBe('Préparer Noël');
-    expect(readOwnTitle([ATLAS], '   ')).toBeNull();
-    expect(readOwnTitle([ATLAS], 'livrer la REVUE atlas')).toBeNull();
-    expect(readOwnTitle([ATLAS, SPORT], 'reprendre le sport')).toBeNull();
-    expect(readOwnTitle([ATLAS], 'a | b')).toBeNull();
-    expect(readOwnTitle([ATLAS], '**gras**')).toBeNull();
+describe('selectOwnTitleRefusal', () => {
+  it('finds a title already in the list, whatever its case or its spaces', () => {
+    expect(selectOwnTitleRefusal([ATLAS], '  Préparer Noël ')).toBeNull();
+    expect(selectOwnTitleRefusal([ATLAS], 'livrer la REVUE atlas ')).toBe(
+      'focus.choice.own-listed',
+    );
+    expect(selectOwnTitleRefusal([ATLAS, SPORT], 'reprendre le sport')).toBe(
+      'focus.choice.own-listed',
+    );
   });
 });
 

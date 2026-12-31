@@ -41,7 +41,6 @@
     "@simplewebauthn/browser": "catalog:",
     "@simplewebauthn/server": "catalog:",
     "@tailwindcss/vite": "catalog:",
-    "@tanstack/react-form": "catalog:",
     "@tanstack/react-query": "catalog:",
     "class-variance-authority": "catalog:",
     "clsx": "catalog:",

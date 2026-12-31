@@ -4,7 +4,6 @@ import {
   describeGameBoard,
   describeGamePage,
   type GamePageFacts,
-  isBidHeldBack,
   type RequestStatus,
 } from './game-phase.core';
 
@@ -168,21 +167,5 @@ describe('describeGameBoard', () => {
       { ...ZOE, isYou: false, isAsleep: false },
       { ...HUGO, isYou: true, isAsleep: true },
     ]);
-  });
-});
-
-describe('isBidHeldBack', () => {
-  const ready = { typedAmount: '25', isAmountValid: true, isSending: false };
-
-  it('lets a valid amount go', () => {
-    expect(isBidHeldBack(ready)).toBe(false);
-  });
-
-  it.each([
-    ['nothing is typed', { typedAmount: '' }],
-    ['the amount is refused', { isAmountValid: false }],
-    ['a bid is on its way', { isSending: true }],
-  ])('holds the button when %s', (_why, facts) => {
-    expect(isBidHeldBack({ ...ready, ...facts })).toBe(true);
   });
 });

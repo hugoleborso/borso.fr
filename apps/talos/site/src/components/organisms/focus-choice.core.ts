@@ -1,9 +1,4 @@
-import {
-  type FocusItem,
-  focusTitleSchema,
-  isFocusOverloaded,
-  MAXIMUM_FOCUS_ITEMS,
-} from '@domain/focus.core';
+import { type FocusItem, isFocusOverloaded, MAXIMUM_FOCUS_ITEMS } from '@domain/focus.core';
 import { foldForSearch } from '@domain/search.core';
 import { addDaysToIsoDay } from '../../lib/calendar-day.utils';
 
@@ -116,14 +111,13 @@ export function describeFocusForm(facts: FocusFormFacts): FocusFormView {
   };
 }
 
-export function readOwnTitle(
+export function selectOwnTitleRefusal(
   list: readonly FocusCandidateShape[],
   typedTitle: string,
-): string | null {
-  const title = focusTitleSchema.safeParse(typedTitle);
-  if (!title.success) return null;
-  const folded = foldTitle(title.data);
-  return list.some((candidate) => foldTitle(candidate.title) === folded) ? null : title.data;
+): 'focus.choice.own-listed' | null {
+  const folded = foldTitle(typedTitle);
+  const isListed = list.some((candidate) => foldTitle(candidate.title) === folded);
+  return isListed ? 'focus.choice.own-listed' : null;
 }
 
 export function addOwnCandidate(

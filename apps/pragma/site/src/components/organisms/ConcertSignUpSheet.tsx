@@ -1,6 +1,6 @@
 /** @Feature concert-registrations */
 
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -61,15 +61,15 @@ export function ConcertSignUpSheet({
       }}
       footer={
         <div className="flex w-full flex-col gap-2">
-          <form.Subscribe selector={(state) => state.canSubmit}>
-            {(canSubmit) => (
+          <form.Subscribe selector={(state) => state.isSubmitting}>
+            {(isSubmitting) => (
               <Button
                 type="submit"
                 icon="check"
                 variant="primary"
                 size="lg"
                 className="min-h-14 w-full"
-                disabled={!canSubmit}
+                disabled={isSubmitting}
               >
                 {t('concerts.validate')}
               </Button>

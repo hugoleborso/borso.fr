@@ -5,7 +5,8 @@ import {
   PHOTO_CONTENT_TYPES,
 } from '@domain/runner-limits.core';
 import { buildRunnerSlug } from '@domain/runner-slug.core';
-import { useForm, useSelector } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
+import { useSelector } from '@tanstack/react-form';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatBibLabel } from '../../lib/formatters.utils';

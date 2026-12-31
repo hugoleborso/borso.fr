@@ -91,13 +91,3 @@ export function describeGameBoard(game: BroadcastGame, areYouSeated: boolean): G
     })),
   };
 }
-
-export interface BidPadFacts {
-  readonly typedAmount: string;
-  readonly isAmountValid: boolean;
-  readonly isSending: boolean;
-}
-
-export function isBidHeldBack(facts: BidPadFacts): boolean {
-  return facts.isSending || !facts.isAmountValid || facts.typedAmount === '';
-}

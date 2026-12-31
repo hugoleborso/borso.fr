@@ -1,10 +1,9 @@
 /** @Feature auth */
 
 import { MEMBER_EMAIL_MAX_LENGTH, MEMBER_PHONE_MAX_LENGTH } from '@domain/input-limits.core';
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import { isSubmitDisabled } from '../../lib/form-submit.utils';
 import { readTypedText } from '../../lib/form-values.utils';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
@@ -84,14 +83,9 @@ export function ContactDetailsForm(props: ContactDetailsFormProps): JSX.Element 
         )}
       </form.Field>
       <div className="flex items-center gap-3 mt-1">
-        <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting]}>
-          {([canSubmit, isSubmitting]) => (
-            <Button
-              icon="check"
-              type="submit"
-              variant="secondary"
-              disabled={isSubmitDisabled(canSubmit, isSubmitting)}
-            >
+        <form.Subscribe selector={(state) => state.isSubmitting}>
+          {(isSubmitting) => (
+            <Button icon="check" type="submit" variant="secondary" disabled={isSubmitting}>
               {t('common.save')}
             </Button>
           )}

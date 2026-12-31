@@ -1,6 +1,6 @@
 /** @Feature takes */
 
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import { type JSX, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatSessionDate } from '../../lib/formatters.utils';
@@ -20,7 +20,6 @@ import { Select } from '../atoms/Select';
 import { Sheet } from '../molecules/Sheet';
 import { TAKE_NOT_SAVED_MESSAGE_KEY } from './recording-sheet.core';
 import {
-  isTakeUploadDisabled,
   parseDateTimeLocalValue,
   readSessionChoice,
   selectNearestPractice,
@@ -112,13 +111,9 @@ export function TakeUploadForm({
         void form.handleSubmit();
       }}
       footer={
-        <form.Subscribe
-          selector={({ canSubmit, isSubmitting, values }) =>
-            isTakeUploadDisabled({ canSubmit, isSubmitting, file: values.file })
-          }
-        >
-          {(isDisabled) => (
-            <Button type="submit" variant="primary" icon="upload" disabled={isDisabled}>
+        <form.Subscribe selector={(state) => state.isSubmitting}>
+          {(isSubmitting) => (
+            <Button type="submit" variant="primary" icon="upload" disabled={isSubmitting}>
               {t('common.save')}
             </Button>
           )}

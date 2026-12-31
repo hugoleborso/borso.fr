@@ -359,6 +359,7 @@
   "focus.choice.horizon": "horizon",
   "focus.choice.own-placeholder": "Ton propre sujet",
   "focus.choice.own-add": "Ajouter",
+  "focus.choice.own-listed": "Déjà dans la liste",
   "focus.choice.validate": "Valider le focus",
   "focus.choice.empty": "Talos n'a pas encore proposé de focus cette semaine",
   "focus.choice.error": "Échec de l’enregistrement du focus",

@@ -1,4 +1,5 @@
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
+import { todoTextSchema } from '@domain/todo.core';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../atoms/Button';
@@ -37,7 +38,7 @@ export function TodoEditForm({
           void form.handleSubmit();
         }}
       >
-        <form.Field name="text">
+        <form.Field name="text" validators={{ onChange: todoTextSchema }}>
           {(field) => (
             <Input
               aria-label={t('todo.row.text-label')}

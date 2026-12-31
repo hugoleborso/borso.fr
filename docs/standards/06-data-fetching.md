@@ -207,21 +207,28 @@ TanStack Query, in `account.queries.ts`.
 
 ## Forms
 
-A form uses `@tanstack/react-form`, so that field state, validation, dirty
-tracking, submission, and arrays of fields all go through one
-`useForm({ defaultValues, validators, onSubmit })` call. The validator wraps
-the same Zod schema the back end uses, so the two cannot disagree.
+A form uses `useForm` from `@borso/shared/form/form`, which wraps
+`@tanstack/react-form`, so that field state, validation, dirty tracking,
+submission, and arrays of fields all go through one
+`useForm({ defaultValues, validators, onSubmit })` call. The site and the API
+each keep their schema, and both read every limit from one constant in the
+app's `domain/`. A test of the number would only write it a second time.
 
 Six `useState` calls for six fields, with a hand-written submit handler, is
 banned.
 
-A submit button the form disables says why, in a line beside it, while it is
-disabled. The line names each field still missing and each field to fix, in
-the person's words, as last-loop-lepin's `FormGapsNote` does from
-`form-gaps.core.ts`. On PR #511 the operator found the shotgun form's button
-greyed with nothing to say which of seven fields held it (« PAs d'erreur
-clair »). `grep -rn 'disabled={!' apps/*/site/src --include=*.tsx` lists the
-candidates.
+A submit button stays pressable whatever is typed, and pressing it names the
+first refused field. The browser says which field to correct only when a form
+is submitted, which a disabled button forbids. The library's `useForm` turns
+`canSubmit` false on a refused value, so a button copied from its guide went
+grey and said nothing. The shared one keeps `canSubmit` true, gives the
+browser the reason from the validator, and ignores a second press while the
+first is being sent. Disable the button only while the form is being sent, and
+put any other condition in the form's validators.
+
+The one exception is a form that names what is missing on the screen while its
+button is disabled, as last-loop-lepin's `FormGapsNote` does from
+`form-gaps.core.ts`. It says where in the disable comment of its button.
 
 ## Tables
 
@@ -496,5 +503,5 @@ one test serve every site.
   or `error` of the mutation.
 - `reviewer` checks that a form goes through `useForm` rather than a chain of
   `useState`, and that a grid goes through `useReactTable`.
-- `reviewer` checks that a submit button disabled until the form is complete
-  has a line beside it saying what is missing, as `FormGapsNote` does.
+- `oxlint:borso/submit-names-what-it-refuses` rejects the library's `useForm`
+  in a site, and a submit button disabled by anything but a send in flight.

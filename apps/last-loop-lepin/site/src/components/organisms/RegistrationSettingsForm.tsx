@@ -291,6 +291,7 @@ export function RegistrationSettingsForm({
       <ShrinkingGap />
       <button
         type="submit"
+        // eslint-disable-next-line borso/submit-names-what-it-refuses -- an ErrorText stands under each field in view.invalidFields, and its tab is marked
         disabled={!view.canSave}
         className="flex min-h-12 short:min-h-11 shrink-0 items-center justify-center border-2 border-ink bg-rust px-4 font-display type-22 font-black uppercase text-on-rust disabled:opacity-50"
       >

@@ -2,7 +2,7 @@
 
 import { useIsSending } from '@borso/shared/query-cache/row-mutation';
 import { CONCERT_PRIZE_ICONS, type ConcertPrizeIcon } from '@domain/concert-prize.core';
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import { type JSX, useState } from 'react';
 import { Button as PressableButton, FileTrigger } from 'react-aria-components';
 import { useTranslation } from 'react-i18next';
@@ -139,14 +139,14 @@ function AnnouncementForm({ stored, onSave }: AnnouncementFormProps): JSX.Elemen
         )}
       </form.Field>
       <div className="flex shrink-0 items-center gap-2">
-        <form.Subscribe selector={(state) => state.canSubmit}>
-          {(canSubmit) => (
+        <form.Subscribe selector={(state) => state.isSubmitting}>
+          {(isSubmitting) => (
             <Button
               type="submit"
               icon="check"
               variant="secondary"
               className="shrink-0"
-              disabled={!canSubmit}
+              disabled={isSubmitting}
             >
               {t('common.save')}
             </Button>

@@ -1,6 +1,7 @@
 /** @Feature account */
 
-import { useForm, useSelector } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
+import { useSelector } from '@tanstack/react-form';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { INPUT_BOUNDS } from '@domain/input-bounds.core';

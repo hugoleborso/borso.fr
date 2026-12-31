@@ -5,6 +5,7 @@ interface TextFieldProps {
   readonly onChange: (value: string) => void;
   readonly maxLength?: number;
   readonly placeholder?: string;
+  readonly pattern?: string;
   readonly isCode?: boolean;
 }
 
@@ -15,6 +16,7 @@ export function TextField({
   onChange,
   maxLength,
   placeholder,
+  pattern,
   isCode = false,
 }: TextFieldProps) {
   return (
@@ -23,6 +25,8 @@ export function TextField({
       aria-label={label}
       placeholder={placeholder}
       maxLength={maxLength}
+      pattern={pattern}
+      required={pattern !== undefined}
       autoComplete="off"
       autoCapitalize={isCode ? 'characters' : 'words'}
       spellCheck={false}

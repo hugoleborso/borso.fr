@@ -15,7 +15,7 @@ export interface SongEditHeaderProps {
   readonly crumb: string;
   readonly title: string;
   readonly formId: string;
-  readonly isSaveDisabled: boolean;
+  readonly isSaving: boolean;
   readonly section: SongEditSection;
   readonly onSectionChange: (section: SongEditSection) => void;
   readonly takenTrack: TakenDeezerTrack | null;
@@ -54,7 +54,7 @@ export function SongEditHeader(props: SongEditHeaderProps): JSX.Element {
           type="submit"
           form={props.formId}
           variant="primary"
-          disabled={props.isSaveDisabled}
+          disabled={props.isSaving}
         >
           {t('common.save')}
         </Button>

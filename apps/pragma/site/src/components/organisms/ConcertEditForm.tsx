@@ -6,11 +6,10 @@ import {
   FRIENDS_PER_MEMBER_MAX,
 } from '@domain/input-limits.core';
 import { limitTypedCount } from '../../lib/typed-count.utils';
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
-import { isSubmitDisabled } from '../../lib/form-submit.utils';
 import { BottomActions } from '../atoms/BottomActions';
 import { Button } from '../atoms/Button';
 import { composeClassName } from '../atoms/class-name.utils';
@@ -154,14 +153,9 @@ export function ConcertEditForm({
         <Button icon="close" type="button" variant="secondary" onClick={onCancel}>
           {t('common.cancel')}
         </Button>
-        <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting]}>
-          {([canSubmit, isSubmitting]) => (
-            <Button
-              icon="check"
-              type="submit"
-              variant="primary"
-              disabled={isSubmitDisabled(canSubmit, isSubmitting)}
-            >
+        <form.Subscribe selector={(state) => state.isSubmitting}>
+          {(isSubmitting) => (
+            <Button icon="check" type="submit" variant="primary" disabled={isSubmitting}>
               {t('sessions.saveConcertDetails')}
             </Button>
           )}

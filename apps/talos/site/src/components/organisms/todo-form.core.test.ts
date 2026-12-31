@@ -1,23 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  buildTodoCreation,
-  buildTodoEdit,
-  canCreateTodo,
-  selectRefusedDraft,
-} from './todo-form.core';
-
-describe('canCreateTodo', () => {
-  it('needs a text that is not blank', () => {
-    expect(canCreateTodo(' Appeler ')).toBe(true);
-    expect(canCreateTodo('  ')).toBe(false);
-  });
-
-  it('refuses what the API would refuse: a pipe or a text past 500 characters', () => {
-    expect(canCreateTodo('Appeler | Lucie')).toBe(false);
-    expect(canCreateTodo('a'.repeat(501))).toBe(false);
-    expect(canCreateTodo('a'.repeat(500))).toBe(true);
-  });
-});
+import { buildTodoCreation, buildTodoEdit, selectRefusedDraft } from './todo-form.core';
 
 describe('buildTodoCreation', () => {
   it('sends the trimmed text and the due date', () => {

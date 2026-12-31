@@ -2,7 +2,8 @@
 
 import { useIsSending } from '@borso/shared/query-cache/row-mutation';
 import { INPUT_BOUNDS } from '@domain/input-bounds.core';
-import { useForm, useSelector } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
+import { useSelector } from '@tanstack/react-form';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRefuseSuccess } from '../../lib/queries/successes.queries';
@@ -23,7 +24,7 @@ interface RefuseSuccessFormProps {
 export function RefuseSuccessForm({ successId, onRefused }: RefuseSuccessFormProps) {
   const { t } = useTranslation();
   const refuseSuccess = useRefuseSuccess();
-  const isRefusing = useIsSending(refuseSuccess.sends, { successId });
+  const isSending = useIsSending(refuseSuccess.sends, { successId });
   const [isReasonMissing, setIsReasonMissing] = useState(false);
   const form = useForm({
     defaultValues: { reason: '' },
@@ -57,7 +58,7 @@ export function RefuseSuccessForm({ successId, onRefused }: RefuseSuccessFormPro
         error={isReasonMissing ? t('feed.reason-missing') : undefined}
       />
       <FailureNote failure={refuseSuccess.error} />
-      <Button type="submit" size="lg" disabled={isRefusing}>
+      <Button type="submit" size="lg" disabled={isSending}>
         <Icon name="refuse" />
         {t('feed.refuse')}
       </Button>

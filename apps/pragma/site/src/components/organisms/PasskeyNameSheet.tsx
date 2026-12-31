@@ -1,13 +1,12 @@
 /** @Feature auth */
 
 import { PASSKEY_LABEL_MAX_LENGTH } from '@domain/input-limits.core';
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { whenSaved } from '../../lib/saving-follow-up.setup';
 import { useRenamePasskey } from '../../lib/queries/me.queries';
-import { isSubmitDisabled } from '../../lib/form-submit.utils';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
 import { Sheet } from '../molecules/Sheet';
@@ -52,14 +51,14 @@ export function PasskeyNameSheet({
         void form.handleSubmit().catch(() => undefined);
       }}
       footer={
-        <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting] as const}>
-          {([canSubmit, isSubmitting]) => (
+        <form.Subscribe selector={(state) => state.isSubmitting}>
+          {(isSubmitting) => (
             <Button
               type="submit"
               needsNetwork
               variant="primary"
               icon="check"
-              disabled={isSubmitDisabled(canSubmit, isSubmitting)}
+              disabled={isSubmitting}
             >
               {t('common.save')}
             </Button>

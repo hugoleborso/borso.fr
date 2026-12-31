@@ -9,7 +9,7 @@ import { TextField } from '@site/components/atoms/TextField';
 import { HomeTile } from '@site/components/molecules/HomeTile';
 import { useMe } from '@site/lib/account/account.queries';
 import { loadProfile, loadSeatToken } from '@site/lib/device-profile.store';
-import { isCompleteJoinCode, normalizeJoinCode } from '@domain/join-code.core';
+import { JOIN_CODE_LENGTH, normalizeJoinCode } from '@domain/join-code.core';
 import { composeSoloBody } from '@site/lib/game-draft.core';
 import { resetDraft } from '@site/lib/game-draft.store';
 import { selectResumableGame } from '@site/lib/home-screen.core';
@@ -53,9 +53,8 @@ export function HomeScreen() {
     });
   };
   const code = normalizeJoinCode(typedCode ?? '');
-  const isCodeComplete = isCompleteJoinCode(code);
   const joinTypedCode = () => {
-    if (isCodeComplete) navigateTo({ name: 'game', code });
+    navigateTo({ name: 'game', code });
   };
 
   return (
@@ -127,9 +126,10 @@ export function HomeScreen() {
               placeholder={t('codePlaceholder')}
               onChange={setTypedCode}
               maxLength={8}
+              pattern={`.{${String(JOIN_CODE_LENGTH)}}`}
               isCode
             />
-            <TableButton type="submit" tone="primary" size="action" isDisabled={!isCodeComplete}>
+            <TableButton type="submit" tone="primary" size="action">
               <GameIcon concept="ui.join" size={22} />
               {t('join')}
             </TableButton>

@@ -1,11 +1,10 @@
 import { BAR_NAME_MAX_LENGTH, BAR_NOTES_MAX_LENGTH } from '@domain/bar-profile.core';
 /** @Feature bars */
 
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import { type JSX, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { indexRows, keepIfStillThere } from '../../lib/found-row.utils';
-import { isSubmitDisabled } from '../../lib/form-submit.utils';
 import { Button } from '../atoms/Button';
 import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import {
@@ -52,7 +51,7 @@ const PAIR_CLASS = 'grid grid-cols-2 gap-3';
  * @Blueprint route-form
  * @BlueprintName Route Form
  * @BlueprintUsage Use for any form. One `useForm` call, fields as render props, and no field state in `useState`.
- * @BlueprintDescription Drives every field through `useForm` from `@tanstack/react-form`, validating on change with the Zod schema the core module also uses to type the values, so the fields and the payload cannot disagree. Each field is a `form.Field` render prop rather than a state variable, the submit button reads `canSubmit` and `isSubmitting` through `form.Subscribe` so only that button re-renders, and the values to payload translation is a pure function in `bar-form.core.ts`.
+ * @BlueprintDescription Drives every field through `useForm` from `@borso/shared/form/form`, validating on change with the Zod schema the core module also uses to type the values, so the fields and the payload cannot disagree. Each field is a `form.Field` render prop rather than a state variable, the submit button is disabled only while `isSubmitting`, so pressing it names the first refused field, and the values to payload translation is a pure function in `bar-form.core.ts`.
  */
 export function BarForm({
   initial,
@@ -87,7 +86,6 @@ export function BarForm({
       const ownerMemberId = keepIfStillThere(indexRows(owners), bar.ownerMemberId);
       onSubmit(initial.id, { ...bar, ownerMemberId });
     },
-    onSubmitInvalid: () => setPart('bar'),
   });
   const titleKind = selectBarFormTitleKind(initial);
   const title = { new: t('bars.newBar'), existing: initial.name }[titleKind];
@@ -140,14 +138,14 @@ export function BarForm({
               )}
             </form.Subscribe>
           )}
-          <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting]}>
-            {([canSubmit, isSubmitting]) => (
+          <form.Subscribe selector={(state) => state.isSubmitting}>
+            {(isSubmitting) => (
               <Button
                 icon="check"
                 type="submit"
                 variant="primary"
                 size="lg"
-                disabled={isSubmitDisabled(canSubmit, isSubmitting)}
+                disabled={isSubmitting}
               >
                 {t('common.save')}
               </Button>

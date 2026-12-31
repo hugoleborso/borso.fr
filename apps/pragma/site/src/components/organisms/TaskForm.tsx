@@ -2,10 +2,9 @@
 
 import { TASK_NOTES_MAX_LENGTH, TASK_TITLE_MAX_LENGTH } from '@domain/input-limits.core';
 import { TASK_STATUSES } from '@domain/task-status.core';
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import { type JSX, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { isSubmitDisabled } from '../../lib/form-submit.utils';
 import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import { Button } from '../atoms/Button';
 import { Chip } from '../atoms/Chip';
@@ -111,14 +110,9 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
         void form.handleSubmit().catch(() => undefined);
       }}
       footer={
-        <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting] as const}>
-          {([canSubmit, isSubmitting]) => (
-            <Button
-              icon="check"
-              type="submit"
-              variant="primary"
-              disabled={isSubmitDisabled(canSubmit, isSubmitting)}
-            >
+        <form.Subscribe selector={(state) => state.isSubmitting}>
+          {(isSubmitting) => (
+            <Button icon="check" type="submit" variant="primary" disabled={isSubmitting}>
               {t('common.save')}
             </Button>
           )}

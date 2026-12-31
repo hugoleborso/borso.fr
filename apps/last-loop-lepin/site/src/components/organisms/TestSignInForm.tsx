@@ -3,7 +3,7 @@ import {
   MAXIMUM_EMAIL_LENGTH,
   TEST_SUBJECT_PREFIX,
 } from '@domain/account-limits.core';
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import type { TestSignInVariables } from '../../lib/queries/auth';

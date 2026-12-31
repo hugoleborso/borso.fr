@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  canSubmitBootstrapCode,
+  bootstrapCodeSchema,
   isCancelledPrompt,
   selectAuthErrorKey,
   selectAuthStep,
@@ -57,13 +57,9 @@ describe('selectAuthErrorKey', () => {
   });
 });
 
-describe('canSubmitBootstrapCode', () => {
+describe('bootstrapCodeSchema', () => {
   it('needs a code that is not blank', () => {
-    expect(canSubmitBootstrapCode(' 1234 ', false)).toBe(true);
-    expect(canSubmitBootstrapCode('  ', false)).toBe(false);
-  });
-
-  it('is sent once', () => {
-    expect(canSubmitBootstrapCode('1234', true)).toBe(false);
+    expect(bootstrapCodeSchema.safeParse(' 1234 ').success).toBe(true);
+    expect(bootstrapCodeSchema.safeParse('  ').success).toBe(false);
   });
 });

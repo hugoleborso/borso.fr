@@ -1,4 +1,4 @@
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -19,7 +19,7 @@ import {
 import { useSession } from '../../lib/queries/session.queries';
 import {
   type AuthFailure,
-  canSubmitBootstrapCode,
+  bootstrapCodeSchema,
   isCancelledPrompt,
   selectAuthErrorKey,
   selectAuthStep,
@@ -79,7 +79,7 @@ function RegisterStep({ onAttempt, onSignedIn, onFailure }: StepProps): JSX.Elem
       <label htmlFor="bootstrap-code" className="text-body-sm font-medium text-ink-soft">
         {t('auth.register.code-label')}
       </label>
-      <form.Field name="code">
+      <form.Field name="code" validators={{ onChange: bootstrapCodeSchema }}>
         {(field) => (
           <Input
             id="bootstrap-code"
@@ -91,14 +91,9 @@ function RegisterStep({ onAttempt, onSignedIn, onFailure }: StepProps): JSX.Elem
           />
         )}
       </form.Field>
-      <form.Subscribe selector={(state) => [state.values.code, state.isSubmitting] as const}>
-        {([code, isSubmitting]) => (
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            disabled={!canSubmitBootstrapCode(code, isSubmitting)}
-          >
+      <form.Subscribe selector={(state) => state.isSubmitting}>
+        {(isSubmitting) => (
+          <Button type="submit" variant="primary" size="lg" disabled={isSubmitting}>
             {t('auth.register.submit')}
           </Button>
         )}

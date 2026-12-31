@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {

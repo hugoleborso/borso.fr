@@ -1,5 +1,6 @@
 import { MAXIMUM_TEAM_NAME_LENGTH } from '@domain/registration-limits.core';
-import { useForm, useSelector } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
+import { useSelector } from '@tanstack/react-form';
 import clsx from 'clsx';
 import { Fragment, type ReactNode, useState } from 'react';
 import { Icon } from '../atoms/Icon';
@@ -282,7 +283,12 @@ export function ShotgunForm({
         <ShrinkingGap />
         <FormGapsNote gaps={gaps} />
         <ShrinkingGap />
-        <button type="submit" disabled={!canSubmit} className={SUBMIT_CLASS}>
+        <button
+          type="submit"
+          // eslint-disable-next-line borso/submit-names-what-it-refuses -- FormGapsNote, just above, names each field to fill in or correct
+          disabled={!canSubmit}
+          className={SUBMIT_CLASS}
+        >
           {submitLabel}
         </button>
       </Show>

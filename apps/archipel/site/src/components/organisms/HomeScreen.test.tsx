@@ -121,7 +121,8 @@ describe('HomeScreen', () => {
   it('joins a game from a typed code', () => {
     mount(withQueries(<HomeScreen />));
     press(translate('join'));
-    expect(getButton(translate('join')).disabled).toBe(true);
+    press(translate('join'));
+    expect(window.location.pathname).toBe('/');
     typeInto(translate('code'), 'kx7pq');
     press(translate('join'));
     expect(window.location.pathname).toBe(composeScreenPath({ name: 'game', code: 'KX7PQ' }));

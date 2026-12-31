@@ -590,6 +590,12 @@
       }
     },
     {
+      "files": ["apps/*/site/**/*.{ts,tsx}"],
+      "rules": {
+        "borso/submit-names-what-it-refuses": "error"
+      }
+    },
+    {
       "files": ["apps/*/site/**/*.{ts,tsx}", "packages/shared/**/*.{ts,tsx}"],
       "rules": {
         "borso/fixed-is-pinned": "error",

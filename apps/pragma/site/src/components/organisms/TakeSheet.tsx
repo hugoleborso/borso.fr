@@ -1,7 +1,7 @@
 /** @Feature takes */
 
 import { TAKE_COMMENT_MAX_LENGTH } from '@domain/take-upload.core';
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import { type JSX, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
@@ -14,7 +14,6 @@ import {
   useTakeComments,
   useTakePlaybackUrl,
 } from '../../lib/queries/takes.queries';
-import { isSubmitDisabled } from '../../lib/form-submit.utils';
 import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import { Button } from '../atoms/Button';
 import { IconButton } from '../atoms/IconButton';
@@ -238,14 +237,9 @@ export function TakeSheet({ take, songTitle, onClose }: TakeSheetProps): JSX.Ele
                 moment: formatDuration(Math.floor(currentSeconds)),
               })}
             </label>
-            <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting] as const}>
-              {([canSubmit, isSubmitting]) => (
-                <Button
-                  icon="check"
-                  type="submit"
-                  variant="primary"
-                  disabled={isSubmitDisabled(canSubmit, isSubmitting)}
-                >
+            <form.Subscribe selector={(state) => state.isSubmitting}>
+              {(isSubmitting) => (
+                <Button icon="check" type="submit" variant="primary" disabled={isSubmitting}>
                   {t('takes.player.send')}
                 </Button>
               )}

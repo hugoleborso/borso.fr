@@ -7,7 +7,7 @@ import {
   type WinningScore,
 } from '@domain/game-setup.core';
 import { MONKEY_AVATARS, type MonkeyAvatar, NICKNAME_MAX_LENGTH } from '@domain/monkey.core';
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import { useTranslation } from 'react-i18next';
 import { ChunkyButton } from '../atoms/ChunkyButton';
 import { FieldLabel } from '../atoms/FieldLabel';
@@ -104,11 +104,6 @@ export function CreateGameForm({ submitting, onSubmit }: CreateGameFormProps) {
               }}
               className="w-full rounded-chunk border-[3px] border-ink bg-cream px-4 py-2 text-lg short:py-1.5 font-extrabold shadow-chunk-sm outline-none focus-visible:bg-peel-soft"
             />
-            {field.state.meta.errors.length > 0 ? (
-              <p className="mt-1 text-xs short:mt-0.5 font-bold text-coral">
-                {field.state.meta.errors.join(' ')}
-              </p>
-            ) : null}
           </div>
         )}
       </form.Field>

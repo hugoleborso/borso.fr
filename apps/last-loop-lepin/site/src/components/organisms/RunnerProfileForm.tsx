@@ -1,4 +1,5 @@
-import { useForm, useSelector } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
+import { useSelector } from '@tanstack/react-form';
 import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { reopenRecord } from '../../lib/changed-fields.utils';
@@ -110,6 +111,7 @@ export function RunnerProfileForm({
       <ShrinkingGap />
       <button
         type="submit"
+        // eslint-disable-next-line borso/submit-names-what-it-refuses -- FormGapsNote, just above, names each field to fill in or correct
         disabled={!canSubmit}
         className="flex min-h-12 items-center justify-center border-2 border-ink bg-rust px-4 font-display type-22 font-black uppercase text-on-rust disabled:opacity-50"
       >

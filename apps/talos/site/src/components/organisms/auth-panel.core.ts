@@ -1,5 +1,6 @@
 import type { QueryRead } from '@borso/shared/query-cache/query-read';
 import type { ParseKeys } from 'i18next';
+import { z } from 'zod';
 
 export type AuthStep = 'register' | 'sign-in';
 
@@ -51,6 +52,4 @@ export function selectAuthErrorKey(failure: AuthFailure): ParseKeys {
   return REFUSED_KEY_BY_REQUEST[failure.request];
 }
 
-export function canSubmitBootstrapCode(code: string, isSubmitting: boolean): boolean {
-  return code.trim() !== '' && !isSubmitting;
-}
+export const bootstrapCodeSchema = z.string().trim().min(1);

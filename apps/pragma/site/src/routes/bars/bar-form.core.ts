@@ -2,6 +2,7 @@
 
 import {
   AVAILABLE_SUPPORTS,
+  BAR_CAPACITY_MAX,
   BAR_CITY_MAX_LENGTH,
   BAR_CONTACT_NAME_MAX_LENGTH,
   BAR_CONTACT_PHONE_MAX_LENGTH,
@@ -42,7 +43,14 @@ export const barFormValuesSchema = z.object({
   status: z.enum(BAR_STATUSES),
   notes: z.string().max(BAR_NOTES_MAX_LENGTH),
   city: z.string().max(BAR_CITY_MAX_LENGTH),
-  capacity: z.string().regex(/^\d*$/u),
+  capacity: z
+    .string()
+    .regex(/^\d*$/u)
+    .superRefine((digits, context) => {
+      if (Number(digits) > BAR_CAPACITY_MAX) {
+        context.addIssue({ code: 'too_big', origin: 'number', maximum: BAR_CAPACITY_MAX });
+      }
+    }),
   contactName: z.string().max(BAR_CONTACT_NAME_MAX_LENGTH),
   contactEmail: z.string().max(CONTACT_EMAIL_MAX_LENGTH),
   contactPhone: z.string().max(BAR_CONTACT_PHONE_MAX_LENGTH),

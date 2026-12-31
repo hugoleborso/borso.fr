@@ -1,12 +1,11 @@
 /** @Feature auth */
 
 import { CALENDAR_FEED_ADDRESS_MAX_LENGTH } from '@domain/input-limits.core';
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import { type JSX, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GOOGLE_CALENDAR_SETTINGS_ADDRESS } from '../../lib/calendar-guide.utils';
 import { readTextFromClipboard } from '../../lib/clipboard.adapter';
-import { isSubmitDisabled } from '../../lib/form-submit.utils';
 import { Button } from '../atoms/Button';
 import { ButtonAnchor } from '../atoms/ButtonAnchor';
 import { Icon } from '../atoms/Icon';
@@ -136,14 +135,14 @@ function AddressField({ onSave }: AddressFieldProps): JSX.Element {
         )}
       </form.Field>
       <div className="mt-1">
-        <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting]}>
-          {([canSubmit, isSubmitting]) => (
+        <form.Subscribe selector={(state) => state.isSubmitting}>
+          {(isSubmitting) => (
             <Button
               icon="check"
               type="submit"
               needsNetwork
               variant="secondary"
-              disabled={isSubmitDisabled(canSubmit, isSubmitting)}
+              disabled={isSubmitting}
             >
               {t('common.save')}
             </Button>

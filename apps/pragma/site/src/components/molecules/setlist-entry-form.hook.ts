@@ -1,7 +1,7 @@
 /** @Feature setlists */
 
 import { KEY_OVERRIDE_MAX_LENGTH, SETLIST_ENTRY_NOTES_MAX_LENGTH } from '@domain/input-limits.core';
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import { useState } from 'react';
 import { z } from 'zod';
 

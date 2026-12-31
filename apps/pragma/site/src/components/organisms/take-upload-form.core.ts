@@ -2,7 +2,6 @@
 
 import { type TakeFileCandidate, validateTakeFile } from '@domain/take-upload.core';
 import { z } from 'zod';
-import { isSubmitDisabled } from '../../lib/form-submit.utils';
 import type { QueueTakeOutcome, TakeNotSavedReason } from '../../lib/take-queue.core';
 
 export interface PracticeCandidate {
@@ -100,16 +99,4 @@ export function readSessionChoice(sessionId: string): string | null {
 
 export function selectQueueFailure(queueing: QueueTakeOutcome): TakeNotSavedReason | null {
   return queueing === 'queued' ? null : queueing;
-}
-
-export interface TakeUploadSubmission {
-  readonly canSubmit: boolean;
-  readonly isSubmitting: boolean;
-  readonly file: File | null;
-}
-
-// @FollowsBlueprint core-decision
-export function isTakeUploadDisabled(submission: TakeUploadSubmission): boolean {
-  const { canSubmit, isSubmitting, file } = submission;
-  return file === null || isSubmitDisabled(canSubmit, isSubmitting);
 }

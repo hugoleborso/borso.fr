@@ -1,7 +1,7 @@
 /** @Feature improvements */
 
 import { IMPROVEMENT_TITLE_MAX_LENGTH } from '@domain/input-limits.core';
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -13,7 +13,6 @@ import {
   selectKindLabelKey,
   selectStatusLabelKey,
 } from '../../routes/improvements/improvements-page.core';
-import { isSubmitDisabled } from '../../lib/form-submit.utils';
 import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
@@ -67,14 +66,14 @@ export function ImprovementFormSheet({
       }}
       footer={
         <>
-          <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting]}>
-            {([canSubmit, isSubmitting]) => (
+          <form.Subscribe selector={(state) => state.isSubmitting}>
+            {(isSubmitting) => (
               <Button
                 icon="check"
                 type="submit"
                 variant="primary"
                 size="lg"
-                disabled={isSubmitDisabled(canSubmit, isSubmitting)}
+                disabled={isSubmitting}
               >
                 {isNew ? t('common.add') : t('common.save')}
               </Button>

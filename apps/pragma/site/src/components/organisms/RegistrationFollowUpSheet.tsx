@@ -2,7 +2,7 @@
 
 import { useIsSending } from '@borso/shared/query-cache/row-mutation';
 import { SEARCH_QUERY_MAX_LENGTH } from '@domain/input-limits.core';
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import { type JSX, useState } from 'react';
 import { Autocomplete, Input, ListBox, ListBoxItem, SearchField } from 'react-aria-components';
 import { useTranslation } from 'react-i18next';

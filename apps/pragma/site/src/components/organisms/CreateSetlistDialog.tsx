@@ -1,13 +1,12 @@
 /** @Feature setlists */
 
 import { SETLIST_NAME_MAX_LENGTH } from '@domain/input-limits.core';
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { lockFormDuring, whenSaved } from '../../lib/saving-follow-up.setup';
 import { useCreateSetlist } from '../../lib/queries/setlists.queries';
-import { isSubmitDisabled } from '../../lib/form-submit.utils';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
 import { Sheet } from '../molecules/Sheet';
@@ -59,14 +58,9 @@ export function CreateSetlistDialog({
         void form.handleSubmit().catch(() => undefined);
       }}
       footer={
-        <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting] as const}>
-          {([canSubmit, isSubmitting]) => (
-            <Button
-              type="submit"
-              variant="primary"
-              icon="plus"
-              disabled={isSubmitDisabled(canSubmit, isSubmitting)}
-            >
+        <form.Subscribe selector={(state) => state.isSubmitting}>
+          {(isSubmitting) => (
+            <Button type="submit" variant="primary" icon="plus" disabled={isSubmitting}>
               {isSubmitting ? t('common.loading') : t('setlist.create.submit')}
             </Button>
           )}

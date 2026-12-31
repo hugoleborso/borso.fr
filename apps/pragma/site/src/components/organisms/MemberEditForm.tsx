@@ -1,7 +1,7 @@
 /** @Feature members */
 
 import { MEMBER_FIRST_NAME_MAX_LENGTH } from '@domain/input-limits.core';
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../atoms/Button';
@@ -10,7 +10,6 @@ import { Input } from '../atoms/Input';
 import { RecordName } from '../atoms/RecordName';
 import { INSTRUMENT_ICON_GLYPH } from '../molecules/lineup-slots.core';
 import { Sheet } from '../molecules/Sheet';
-import { isSubmitDisabled } from '../../lib/form-submit.utils';
 import {
   type InstrumentListState,
   type InstrumentRow,
@@ -144,15 +143,9 @@ export function MemberEditForm({
         void form.handleSubmit();
       }}
       footer={
-        <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting]}>
-          {([canSubmit, isSubmitting]) => (
-            <Button
-              icon="check"
-              type="submit"
-              variant="primary"
-              size="lg"
-              disabled={isSubmitDisabled(canSubmit, isSubmitting)}
-            >
+        <form.Subscribe selector={(state) => state.isSubmitting}>
+          {(isSubmitting) => (
+            <Button icon="check" type="submit" variant="primary" size="lg" disabled={isSubmitting}>
               {t('common.save')}
             </Button>
           )}

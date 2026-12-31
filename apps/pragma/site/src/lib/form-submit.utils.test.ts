@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isSubmitDisabled } from './form-submit.utils';
+import { isEitherSending, isSubmitDisabled } from './form-submit.utils';
 
 // @FollowsBlueprint test-pure-unit
 describe('isSubmitDisabled', () => {
@@ -21,5 +21,15 @@ describe('isSubmitDisabled', () => {
 
   it('treats an absent submitting flag as not blocking', () => {
     expect(isSubmitDisabled(true, undefined)).toBe(false);
+  });
+});
+
+describe('isEitherSending', () => {
+  it.each([
+    [false, false, false],
+    [true, false, true],
+    [false, true, true],
+  ])('reads %s and %s as %s', (isOneSending, isOtherSending, isSending) => {
+    expect(isEitherSending(isOneSending, isOtherSending)).toBe(isSending);
   });
 });

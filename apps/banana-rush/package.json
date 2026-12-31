@@ -35,7 +35,6 @@
     "@sentry/aws-serverless": "catalog:",
     "@sentry/react": "catalog:",
     "@tailwindcss/vite": "catalog:",
-    "@tanstack/react-form": "catalog:",
     "@tanstack/react-query": "catalog:",
     "class-variance-authority": "catalog:",
     "clsx": "catalog:",
