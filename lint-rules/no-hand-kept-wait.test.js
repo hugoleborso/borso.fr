@@ -4,6 +4,8 @@ import { createRuleTester } from './rule-tester.js';
 const errors = [{ messageId: 'handKeptWait' }];
 const PANEL = 'apps/talos/site/src/components/organisms/Panel.tsx';
 const SLOT = 'const [busy, setBusy] = useState(null);';
+const RELEASED = 'onSettled: () => { setBusy(null); }';
+const TAP = 'const tap = (slug) => { setBusy(slug); punch.mutate(slug); };';
 
 // @FollowsBlueprint test-lint-rule
 createRuleTester(PANEL).run('no-hand-kept-wait', rule, {
@@ -27,6 +29,18 @@ createRuleTester(PANEL).run('no-hand-kept-wait', rule, {
     {
       name: 'a copy told after it is made',
       code: 'const Share = () => { const [isCopied, setIsCopied] = useState(false); const share = async () => { await copy(); setIsCopied(true); }; const press = () => { share().catch(() => setIsCopied(false)); }; };',
+    },
+    {
+      name: 'a sheet opened on a tap that sends, and closed by the answer to another send',
+      code: 'const List = () => { const [openId, setOpenId] = useState(null); const read = useMutation({ mutationFn }); const save = useMutation({ mutationFn, onSuccess: () => setOpenId(null) }); const open = (id) => { setOpenId(id); read.mutate(id); }; };',
+    },
+    {
+      name: 'a refusal kept by the mutation, and cleared by the tap',
+      code: 'const Form = () => { const [failure, setFailure] = useState(null); const save = useMutation({ mutationFn, onError: setFailure }); const press = () => { setFailure(null); save.mutate(); }; };',
+    },
+    {
+      name: 'a sheet opened by a tap and closed by the mutation',
+      code: 'const List = () => { const [openId, setOpenId] = useState(null); const save = useMutation({ mutationFn, onSuccess: () => setOpenId(null) }); const open = (id) => setOpenId(id); const press = () => save.mutate(openId); };',
     },
   ],
   invalid: [
@@ -78,6 +92,56 @@ createRuleTester(PANEL).run('no-hand-kept-wait', rule, {
     {
       name: 'filled and emptied by helpers',
       code: `const Panel = () => { ${SLOT} function start(slug) { setBusy(slug); } const stop = () => setBusy(null); const punch = async (slug) => { start(slug); await send(slug); stop(); }; };`,
+      errors,
+    },
+    {
+      name: 'filled at the tap and emptied where the mutation is declared',
+      code: `const Panel = () => { ${SLOT} const punch = useMutation({ mutationFn, ${RELEASED} }); ${TAP} };`,
+      errors,
+    },
+    {
+      name: 'emptied by a mutation of the application',
+      code: `const Panel = () => { ${SLOT} const punch = usePunch({ ${RELEASED} }); ${TAP} };`,
+      errors,
+    },
+    {
+      name: 'emptied by the success and by the failure of the mutation',
+      code: `const Panel = () => { ${SLOT} const punch = useMutation({ mutationFn, onSuccess: () => setBusy(null), onError() { setBusy(null); } }); ${TAP} };`,
+      errors,
+    },
+    {
+      name: 'filled in the markup, with the mutation taken apart',
+      code: `const Panel = () => { ${SLOT} const { mutate: send } = useMutation({ mutationFn, ${RELEASED} }); return rows.map((slug) => <Tile onTap={() => { setBusy(slug); send(slug); }} />); };`,
+      errors,
+    },
+    {
+      name: 'emptied by a helper the mutation calls',
+      code: `const Panel = () => { ${SLOT} const stop = () => setBusy(null); const punch = useMutation({ mutationFn, onSettled: () => stop() }); ${TAP} };`,
+      errors,
+    },
+    {
+      name: 'emptied by a helper given to the mutation',
+      code: `const Panel = () => { ${SLOT} const stop = () => setBusy(null); const punch = useMutation({ mutationFn, onSettled: stop }); ${TAP} };`,
+      errors,
+    },
+    {
+      name: 'emptied for the row that was sent alone',
+      code: `const Panel = () => { ${SLOT} const punch = useMutation({ mutationFn, onSettled: (_answer, _failure, sent) => setBusy((slug) => (slug === sent ? null : slug)) }); ${TAP} };`,
+      errors,
+    },
+    {
+      name: 'emptied by a memoised helper',
+      code: `const Panel = () => { ${SLOT} const stop = useCallback(() => setBusy(null), []); const punch = useMutation({ mutationFn, onSettled: stop }); ${TAP} };`,
+      errors,
+    },
+    {
+      name: 'sent by a helper',
+      code: `const Panel = () => { ${SLOT} const punch = useMutation({ mutationFn, ${RELEASED} }); const send = (slug) => punch.mutate(slug); const tap = (slug) => { setBusy(slug); send(slug); }; };`,
+      errors,
+    },
+    {
+      name: 'filled by the mutation when it leaves',
+      code: `const Panel = () => { ${SLOT} return useMutation({ mutationFn, onMutate: (slug) => { setBusy(slug); }, ${RELEASED} }); };`,
       errors,
     },
   ],

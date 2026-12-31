@@ -248,10 +248,11 @@ whatever it was about.
   of its own, or is wrapped in `<WaitOfRow sends={sends} row={{ slug: row.slug }}>`.
 - The row takes every field that names it, so what several rows share does not
   compile alone: a punch asks for `editionSlug` and `runnerSlug`. A field that may
-  be empty names no row, and is left out. A field that says what is sent, and not
-  whom, is listed in `content`, such as a password. An `id`, a `slug`, a `path` or
-  a field that ends in `Id` or `Slug` cannot be listed there. With nothing left to
-  name a row, the library's result comes back whole.
+  be empty names no row, and is left out. A whole object names it by its `id` or
+  its `slug`: `useIsSending(sends, { runner: { slug } })`. A field that says what is
+  sent, and not whom, is listed in `content`, such as a password. An `id`, a `slug`,
+  a `path`, a field that ends in `Id` or `Slug` and a whole object cannot be listed
+  there. With nothing left to name a row, the library's result comes back whole.
 - A component that shows the sends of another reads them by their `mutationKey`,
   through `selectSendsOf`, as `sendsOfPunches` does.
 - A form that sends once waits for itself, with
@@ -264,7 +265,9 @@ whatever it was about.
   view of the rows, on the `fieldset` around them, or in a handler that returns
   before it sends. The fields of one form that leaves whole say so on the line.
 - `borso/no-hand-kept-wait` refuses a state filled when a send leaves and emptied
-  by its answer. It holds one send, as `isPending` does.
+  by its answer, whether the answer is awaited in the tap handler or received in the
+  `onSettled` of the mutation. It holds one send, as `isPending` does. A sheet that
+  the tap opens and the answer closes stays allowed, because its tap sends nothing.
 - In Last Loop Lepin a send leaves through `sendAbout`, which asks for the name
   of the subject and writes the refusal under it
   (`scripts/blueprint.sh show utils-named-send`).

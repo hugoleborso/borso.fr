@@ -103,6 +103,7 @@ this.#currentMutation = this.#client.getMutationCache().build(this.#client, this
 - **Review:** it found the shape four times in the findings of December (measured by one reader on 120 rows), and each repair stayed on its own line.
 - **First eradication of this entry:** the type `RowSend` covered the mutations that declared it, in Last Loop Lepin alone.
 - **Second eradication:** `isPendingFor` was a method, so a list could still ask it for every row and close itself on the answer. Its plantings were the spellings already known.
+- **Third eradication:** `no-hand-kept-wait` paired a fill and an emptying inside one handler alone, so the `busy` of May emptied in the `onSettled` of `useMutation` passed every gate, and `{ runner }` sent whole kept `isPending`. Bruno was held again in both (measured on two taps).
 
 ## Options
 
@@ -137,16 +138,27 @@ alone, and stops a reading of the list that left before it.
 
 ## Eradication
 
-A list can no longer write « is one of my rows leaving ». Its rows' waits cannot be
-gathered into one value, in every application, at the commit and in CI.
+Every spelling of « one of my rows is leaving » in the table below is refused, in
+every application, at the commit and in CI. The spellings that still pass are listed
+under it.
 
 - **The wait is a hook.** The component of a row asks `useIsSending(sends, row)`. `react/rules-of-hooks` refuses a hook in a `some`, a `filter`, a computed view or a handler. The first version was a method, `isPendingFor`, which any `rows.some(...)` could call: six new spellings of the lock passed every gate.
-- **The type.** The sites import `useMutation` from `@borso/shared/query-cache/row-mutation`. When the variables name a row, by any text or number they require, the result has no `isPending`, no `status` and no `variables`. The row wants every field that names it. The first version knew `id` and `slug` alone, so `{ bib }` and `{ email }` kept `isPending`.
+- **The type.** The sites import `useMutation` from `@borso/shared/query-cache/row-mutation`. When the variables name a row, by any text or number they require, the result has no `isPending`, no `status` and no `variables`. The row wants every field that names it. The first version knew `id` and `slug` alone, so `{ bib }` and `{ email }` kept `isPending`. A row sent as a whole object is named by its `id` or its `slug`.
 - **The row is given.** `borso/wait-names-a-given-row` refuses a row read from a field or from a state of the same component. A form that sends once waits for its own `isSubmitting`.
 - **The import.** `useMutation`, `useMutationState`, `useIsMutating` and `MutationObserver` of the library are refused in a site, with `useTransition`, `useActionState` and `useFormStatus` of React.
-- **The list.** `borso/row-waits-for-itself` refuses one value for every row, on the row, in a view of the rows, on the `fieldset` around them and in the guard of a handler. `borso/no-hand-kept-wait` refuses a state filled by a send and emptied by its answer.
+- **The list.** `borso/row-waits-for-itself` refuses one value for every row, on the row, in a view of the rows, on the `fieldset` around them and in the guard of a handler. `borso/no-hand-kept-wait` refuses a state filled where a send leaves and emptied by the answer to that send, in the handler or in a callback of its mutation.
 
-What stays open is said by hand. A list that waits whole, such as the ticks of one
+`no-hand-kept-wait` reads one file, and follows a send by its name. The same state
+still passes when its options are kept in a variable before `useMutation(options)`,
+when the callback is a plain argument of a hook or of a prop, when one gesture fills
+it and another sends, when it is emptied while drawing on `isSuccess`, and when it is
+filled in `mutationFn` or after an `await` in `onMutate`. Each one was planted, and
+the rule let it pass.
+
+A whole object that holds no `id` and no `slug` names no row, so its send keeps
+`isPending`.
+
+What else stays open is said by hand. A list that waits whole, such as the ticks of one
 form, gives its reason on the line, and `content` lists the fields that name no row.
 `grep -rn "eslint-disable.*row-waits-for-itself" apps/*/site/src` and
 `grep -rn "content: \[" apps/*/site/src/lib` print them. A field wrongly listed in
@@ -193,6 +205,8 @@ error react-hooks(rules-of-hooks): React Hook "useIsSending" cannot be called in
 | a shared wait named again inside the row | `lint-rules/row-waits-for-itself.test.js`. `const isHeld = bids.length > 0` inside the `.map` | refused |
 | the last send under another attribute | `lint-rules/row-waits-for-itself.test.js`. `isLocked={send.isPending}`, for a row known by a bare number | refused |
 | the lock of the punch panel | `lint-rules/no-hand-kept-wait.test.js`. `busy` of 12 May, filled at the tap and emptied by the answer. The other spellings of the same state have their case there | refused |
+| filled at the tap and emptied where the mutation is declared | `lint-rules/no-hand-kept-wait.test.js`. `busy` emptied in the `onSettled` of `useMutation`, then `isLocked={busy !== null}` on every row. Before, it passed every gate in Talos and in Mois des darons | refused |
+| names the row by the id or the slug of a whole object, which is never content | `packages/shared/query-cache/row-mutation.hook.test.ts`. `mutate({ runner })`, then `punch.isPending` in each tile. `tsc` answers TS2741, `isPending` is missing in `RowMutation` | refused |
 | `useMutationState({ filters: { status: 'pending' } }).length > 0` on each row | `oxlint apps/talos/site/src`, planted in a new organism. `no-restricted-imports` and `row-waits-for-itself` refuse it | refused |
 | punches a second runner tapped while the first is being punched | `apps/last-loop-lepin/site/src/components/organisms/sends-in-flight.test.tsx`, planted in `apps/last-loop-lepin/site/src/components/organisms/PunchPanel.tsx`. Before, any punch holds every tile | refused |
 | holds the first runner until his own answer, even once the second is answered | `apps/last-loop-lepin/site/src/components/organisms/sends-in-flight.test.tsx`, planted in `apps/last-loop-lepin/site/src/components/organisms/PunchPanel.tsx`. Before, only the last punch is known, so the first tile is freed early | refused |

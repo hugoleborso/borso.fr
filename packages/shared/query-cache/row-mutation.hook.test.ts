@@ -160,6 +160,21 @@ describe('useMutation of the sites', () => {
     expect(result.current.waits.alice).toBe(false);
   });
 
+  it('names the row by the id or the slug of a whole object, which is never content', () => {
+    const { result } = renderPunches();
+    interface WholeRow {
+      readonly runner: { readonly slug: string; readonly laps: number };
+      readonly note: string;
+      readonly place: { readonly latitude: number };
+    }
+    expectTypeOf<RowOf<WholeRow, 'note'>>().toEqualTypeOf<{
+      readonly runner: { readonly slug: string };
+    }>();
+    expectTypeOf<ContentField<WholeRow>>().toEqualTypeOf<'note'>();
+    expectTypeOf<RowOf<{ readonly place: WholeRow['place'] }>>().toBeNever();
+    expect(result.current.waits.alice).toBe(false);
+  });
+
   it('leaves out of the row what is said to be content, and never a field that names a row', () => {
     const { result } = renderPunches();
     expectTypeOf<ContentField<EditionPunch>>().toEqualTypeOf<'loopIndex'>();

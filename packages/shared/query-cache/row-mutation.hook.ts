@@ -19,7 +19,13 @@ type OpenName<Value> = Value extends string
     ? number extends Value
       ? Value
       : never
-    : never;
+    : Value extends object
+      ? NameWithin<Value, Extract<OpenFieldOf<Value>, RowField>>
+      : never;
+
+type NameWithin<Value, Field extends keyof Value> = [Field] extends [never]
+  ? never
+  : Named<Value, Field>;
 
 type RequiredFieldOf<Variables> = {
   [Field in keyof Variables]-?: null extends Variables[Field]
@@ -40,7 +46,9 @@ type NamingFieldOf<Variables, Content> = Exclude<OpenFieldOf<Variables>, Content
 type OptionalNameOf<Variables> = Extract<keyof Variables, RowField>;
 
 type Named<Variables, Field extends keyof Variables> = {
-  readonly [Name in Extract<Field, string>]-?: Variables[Name];
+  readonly [Name in Extract<Field, string>]-?: Variables[Name] extends object
+    ? OpenName<Variables[Name]>
+    : Variables[Name];
 };
 
 type RowOfObject<Variables, Content> = [NamingFieldOf<Variables, Content>] extends [never]
@@ -55,8 +63,12 @@ export type RowOf<Variables, Content = never> = Variables extends string | numbe
     ? RowOfObject<Variables, Content>
     : never;
 
+type ObjectFieldOf<Variables> = {
+  [Field in keyof Variables]: Variables[Field] extends object ? Field : never;
+}[keyof Variables];
+
 export type ContentField<Variables> = Variables extends object
-  ? Exclude<Extract<OpenFieldOf<Variables>, string>, RowField>
+  ? Exclude<Extract<OpenFieldOf<Variables>, string>, RowField | ObjectFieldOf<Variables>>
   : never;
 
 class SendsOf<Row> {
@@ -134,7 +146,7 @@ export function WaitOfRow<Row>({ sends, row, children }: WaitOfRowProps<Row>): R
  * @Blueprint hook-row-mutation
  * @BlueprintName Row Mutation
  * @BlueprintUsage Use for every write of a site, in place of the `useMutation` of TanStack Query, which the linter refuses.
- * @BlueprintDescription One screen sends for several rows at once, and the library's `isPending` speaks of the last send alone. When the variables can name a row, by a string or a number that is required, the type has no `isPending`, no `status` and no `variables`. The component of the row asks `useIsSending(mutation.sends, row)`, which reads every send of this hook in flight. It is a hook, so no list can gather the waits of its rows into one value, and it takes every field that names the row: `{ editionSlug }` alone would hold the runners of the whole race. A text or an amount that says what is sent, and not whom, is listed in `content`. Once nothing is left to name a row, one form or one choice has one send, and the library's result comes back whole. A screen that shows the sends of another asks for them by their key, through `selectSendsOf`.
+ * @BlueprintDescription One screen sends for several rows at once, and the library's `isPending` speaks of the last send alone. When the variables can name a row, by a string or a number that is required, or by a whole object that holds an `id` or a `slug`, the type has no `isPending`, no `status` and no `variables`. The component of the row asks `useIsSending(mutation.sends, row)`, which reads every send of this hook in flight. It is a hook, so no list can gather the waits of its rows into one value, and it takes every field that names the row: `{ editionSlug }` alone would hold the runners of the whole race. A text or an amount that says what is sent, and not whom, is listed in `content`. Once nothing is left to name a row, one form or one choice has one send, and the library's result comes back whole. A screen that shows the sends of another asks for them by their key, through `selectSendsOf`.
  */
 export function useMutation<
   Data = unknown,

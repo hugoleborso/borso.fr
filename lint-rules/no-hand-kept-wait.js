@@ -29,6 +29,10 @@ function isFilled(value) {
   );
 }
 
+function isEmptying(value) {
+  return isEmpty(value) || (value.type === 'ArrowFunctionExpression' && !isFilled(value.body));
+}
+
 function readPath(node) {
   if (node.type === 'Identifier') return node.name;
   if (node.type !== 'MemberExpression' || node.computed) return null;
@@ -38,7 +42,9 @@ function readPath(node) {
 
 function isAnswerCallback(node) {
   const { parent } = node;
-  if (parent.type === 'Property') return ANSWER_PROPERTIES.has(parent.key.name);
+  if (parent.type === 'Property') {
+    return parent.value === node && ANSWER_PROPERTIES.has(parent.key.name);
+  }
   return (
     parent.type === 'CallExpression' &&
     parent.arguments.includes(node) &&
@@ -46,9 +52,16 @@ function isAnswerCallback(node) {
   );
 }
 
+function isStartOf(send, { parent }) {
+  return (
+    parent.type === 'Property' && parent.key.name === 'onMutate' && parent.parent.parent === send
+  );
+}
+
 function runsWithin(node, handler) {
   for (let current = node.parent; current !== handler; current = current.parent) {
-    if (FUNCTION_TYPES.has(current.type) && !isAnswerCallback(current)) return false;
+    if (!FUNCTION_TYPES.has(current.type)) continue;
+    if (!isAnswerCallback(current) && !isStartOf(handler, current)) return false;
   }
   return true;
 }
@@ -63,7 +76,7 @@ function listWithin(handler, type) {
 
 function isInAnswerCallback(node, handler) {
   for (let current = node; current !== handler; current = current.parent) {
-    if (FUNCTION_TYPES.has(current.type)) return true;
+    if (isAnswerCallback(current)) return true;
   }
   return false;
 }
@@ -85,18 +98,24 @@ function listOwnWrites(handler) {
       value: node.right,
       isAfter: isAfter(node),
     })),
+    ...listWithin(handler, 'Identifier')
+      .filter(isAnswerCallback)
+      .map((node) => ({ node, name: node.name, value: node, isAfter: true })),
   ];
 }
 
-function listWrites(handler, functionByName) {
+function listWrites(handler, bodyByName, callers = []) {
+  const path = [...callers, handler];
   return listOwnWrites(handler).flatMap((write) => {
-    const helper = functionByName.get(write.name);
-    if (helper === undefined || helper === handler) return [write];
-    return listOwnWrites(helper).map((inner) => ({
-      ...inner,
-      isAfter: write.isAfter || inner.isAfter,
-    }));
+    const body = bodyByName.get(write.name?.split('.')[0]);
+    if (body === undefined || path.includes(body)) return [write];
+    const inner = listWrites(body, bodyByName, path);
+    return [write, ...inner.map((own) => ({ ...own, isAfter: write.isAfter || own.isAfter }))];
   });
+}
+
+function listBoundNames({ type, name, properties = [] }) {
+  return type === 'Identifier' ? [name] : properties.map(({ value }) => value?.name);
 }
 
 // @FollowsBlueprint lint-rule
@@ -110,23 +129,28 @@ export default {
   },
   create(context) {
     if (!isSiteFile(context.filename) || !SCREEN_FILE.test(context.filename)) return {};
-    const functionByName = new Map();
-    const functions = [];
+    const bodyByName = new Map();
+    const handlers = [];
     return {
       VariableDeclarator({ id, init }) {
-        if (FUNCTION_TYPES.has(init?.type)) functionByName.set(id.name, init);
+        if (!FUNCTION_TYPES.has(init?.type) && init?.type !== 'CallExpression') return;
+        const body = init.callee?.name === 'useCallback' ? init.arguments[0] : init;
+        for (const name of listBoundNames(id)) bodyByName.set(name, body);
+      },
+      'CallExpression > ObjectExpression > Property[key.name="onMutate"]'(node) {
+        handlers.push(node.parent.parent);
       },
       ':function'(node) {
-        functions.push(node);
-        if (node.id) functionByName.set(node.id.name, node);
+        handlers.push(node);
+        if (node.id) bodyByName.set(node.id.name, node);
       },
       'Program:exit'() {
         const waits = new Set();
-        for (const handler of functions) {
-          const writes = listWrites(handler, functionByName).filter(({ name }) => name !== null);
+        for (const handler of handlers) {
+          const writes = listWrites(handler, bodyByName).filter(({ name }) => name !== null);
           const emptied = new Set(
             writes
-              .filter(({ isAfter, value }) => isAfter && isEmpty(value))
+              .filter(({ isAfter, value }) => isAfter && isEmptying(value))
               .map(({ name }) => name),
           );
           for (const { node, name, value, isAfter } of writes) {

@@ -12,6 +12,18 @@ describe('isAboutRow', () => {
     ['nothing sent yet', undefined, { slug: 'alice' }, false],
     ['a field sent empty', null, { slug: 'alice' }, false],
     ['a bare row asked of an object', { slug: 'alice' }, 'alice', false],
+    [
+      'the slug of the whole row that was sent',
+      { runner: { slug: 'alice', laps: 1 } },
+      { runner: { slug: 'alice' } },
+      true,
+    ],
+    [
+      'the slug of another whole row',
+      { runner: { slug: 'alice' } },
+      { runner: { slug: 'bruno' } },
+      false,
+    ],
     ['no row', { slug: 'alice' }, null, false],
   ])('answers for %s', (_case, variables, row, answer) => {
     expect(isAboutRow(variables, row)).toBe(answer);
