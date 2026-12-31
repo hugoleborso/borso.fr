@@ -17,8 +17,7 @@ export function readMessageSpot(): HTMLDivElement | null {
 }
 
 // @FollowsBlueprint ref-callback-browser-api
-export function trackMessageSpot(spot: HTMLDivElement | null): () => void {
-  if (spot === null) return () => undefined;
+export function trackMessageSpot(spot: HTMLDivElement): () => void {
   spots.add(spot);
   publishSpots();
   return () => {

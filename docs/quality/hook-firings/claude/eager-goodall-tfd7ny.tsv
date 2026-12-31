@@ -6,3 +6,11 @@
 2026-12-31	spec-brief-runs-a-skill	refuse	1
 2026-12-31	worktree-agent-starts-on-branch	refuse	2
 2026-12-31	worktree-dependencies	context	15
+2026-12-31	agent-work-folder	acted	1
+2026-12-31	hook-names-are-offered	acted	1
+2026-12-31	kaizen-sweep-is-seeded	blind mcp__ccd_turn__wrap_up|WrapUp	1
+2026-12-31	knowledge-triggers	context	4
+2026-12-31	no-discarding-reset	refuse	10
+2026-12-31	npx-runs-pnpm-exec	refuse	1
+2026-12-31	worktree-agent-starts-on-branch	refuse	2
+2026-12-31	worktree-dependencies	context	43

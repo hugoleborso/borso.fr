@@ -26,9 +26,4 @@ describe('the spot of a message on a page', () => {
     trackMessageSpot(document.createElement('div'))();
     expect(onChange).toHaveBeenCalledTimes(2);
   });
-
-  it('is none when React attaches nothing', () => {
-    trackMessageSpot(null)();
-    expect(readMessageSpot()).toBeNull();
-  });
 });
