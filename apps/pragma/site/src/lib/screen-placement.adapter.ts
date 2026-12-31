@@ -40,6 +40,7 @@ export function watchScreenPlacement(
   host: PlacementHost = window,
   report: BreachReporter = reportScreenPlacementBreach,
 ): void {
+  // eslint-disable-next-line borso/no-visual-viewport-in-layout -- reports a misplaced element to Sentry and places none
   const area = host.visualViewport;
   if (area === null) return;
   const reported = new Set<ScreenPlacementBreach>();

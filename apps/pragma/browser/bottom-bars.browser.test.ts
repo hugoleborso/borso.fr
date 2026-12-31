@@ -15,6 +15,8 @@ const PHONE = { width: 375, height: 682 } as const;
 const SIDEWAYS = { width: PHONE.height, height: PHONE.width } as const;
 const SHORT_AREA_OF_THE_REPORTED_LOSS = { offsetTop: 79, height: 430 } as const;
 const PAST_THE_SETTLE_DELAY_MS = 600;
+const IPHONE_USER_AGENT =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1';
 const SEARCH_FIELD = 'main input[type=search]';
 
 interface ShownArea {
@@ -36,8 +38,14 @@ function installMovableArea(whole: ShownArea): void {
   const shown = { ...whole };
   for (const name of ['offsetTop', 'height'] as const)
     Object.defineProperty(visualViewport, name, { configurable: true, get: () => shown[name] });
+  const slidePageUnderTheGlassAsWebKitDoes = () => {
+    const slide = shown.height < whole.height ? shown.offsetTop : 0;
+    document.body.style.height = slide === 0 ? '' : `${whole.height}px`;
+    document.body.style.transform = slide === 0 ? '' : `translateY(${-slide}px)`;
+  };
   addEventListener('shown-area', (event) => {
     if (event instanceof CustomEvent) Object.assign(shown, event.detail);
+    slidePageUnderTheGlassAsWebKitDoes();
     visualViewport.dispatchEvent(new Event('resize'));
   });
 }
@@ -117,9 +125,10 @@ describe('the bottom bars of a phone', () => {
   });
 
   it.each([
-    ['a short area left from a return to the app', SHORT_AREA_OF_THE_REPORTED_LOSS],
+    ['a page slid by 79 px with no keyboard, as on 26 December', SHORT_AREA_OF_THE_REPORTED_LOSS],
+    ['a page slid as far as 430 px let it', { offsetTop: 252, height: 430 }],
+    ['a short area and a page not slid yet', { offsetTop: 0, height: 430 }],
     ['an area taller than the layout', { offsetTop: 0, height: PHONE.height + 191 }],
-    ['a pinch zoom to twice the size', { offsetTop: 0, height: PHONE.height / 2 }],
     ['a bounce past the top', { offsetTop: -64, height: PHONE.height }],
     ['a bounce past the bottom', { offsetTop: 38, height: PHONE.height }],
     ['a negative height', { offsetTop: 186, height: -136 }],
@@ -169,6 +178,26 @@ describe('the bottom bars of a phone', () => {
 
     await show(page, { offsetTop: 0, height: SIDEWAYS.height });
     expect(await readBars(page)).toEqual(sideways);
+  });
+
+  it('leave no blank under a sheet once the keyboard of an iPhone closes', async () => {
+    await page.addInitScript((userAgent) => {
+      Object.defineProperty(Navigator.prototype, 'userAgentData', { get: () => undefined });
+      Object.defineProperty(navigator, 'platform', { get: () => 'iPhone' });
+      Object.defineProperty(navigator, 'userAgent', { get: () => userAgent });
+    }, IPHONE_USER_AGENT);
+    await page.goto(`${server.url}/setlists`);
+    await page.getByRole('button', { name: 'Nouvelle setlist' }).first().click();
+    const field = page.locator('[data-sheet] input').first();
+
+    await field.focus();
+    await show(page, { offsetTop: 0, height: PHONE.height - KEYBOARD_HEIGHT });
+    expect(await readSheetPadding(page)).toBe(`${KEYBOARD_HEIGHT}px`);
+
+    await field.blur();
+    await page.waitForTimeout(PAST_THE_SETTLE_DELAY_MS);
+    await field.focus();
+    expect(await readSheetPadding(page)).toBe('0px');
   });
 
   it('leave a sheet its whole height unless a field is typed in', async () => {

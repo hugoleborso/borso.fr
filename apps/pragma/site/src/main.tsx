@@ -1,5 +1,6 @@
 import './observability/error-reporting.setup';
 import { keepLargeTextInItsBox } from '@borso/shared/fitted-text/fitted-text';
+import { followPageSlide } from '@borso/shared/page-slide/page-slide';
 import '@fontsource-variable/newsreader/opsz.css';
 import '@fontsource-variable/newsreader/opsz-italic.css';
 import '@fontsource-variable/geist/index.css';
@@ -23,17 +24,16 @@ import { holdLayoutThroughPress } from './lib/press-while-typing.adapter';
 import { startTakeQueue } from './lib/take-queue.setup';
 import { keepFocusedFieldAboveKeyboard } from './lib/keyboard-reveal.adapter';
 import { watchScreenPlacement } from './lib/screen-placement.adapter';
-import { liftSheetsAboveKeyboard } from './lib/visual-viewport.adapter';
 import { registerServiceWorker } from '@borso/shared/service-worker/service-worker';
 
 keepLargeTextInItsBox();
+followPageSlide();
 
 registerServiceWorker(import.meta.env.DEV);
 startTakeQueue();
 captureInstallPrompt();
 startLiveInvalidation();
 readAgainWhenMemberReturns();
-liftSheetsAboveKeyboard();
 keepFocusedFieldAboveKeyboard();
 holdLayoutThroughPress();
 watchScreenPlacement();

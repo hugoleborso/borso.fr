@@ -26,7 +26,7 @@ export function SheetPanel({
 }: SheetPanelProps) {
   const { t } = useTranslation('common');
   return (
-    <div className="fixed inset-0 z-30 flex flex-col justify-end" data-sheet>
+    <div className="pinned inset-0 z-30 flex flex-col justify-end" data-sheet>
       <DismissLayer tone={dim} reach="screen" onDismiss={onDismiss ?? null} />
       <section
         role="dialog"

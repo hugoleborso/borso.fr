@@ -1,6 +1,7 @@
 import './observability/error-reporting.setup';
 import '@fontsource/big-shoulders/600.css';
 import { keepLargeTextInItsBox } from '@borso/shared/fitted-text/fitted-text';
+import { followPageSlide } from '@borso/shared/page-slide/page-slide';
 import '@fontsource/big-shoulders/700.css';
 import '@fontsource/big-shoulders/800.css';
 import '@fontsource/big-shoulders/900.css';
@@ -24,6 +25,7 @@ import { queryClient } from './lib/query-client.setup';
 import './styles/tokens.css';
 
 keepLargeTextInItsBox();
+followPageSlide();
 
 // @FollowsBlueprint site-entrypoint
 const rootElement = document.getElementById('root');

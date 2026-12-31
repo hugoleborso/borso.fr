@@ -168,6 +168,17 @@ function listApplicationParts(stylesheets: readonly string[], { list }: Reposito
   }));
 }
 
+const STARTS = [
+  ['keepLargeTextInItsBox()', 'so its large texts can leave their box'],
+  ['followPageSlide()', 'so its `pinned` elements slide off the screen with the page'],
+] as const;
+
+function listMissingStarts(at: string, source: string): readonly Finding[] {
+  return STARTS.filter(([call]) => !source.includes(call)).map(([call, consequence]) => ({
+    why: `${at} never calls ${call}, ${consequence}`,
+  }));
+}
+
 export const gate = defineGate<StyledPart>({
   judgedOn: 'tree',
   scope: /^. apps\/.*\.(?:css|tsx?|html)$/u,
@@ -185,14 +196,7 @@ export const gate = defineGate<StyledPart>({
       })),
       ...list(/^apps\/[^/]+\/site\/src\/main\.tsx$/u).map((at) => ({
         at,
-        listFindings: ({ read }: Repository) =>
-          read(at).includes('keepLargeTextInItsBox()')
-            ? []
-            : [
-                {
-                  why: `${at} never calls keepLargeTextInItsBox(), so its large texts can leave their box`,
-                },
-              ],
+        listFindings: ({ read }: Repository) => listMissingStarts(at, read(at)),
       })),
       ...listApplicationParts(stylesheets, repository),
     ];

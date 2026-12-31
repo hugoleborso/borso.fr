@@ -116,12 +116,12 @@ PR #458), so no pass here can show it. Use `svh` in the flow. See
 [`../dantotsus/a-poster-sized-on-the-toolbar-resized-at-every-scroll.md`](../dantotsus/a-poster-sized-on-the-toolbar-resized-at-every-scroll.md).
 
 Safari honours it from iOS 27.3 (MDN browser-compat-data 8.1.9, read
-2026-11-15). Below that, only pragma copes, in JavaScript:
-`visual-viewport.adapter.ts` for its sheets and `keyboard-reveal.adapter.ts`
-for its fields. Do not copy them into another app, and never place a fixed bar
-from `visualViewport`: after a bounce or a return to the app its figures match
-no screen, and pragma's tab bar followed them off it. Place the bar with
-`bottom: 0` and hide it while typing. See
+2026-11-15). Below that, pragma's sheets pad themselves above the keyboard with
+the `--visual-viewport-height` React Aria keeps on their overlay, and
+`keyboard-reveal.adapter.ts` brings its fields into view. Never place a fixed bar
+from `visualViewport`, which `borso/no-visual-viewport-in-layout` refuses: after a
+bounce or a return to the app its figures match no screen, and pragma's tab bar
+followed them off it. Place the bar with `pinned bottom-0` and hide it while typing. See
 [`../dantotsus/the-tab-bar-moved-by-the-script-that-placed-it.md`](../dantotsus/the-tab-bar-moved-by-the-script-that-placed-it.md).
 
 Chromium here opens no keyboard and has no rubber-band bounce, so these states

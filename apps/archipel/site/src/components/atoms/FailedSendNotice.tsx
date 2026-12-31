@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 export function FailedSendNotice() {
   const { t } = useTranslation('lobby');
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-0 z-40 flex justify-center pt-safe">
+    <div className="pointer-events-none pinned inset-x-0 top-0 z-40 flex justify-center pt-safe">
       <p
         role="alert"
         className="animate-pop bg-panel-face text-no shadow-panel mx-3 mt-2 rounded-full px-3 py-1 text-sm"

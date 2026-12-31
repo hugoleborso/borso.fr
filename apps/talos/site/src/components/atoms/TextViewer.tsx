@@ -25,7 +25,7 @@ export function TextViewer({
     <dialog
       ref={openAsModalDialog}
       aria-label={title}
-      className="fixed inset-0 m-0 p-0 w-full max-w-none h-dvh max-h-none open:flex flex-col border-0 bg-surface sm:bg-bg text-ink"
+      className="pinned inset-0 m-0 p-0 w-full max-w-none h-dvh max-h-none open:flex flex-col border-0 bg-surface sm:bg-bg text-ink"
       onPointerDown={(event) => event.stopPropagation()}
       onCancel={(event) => {
         event.preventDefault();

@@ -36,7 +36,7 @@ describe('PageHeader', () => {
   it('stays pinned at the top while the page scrolls', () => {
     const header = renderHeader(<PageHeader title="Members" />);
     expect(header.hasAttribute('data-page-header')).toBe(true);
-    expect(header.classList.contains('fixed')).toBe(true);
+    expect(header.classList.contains('pinned')).toBe(true);
     expect(header.classList.contains('top-(--failure-notice-height,0px)')).toBe(true);
   });
 

@@ -41,4 +41,8 @@ describe('composeClassName', () => {
       );
     },
   );
+
+  it('takes pinned for a position, so a later sticky replaces it', () => {
+    expect(composeClassName('pinned lg:sticky', 'sticky')).toBe('lg:sticky sticky');
+  });
 });

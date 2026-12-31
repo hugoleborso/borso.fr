@@ -33,10 +33,12 @@ describe('stylesheet-contents', () => {
     expect(result).toContain('apps/demo ships more than one stylesheet');
   });
 
-  it('refuses an application that lets its large texts leave their box', () => {
+  it('refuses an application that never starts what its classes need', () => {
     const files = { 'app.css': STYLESHEET, 'main.tsx': 'createRoot(root).render(<App />);' };
     expect(checkApplication(files)).toContain('main.tsx never calls keepLargeTextInItsBox');
-    const kept = { ...files, 'main.tsx': `keepLargeTextInItsBox();\n${files['main.tsx']}` };
+    expect(checkApplication(files)).toContain('main.tsx never calls followPageSlide');
+    const starts = 'keepLargeTextInItsBox();\nfollowPageSlide();';
+    const kept = { ...files, 'main.tsx': `${starts}\n${files['main.tsx']}` };
     expect(checkApplication(kept)).toBe('');
   });
 

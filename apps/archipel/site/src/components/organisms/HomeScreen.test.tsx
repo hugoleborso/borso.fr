@@ -145,9 +145,9 @@ describe('HomeScreen', () => {
     const sheet = document.querySelector('[role="dialog"]');
     const layer = sheet?.parentElement;
     expect(layer?.hasAttribute('data-sheet')).toBe(true);
-    expect(layer?.className.split(' ')).toEqual(expect.arrayContaining(['fixed', 'inset-0']));
+    expect(layer?.className.split(' ')).toEqual(expect.arrayContaining(['pinned', 'inset-0']));
     expect(layer?.firstElementChild?.className.split(' ')).toEqual(
-      expect.arrayContaining(['fixed', 'inset-0', 'bg-scrim']),
+      expect.arrayContaining(['pinned', 'inset-0', 'bg-scrim']),
     );
   });
 

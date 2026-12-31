@@ -48,7 +48,7 @@ export function OpeningOverlay(): JSX.Element | null {
     <div
       aria-hidden="true"
       data-testid="opening"
-      className="fixed inset-0 z-50 overflow-hidden motion-reduce:hidden"
+      className="pinned inset-0 z-50 overflow-hidden motion-reduce:hidden"
       onClick={finish}
       onAnimationStart={aimAtDock}
       onAnimationEnd={finishOnLanding}

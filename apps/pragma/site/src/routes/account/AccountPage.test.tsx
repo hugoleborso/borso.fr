@@ -66,7 +66,7 @@ describe('the account page', () => {
     await renderAccountPage();
     const header = screen.getByRole('heading', { level: 1, name: 'Account' }).closest('header');
     if (header === null) throw new Error('no page header');
-    expect(header.classList.contains('fixed')).toBe(true);
+    expect(header.classList.contains('pinned')).toBe(true);
     expect(within(header).getByRole('link', { name: 'Band' }).getAttribute('href')).toBe('/band');
     expect(
       within(header)

@@ -17,7 +17,7 @@ export interface OfflinePillPlace {
 const PAGE_SELECTOR = 'main';
 const HEADER_SELECTOR = '[data-page-header]';
 const CONTROL_SELECTOR = 'a, button, input, select, textarea, [role=tab], :empty';
-const PILL_CLASS = 'absolute z-20 pointer-events-none group/pill data-[on-page]:fixed';
+const PILL_CLASS = 'absolute z-20 pointer-events-none group/pill data-[on-page]:pinned';
 const ON_PAGE_ATTRIBUTE = 'data-on-page';
 const CONTENT_CHANGES = { childList: true, subtree: true, characterData: true } as const;
 

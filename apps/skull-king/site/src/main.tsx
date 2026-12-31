@@ -1,5 +1,6 @@
 import './observability/error-reporting.setup';
 import { keepLargeTextInItsBox } from '@borso/shared/fitted-text/fitted-text';
+import { followPageSlide } from '@borso/shared/page-slide/page-slide';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -17,6 +18,7 @@ const GAME_STATE_STALE_TIME_MS = 2_000;
 const queryClient = buildQueryClient({ staleTime: GAME_STATE_STALE_TIME_MS, retry: 1 });
 
 keepLargeTextInItsBox();
+followPageSlide();
 
 // @FollowsBlueprint site-entrypoint
 const rootElement = document.getElementById('root');

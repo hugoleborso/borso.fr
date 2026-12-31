@@ -119,7 +119,7 @@ describe('SettingsScreen', () => {
     openRules();
     expect(showModal).toHaveBeenCalledOnce();
     const viewer = document.querySelector('dialog');
-    expect(viewer?.className.split(' ')).toEqual(expect.arrayContaining(['fixed', 'inset-0']));
+    expect(viewer?.className.split(' ')).toEqual(expect.arrayContaining(['pinned', 'inset-0']));
     expect(viewer?.querySelector('h1')?.textContent).toBe(i18next.t('common:settings.rules.title'));
     const text = viewer?.querySelector('[data-text-viewer]');
     expect(text?.querySelectorAll('li')).toHaveLength(7);

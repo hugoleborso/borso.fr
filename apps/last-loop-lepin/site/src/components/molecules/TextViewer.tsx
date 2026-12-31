@@ -4,7 +4,7 @@ import { openAsModalDialog } from '@borso/shared/modal-dialog/modal-dialog';
 import { Icon } from '../atoms/Icon';
 
 const DIALOG_CLASS =
-  'fixed inset-0 m-0 flex h-full max-h-none w-full max-w-none flex-col border-0 bg-bg p-0 text-ink backdrop:bg-transparent';
+  'pinned inset-0 m-0 flex h-full max-h-none w-full max-w-none flex-col border-0 bg-bg p-0 text-ink backdrop:bg-transparent';
 
 const CLOSE_ICON_SIZE_PX = 24;
 

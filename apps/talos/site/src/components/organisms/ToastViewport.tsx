@@ -18,7 +18,8 @@ function dismissingFirst(action: ToastAction): ToastAction {
 }
 
 const PAGE_PLACE_CLASS_NAME =
-  'fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] [body:has([data-docked-composer])_&]:bottom-[calc(8.5rem+max(8px,env(safe-area-inset-bottom)))]';
+  // eslint-disable-next-line borso/fixed-is-pinned -- tells what just happened, typing or not
+  'pinned inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] [body:has([data-docked-composer])_&]:bottom-[calc(8.5rem+max(8px,env(safe-area-inset-bottom)))]';
 
 const DIALOG_PLACE_CLASS_NAME =
   'sticky top-0 order-first shrink-0 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2';

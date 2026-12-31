@@ -392,9 +392,9 @@ describe('FailureNotice', () => {
     const view = render(around(client, scene));
     await screen.findByText(READ_FAILED);
     expect(readAlerts()).toEqual([READ_FAILED]);
-    expect(screen.getByRole('alert').closest('.fixed')).toBeNull();
+    expect(screen.getByRole('alert').closest('.pinned')).toBeNull();
     view.rerender(around(client, <SongsScreen read={refuseRead} />));
-    await waitFor(() => expect(screen.getByRole('alert').closest('.fixed')).not.toBeNull());
+    await waitFor(() => expect(screen.getByRole('alert').closest('.pinned')).not.toBeNull());
     expect(readAlerts()).toEqual([READ_FAILED]);
   });
 

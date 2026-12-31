@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import '@borso/shared/styles/type-scale';
+@import '@borso/shared/styles/pinned';
 
 @theme static {
   --color-*: initial;

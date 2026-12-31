@@ -21,7 +21,7 @@ import { SelfPunchBody } from './SelfPunchBodies';
 const NO_RELAY_MEMBERS: readonly TeamMemberDto[] = [];
 
 const DIALOG_CLASS =
-  'fixed inset-0 m-0 flex h-full max-h-none w-full max-w-none items-end justify-center border-0 bg-scrim p-0 backdrop:bg-transparent sm:items-center';
+  'pinned inset-0 m-0 flex h-full max-h-none w-full max-w-none items-end justify-center border-0 bg-scrim p-0 backdrop:bg-transparent sm:items-center';
 
 interface SelfPunchModalProps {
   readonly runner: RankedRunnerDto;

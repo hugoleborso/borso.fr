@@ -14,7 +14,7 @@ const LAYER_CLASS_BY_TONE = {
 
 const LAYER_CLASS_BY_REACH = {
   parent: 'absolute inset-0',
-  screen: 'fixed inset-0',
+  screen: 'pinned inset-0',
 } as const satisfies Record<DismissLayerReach, string>;
 
 interface DismissLayerProps {

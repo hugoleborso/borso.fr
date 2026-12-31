@@ -1,0 +1,47 @@
+@custom-variant while-typing {
+  @media (pointer: coarse) {
+    html:is(
+        [data-press-while-typing],
+        :has(
+          :is(
+            input:not(
+              [type='checkbox'],
+              [type='radio'],
+              [type='range'],
+              [type='button'],
+              [type='submit'],
+              [type='reset'],
+              [type='file'],
+              [type='color']
+            ),
+            textarea,
+            [contenteditable='true']
+          ):focus
+        )
+      )
+      & {
+      @slot;
+    }
+  }
+}
+
+@utility pinned {
+  position: fixed;
+  translate: var(--slide-taken-back, var(--page-slide, none));
+
+  @variant while-typing {
+    translate: none;
+  }
+
+  & > :not(:modal) {
+    --slide-taken-back: none;
+  }
+}
+
+@layer base {
+  :modal {
+    --slide-taken-back: initial;
+
+    translate: var(--page-slide, none);
+  }
+}

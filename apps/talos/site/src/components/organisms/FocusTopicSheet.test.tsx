@@ -145,7 +145,7 @@ describe('the sheet of a focus topic, when the network refuses the change of a t
     const alert = await within(getFocusSheet()).findByRole('alert');
     const place = alert.closest('[aria-live]');
     expect(place?.classList.contains('order-first')).toBe(true);
-    expect(place?.classList.contains('fixed')).toBe(false);
+    expect(place?.classList.contains('pinned')).toBe(false);
   });
 
   it('gives back the text and the date of a refused edit, to be sent again', async () => {

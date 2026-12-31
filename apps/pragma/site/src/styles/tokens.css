@@ -1,32 +1,6 @@
 @import 'tailwindcss';
 @import '@borso/shared/styles/type-scale';
-
-@custom-variant while-typing {
-  @media (pointer: coarse) {
-    html:is(
-        [data-press-while-typing],
-        :has(
-          :is(
-            input:not(
-              [type='checkbox'],
-              [type='radio'],
-              [type='range'],
-              [type='button'],
-              [type='submit'],
-              [type='reset'],
-              [type='file'],
-              [type='color']
-            ),
-            textarea,
-            [contenteditable='true']
-          ):focus
-        )
-      )
-      & {
-      @slot;
-    }
-  }
-}
+@import '@borso/shared/styles/pinned';
 
 @custom-variant computer-with-strip {
   @media (width >= 40rem) and (height < 48rem) {
@@ -284,7 +258,6 @@
 @layer base {
   :root {
     color-scheme: light dark;
-    --visual-viewport-bottom-gap: 0px;
     --screen-height: calc(100svh - var(--failure-notice-height, 0px));
     --below-page-header: calc(var(--page-header-height, 0px) + var(--failure-notice-height, 0px));
   }

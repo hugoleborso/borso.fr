@@ -109,7 +109,7 @@ export function Menu({
         aria-label={label}
         placement={placement}
         offset={GAP_BELOW_THE_BUTTON_PX}
-        className="before:pointer-events-none before:fixed before:inset-0 before:-z-10 before:bg-scrim"
+        className="before:pointer-events-none before:pinned before:inset-0 before:-z-10 before:bg-scrim"
       >
         <MenuList
           aria-label={label}

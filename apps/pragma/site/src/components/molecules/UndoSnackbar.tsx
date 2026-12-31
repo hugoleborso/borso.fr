@@ -8,7 +8,7 @@ export interface UndoSnackbarProps {
 }
 
 const SNACKBAR_CLASS =
-  'fixed inset-x-4 bottom-[calc(8.5rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-md ' +
+  'pinned inset-x-4 bottom-[calc(8.5rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-md ' +
   'items-center gap-3 rounded-lg border border-rule-strong bg-raised py-2 pr-2 pl-4 text-meta ' +
   'text-ink shadow-overlay ' +
   'lg:bottom-24';

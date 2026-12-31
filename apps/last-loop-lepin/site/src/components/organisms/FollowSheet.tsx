@@ -26,7 +26,7 @@ import { filterRunnerList } from './runner-list.core';
 const CLOSE_ICON_SIZE_PX = 24;
 
 const DIALOG_CLASS =
-  'fixed inset-0 m-0 flex h-full max-h-none w-full max-w-none items-end justify-center border-0 bg-scrim p-0 backdrop:bg-transparent sm:items-center';
+  'pinned inset-0 m-0 flex h-full max-h-none w-full max-w-none items-end justify-center border-0 bg-scrim p-0 backdrop:bg-transparent sm:items-center';
 
 const ROW_TONE = { followed: 'bg-sky', 'not-followed': '' } as const;
 const AVATAR_TONE = { followed: 'bg-rust', 'not-followed': 'bg-forest' } as const;

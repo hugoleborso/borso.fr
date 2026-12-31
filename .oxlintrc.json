@@ -586,6 +586,13 @@
       }
     },
     {
+      "files": ["apps/*/site/**/*.{ts,tsx}", "packages/shared/**/*.{ts,tsx}"],
+      "rules": {
+        "borso/fixed-is-pinned": "error",
+        "borso/no-visual-viewport-in-layout": "error"
+      }
+    },
+    {
       "files": ["apps/pragma/site/src/**/*.{ts,tsx}"],
       "rules": {
         "borso/no-arbitrary-tailwind-value": "error",

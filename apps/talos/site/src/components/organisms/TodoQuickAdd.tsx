@@ -33,7 +33,8 @@ export function TodoQuickAdd({ list, placeholder }: TodoQuickAddProps): JSX.Elem
   return (
     <div
       data-docked-composer
-      className="fixed inset-x-0 z-30 bottom-[calc(4.5rem+max(8px,env(safe-area-inset-bottom)))] px-3 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))]"
+      // eslint-disable-next-line borso/fixed-is-pinned -- holds the field being typed in
+      className="pinned inset-x-0 z-30 while-typing:bottom-2 bottom-[calc(4.5rem+max(8px,env(safe-area-inset-bottom)))] px-3 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))]"
     >
       <form
         className="max-w-[616px] mx-auto flex items-center gap-1.5 p-1.5 rounded-lg border border-line bg-surface-raised shadow-2"

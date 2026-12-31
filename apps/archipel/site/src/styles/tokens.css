@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import '@borso/shared/styles/type-scale';
+@import '@borso/shared/styles/pinned';
 @import '@fontsource/paytone-one/400.css';
 @import '@fontsource/oxanium/800.css';
 @import '@fontsource/figtree/400.css';

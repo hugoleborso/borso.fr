@@ -244,7 +244,7 @@ describe('a screen lower than the phone in Safari', () => {
 
   it('scrolls the menu of a long press instead of cutting its first rows', () => {
     const menu = SOURCES.find(([file]) => file.endsWith('/ActionSheet.tsx'))?.[1] ?? '';
-    expect(menu).toMatch(/'fixed inset-0 [^']*\boverflow-y-auto\b/u);
+    expect(menu).toMatch(/'pinned inset-0 [^']*\boverflow-y-auto\b/u);
     expect(menu).toMatch(/'relative shrink-0 mt-auto /u);
   });
 });

@@ -1,6 +1,7 @@
 import './observability/error-reporting.setup';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { keepLargeTextInItsBox } from '@borso/shared/fitted-text/fitted-text';
+import { followPageSlide } from '@borso/shared/page-slide/page-slide';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RootPage } from './routes/RootPage';
@@ -12,6 +13,7 @@ import './styles/tokens.css';
 import { registerServiceWorker } from '@borso/shared/service-worker/service-worker';
 
 keepLargeTextInItsBox();
+followPageSlide();
 
 // @FollowsBlueprint site-entrypoint
 const rootElement = document.getElementById('root');

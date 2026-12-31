@@ -134,7 +134,7 @@ describe('screens-fit-safari', () => {
     render(
       <HomeScreenHint title="Alertes" steps={['Partager']} closeLabel="x" onClose={onClose} />,
     );
-    expect(screen.getByRole('dialog', { name: 'Alertes' }).className).toContain('fixed inset-0');
+    expect(screen.getByRole('dialog', { name: 'Alertes' }).className).toContain('pinned inset-0');
   });
 
   it('1. shrinks the gaps of a page before anything else', () => {
@@ -271,10 +271,10 @@ describe('screens-fit-safari', () => {
   it('3. shows every week of the calendar, at the foot of the window', () => {
     const { normal, compact } = CALENDAR_POPOVER_CLASS_BY_DENSITY;
     expect(normal.split(' ')).toEqual(
-      expect.arrayContaining(['foot:fixed!', 'foot:bottom-2!', 'max-h-none!']),
+      expect.arrayContaining(['foot:pinned!', 'foot:bottom-2!', 'max-h-none!']),
     );
     expect(compact.split(' ')).toEqual(
-      expect.arrayContaining(['low:fixed!', 'low:bottom-2!', 'max-h-none!']),
+      expect.arrayContaining(['low:pinned!', 'low:bottom-2!', 'max-h-none!']),
     );
     expect(listShortClasses(CALENDAR_DAY_CLASS)).toEqual([]);
   });

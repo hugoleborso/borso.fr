@@ -152,6 +152,16 @@ and `lg:` for wider screens. See
   borsouvertures scrolls a `div` inside a page locked by `overflow: hidden`
   instead, because iOS lays a `fixed` bar out late after a turn of the phone when
   the page is open edge to edge, as an installed app is.
+- `oxlint:borso/fixed-is-pinned` rejects `fixed` in every site. Write `pinned`, from
+  `@borso/shared/styles/pinned`, with the same `inset`, `top` or `bottom`. A `fixed`
+  element ends at the page's height, minus its own `bottom`, minus
+  `visualViewport.offsetTop`. iOS slides the page that way whenever it believes a
+  keyboard is open, even one of another app, and `pinned` gives the slide back. The
+  rule also rejects a full-width bottom bar without `while-typing:hidden`.
+- `oxlint:borso/no-visual-viewport-in-layout` rejects `visualViewport` and a
+  `--visual-viewport-*` class in every site. `visualViewport.height` is the page minus
+  the last keyboard iOS announced, never the height of the screen. A sheet alone
+  follows the keyboard, through the height React Aria keeps on its overlay.
 - `oxlint:borso/no-arbitrary-tailwind-value (pragma/site)` rejects a
   `text-[`, `bg-[`, `rounded-[` or `shadow-[` class and a raw hex, `rgb(`,
   `rgba(` or `hsl(` colour in a class string, a `*_CLASS` constant, a

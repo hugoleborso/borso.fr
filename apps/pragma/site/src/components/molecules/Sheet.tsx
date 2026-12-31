@@ -34,7 +34,7 @@ const FOOTER_CLASS =
   'cramped-room:group-has-[[data-scrolls-when-cramped]]/dialog:bottom-0 ' +
   'cramped-room:group-has-[[data-scrolls-when-cramped]]/dialog:bg-raised';
 const SCRIM_CLASS =
-  'fixed inset-0 z-50 flex flex-col bg-scrim ' +
+  'pinned inset-0 z-50 flex flex-col bg-scrim ' +
   'pt-[calc(var(--top-inset)+var(--failure-notice-height,0px))]';
 const DIALOG_CLASS =
   'group/dialog flex min-h-0 flex-auto flex-col outline-none ' +
