@@ -43,7 +43,7 @@ It ends in two ways:
 - `ready-for-the-operator`, with the last commit, one `kaizen.json` and commit per group, and the groups set aside in `stuck`. Bring it onto the branch with `git merge --ff-only`.
 - `stopped`, when no group is left or an agent gave no answer. Run it again with `resumeFromRunId`. When the script changed since, pass the `groups` of its journal instead, with `isWritten` and `refused`. Pass one group at a time when he watches the tokens.
 
-A group is set aside when the tester refuses it twice. Once shown, rename the session « [Bloqué] <reason> », and tell him which checkpoint broke. It is a friction of the next kaizen.
+A group is set aside when its tester or second challenge refuses it twice. Then rename the session « [Bloqué] <reason> », and tell him which checkpoint broke. Log it as friction.
 
 A solution as large as a feature goes through `/route`, for every application.
 
