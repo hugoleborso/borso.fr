@@ -1,6 +1,7 @@
+import postgres from 'postgres';
 import { describe, expect, it, vi } from 'vitest';
 import { sendingNothingOnClosedConnections } from './closed-connection.adapter';
-import { isConflictAbort } from './conflict-abort.core';
+import { isConflictAbort, type TransactionStatement } from './conflict-abort.core';
 
 const CLOSED = new Error('write CONNECTION_CLOSED');
 const OUTDATED = Object.assign(new Error('schema has been updated (OC001)'), { code: '40001' });
@@ -9,9 +10,13 @@ const ABORTED = Object.assign(new Error('current transaction is aborted'), { cod
 type Work = (transaction: FakeTransaction) => unknown;
 
 interface FakeTransaction {
-  readonly unsafe: (statement: string) => Promise<string>;
+  readonly unsafe: (statement: string) => TransactionStatement<string, string>;
   readonly savepoint: (name: string, work: Work) => Promise<unknown>;
   readonly file: (path: string) => Promise<string>;
+}
+
+async function answerOf(statement: PromiseLike<string>): Promise<string> {
+  return await statement;
 }
 
 async function letEverythingSettle(): Promise<void> {
@@ -33,24 +38,33 @@ function openFakeClient() {
       throw error;
     }
   };
+  const run = async (statement: string): Promise<string> => {
+    sent.push(statement);
+    await letEverythingSettle();
+    if (isAborted) throw ABORTED;
+    if (statement === 'outdated') {
+      isAborted = true;
+      throw OUTDATED;
+    }
+    if (statement === 'refused') throw new Error('refused by a rule');
+    if (statement === 'closed') {
+      setImmediate(() => {
+        for (const end of endings) end(CLOSED);
+      });
+      throw CLOSED;
+    }
+    return await Promise.resolve(`rows of ${statement}`);
+  };
   const transaction: FakeTransaction = {
     file: vi.fn(),
-    unsafe: async (statement) => {
-      sent.push(statement);
-      await letEverythingSettle();
-      if (isAborted) throw ABORTED;
-      if (statement === 'outdated') {
-        isAborted = true;
-        throw OUTDATED;
-      }
-      if (statement === 'refused') throw new Error('refused by a rule');
-      if (statement === 'closed') {
-        setImmediate(() => {
-          for (const end of endings) end(CLOSED);
-        });
-        throw CLOSED;
-      }
-      return await Promise.resolve(`rows of ${statement}`);
+    unsafe: (statement) => {
+      const answer = run(statement);
+      return Object.assign(answer, {
+        values: async () => `${await answer} as values`,
+        cancel: () => {
+          sent.push(`cancel ${statement}`);
+        },
+      });
     },
     savepoint: async (_name, work) => await scope(work, 'release', 'rollback to'),
   };
@@ -88,6 +102,44 @@ describe('sendingNothingOnClosedConnections', () => {
     expect(sent).toStrictEqual(['begin read only', 'commit']);
   });
 
+  it('hands a statement that is awaited, read as values or cancelled, and nothing else postgres.js offers', async () => {
+    const statement = postgres('postgres://nobody@127.0.0.1:1/nothing').unsafe('select 1');
+    const offered = new Set([
+      ...Object.keys(statement),
+      ...Object.getOwnPropertyNames(Object.getPrototypeOf(statement)),
+      ...Object.getOwnPropertyNames(Promise.prototype),
+    ]);
+    const handed: object[] = [];
+    const client = sendingNothingOnClosedConnections({
+      begin: async (work: (given: { unsafe: () => object }) => unknown) =>
+        await work({ unsafe: () => statement }),
+    });
+
+    await client.begin(({ unsafe }) => {
+      handed.push(unsafe());
+    });
+
+    expect([...offered]).toEqual(
+      expect.arrayContaining(['cursor', 'readable', 'writable', 'reject']),
+    );
+    expect(new Set(Reflect.ownKeys(handed[0] ?? {}))).toEqual(
+      new Set(['cancel', 'then', 'values']),
+    );
+  });
+
+  it('answers a statement as values, and cancels one', async () => {
+    const { client, sent } = openFakeClient();
+
+    const answer = client.begin('read only', async ({ unsafe }) => {
+      const statement = unsafe('a');
+      statement.cancel();
+      return await statement.values();
+    });
+
+    await expect(answer).resolves.toBe('rows of a as values');
+    expect(sent).toStrictEqual(['begin read only', 'a', 'cancel a', 'commit']);
+  });
+
   it('refuses a tagged template inside a transaction', async () => {
     const send = vi.fn<(statement: TemplateStringsArray) => unknown>();
     const transaction = Object.assign(send, { unsafe: vi.fn(), savepoint: vi.fn() });
@@ -104,8 +156,10 @@ describe('sendingNothingOnClosedConnections', () => {
   it('refuses a statement and a nested part of a transaction kept after its commit', async () => {
     const { client, sent } = openFakeClient();
     const kept: FakeTransaction[] = [];
+    const sentLater: TransactionStatement<string, string>[] = [];
     await client.begin('read write', async (transaction) => {
       kept.push(transaction);
+      sentLater.push(transaction.unsafe('a'));
     });
 
     const ended = 'this transaction has ended, so it sends nothing';
@@ -113,7 +167,11 @@ describe('sendingNothingOnClosedConnections', () => {
     await expect(kept[0]?.savepoint('late', async () => await Promise.resolve())).rejects.toThrow(
       ended,
     );
-    expect(sent).toStrictEqual(['begin read write', 'commit']);
+    await expect(Promise.all(sentLater)).rejects.toThrow(ended);
+    await expect(
+      Promise.all(sentLater.map(async (statement) => await statement.values())),
+    ).rejects.toThrow(ended);
+    expect(sent).toStrictEqual(['begin read write', 'a', 'commit']);
   });
 
   it('rolls back a transaction whose statement failed on an open connection', async () => {
@@ -141,18 +199,24 @@ describe('sendingNothingOnClosedConnections', () => {
     [
       'is sent again by its author',
       async ({ unsafe }: FakeTransaction) =>
-        await unsafe('outdated').catch(async () => await unsafe('again')),
+        await answerOf(unsafe('outdated')).catch(async () => await unsafe('again')),
     ],
     [
       'is hidden by another error',
       async ({ unsafe }: FakeTransaction) =>
-        await unsafe('outdated').catch(() => {
+        await answerOf(unsafe('outdated')).catch(() => {
           throw new Error('game-not-found');
         }),
     ],
     [
       'is swallowed',
-      async ({ unsafe }: FakeTransaction) => await unsafe('outdated').catch(() => 'swallowed'),
+      async ({ unsafe }: FakeTransaction) =>
+        await answerOf(unsafe('outdated')).catch(() => 'swallowed'),
+    ],
+    [
+      'is swallowed while read as values',
+      async ({ unsafe }: FakeTransaction) =>
+        await answerOf(unsafe('outdated').values()).catch(() => 'swallowed'),
     ],
     [
       'is swallowed around a nested part',
@@ -192,7 +256,7 @@ describe('sendingNothingOnClosedConnections', () => {
     ],
     [
       'a statement whose failure is caught',
-      async ({ unsafe }: FakeTransaction) => await unsafe('closed').catch(() => 'caught'),
+      async ({ unsafe }: FakeTransaction) => await answerOf(unsafe('closed')).catch(() => 'caught'),
     ],
   ])('sends nothing more once the connection closed during %s', async (_name, work) => {
     const { client, sent } = openFakeClient();
@@ -208,7 +272,7 @@ describe('sendingNothingOnClosedConnections', () => {
     const refused = vi.fn();
 
     const running = client.begin('read write', async ({ unsafe }) => {
-      await unsafe('closed').catch(() => null);
+      await answerOf(unsafe('closed')).catch(() => null);
       await letEverythingSettle();
       try {
         await unsafe('later');

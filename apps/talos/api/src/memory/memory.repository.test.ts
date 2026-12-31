@@ -96,4 +96,10 @@ describe('memory repositories', () => {
       runReadOnlyQuery("INSERT INTO memory_verb VALUES ('ami_de', '', 'short')", 10_000),
     ).rejects.toMatchObject({ code: '25006' });
   });
+
+  it('cancels a statement that outlives its timeout', async () => {
+    await expect(runReadOnlyQuery('SELECT pg_sleep(20)', 50)).rejects.toMatchObject({
+      code: '57014',
+    });
+  });
 });

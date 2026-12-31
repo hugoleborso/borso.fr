@@ -4,7 +4,13 @@
 
 import { DsqlSigner } from '@aws-sdk/dsql-signer';
 import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
-import postgres, { type Row, type RowList, type Sql, type TransactionSql } from 'postgres';
+import postgres, {
+  type PendingQuery,
+  type Row,
+  type RowList,
+  type Sql,
+  type TransactionSql,
+} from 'postgres';
 import { measureOutboundCall } from '../../observability/wide-event.adapter';
 import {
   buildDsqlClientOptions,
@@ -18,6 +24,7 @@ import {
   retryingConflictAbortsOf,
   type RetriedStatement,
   type SingleConnection,
+  type TransactionStatement,
 } from './conflict-abort.core';
 
 const DATABASE_DEPENDENCY = 'database';
@@ -27,7 +34,9 @@ const SECONDS_TO_CLOSE = 1;
 type Schema = Record<string, unknown>;
 
 interface RetriedTransaction {
-  readonly unsafe: TransactionSql['unsafe'];
+  readonly unsafe: (
+    ...statement: Parameters<TransactionSql['unsafe']>
+  ) => TransactionStatement<RowList<Row[]>, Awaited<ReturnType<PendingQuery<Row[]>['values']>>>;
 }
 
 export interface RetriedClient {
@@ -122,7 +131,7 @@ function openDatabase<AppSchema extends Schema>(
  * @Blueprint database-client
  * @BlueprintName Database Client Singleton
  * @BlueprintUsage Use for the one `client.ts` a repository imports to reach the database, which hands the schema of the application to the shared reader.
- * @BlueprintDescription Builds the Drizzle client once per process and caches it, choosing the DSQL connection when the endpoint and schema variables are set and the plain `DATABASE_URL` otherwise. The DSQL password is a callback rather than a value, so the signer mints a fresh token per connection instead of one that expires with the container. `ExecutorOf` widens the client to include a transaction handle, which is how a repository runs the same query inside or outside a transaction. Every statement and every transaction Aurora DSQL refuses (40001) runs again, a transaction whole, because a refused one committed nothing. A transaction is judged on the first refusal the database gave it, before its commit, so an error the application catches, replaces or answers with a retry of its own hides nothing. A write that lost to another write (OC000) waits 100, 200, 400 then 800 ms for the other one to end. A schema change (OC001) needs no wait, because the refusal belongs to the connection: each one opened before the change refuses its next statement once, however long ago the change ended. So the statement runs again at once, and after a second outdated connection on one opened for it, which holds the new schema. The `$client` it hands out holds `unsafe`, `begin`, `options` and `end` alone: every other way postgres.js sends a statement, such as a tagged template, `file` or `reserve`, leaves through the pool without that retry, so it is absent from the type and from the object. Both clients turn `fetch_types` off, because postgres.js otherwise sends one `pg_catalog` query on every new connection to learn the array types, 313 ms of a 716 ms first connection on DSQL; the price is that an array comes back as its text form, so an application whose schema holds arrays passes the types that read them.
+ * @BlueprintDescription Builds the Drizzle client once per process and caches it, choosing the DSQL connection when the endpoint and schema variables are set and the plain `DATABASE_URL` otherwise. The DSQL password is a callback rather than a value, so the signer mints a fresh token per connection instead of one that expires with the container. `ExecutorOf` widens the client to include a transaction handle, which is how a repository runs the same query inside or outside a transaction. Every statement and every transaction Aurora DSQL refuses (40001) runs again, a transaction whole, because a refused one committed nothing. A transaction is judged on the first refusal the database gave it, before its commit, so an error the application catches, replaces or answers with a retry of its own hides nothing. A write that lost to another write (OC000) waits 100, 200, 400 then 800 ms for the other one to end. A schema change (OC001) needs no wait, because the refusal belongs to the connection: each one opened before the change refuses its next statement once, however long ago the change ended. So the statement runs again at once, and after a second outdated connection on one opened for it, which holds the new schema. The `$client` it hands out holds `unsafe`, `begin`, `options` and `end` alone: every other way postgres.js sends a statement, such as a tagged template, `file` or `reserve`, leaves through the pool without that retry, so it is absent from the type and from the object. A statement of a transaction can be awaited, read with `values` or stopped with `cancel`, and nothing else: the page by page `cursor` and the streams `readable` and `writable` hand a refusal to the caller without the client hearing it. Both clients turn `fetch_types` off, because postgres.js otherwise sends one `pg_catalog` query on every new connection to learn the array types, 313 ms of a 716 ms first connection on DSQL; the price is that an array comes back as its text form, so an application whose schema holds arrays passes the types that read them.
  */
 export function buildDatabaseReader<AppSchema extends Schema>(
   schema: AppSchema,

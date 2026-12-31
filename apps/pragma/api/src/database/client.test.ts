@@ -45,6 +45,32 @@ describe('a pool whose every connection missed a schema change (back-e2e)', () =
     expect(rows[0]).toEqual({ answer: 1 });
   });
 
+  it('hands a statement of a transaction with no reading the client would not hear refused', async () => {
+    const offered: unknown[] = [];
+    await getDatabase().$client.begin('read only', async (transaction) => {
+      const statement = transaction.unsafe(READ_AS_DSQL);
+      offered.push(
+        // @ts-expect-error -- the pages of `cursor` hand a refusal to their reader alone
+        statement.cursor,
+        // @ts-expect-error -- the stream of `readable` hands a refusal to its reader alone
+        statement.readable,
+        // @ts-expect-error -- the stream of `writable` hands a refusal to its writer alone
+        statement.writable,
+        // @ts-expect-error -- the values of a statement can be awaited, and hold no `cursor`
+        statement.values().cursor,
+      );
+    });
+    expect(offered).toEqual([undefined, undefined, undefined, undefined]);
+  });
+
+  it('sends no statement of a transaction first awaited after its commit', async () => {
+    const kept: PromiseLike<unknown>[] = [];
+    await getDatabase().$client.begin('read only', async (transaction) => {
+      kept.push(transaction.unsafe(READ_AS_DSQL));
+    });
+    await expect(Promise.all(kept)).rejects.toThrow('this transaction has ended');
+  });
+
   it('starts no statement of a transaction that nobody awaits', async () => {
     const answer = await getDatabase().$client.begin('read only', async (transaction) => {
       void transaction.unsafe('not a statement');

@@ -2,11 +2,16 @@
  * @DependsOnExternal postgres.js
  */
 
-import { isConflictAbort } from './conflict-abort.core';
+import { isConflictAbort, type TransactionStatement } from './conflict-abort.core';
 
-type StatementRunner = (...statement: never[]) => Promise<unknown>;
+type StatementRunner = (...statement: never[]) => LibraryStatement;
 type Work = (transaction: OpenTransaction) => unknown;
 type WorkRunner = (...optionsThenWork: (string | Work)[]) => Promise<unknown>;
+
+interface LibraryStatement extends Promise<unknown> {
+  values(): Promise<unknown>;
+  cancel(): void;
+}
 
 interface OpenTransaction {
   readonly unsafe: StatementRunner;
@@ -29,6 +34,31 @@ async function leaveUnanswered(): Promise<never> {
 function noteFailureWithoutStarting(statement: Promise<unknown>, failures: Error[]): void {
   void Promise.prototype.then.call(statement, undefined, (error: Error) => {
     failures.push(error);
+  });
+}
+
+function onlyAwaited(
+  statement: Promise<unknown>,
+  refuseOnceEnded: () => void,
+): PromiseLike<unknown> {
+  return {
+    // eslint-disable-next-line unicorn/no-thenable -- a postgres.js statement starts once it is awaited, and Drizzle awaits it or its values(), so what stands for it must be a lazy thenable too
+    then: (onFulfilled, onRejected) => {
+      refuseOnceEnded();
+      return statement.then(onFulfilled, onRejected);
+    },
+  };
+}
+
+function handingOnlyItsAnswer(
+  statement: LibraryStatement,
+  refuseOnceEnded: () => void,
+): TransactionStatement<unknown, unknown> {
+  return Object.assign(onlyAwaited(statement, refuseOnceEnded), {
+    values: () => onlyAwaited(statement.values(), refuseOnceEnded),
+    cancel: () => {
+      statement.cancel();
+    },
   });
 }
 
@@ -73,7 +103,7 @@ function watchingItsStatements(
           refuseOnceEnded();
           const statement = target.unsafe(...parameters);
           noteFailureWithoutStarting(statement, state.failures);
-          return statement;
+          return handingOnlyItsAnswer(statement, refuseOnceEnded);
         };
       }
       if (property === 'savepoint') {

@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#261'
 fix-commits: [self]
 eradication-kind: check
-eradication-paths: [packages/shared/persistence/database/conflict-abort.core.ts, packages/shared/persistence/database/closed-connection.adapter.ts, packages/shared/persistence/database/database-reader.client.ts, packages/shared/account-handling/signing-secret.repository.ts, scripts/gates/one-client-of-dsql.gate.ts]
+eradication-paths: [packages/shared/persistence/database/conflict-abort.core.ts, packages/shared/persistence/database/closed-connection.adapter.ts, packages/shared/persistence/database/database-reader.client.ts, packages/shared/account-handling/signing-secret.repository.ts, .oxlintrc.json, scripts/gates/one-client-of-dsql.gate.ts]
 time-to-detect: days
 tags: [dsql, pragma, last-loop-lepin, deploy, concurrency, sentry]
 zone: packages/shared/persistence/database/conflict-abort.core.ts
@@ -122,7 +122,7 @@ no request failed.
 ## Eradication
 
 A retry an application writes neither sends a refused statement back through the
-pool nor hides the refusal, for three reasons.
+pool nor hides the refusal, for four reasons.
 
 - It cannot open a client. `buildDatabaseReader` is the one way to the database,
   and `one-client-of-dsql` refuses a file that loads the driver.
@@ -135,6 +135,9 @@ pool nor hides the refusal, for three reasons.
 - What it does with the error decides nothing. The client notes each failure as
   the database answers it, and judges the transaction on the first refusal,
   before the commit.
+- It has no other way to learn the refusal. A statement of a transaction holds
+  `then`, `values` and `cancel`, in its type and in the object, and `values`
+  answers something that can only be awaited.
 
 A first version of this repair handed out every member of postgres.js, and
 covered two. Ten calls each, every connection outdated, on a local Postgres
@@ -152,9 +155,9 @@ three rested on one premise: the error the work of a transaction ends with is th
 error the database gave. The code of the application sits between the two. A retry
 around one statement of a transaction met `25P02`, « current transaction is
 aborted », which took the place of `OC001`. postgres.js puts the first error back
-in that case, but only when it reads a `PostgresError`, and Drizzle wraps it. Now
-no code of the application stands between the answer of the database and the
-judgement. Ten calls each in Skull King and in Last Loop, same results in both:
+in that case, but only when it reads a `PostgresError`, and Drizzle wraps it. The
+client now notes the refusal on the promise of the statement, before the
+application reads it. Ten calls each in Skull King and in Last Loop, same results in both:
 
 | What the work does with the refusal | Before | Now |
 | --- | --- | --- |
@@ -163,6 +166,31 @@ judgement. Ten calls each in Skull King and in Last Loop, same results in both:
 | Throws an error of its own | 10 of 10 fail on that error | 10 of 10 answered |
 | Swallows it around a nested transaction that writes | answered, 10 rows kept of 20 | answered, 20 of 20 |
 | Never awaits the statement | answered, no row kept of 10 | 10 of 10 fail, saying so |
+
+That fourth repair still handed out the whole statement of postgres.js, and three
+of its members keep the refusal away from that promise. `cursor` replaces the
+`reject` of the statement (`src/query.js`, lines 94 to 101). `readable` and
+`writable` settle the promise with a stream, and the refusal then goes to the
+stream (`src/connection.js`, lines 390 to 394 and 857 to 882). Ten calls each on
+a local Postgres, every connection outdated, one row written before, the error
+caught by the author:
+
+| Member of `transaction.unsafe(…)` | Before | Now |
+| --- | --- | --- |
+| `await`, `values()` | 10 rows kept of 10 | 10 of 10 |
+| `cursor(100)` page by page, also after `values()` or `raw()` | answered, no row kept of 10 | refused by `tsc`, and not in the object |
+| `readable()` on a `copy … to stdout` | the process ends at the first refusal | refused by `tsc`, and not in the object |
+| `writable()` on a `copy … from stdin` | no answer after 60 s | refused by `tsc`, and not in the object |
+| `cursor` with a callback, `forEach`, `describe`, `raw`, `simple`, `execute`, `catch` | 10 rows kept of 10 | refused by `tsc`, and not in the object |
+| `cancel()` | carries no refusal | kept: Talos stops a statement after 10 s with it |
+| A statement created inside and first awaited after the commit | sent outside its transaction, 10 of 10 refused | « this transaction has ended, so it sends nothing » |
+
+Whether Aurora DSQL accepts `copy` was not tried. A read page by page has no
+replacement in the shared client, and no file of the repository calls `.cursor(`.
+
+A statement is no longer a `Promise` for the lint, so `no-floating-promises` now
+reads every thenable (`checkThenables`). It still refuses a statement nobody
+awaits, and found no other one in the repository.
 
 A write never runs twice where its first run may be committed. The refusal is
 thrown before the commit is sent, so postgres.js rolls back first. A refusal
@@ -194,6 +222,9 @@ no test may write another. The narrower rule of `app-registration.gate.ts` on
 
 +      throwFirstRefusal(state.failures);
 
+-          return statement;
++          return handingOnlyItsAnswer(statement, refuseOnceEnded);
+
 -      return Reflect.get(target, property, receiver);
 +      return MEMBERS_THAT_SEND_NO_STATEMENT.has(property)
 +        ? Reflect.get(target, property, receiver)
@@ -211,6 +242,9 @@ connection for one run, and `local-schema.setup.ts` never meets Aurora DSQL.
 | commits a transaction whose author sends the refused statement again | `apps/pragma/api/src/database/client.test.ts` | refused |
 | rolls back with the first refusal when it %s, and never commits | `packages/shared/persistence/database/closed-connection.adapter.test.ts` | refused |
 | fails a transaction whose refused statement nobody awaited, with an error no retry runs again | `packages/shared/persistence/database/closed-connection.adapter.test.ts` | refused |
+| hands a statement of a transaction with no reading the client would not hear refused | `apps/pragma/api/src/database/client.test.ts` | refused |
+| hands a statement that is awaited, read as values or cancelled, and nothing else postgres.js offers | `packages/shared/persistence/database/closed-connection.adapter.test.ts` | refused |
+| sends no statement of a transaction first awaited after its commit | `apps/pragma/api/src/database/client.test.ts` | refused |
 | fails only the request whose connection the database closes, and answers the next ones | `apps/pragma/api/src/database/client.test.ts` | refused |
 | holds no other way postgres.js offers to send a statement | `packages/shared/persistence/database/database-reader.client.test.ts` | refused |
 | refuses the ways round its retry, in the types and when the types are silenced | `packages/shared/persistence/database/database-reader.client.test.ts` | refused |

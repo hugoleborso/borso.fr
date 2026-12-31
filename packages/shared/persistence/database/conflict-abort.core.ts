@@ -61,6 +61,10 @@ export interface StartedStatement<Rows, Values> extends PromiseLike<Rows> {
   values(): PromiseLike<Values>;
 }
 
+export interface TransactionStatement<Rows, Values> extends StartedStatement<Rows, Values> {
+  cancel(): void;
+}
+
 type UnsafeStatementRunner = (...statement: never[]) => StartedStatement<unknown, unknown>;
 type TransactionRunner = (...transaction: never[]) => Promise<unknown>;
 
