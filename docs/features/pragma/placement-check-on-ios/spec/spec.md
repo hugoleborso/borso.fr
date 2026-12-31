@@ -21,8 +21,7 @@ The go is the standing order of the scheduled run « Main propre et Sentry », w
 3. In the same state, a tab bar left under the keyboard is still reported, with its place, the visible area and the layout height in the same coordinates.
 4. In a browser that measures boxes from the layout viewport, such as Chromium, the check answers as before.
 5. While the page bounces past its top or its bottom by more than the tolerance of 2 px, the check waits and reports nothing. The scroll that ends the bounce starts it again, so a bar still out of place is reported then.
-6. The simulator driver (`scripts/browser/iphone-run.ts`) finds a target in sight when it is, with the keyboard open and the page scrolled. It subtracted `offsetTop` from a box that iOS already counts from the visible screen.
-7. No screen changes. The bars are placed by `visual-viewport.adapter.ts`, which this change does not touch.
+6. No screen changes. The bars are placed by `visual-viewport.adapter.ts`, which this change does not touch.
 
 ## Success
 
@@ -34,3 +33,4 @@ The go is the standing order of the scheduled run « Main propre et Sentry », w
 
 - Why a phone shows a visible area of keyboard height with no field focused, as in `01d35a63`. The event cannot tell a keyboard closing from a value iOS left behind.
 - A phone that keeps an `offsetTop` past its edge with no keyboard and no further scroll. The check stays silent there until the next scroll, resize or focus.
+- The simulator driver (`scripts/browser/iphone-run.ts`), which also subtracts `offsetTop`. The same tap with the keyboard open failed on `main` ([run](https://github.com/hugoleborso/borso.fr/actions/runs/52916605045)) and with that line corrected ([run](https://github.com/hugoleborso/borso.fr/actions/runs/52916605021)), on the same Appium calibration error, so the correction showed no gain.
