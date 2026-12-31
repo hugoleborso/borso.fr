@@ -124,3 +124,7 @@ wait on a budget. If the rewrite is staged, a `no-restricted-imports` entry in
 `.oxlintrc.json` that names the two exports would stop new imports first (the
 rule is already configured there for other paths; restricting named imports from
 a relative module is untested here, inferred).
+
+| Way | Run | Result |
+| --- | --- | --- |
+| A `waitFor` or a `findBy` gives up after one second of real time, in [Pragma: 25 correct tests refuse a push instead of none](./the-tests-that-give-up-after-one-second.md) | `ConcertFriendsCard.test.tsx` starved of the processor, 2 runs of 2 fail | passes |
