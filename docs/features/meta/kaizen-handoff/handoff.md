@@ -31,3 +31,10 @@ The session that wrote this goes on working after it, and stops wherever its tok
 
 ## Progress
 
+- Step 1 is started and not on the branch, because the commit gates refuse it. The operator holds it as `pinned-in-progress.patch`, to apply on the commit that added this line. Defects known in it:
+  - `tailwind-merge` does not know `pinned`, so the header of the vote page keeps `sticky` and `pinned` together, and `VotePage.test.tsx` is red. Teach it in `class-name.utils.ts` of Pragma and Talos.
+  - Pragma reads `--visual-viewport-height`, which nothing declares there any more.
+  - The gates `blueprint-index` and `dantotsu-front-matter` refuse it too, for a reason not read yet.
+- The operator's answers of 31 December. Two agents per subject: one analyses, proposes, repairs once and implements, the other challenges and tests. After one repair, a disagreement left is written on the page. One page per subject, as soon as it is ready.
+- All the pieces are to be finished, starting with `lost-punch`, `withdrawal-time`, `database-after-deploy`, `limit-in-a-zod-schema` and `analysis-not-saved`.
+- Pull request 633 holds Pragma and the workflow, then waits for his validation before any merge. The later kaizens get their own.
