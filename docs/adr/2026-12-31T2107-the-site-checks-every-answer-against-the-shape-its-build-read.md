@@ -31,7 +31,7 @@ A site reads its API through the Hono client, which types each answer with the r
 - `+` Pragma signs its kept reads with the answers of their routes. A list that holds a part of an answer reopens in the next version when those answers did not change.
 - `-` A value added to a closed list refuses the answer on every page left open, even on a screen that would have drawn it. The member keeps what is shown and reloads.
 - `-` A hook that starts to keep another part of an unchanged answer reopens the old part. It needs a new query key.
-- `-` 385 lines of our own read types through `typescript/unstable/sync`, an interface TypeScript may change. The build then fails, and names what the compiler did not give.
+- `-` 385 lines of our own read types through `typescript/sync`, an interface TypeScript may change. It did once, from 7.0.2 to 7.1.2. The entry and one call were renamed, the tests and the type check stopped, and the answers of the 8 apps stayed the same. When it changes again the build fails, and names what the compiler did not give.
 - `-` A declared type that lies about its JSON refuses a working answer. The answers of 8 local APIs were compared with their shapes on 31 December and none was refused, but not every route answered.
 - `-` A write the API accepted can have its answer refused. The change is kept, and the member reads a failure.
 - `-` 0.3 to 4.4 KB more in each bundle, compressed, and 4 to 8 seconds more in each build on a loaded machine.
