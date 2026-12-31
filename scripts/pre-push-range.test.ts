@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 const RANGE_SCRIPT = resolve(import.meta.dirname, 'pre-push-range.sh');
 
+const PASSED_SCRIPT = resolve(import.meta.dirname, 'pre-push-passed.sh');
+
 const repositories: string[] = [];
 
 function isolatedEnvironment(): NodeJS.ProcessEnv {
@@ -41,6 +43,12 @@ function createRepository() {
   const publishMain = (): void => {
     runGit('update-ref', 'refs/remotes/origin/main', 'main');
   };
+  const recordGatedPush = (from: string): void => {
+    execFileSync(PASSED_SCRIPT, ['--record', from, runGit('rev-parse', 'HEAD'), 'knip'], {
+      cwd: directory,
+      env: isolatedEnvironment(),
+    });
+  };
   const gatedRange = (remoteSha: string): { label: string; files: string[] } => {
     const [base = '', label = ''] = execFileSync(RANGE_SCRIPT, [remoteSha], {
       cwd: directory,
@@ -55,7 +63,7 @@ function createRepository() {
   commitFiles('base', { 'shared.txt': 'one\ntwo\nthree\n' });
   publishMain();
   runGit('checkout', '-q', '-b', 'feature');
-  return { runGit, commitFiles, publishMain, gatedRange };
+  return { runGit, commitFiles, publishMain, recordGatedPush, gatedRange };
 }
 
 function nineFiles(): Record<string, string> {
@@ -78,6 +86,73 @@ describe('pre-push-range.sh', () => {
     expect(repository.gatedRange('')).toEqual({
       label: 'the whole branch since main (no remote ref for this branch yet)',
       files: ['feature.txt'],
+    });
+  });
+
+  it('gates only the new commits of a new branch name opened on a commit gated under another name', () => {
+    const repository = createRepository();
+    repository.commitFiles('feature', nineFiles());
+    repository.recordGatedPush('main');
+    repository.runGit('checkout', '-q', '-b', 'subject');
+    repository.commitFiles('more', { 'extra.txt': 'x\n' });
+
+    expect(repository.gatedRange('')).toEqual({
+      label:
+        'the commits since the last one this machine gated (no remote ref for this branch yet)',
+      files: ['extra.txt'],
+    });
+  });
+
+  it('starts from the newest of the gated commits under a new branch name', () => {
+    const repository = createRepository();
+    repository.commitFiles('feature', nineFiles());
+    repository.recordGatedPush('main');
+    const first = repository.runGit('rev-parse', 'HEAD');
+    repository.commitFiles('second push', { 'second.txt': 's\n' });
+    repository.recordGatedPush(first);
+    repository.runGit('checkout', '-q', '-b', 'subject');
+    repository.commitFiles('more', { 'extra.txt': 'x\n' });
+
+    expect(repository.gatedRange('').files).toEqual(['extra.txt']);
+  });
+
+  it('gates the whole branch when the gated commit is not under the new branch name', () => {
+    const repository = createRepository();
+    repository.commitFiles('abandoned', nineFiles());
+    repository.recordGatedPush('main');
+    repository.runGit('checkout', '-q', '-b', 'subject', 'main');
+    repository.commitFiles('feature', { 'feature.txt': 'a\n' });
+
+    expect(repository.gatedRange('')).toEqual({
+      label: 'the whole branch since main (no remote ref for this branch yet)',
+      files: ['feature.txt'],
+    });
+  });
+
+  it('gates neither main nor the gated commits when a new branch name merges main in', () => {
+    const repository = createRepository();
+    repository.commitFiles('feature', nineFiles());
+    repository.recordGatedPush('main');
+    repository.runGit('checkout', '-q', 'main');
+    repository.commitFiles('one line on main', { 'main.txt': 'm\n' });
+    repository.publishMain();
+    repository.runGit('checkout', '-q', '-b', 'subject', 'feature');
+    repository.runGit('merge', '-q', '--no-edit', 'main');
+    repository.commitFiles('after the merge', { 'extra.txt': 'x\n' });
+
+    expect(repository.gatedRange('').files).toEqual(['extra.txt']);
+  });
+
+  it('gates an amended commit alone when the commit under it was gated', () => {
+    const repository = createRepository();
+    repository.commitFiles('feature', nineFiles());
+    repository.recordGatedPush('main');
+    const pushed = repository.commitFiles('to amend', { 'extra.txt': 'x\n' });
+    repository.runGit('commit', '-q', '--amend', '-m', 'amended');
+
+    expect(repository.gatedRange(pushed)).toEqual({
+      label: 'the commits since the last one this machine gated (the push rewrites the branch)',
+      files: ['extra.txt'],
     });
   });
 

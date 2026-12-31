@@ -23,23 +23,28 @@ report() {
   exit 0
 }
 
-if [ -z "$remote_sha" ]; then
-  report "$whole_branch" "the whole branch since main (no remote ref for this branch yet)"
-fi
-
 # A remote sha that HEAD does not descend from means the push rewrites the
 # branch: a force push after `git checkout -B <branch> origin/main`, which is
 # how a branch whose pull request was squash-merged starts its next piece of
-# work. Such a branch is new work on main, so its base is main. See
-# docs/dantotsus/a-force-push-re-gated-everything-main-had-merged.md.
-if ! git merge-base --is-ancestor "$remote_sha" HEAD 2>/dev/null; then
-  report "$whole_branch" "the whole branch since main (the push rewrites the branch)"
+# work. See docs/dantotsus/a-force-push-re-gated-everything-main-had-merged.md.
+#
+# Neither such a push nor a new branch name says what was gated before. The
+# record of pre-push-passed.sh does: its newest commit under HEAD stands for the
+# remote sha, and main does when it holds none, as in a fresh clone. See
+# docs/dantotsus/the-new-branch-name-that-gated-a-gated-commit.md.
+push_label="this push"
+if [ -z "$remote_sha" ] || ! git merge-base --is-ancestor "$remote_sha" HEAD 2>/dev/null; then
+  why="the push rewrites the branch"
+  [ -n "$remote_sha" ] || why="no remote ref for this branch yet"
+  remote_sha=$("$(dirname "${BASH_SOURCE[0]}")/pre-push-passed.sh" --nearest "$main_merged")
+  [ -n "$remote_sha" ] || report "$whole_branch" "the whole branch since main ($why)"
+  push_label="the commits since the last one this machine gated ($why)"
 fi
 
 # An ordinary push: main is already behind what the branch last pushed, so the
 # remote sha is the tightest base there is.
 if [ -z "$main_merged" ] || git merge-base --is-ancestor "$main_merged" "$remote_sha" 2>/dev/null; then
-  report "$remote_sha" "this push"
+  report "$remote_sha" "$push_label"
 fi
 
 # This push merges main in. Two states were gated already: the branch as last
@@ -60,7 +65,7 @@ fork=$(git merge-base "$remote_sha" "$main_merged")
 merged=$(git merge-tree --write-tree --no-messages "$remote_sha" "$main_merged" 2>/dev/null) || true
 merged_tree=${merged%%$'\n'*}
 if ! git cat-file -e "$merged_tree^{tree}" 2>/dev/null; then
-  report "$main_merged" "this push, minus the commits it merged from origin/main (git cannot merge without a worktree here, so the branch's earlier work is gated again)"
+  report "$main_merged" "$push_label, minus the commits it merged from origin/main (git cannot merge without a worktree here, so the branch's earlier work is gated again)"
 fi
 
 index=$(mktemp)
@@ -84,4 +89,4 @@ base=$(
     commit-tree --no-gpg-sign "$base_tree" -p "$remote_sha" -p "$main_merged" \
     -m "pre-push: the branch as last pushed, combined with the main it merged"
 )
-report "$base" "this push, minus the commits it merged from origin/main"
+report "$base" "$push_label, minus the commits it merged from origin/main"
