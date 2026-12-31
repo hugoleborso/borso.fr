@@ -192,14 +192,17 @@ takes the output type of that schema, marked with `.brand()`, so a caller that d
 parse the request does not compile.
 
 `scripts/quality/check-schema-bounds.ts` loads every `.schema.ts` and sends each object
-its two bounds the wrong way round. Two bounds are two dates, two times, two values of a
-tuple, or two numbers whose names are opposites, such as `min` and `max`, or differ by one
-word, such as `shortestLoopKm` and `longestLoopKm`. The values it sends come from the limits
-each field declares. Three answers are possible:
+its two bounds the wrong way round, and each pair of objects joined by `.and` as well. Two
+bounds are two fields whose names are opposites, whatever their format, such as
+`startWeek` and `endWeek`, or `rounds` and `maxRounds`. They are also two dates, two times,
+two values of a tuple, or two numbers whose names differ by one word, such as
+`shortestLoopKm` and `longestLoopKm`. The values it sends come from the limits each field
+declares. Three answers are possible:
 
 - The schema accepts the wrong order. Add the `.refine`.
-- No value it holds enters the two fields, so it could not try them. Give each field two
-  values it accepts, the lower first: `.meta({ examples: ['08h00', '20h30'] })`.
+- It has no values to try on the two fields, such as a week written `2026-S30`. Add the
+  `.refine`, and give each field two values it accepts, the lower first:
+  `.meta({ examples: ['2026-S30', '2026-S45'] })`.
 - Either order is right. Say why on the object, and name the fields together:
   `.meta({ inAnyOrder: { 'a draft can be written down after it was sent': ['createdOn', 'sentOn'] } })`.
   A field added later is in no reason, so it is asked for.

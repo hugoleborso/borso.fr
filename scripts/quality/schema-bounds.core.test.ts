@@ -8,6 +8,11 @@ const visit = z.object({ booked: z.iso.date(), paid: z.iso.date() });
 const guests = z.object({ minGuests: z.number(), maxGuests: z.number() });
 const schedule = z.object({ startsAt: instant, endsAt: instant });
 const isOrdered = ({ startsAt, endsAt }: { startsAt: string; endsAt: string }) => startsAt < endsAt;
+const week = z.string().regex(/^\d{4}-S\d{2}$/u);
+const slot = z.enum(['morning', 'evening']);
+const start = z.object({ startsAt: instant });
+const end = z.object({ endsAt: instant });
+const isJoinOrdered = (kept: object) => isOrdered(schedule.parse(kept));
 const inverted = [{ path: 'input', low: 'startsAt', high: 'endsAt', isTried: true }];
 
 function listNames(schema: z.ZodType): readonly string[] {
@@ -33,6 +38,10 @@ describe('listUnorderedBounds', () => {
     ],
     ['a rule on dates whose names say no order', visit.refine((kept) => kept.booked < kept.paid)],
     ['a rule on dates listed the later first', visit.refine((kept) => kept.booked > kept.paid)],
+    [
+      'a rule on free texts named as opposites',
+      z.object({ start: z.string(), end: z.string() }).refine((kept) => kept.start <= kept.end),
+    ],
     ['a rule on two numbers', guests.refine((kept) => kept.minGuests <= kept.maxGuests)],
     [
       'a longest span',
@@ -85,6 +94,28 @@ describe('listUnorderedBounds', () => {
     ],
     ['free texts named as opposites', { start: z.string(), end: z.string() }, 'start end'],
     [
+      'texts named as opposites among other words',
+      { keyEnd: z.string(), keyStart: z.string() },
+      'keyStart keyEnd',
+    ],
+    [
+      'free texts whose names end as dates',
+      { bookedOn: z.string(), paidOn: z.string() },
+      'bookedOn paidOn',
+    ],
+    ['weeks', { startWeek: week, endWeek: week }, 'startWeek endWeek'],
+    ['weeks in snake case', { start_week: week, end_week: week }, 'start_week end_week'],
+    ['weeks named from and to', { fromWeek: week, toWeek: week }, 'fromWeek toWeek'],
+    ['words of a list', { startSlot: slot, endSlot: slot }, 'startSlot endSlot'],
+    ['a number beside a text', { minimum: z.number(), maximum: z.string() }, 'minimum maximum'],
+    ['a number under its most', { maxRounds: z.number(), rounds: z.number() }, 'rounds maxRounds'],
+    ['a number over its least', { rounds: z.number(), minRounds: z.number() }, 'minRounds rounds'],
+    [
+      'a date inside one of two shapes and one beside it',
+      { window: z.union([z.object({ startsAt: instant }), z.string()]), endsAt: instant },
+      'window.startsAt endsAt',
+    ],
+    [
       'a date inside a field and one beside it',
       { window: z.object({ startsAt: instant }).nullable().default(null), endsAt: instant },
       'window.startsAt endsAt',
@@ -98,15 +129,15 @@ describe('listUnorderedBounds', () => {
     ['a date after a text', { name: z.string(), startsAt: instant }],
     ['two numbers that share no word', { firstBid: z.number(), lastTrick: z.number() }],
     ['two numbers of one word each', { points: z.number(), rounds: z.number() }],
-    ['a number named after another', { price: z.number(), priceCents: z.number() }],
+    ['a number whose name goes on', { loopKm: z.number(), loopCostEuros: z.number() }],
     [
-      'two texts named as opposites among other words',
-      { keyStart: z.string(), keyEnd: z.string() },
+      'two numbers that share one word of three',
+      { firstLoopKm: z.number(), lastLoopCents: z.number() },
     ],
+    ['a number named after another', { price: z.number(), priceCents: z.number() }],
     ['the row its author saw', { startsAt: instant, seen: z.object({ startsAt: instant }) }],
     ['bounds their own limits keep apart', { minSeats: z.int().max(4), maxSeats: z.int().min(5) }],
     ['one date and one number', { startsAt: instant, end: z.number() }],
-    ['a bound beside a text', { minimum: z.number(), maximum: z.string() }],
     ['one date', { startsAt: instant }],
   ])('leaves %s alone', (_name, shape) => {
     expect(listNames(z.object(shape))).toEqual([]);
@@ -126,11 +157,19 @@ describe('listUnorderedBounds', () => {
   it('stops at a schema that holds itself', () => {
     const tree: z.ZodType = z.lazy(() => z.object({ ...schedule.shape, children: z.array(tree) }));
     expect(listNames(tree)).toEqual(['startsAt endsAt']);
+    const node = z.object({
+      opensAt: instant,
+      get parent(): z.ZodType {
+        return node.optional();
+      },
+    });
+    expect(listNames(node)).toEqual([]);
   });
 
   it('names the two bounds of a tuple, dates or numbers, until a rule orders them', () => {
     const range = z.tuple([z.number(), z.number()]);
     expect(listNames(range)).toEqual(['0 1']);
+    expect(listNames(range.optional())).toEqual(['0 1']);
     expect(listNames(range.refine(([low, high]) => low <= high))).toEqual([]);
     expect(listNames(z.tuple([instant, z.string(), instant]))).toEqual(['0 2']);
   });
@@ -138,6 +177,33 @@ describe('listUnorderedBounds', () => {
   it('accepts a rule that orders a date inside a field and one beside it', () => {
     const booking = z.object({ window: z.object({ startsAt: instant }), endsAt: instant });
     expect(listNames(booking.refine((kept) => kept.window.startsAt < kept.endsAt))).toEqual([]);
+  });
+
+  it('takes two examples and a rule for an order whose format it does not know', () => {
+    const dated = week.meta({ examples: ['2026-S30', '2026-S45'] });
+    const weeks = z.object({ startWeek: dated, endWeek: dated });
+    const isWeekOrdered = (kept: z.infer<typeof weeks>) => kept.startWeek <= kept.endWeek;
+    expect(listUnorderedBounds(weeks, 'input')).toEqual([
+      { path: 'input', low: 'startWeek', high: 'endWeek', isTried: true },
+    ]);
+    expect(listNames(weeks.refine(isWeekOrdered))).toEqual([]);
+  });
+
+  it.each<[string, z.ZodType<object>]>([
+    ['.and', start.and(end)],
+    ['.and, the later first', end.and(start)],
+    ['.and twice', start.and(z.object({ name: z.string() })).and(end)],
+    ['.and on one of two shapes', z.union([start, z.object({ name: z.string() })]).and(end)],
+    ['.and on an object once transformed', start.transform((kept) => kept).and(end)],
+  ])('names two bounds in two objects joined by %s, until a rule orders them', (_name, joined) => {
+    expect(listUnorderedBounds(joined, 'input')).toEqual(inverted);
+    expect(listNames(joined.refine(isJoinOrdered))).toEqual([]);
+    expect(listNames(joined.meta({ inAnyOrder: { free: ['startsAt', 'endsAt'] } }))).toEqual([]);
+  });
+
+  it('leaves one field two joined objects share, and what holds no object', () => {
+    expect(listNames(start.and(start))).toEqual([]);
+    expect(listNames(end.and(z.record(z.string(), z.unknown())))).toEqual([]);
   });
 
   it('names two bounds none of its values enter, with or without a rule', () => {
@@ -188,7 +254,7 @@ describe('listUnorderedExports', () => {
       hoursSchema: z.object({ opensAt: hour, closesAt: hour }),
     });
     expect(lines).toEqual([
-      "bars.schema.ts hoursSchema could not be tried on opensAt and closesAt: they accept none of the values this check sends. Give both fields two values they accept, the lower first, with .meta({ examples: [lower, higher] }). When either order is right, say why with .meta({ inAnyOrder: { reason: ['opensAt', 'closesAt'] } }).",
+      "bars.schema.ts hoursSchema says nothing this check can read about the order of opensAt and closesAt. Add .refine(rule, { path: ['closesAt'] }), and give both fields two values they accept, the lower first, with .meta({ examples: [lower, higher] }). When either order is right, say why with .meta({ inAnyOrder: { reason: ['opensAt', 'closesAt'] } }).",
     ]);
   });
 });

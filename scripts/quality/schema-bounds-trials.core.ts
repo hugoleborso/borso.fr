@@ -41,7 +41,7 @@ const NUMBER_WRITINGS: readonly Writing[] = [
   { grain: 0, write: String },
 ];
 
-export type BoundKind = 'number' | 'date' | 'time';
+export type BoundKind = 'number' | 'date' | 'time' | 'unknown';
 
 interface Trial {
   readonly rank: number;
@@ -63,7 +63,7 @@ const leafSchema = z.looseObject({
   maximum: z.number().optional(),
   exclusiveMinimum: z.number().optional(),
   exclusiveMaximum: z.number().optional(),
-  multipleOf: z.number().optional(),
+  multipleOf: z.number().default(1),
 });
 type Leaf = z.infer<typeof leafSchema>;
 const alternativesSchema = z.looseObject({
@@ -91,7 +91,10 @@ function flattenLeaves(json: unknown): readonly Leaf[] {
 
 function listLeaves(schema: z.ZodType): readonly Leaf[] {
   return (['input', 'output'] as const)
-    .flatMap((io) => flattenLeaves(z.toJSONSchema(schema, { io, unrepresentable: 'any' })))
+    .flatMap((io) =>
+      // Stryker disable next-line StringLiteral: equivalent mutant, Zod throws on 'throw' alone
+      flattenLeaves(z.toJSONSchema(schema, { io, unrepresentable: 'any' })),
+    )
     .filter(({ type }) => type !== 'null');
 }
 
@@ -99,7 +102,7 @@ function canHold(schema: z.ZodType, value: unknown): boolean {
   return schema.safeParse(value).success;
 }
 
-function listWrapped(schema: z.ZodType): readonly z.ZodType[] {
+export function listWrapped(schema: z.ZodType): readonly z.ZodType[] {
   const isContainer = CONTAINERS.some((container) => schema instanceof container);
   return isContainer ? [] : listInnerSchemas(schema);
 }
@@ -157,6 +160,7 @@ export function readBoundKind(schema: z.ZodType, isNamedAsBound: boolean): Bound
 }
 
 function listLimits(leaves: readonly Leaf[]): readonly number[] {
+  // Stryker disable MethodExpression,ArrayDeclaration,ConditionalExpression: equivalent mutant, no number field accepts what the filter drops
   const limits = leaves
     .flatMap((leaf) => [
       leaf.minimum,
@@ -166,24 +170,23 @@ function listLimits(leaves: readonly Leaf[]): readonly number[] {
       leaf.const,
       ...(leaf.enum ?? []),
     ])
-    .filter((limit) => typeof limit === 'number')
-    .filter((limit) => Math.abs(limit) < Number.MAX_SAFE_INTEGER);
+    .filter((limit) => typeof limit === 'number');
+  // Stryker restore MethodExpression,ArrayDeclaration,ConditionalExpression
   return [...new Set(limits)];
 }
 
 function listNumbersToTry(schemas: readonly z.ZodType[]): readonly number[] {
   const leaves = schemas.flatMap(listLeaves);
   const limits = listLimits(leaves);
+  // Stryker disable next-line ArithmeticOperator: equivalent mutant, the steps are the same on both sides
   const near = limits.flatMap((limit) => STEPS_FROM_A_LIMIT.map((step) => limit + step));
   const between = limits.flatMap((limit) => limits.map((other) => (2 * limit + other) / 3));
   const numbers = [...USUAL_NUMBERS, ...near, ...between];
   const multiples = leaves.flatMap(({ multipleOf }) =>
-    multipleOf === undefined
-      ? []
-      : numbers.flatMap((number) => {
-          const multiple = Math.ceil(number / multipleOf);
-          return [multiple * multipleOf, (multiple + 1) * multipleOf];
-        }),
+    numbers.flatMap((number) => {
+      const multiple = Math.ceil(number / multipleOf);
+      return [multiple * multipleOf, (multiple + 1) * multipleOf];
+    }),
   );
   return [...new Set([...numbers, ...multiples])];
 }
@@ -215,7 +218,12 @@ export function listTriedPairs(
   const examples = [low, high].map((schema) =>
     readExamples(schema).map((value, rank) => ({ rank, value })),
   );
-  const writings = { number: NUMBER_WRITINGS, date: DATE_WRITINGS, time: TIME_WRITINGS }[kind];
+  const writings = {
+    number: NUMBER_WRITINGS,
+    date: DATE_WRITINGS,
+    time: TIME_WRITINGS,
+    unknown: [],
+  }[kind];
   const sources =
     kind === 'number'
       ? listNumbersToTry([low, high])

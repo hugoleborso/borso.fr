@@ -4,14 +4,17 @@ import {
   isSchema,
   listInnerSchemas,
   listTriedPairs,
+  listWrapped,
   readBoundKind,
   type TriedPair,
 } from './schema-bounds-trials.core';
 
 const ROW_AS_ITS_AUTHOR_SAW_IT = 'seen';
 const DATE_NAME = /(?:At|On|Date|Day|Time)$|^(?:since|until)$/u;
+const NO_WORD = '';
 const OPPOSED_WORDS = [
   ['start', 'end'],
+  ['start', 'stop'],
   ['starts', 'ends'],
   ['begin', 'end'],
   ['opens', 'closes'],
@@ -21,6 +24,10 @@ const OPPOSED_WORDS = [
   ['from', 'to'],
   ['min', 'max'],
   ['minimum', 'maximum'],
+  ['min', NO_WORD],
+  ['minimum', NO_WORD],
+  [NO_WORD, 'max'],
+  [NO_WORD, 'maximum'],
   ['lowest', 'highest'],
   ['lower', 'upper'],
   ['low', 'high'],
@@ -47,17 +54,20 @@ export interface UnorderedBounds {
 }
 
 function splitWords(name: string): readonly string[] {
-  return name.split(/(?=[A-Z])|\./u).map((word) => word.toLowerCase());
+  return name.split(/(?=[A-Z])|[._]/u).map((word) => word.toLowerCase());
+}
+
+function readNameAround(name: string, word: string): string | undefined {
+  const words = splitWords(name);
+  if (word === NO_WORD) return words.join();
+  return words.includes(word) ? words.toSpliced(words.indexOf(word), 1).join() : undefined;
 }
 
 function isNamedBefore(low: Field, high: Field): boolean {
-  const words = splitWords(low.name);
-  return OPPOSED_WORDS.some(([before, after]) =>
-    words.some(
-      (word, index) =>
-        word === before && words.with(index, after).join() === splitWords(high.name).join(),
-    ),
-  );
+  return OPPOSED_WORDS.some(([before, after]) => {
+    const around = readNameAround(low.name, before);
+    return around !== undefined && around === readNameAround(high.name, after);
+  });
 }
 
 function areNamedAlike(first: Field, second: Field): boolean {
@@ -72,13 +82,13 @@ function sortBounds(first: Field, second: Field): readonly [Field, Field] {
 
 function readSharedKind(low: Field, high: Field, isTuple: boolean): BoundKind | undefined {
   const isOpposed = isNamedBefore(low, high);
-  const isOneWordEach = [low, high].every(({ name }) => splitWords(name).length === 1);
   const [lowKind, highKind] = [low, high].map((field) =>
-    readBoundKind(field.schema, (isOpposed && isOneWordEach) || DATE_NAME.test(field.name)),
+    readBoundKind(field.schema, isOpposed || DATE_NAME.test(field.name)),
   );
-  if (lowKind !== highKind) return undefined;
-  const isAsked = lowKind !== 'number' || isTuple || isOpposed || areNamedAlike(low, high);
-  return isAsked ? lowKind : undefined;
+  const kind = lowKind === highKind ? lowKind : undefined;
+  if (isOpposed) return kind ?? 'unknown';
+  const isAsked = kind !== 'number' || isTuple || areNamedAlike(low, high);
+  return isAsked ? kind : undefined;
 }
 
 // Stryker disable BlockStatement: equivalent mutant, undefined and false both say the rule did not refuse
@@ -111,6 +121,7 @@ function isOrderHeld(
       const bounds = { ...placeAt(low.path, early.value), ...placeAt(high.path, late.value) };
       return {
         isInverted: early.rank > late.rank,
+        // Stryker disable next-line ArrayDeclaration: equivalent mutant, the two bounds take their own places
         isAccepted: !isRefused(layers, isTuple ? Object.assign([], bounds) : bounds),
       };
     }),
@@ -132,33 +143,35 @@ function isDeclaredFree(low: Field, high: Field, layers: readonly z.ZodType[]): 
   });
 }
 
-function unwrapObject(schema: unknown): z.ZodObject | undefined {
-  if (schema instanceof z.ZodObject) return schema;
-  const isWrapper =
-    schema instanceof z.ZodOptional ||
-    schema instanceof z.ZodNullable ||
-    schema instanceof z.ZodDefault;
-  return isWrapper ? unwrapObject(schema.unwrap()) : undefined;
+function listObjects(schema: z.ZodType): readonly z.ZodObject[] {
+  return schema instanceof z.ZodObject ? [schema] : listWrapped(schema).flatMap(listObjects);
 }
 
 function listOwnFields(schema: z.ZodObject | z.ZodTuple): readonly Field[] {
   const fields = schema instanceof z.ZodTuple ? { ...schema.def.items } : schema.shape;
-  // Stryker disable next-line ConditionalExpression: equivalent mutant, every field of a ZodObject is a schema, and the test only types it
   return Object.entries(fields).flatMap(([name, field]: readonly [string, unknown]) =>
+    // Stryker disable next-line ConditionalExpression,ArrayDeclaration: equivalent mutant, every field of a ZodObject is a schema, and the test only types it
     isSchema(field) ? [{ path: [name], name, schema: field }] : [],
   );
 }
 
-function listDeepFields(schema: z.ZodObject | z.ZodTuple): readonly Field[] {
+function listDeepFields(
+  schema: z.ZodObject | z.ZodTuple,
+  // Stryker disable next-line ArrayDeclaration: equivalent mutant, no schema is equal to a text
+  ancestors: readonly z.ZodType[] = [],
+): readonly Field[] {
+  if (ancestors.includes(schema)) return [];
   return listOwnFields(schema).flatMap((field) => {
-    const inner = unwrapObject(field.schema);
-    if (inner === undefined) return [field];
+    const objects = listObjects(field.schema);
+    if (objects.length === 0) return [field];
     if (field.name === ROW_AS_ITS_AUTHOR_SAW_IT) return [];
-    return listDeepFields(inner).map(({ path, schema: deep }) => ({
-      path: [...field.path, ...path],
-      name: [...field.path, ...path].join('.'),
-      schema: deep,
-    }));
+    return objects
+      .flatMap((inner) => listDeepFields(inner, [...ancestors, schema]))
+      .map(({ path, schema: deep }) => ({
+        path: [...field.path, ...path],
+        name: [...field.path, ...path].join('.'),
+        schema: deep,
+      }));
   });
 }
 
@@ -194,6 +207,24 @@ function listUnorderedFields(
   );
 }
 
+function listFieldsOfSide(side: unknown): readonly Field[] {
+  // Stryker disable next-line ArrayDeclaration,ConditionalExpression: equivalent mutant, each side is a schema, and the test only types it
+  return isSchema(side) ? listObjects(side).flatMap((object) => listDeepFields(object)) : [];
+}
+
+function listUnorderedAcross(
+  { def }: z.ZodIntersection,
+  layers: readonly z.ZodType[],
+  path: string,
+): readonly UnorderedBounds[] {
+  const right = listFieldsOfSide(def.right);
+  return listFieldsOfSide(def.left).flatMap((first) =>
+    right
+      .filter((second) => second.path[0] !== first.path[0])
+      .flatMap((second) => judgePair(sortBounds(first, second), layers, path)),
+  );
+}
+
 function describeVariant(schema: z.ZodObject): string {
   const literals = listOwnFields(schema).flatMap(({ schema: field }) =>
     field instanceof z.ZodLiteral ? [...field.values].map(String) : [],
@@ -222,6 +253,7 @@ export function listUnorderedBounds(
   }
   return [
     ...(schema instanceof z.ZodTuple ? listUnorderedFields(schema, layers, path) : []),
+    ...(schema instanceof z.ZodIntersection ? listUnorderedAcross(schema, layers, path) : []),
     ...listInnerSchemas(schema).flatMap((inner) =>
       listUnorderedBounds(inner, path, schema instanceof z.ZodTuple ? [] : layers, lineage),
     ),
@@ -247,9 +279,9 @@ function describeUnorderedBounds(
     `.meta({ inAnyOrder: { reason: ['${low}', '${high}'] } }).`;
   if (!isTried) {
     return (
-      `${file} ${path} could not be tried on ${low} and ${high}: they accept none of the values ` +
-      `this check sends. Give both fields two values they accept, the lower first, with ` +
-      `.meta({ examples: [lower, higher] }). ${wayOut}`
+      `${file} ${path} says nothing this check can read about the order of ${low} and ${high}. ` +
+      `Add .refine(rule, { path: ['${high}'] }), and give both fields two values they accept, the ` +
+      `lower first, with .meta({ examples: [lower, higher] }). ${wayOut}`
     );
   }
   return (

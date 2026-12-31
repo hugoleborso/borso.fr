@@ -216,14 +216,16 @@ export const recordEntrySchema: z.ZodType<Action | ServerEvent> = z.union([
   serverEventSchema,
 ]);
 
-export const recordSchema: z.ZodType<ActionRecord> = z.object({
-  revision: z.number().int().positive(),
-  actor: actorSchema,
-  action: recordEntrySchema,
-  outcome: outcomeSchema.nullable(),
-  at: z.string(),
-  revisionSeen: z.number().int().nonnegative(),
-});
+export const recordSchema: z.ZodType<ActionRecord> = z
+  .object({
+    revision: z.number().int().positive(),
+    actor: actorSchema,
+    action: recordEntrySchema,
+    outcome: outcomeSchema.nullable(),
+    at: z.string(),
+    revisionSeen: z.number().int().nonnegative(),
+  })
+  .meta({ inAnyOrder: { 'two seats of one table': ['actor.seat', 'action.seat'] } });
 
 export const playActionSchema = z.object({
   action: actionSchema,

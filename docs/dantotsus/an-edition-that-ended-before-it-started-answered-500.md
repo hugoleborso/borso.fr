@@ -114,18 +114,32 @@ request with the saved dates.
 
 ## Eradication
 
-A request can no longer carry two bounds without a rule between them, in any
-API. `check-schema-bounds.ts` loads each `.schema.ts` and sends every object its
-two bounds the wrong way round: two dates, two times, two values of a tuple, or
-two numbers whose names are opposites or differ by one word.
+A schema that carries two bounds the check can name, with no rule between them,
+fails the commit and CI, in every API. The table below ends with the ones it
+cannot name. `check-schema-bounds.ts` loads each `.schema.ts` and sends every
+object its two bounds the wrong way round. Two fields whose names are opposites
+are two bounds, whatever their format. So are two dates, two times, two values
+of a tuple, or two numbers whose names differ by one word. Two objects joined by
+`.and` are read as one.
 
 It takes the values it sends from the limits each field declares, so
 `.min(2).max(8)` is tried with 2 and 3, and a year from 2000 with 2000 and 2001.
-When fewer than two of its values enter a field, it could not judge the pair. It
-refuses the schema and asks for two values in `.meta({ examples })`. Two bounds
-whose order is free are named together with their reason, so a field added later
-is asked for. The first version of this check always sent 1 and 15 June 2026,
-and stayed silent on `minPlayers` beside `maxPlayers`.
+When fewer than two of its values enter a field, it cannot judge the pair. It
+refuses the schema, and asks for the rule and for two values in
+`.meta({ examples })`. Two bounds whose order is free are named together with
+their reason, so a field added later is asked for.
+
+The first version of this check always sent 1 and 15 June 2026, and stayed
+silent on `minPlayers` beside `maxPlayers`. The second one judged two fields
+only once it had read them as numbers, dates or times. It stayed silent on
+`startWeek` and `endWeek` written `2026-S30`, and on two dates in two objects
+joined by `.and`.
+
+This version caught two pairs of today, both false alarms. A song of Pragma ends
+in any key, `tonalityStart` and `tonalityEnd`, caught by their names. A record of
+Archipel names two seats of one table, `actor.seat` and `action.seat`, caught
+since the check reads the shapes of a union inside a field. Each schema now says
+why.
 
 `request-schema-in-schema-file` refuses a route or a tool that reads its request
 with anything else than a schema those files export, so none escapes the check.
@@ -155,6 +169,10 @@ ended before it started, and now answer 400.
 | `minPlayers` beside `maxPlayers` in `createGameSchema` of Banana Rush, both from 2 to 8 | `scripts/quality/check-schema-bounds.ts` | refused |
 | `startYear` and `endYear` from 2000 in a schema of Pragma | `scripts/quality/check-schema-bounds.ts` | refused |
 | two dates of Talos named `from` and `to` | `scripts/quality/check-schema-bounds.ts` | refused |
+| `startWeek` and `endWeek` with `ISO_WEEK_PATTERN` in `history.schema.ts` of Talos | `scripts/quality/check-schema-bounds.ts` | refused |
+| `startsAt` and `endsAt` in two objects joined by `.and` in `bars.schema.ts` of Pragma | `scripts/quality/check-schema-bounds.ts` | refused |
+| `startMonth` and `endMonth`, `fromWeek` and `toWeek` in a schema of Talos | `scripts/quality/check-schema-bounds.ts` | refused |
+| `rounds` beside `maxRounds`, and `start` beside `stop`, in a schema of Skull King | `scripts/quality/check-schema-bounds.ts` | refused |
 | names two bounds none of its values enter, with or without a rule | `scripts/quality/schema-bounds.core.test.ts` | refused |
 | names the two bounds of a tuple, dates or numbers, until a rule orders them | `scripts/quality/schema-bounds.core.test.ts` | refused |
 | two bounds written inside the route | `lint-rules/request-schema-in-schema-file.test.js` | refused |
@@ -164,6 +182,8 @@ ended before it started, and now answer 400.
 | a validator beside a schema the file keeps for itself | `lint-rules/request-schema-in-schema-file.test.js` | refused |
 | a body read with no schema | `lint-rules/request-schema-in-schema-file.test.js` | refused |
 | the same check as an assert | `lint-rules/no-own-failure-on-caller-values.test.js` | refused |
+| Two bounds of an unknown format whose words are not in the list of the check, such as `kickoffWeek` and `finishWeek` | `scripts/quality/check-schema-bounds.ts` | passes |
+| Two examples written the later first, with a rule written backwards | `scripts/quality/check-schema-bounds.ts` | passes |
 | Two linked numbers whose names share no word and are not opposites, such as `goal` and `reached` | `scripts/quality/check-schema-bounds.ts` | passes |
 | Two free texts that hold dates, with no dated name and no example, such as `booked` and `paid` in `z.string()` | `scripts/quality/check-schema-bounds.ts` | passes |
 | Two bounds in the path of a route, each read with `context.req.param` | `lint-rules/request-schema-in-schema-file.js` | passes |
