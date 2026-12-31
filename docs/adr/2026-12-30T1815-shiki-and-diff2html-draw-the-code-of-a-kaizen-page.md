@@ -20,6 +20,7 @@ A kaizen page shows real code at each point of its causal chain, and the diff of
 
 | Threshold of standard 13, read on 2026-12-31 | `shiki` 4.8.2 | `diff2html` 3.8.22 |
 |---|---|---|
+| Name, as its documentation installs it | `shiki` | `diff2html` |
 | Version age, and last release | 2026-12-22 | 2026-12-22 |
 | Source and licence | public, MIT | public, MIT |
 | Install script | none | none |
