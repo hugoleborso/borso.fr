@@ -8,11 +8,12 @@ const KEYBOARD_TOP = 500;
 
 interface MovableArea extends EventTarget {
   offsetTop: number;
+  pageTop: number;
   height: number;
 }
 
 function visibleArea(height: number): MovableArea {
-  return Object.assign(new EventTarget(), { offsetTop: 0, height });
+  return Object.assign(new EventTarget(), { offsetTop: 0, pageTop: 0, height });
 }
 
 function placedElement<Tag extends keyof HTMLElementTagNameMap>(
@@ -37,6 +38,11 @@ function focusFieldAt(tag: 'input' | 'textarea', top: number): void {
   field.focus();
 }
 
+function placeDocumentAt(top: number): void {
+  const box = DOMRect.fromRect({ x: 0, y: top, width: 375, height: 2000 });
+  vi.spyOn(document.documentElement, 'getBoundingClientRect').mockReturnValue(box);
+}
+
 describe('watchScreenPlacement', () => {
   let report: ReturnType<typeof vi.fn<BreachReporter>>;
 
@@ -47,6 +53,7 @@ describe('watchScreenPlacement', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
     document.body.replaceChildren();
   });
 
@@ -81,6 +88,7 @@ describe('watchScreenPlacement', () => {
 
     area.height = KEYBOARD_TOP;
     area.offsetTop = 60;
+    area.pageTop = 60;
     area.dispatchEvent(new Event('scroll'));
     vi.advanceTimersByTime(SETTLE_DELAY_MS);
 
@@ -99,11 +107,53 @@ describe('watchScreenPlacement', () => {
     mountTabBar(744, 800);
     watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
 
-    Object.assign(area, { offsetTop, height });
+    Object.assign(area, { offsetTop, pageTop: offsetTop, height });
     area.dispatchEvent(new Event('scroll'));
     vi.advanceTimersByTime(SETTLE_DELAY_MS);
 
     expect(report).not.toHaveBeenCalled();
+  });
+
+  it('reports nothing for a tab bar resting above the keyboard of an iPhone', () => {
+    const area = visibleArea(682);
+    mountTabBar(373, 430);
+    placeDocumentAt(-79);
+    watchScreenPlacement({ innerHeight: 682, visualViewport: area, document }, report);
+
+    Object.assign(area, { offsetTop: 79, pageTop: 79, height: 430 });
+    area.dispatchEvent(new Event('scroll'));
+    vi.advanceTimersByTime(SETTLE_DELAY_MS);
+
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it('reports nothing for a field in sight on an iPhone scrolled over its keyboard', () => {
+    const area = visibleArea(379);
+    placeDocumentAt(-255);
+    Object.assign(area, { offsetTop: 255, pageTop: 255 });
+    watchScreenPlacement({ innerHeight: 634, visualViewport: area, document }, report);
+
+    focusFieldAt('input', 181);
+    vi.advanceTimersByTime(SETTLE_DELAY_MS);
+
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it('still reports a tab bar left under the keyboard of an iPhone', () => {
+    const area = visibleArea(682);
+    mountTabBar(546, 603);
+    placeDocumentAt(-79);
+    watchScreenPlacement({ innerHeight: 682, visualViewport: area, document }, report);
+
+    Object.assign(area, { offsetTop: 79, pageTop: 79, height: 430 });
+    area.dispatchEvent(new Event('scroll'));
+    vi.advanceTimersByTime(SETTLE_DELAY_MS);
+
+    expect(report).toHaveBeenCalledExactlyOnceWith('tab-bar-off-visible-bottom', {
+      element: { top: 625, bottom: 682 },
+      visible: { top: 79, bottom: 509 },
+      layoutHeight: 682,
+    });
   });
 
   it('reports nothing while the tab bar rests on the visible bottom', () => {

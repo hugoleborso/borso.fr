@@ -3,6 +3,7 @@
 import { debounce } from './debounce.utils';
 import { reportScreenPlacementBreach } from '../observability/error-reporting.adapter';
 import {
+  layoutSpanOf,
   listScreenPlacementBreaches,
   type ScreenPlacementBreach,
   type ScreenPlacementMeasurement,
@@ -16,8 +17,11 @@ const TAB_BAR_SELECTOR = '[data-bottom-bar]';
 
 export interface PlacementHost {
   readonly innerHeight: number;
-  readonly visualViewport: (EventTarget & VisibleArea) | null;
-  readonly document: Pick<Document, 'activeElement' | 'querySelector' | 'addEventListener'>;
+  readonly visualViewport: (EventTarget & VisibleArea & { readonly pageTop: number }) | null;
+  readonly document: Pick<
+    Document,
+    'activeElement' | 'addEventListener' | 'documentElement' | 'querySelector'
+  >;
 }
 
 export type BreachReporter = (
@@ -55,9 +59,14 @@ export function watchScreenPlacement(
     const tabBar = host.document.querySelector(TAB_BAR_SELECTOR);
     const field = host.document.activeElement;
     const isFieldTyped = isTypedField(field);
+    const origin = {
+      offsetTop: area.offsetTop,
+      pageTop: area.pageTop,
+      documentTop: spanOf(host.document.documentElement).top,
+    };
     const placed = {
-      tabBar: tabBar === null ? null : spanOf(tabBar),
-      focusedField: isFieldTyped ? spanOf(field) : null,
+      tabBar: tabBar === null ? null : layoutSpanOf(spanOf(tabBar), origin),
+      focusedField: isFieldTyped ? layoutSpanOf(spanOf(field), origin) : null,
     };
     for (const { breach, element } of listScreenPlacementBreaches(placed, visible)) {
       reportOnce(breach, element);

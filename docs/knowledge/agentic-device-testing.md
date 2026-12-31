@@ -131,6 +131,7 @@ never occur in the sandbox. The simulator opens the keyboard:
 | Bounce past the top or the bottom of the page | `offsetTop` leaves the range 0 to keyboard height, with no keyboard open | The tab bar rose at the top (#333) |
 | Bounce while a sticky header holds a horizontal strip | The compositor can drop the strip's layer | The filter chips vanished after a bounce (#337) |
 | Back from another app, home-screen app | `innerHeight` changes after the last `visualViewport` event, so a gap written on that event stays stale until the next resize | The tab bar sat 45 px below the visible bottom (Sentry `ScreenPlacementBreach`, 2026-11-30). #451 rewrites the gap on `resize`, `pageshow` and `visibilitychange` too |
+| Boxes read with the keyboard open | On iOS `getBoundingClientRect` counts from the visible screen, so an element at `top: 0; position: fixed` reads `-offsetTop`. Chromium counts from the layout viewport. `documentElement`'s top plus `visualViewport.pageTop` minus `offsetTop` is where the layout viewport starts in both | pragma's `ScreenPlacementBreach` compared the two and reported bars and fields that were in place. `layoutSpanOf` converts first |
 | Tab sent to the background, then back | Safari drops the tab's WebGL context, and a canvas with no `webglcontextlost` handler stays blank | The home galaxy showed the bare page colour `#05070d` (#472) |
 
 The lost context is reproducible here, though the backgrounding is not.

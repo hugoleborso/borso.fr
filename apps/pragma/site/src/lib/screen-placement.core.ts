@@ -30,6 +30,17 @@ export function visibleSpanOf(area: VisibleArea, layoutHeight: number): Vertical
   return { top, bottom: top + area.height };
 }
 
+export interface BoxOrigin {
+  readonly offsetTop: number;
+  readonly pageTop: number;
+  readonly documentTop: number;
+}
+
+export function layoutSpanOf(box: VerticalSpan, origin: BoxOrigin): VerticalSpan {
+  const layoutTop = origin.documentTop + origin.pageTop - origin.offsetTop;
+  return { top: box.top - layoutTop, bottom: box.bottom - layoutTop };
+}
+
 function isRendered(span: VerticalSpan): boolean {
   return span.bottom > span.top;
 }
