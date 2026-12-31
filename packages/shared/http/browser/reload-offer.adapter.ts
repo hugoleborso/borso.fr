@@ -1,4 +1,4 @@
-/** @DependsOnExternal browser-document */
+/** @DependsOnExternal browser-location */
 
 const OFFER_ATTRIBUTE = 'data-reload-offer';
 const KEPT_REACHABLE_UNDER_SHEETS = 'data-react-aria-top-layer';

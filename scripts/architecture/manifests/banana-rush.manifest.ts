@@ -101,6 +101,16 @@ export const bananaRushManifest: ArchitectureManifest = {
       access: 'open',
     },
     {
+      id: 'browser-location',
+      icon: '🧭',
+      name: 'Page location',
+      technology: 'Browser location API',
+      description:
+        'Reloads the page when the member accepts the new version, once an answer has a shape this one does not read.',
+      boundary: 'browser-platform',
+      access: 'open',
+    },
+    {
       id: 'browser-local-storage',
       icon: '💾',
       name: 'localStorage',

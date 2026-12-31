@@ -1,5 +1,3 @@
-/** @DependsOnExternal own-api */
-
 import type { Hono } from 'hono';
 import { hc } from 'hono/client';
 import {
