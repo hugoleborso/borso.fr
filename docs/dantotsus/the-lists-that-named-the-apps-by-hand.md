@@ -144,3 +144,7 @@ checked by `scripts/gates/app-registration.gate.ts`. The talos exception for
 previews and for `db-read.sh` states a rule, not a list. The knowledge entry
 `the-production-database-is-out-of-reach-of-a-hosted-session.md` dropped its
 list too.
+
+| Way | Run | Result |
+| --- | --- | --- |
+| The header of a script lists its readers and leaves one out, in [Pre-push: 9 applications type-checked and tested for one shared module instead of the 2 that import it](./the-push-that-typechecked-apps-the-change-never-reached.md) | `git grep -n 'apps-importing-shared.sh' -- .husky .github`, beside the header of that script at `0ef753e6d` | passes |
