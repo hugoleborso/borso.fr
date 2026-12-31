@@ -4,15 +4,11 @@
 
 type StatementRunner = (...statement: never[]) => unknown;
 type Work = (transaction: OpenTransaction) => unknown;
-type WorkRunner = (...transaction: [...options: string[], work: Work]) => Promise<unknown>;
+type WorkRunner = (...optionsThenWork: (string | Work)[]) => Promise<unknown>;
 
 interface OpenTransaction {
   readonly unsafe: StatementRunner;
   readonly savepoint: WorkRunner;
-}
-
-interface TransactionState {
-  hasEnded: boolean;
 }
 
 async function waitForConnectionEvents(): Promise<void> {
@@ -23,42 +19,38 @@ async function leaveUnanswered(): Promise<never> {
   return await new Promise<never>(() => undefined);
 }
 
-function stoppingWithItsConnection(work: Work, state: TransactionState): Work {
+function stoppingWithItsConnection(work: Work, end: AbortSignal): Work {
   return async (transaction) => {
     try {
-      return await work(refusingAfterTheEnd(transaction, state));
+      return await work(refusingAfterTheEnd(transaction, end));
     } finally {
       await waitForConnectionEvents();
-      if (state.hasEnded) await leaveUnanswered();
+      if (end.aborted) await leaveUnanswered();
     }
   };
 }
 
-function withItsWork(
-  transaction: Parameters<WorkRunner>,
-  state: TransactionState,
+function guardingItsWork(
+  optionsThenWork: Parameters<WorkRunner>,
+  end: AbortSignal,
 ): Parameters<WorkRunner> {
-  const work = transaction.at(-1);
-  if (typeof work !== 'function') return transaction;
-  const options = transaction.filter((option) => typeof option === 'string');
-  return [...options, stoppingWithItsConnection(work, state)];
+  return optionsThenWork.map((given) =>
+    typeof given === 'function' ? stoppingWithItsConnection(given, end) : given,
+  );
 }
 
-function refusingAfterTheEnd(
-  transaction: OpenTransaction,
-  state: TransactionState,
-): OpenTransaction {
+function refusingAfterTheEnd(transaction: OpenTransaction, end: AbortSignal): OpenTransaction {
   return new Proxy(transaction, {
     get(target, property, receiver): unknown {
       if (property === 'unsafe') {
         return (...statement: Parameters<StatementRunner>) => {
-          if (state.hasEnded) throw new Error('this transaction has ended, so it sends nothing');
+          if (end.aborted) throw new Error('this transaction has ended, so it sends nothing');
           return target.unsafe(...statement);
         };
       }
       if (property === 'savepoint') {
         return async (...nested: Parameters<WorkRunner>) =>
-          await target.savepoint(...withItsWork(nested, state));
+          await target.savepoint(...guardingItsWork(nested, end));
       }
       return Reflect.get(target, property, receiver);
     },
@@ -73,16 +65,16 @@ export function sendingNothingOnClosedConnections<
     get(target, property, receiver): unknown {
       if (property !== 'begin') return Reflect.get(target, property, receiver);
       return async (...transaction: Parameters<WorkRunner>) => {
-        const state: TransactionState = { hasEnded: false };
+        const end = new AbortController();
         try {
           const answer: unknown = await Reflect.apply(
             target.begin,
             target,
-            withItsWork(transaction, state),
+            guardingItsWork(transaction, end.signal),
           );
           return answer;
         } finally {
-          state.hasEnded = true;
+          end.abort();
         }
       };
     },

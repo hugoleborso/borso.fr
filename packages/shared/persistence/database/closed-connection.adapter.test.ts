@@ -35,7 +35,9 @@ function openFakeClient() {
       await letEverythingSettle();
       if (statement === 'refused') throw new Error('refused by a rule');
       if (statement === 'closed') {
-        for (const end of endings) end(CLOSED);
+        setImmediate(() => {
+          for (const end of endings) end(CLOSED);
+        });
         throw CLOSED;
       }
       return await Promise.resolve(`rows of ${statement}`);
