@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vitest/config';
+import { defineTestConfig } from '@borso/shared/build/closed-network';
 import { coverageGate, listRerunTriggers } from '../../scripts/vitest-coverage-gate';
 
 const fromHere = (path: string) => fileURLToPath(new URL(path, import.meta.url));
@@ -18,7 +18,7 @@ const BACK_END_TESTS_THAT_NEED_NO_DATABASE = [
 ];
 
 // @FollowsBlueprint workspace-test-config
-export default defineConfig({
+export default defineTestConfig({
   resolve: { alias: workspaceAliases },
   test: {
     forceRerunTriggers: [

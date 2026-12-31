@@ -128,6 +128,7 @@
       }
     ],
     "borso/no-comments": "error",
+    "borso/test-config-closes-the-network": "error",
     "borso/no-type-assertion-except-unknown": "error",
     "borso/no-inline-subscribe-in-use-sync-external-store": "error",
     "borso/no-inline-ref-callback": "error",
@@ -197,8 +198,8 @@
         "paths": [
           {
             "name": "playwright",
-            "importNames": ["chromium"],
-            "message": "Launch Chromium with launchChromium of scripts/browser/chromium.setup.ts, so a text has the same width here and on the CI runner. See docs/standards/10-testing.md."
+            "importNames": ["chromium", "webkit", "firefox"],
+            "message": "Launch a browser with scripts/browser/chromium.setup.ts, so its page stays on this machine and a text has the same width here and on the CI runner. See docs/standards/10-testing.md."
           }
         ]
       }

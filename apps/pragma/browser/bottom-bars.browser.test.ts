@@ -5,10 +5,11 @@ import { fileURLToPath } from 'node:url';
 import type { Browser, Page } from 'playwright';
 import { build } from 'vite';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { launchEngine } from '../../../scripts/browser/chromium.setup';
 import { type AnswerServer, startAnswerServer } from '../../../scripts/screens/answer-server';
 import { planVisits } from '../../../scripts/screens/screen-walk.core';
 import { screenWalk } from '../test/screens/screen-walk';
-import { readEngine } from './band-phone.test-utils';
+import { readEngineName } from './band-phone.test-utils';
 
 const SITE_CONFIG = fileURLToPath(new URL('../vite.config.ts', import.meta.url));
 const PHONE = { width: 375, height: 682 } as const;
@@ -90,7 +91,7 @@ describe('the bottom bars of a phone', () => {
       logLevel: 'error',
       build: { outDir: folder, emptyOutDir: true },
     });
-    browser = await readEngine().launch();
+    browser = await launchEngine(readEngineName());
   }, 120_000);
 
   afterAll(async () => {

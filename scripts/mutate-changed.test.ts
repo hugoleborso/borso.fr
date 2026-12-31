@@ -23,6 +23,8 @@ const WORKSPACE_FILES = {
   'pnpm-lock.yaml': 'lockfileVersion: 9\n',
   'stryker.shared.js': 'export {};\n',
   'stryker-zero-test-guard.js': 'export {};\n',
+  'packages/shared/build/closed-network.config.ts': 'export {};\n',
+  'packages/shared/build/closed-network.setup.js': 'export {};\n',
   'stryker.config.js': 'export default {};\n',
   'vitest.config.ts': 'export default {};\n',
   'apps/web/stryker.config.js': 'export default {};\n',
@@ -119,21 +121,22 @@ describe('mutate-changed.sh on a change to the mutation setup alone', () => {
     },
   );
 
-  it.each(['stryker.shared.js', 'stryker-zero-test-guard.js'])(
-    "runs every workspace's whole suite when the shared file %s changes",
-    (sharedFile) => {
-      const repository = createRepository();
-      repository.writeFiles({ [sharedFile]: 'export const changed = 1;\n' });
+  it.each([
+    'stryker.shared.js',
+    'stryker-zero-test-guard.js',
+    'packages/shared/build/closed-network.setup.js',
+  ])("runs every workspace's whole suite when the shared file %s changes", (sharedFile) => {
+    const repository = createRepository();
+    repository.writeFiles({ [sharedFile]: 'export const changed = 1;\n' });
 
-      const { calls } = repository.mutateChanged();
+    const { calls } = repository.mutateChanged();
 
-      expect(calls).toEqual([
-        '--dir . exec stryker run --dryRunOnly',
-        '--dir apps/game exec stryker run --dryRunOnly',
-        '--dir apps/web exec stryker run --dryRunOnly',
-      ]);
-    },
-  );
+    expect(calls).toEqual([
+      '--dir . exec stryker run --dryRunOnly',
+      '--dir apps/game exec stryker run --dryRunOnly',
+      '--dir apps/web exec stryker run --dryRunOnly',
+    ]);
+  });
 
   it('dry-runs a workspace whose setup changed, even after its changed files ran', () => {
     const repository = createRepository();

@@ -30,6 +30,7 @@
     "./notifications/vapid-key": "./notifications/vapid-key.utils.ts",
     "./build/browser-floor": "./build/browser-floor.config.ts",
     "./build/clear-of-midnight": "./build/clear-of-midnight.setup.js",
+    "./build/closed-network": "./build/closed-network.config.ts",
     "./build/jsdom-missing-apis": "./build/jsdom-missing-apis.setup.js",
     "./build/local-api-proxy": "./build/local-api-proxy.config.ts",
     "./account-handling/account-handling": "./account-handling/account-handling.adapter.ts",

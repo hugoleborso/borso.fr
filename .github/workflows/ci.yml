@@ -288,6 +288,7 @@ jobs:
               - 'scripts/browser/{chromium.setup.ts,fonts.conf}'
               - 'vitest.screens.config.ts'
               - 'packages/shared/fitted-text/**'
+              - 'packages/shared/build/closed-network.*'
       - uses: pnpm/action-setup@v6
         if: steps.filter.outputs.measure == 'true'
       - uses: actions/setup-node@v7
@@ -495,9 +496,9 @@ jobs:
             reports/mutation/incremental-*.json
             infra/cdk/reports/mutation/incremental-*.json
             packages/*/reports/mutation/incremental-*.json
-          key: stryker-pr-${{ github.event.pull_request.number }}-${{ strategy.job-index }}-${{ strategy.job-total }}-${{ hashFiles('pnpm-lock.yaml', 'stryker.shared.js', 'stryker-zero-test-guard.js', 'patches/**') }}-${{ github.sha }}
+          key: stryker-pr-${{ github.event.pull_request.number }}-${{ strategy.job-index }}-${{ strategy.job-total }}-${{ hashFiles('pnpm-lock.yaml', 'stryker.shared.js', 'stryker-zero-test-guard.js', 'packages/shared/build/closed-network.*', 'patches/**') }}-${{ github.sha }}
           restore-keys: |
-            stryker-pr-${{ github.event.pull_request.number }}-${{ strategy.job-index }}-${{ strategy.job-total }}-${{ hashFiles('pnpm-lock.yaml', 'stryker.shared.js', 'stryker-zero-test-guard.js', 'patches/**') }}-
+            stryker-pr-${{ github.event.pull_request.number }}-${{ strategy.job-index }}-${{ strategy.job-total }}-${{ hashFiles('pnpm-lock.yaml', 'stryker.shared.js', 'stryker-zero-test-guard.js', 'packages/shared/build/closed-network.*', 'patches/**') }}-
       - run: scripts/mutate-changed.sh "origin/${{ github.base_ref }}"
         env:
           MUTATION_SHARD: ${{ matrix.shard }}
@@ -561,6 +562,8 @@ jobs:
               - 'apps/archipel/browser/**'
               - 'apps/archipel/*.config.ts'
               - 'apps/archipel/package.json'
+              - 'packages/shared/build/closed-network.*'
+              - 'scripts/browser/{chromium.setup.ts,fonts.conf}'
       - uses: pnpm/action-setup@v6
         if: steps.filter.outputs.table == 'true'
       - uses: actions/setup-node@v7
@@ -600,6 +603,8 @@ jobs:
               - 'apps/pragma/*.config.ts'
               - 'apps/pragma/package.json'
               - 'pnpm-workspace.yaml'
+              - 'packages/shared/build/closed-network.*'
+              - 'scripts/browser/{chromium.setup.ts,fonts.conf}'
       - uses: pnpm/action-setup@v6
         if: steps.filter.outputs.band == 'true'
       - uses: actions/setup-node@v7

@@ -25,6 +25,7 @@
     "postgres": "catalog:"
   },
   "devDependencies": {
+    "@borso/shared": "workspace:*",
     "@stryker-mutator/core": "catalog:",
     "@stryker-mutator/vitest-runner": "catalog:",
     "@types/node": "catalog:",

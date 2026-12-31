@@ -1,10 +1,10 @@
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vitest/config';
+import { defineTestConfig } from '@borso/shared/build/closed-network';
 import { CORE_TEST_TIMEOUT_MILLISECONDS } from './vitest.timeout.config';
 
 const fromHere = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
-export default defineConfig({
+export default defineTestConfig({
   test: {
     projects: [
       {

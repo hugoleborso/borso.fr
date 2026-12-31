@@ -1,6 +1,6 @@
 import { relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vitest/config';
+import { defineTestConfig } from '@borso/shared/build/closed-network';
 import { BaseSequencer, type TestSpecification } from 'vitest/node';
 import { CORE_TEST_TIMEOUT_MILLISECONDS } from './vitest.timeout.config';
 
@@ -32,7 +32,7 @@ const workspaceAliases = {
 
 const TESTS_THAT_RENDER_REACT_AND_NEED_A_DOM = 'site/src/**/*.hook.test.tsx';
 
-export default defineConfig({
+export default defineTestConfig({
   test: {
     sequence: { sequencer: ShortestFileFirstSoABailStopsBeforeTheWholeGames },
     projects: [

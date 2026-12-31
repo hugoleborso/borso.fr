@@ -1,6 +1,6 @@
-import { defineConfig } from 'vitest/config';
+import { defineTestConfig } from '@borso/shared/build/closed-network';
 
-export default defineConfig({
+export default defineTestConfig({
   test: {
     include: ['src/**/*.utils.test.ts'],
     environment: 'node',

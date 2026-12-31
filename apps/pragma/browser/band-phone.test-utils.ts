@@ -5,9 +5,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type BatchedAnswer, READ_BATCH_PATH, type ReadBatch } from '@domain/read-batch.core';
 import { FakeBandServer } from '@site/lib/band/fake-band-server.test-utils';
-// eslint-disable-next-line no-restricted-imports -- these tests read stored records and measure no text, on a profile kept across restarts
-import { type BrowserContext, chromium, type Page, webkit } from 'playwright';
+import type { BrowserContext, Page } from 'playwright';
 import { build } from 'vite';
+import { type EngineName, openProfile } from '../../../scripts/browser/chromium.setup';
 import type { BandPage } from './band-page.setup';
 
 declare global {
@@ -16,7 +16,6 @@ declare global {
 
 const fromHere = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
 
-const ENGINES = { chromium, webkit } as const;
 const PAGE_SCRIPT = 'band-page.js';
 const PAGE = `<!doctype html><title>band</title><script type="module" src="/${PAGE_SCRIPT}"></script>`;
 const TYPE_BY_EXTENSION: Readonly<Record<string, string>> = {
@@ -24,10 +23,10 @@ const TYPE_BY_EXTENSION: Readonly<Record<string, string>> = {
   '.mjs': 'text/javascript',
 };
 
-export function readEngine() {
+export function readEngineName(): EngineName {
   const name = process.env.PRAGMA_BROWSER_ENGINE ?? 'chromium';
   if (name !== 'chromium' && name !== 'webkit') throw new Error(`no engine is named ${name}`);
-  return ENGINES[name];
+  return name;
 }
 
 async function buildPage(outDir: string): Promise<void> {
@@ -131,7 +130,7 @@ export async function startBandSite(): Promise<BandSite> {
 
   return {
     server,
-    openBrowser: async () => await readEngine().launchPersistentContext(profile),
+    openBrowser: async () => await openProfile(readEngineName(), profile),
     openTab: async (browser) => {
       const tab = await browser.newPage();
       await tab.goto(url);

@@ -38,6 +38,36 @@ describe('app-registration, on what git tracks', () => {
   });
 });
 
+const runTests = (command: string): string => JSON.stringify({ scripts: { test: command } });
+
+describe('app-registration, on the configuration of the tests', () => {
+  const config = 'test: { coverage: coverageGate() }';
+
+  it('passes an app whose test scripts each open a test configuration', () => {
+    const scripts = 'vitest run && vitest run --config vitest.browser.config.ts';
+    expect(
+      countRefusals({
+        'apps/demo/package.json': runTests(scripts),
+        'apps/demo/vitest.config.ts': config,
+        'apps/demo/vitest.browser.config.ts': 'export default defineTestConfig({});',
+      }),
+    ).toBe(0);
+  });
+
+  it('refuses an app that runs its tests with no configuration', () => {
+    expect(countRefusals({ 'apps/demo/package.json': runTests('vitest run') })).toBe(1);
+  });
+
+  it('refuses a test script that opens a file the lint rule does not read', () => {
+    expect(
+      countRefusals({
+        'apps/demo/package.json': runTests('vitest run --config=open.ts'),
+        'apps/demo/open.ts': 'export default {};',
+      }),
+    ).toBe(1);
+  });
+});
+
 describe('app-registration, on a database client', () => {
   it('passes a client that hands Drizzle the retrying connection', () => {
     expect(countRefusals({ [CLIENT_PATH]: RETRYING_CLIENT })).toBe(0);

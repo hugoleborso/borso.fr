@@ -199,9 +199,14 @@ in the fast suite, reaches full coverage, and survives Stryker with no
 surviving mutant — the same bar as a pure file, for the file that is least pure.
 
 It is reachable because the blueprint makes it so: the fetcher, the clock and
-the cache are options, so the test drives them with a stub and a fake timer
-rather than a socket. An adapter that cannot be tested this way is missing a
-seam, and adding the seam is the fix.
+the cache are options, so the test drives them with a stub and a fake timer. An
+adapter that cannot be tested this way is missing a seam, and adding the seam is
+the fix.
+
+The stub does not close the network. It is an argument of the code under test,
+and Stryker rewrites that code: `options.fetcher ?? fetch` becomes
+`options.fetcher && fetch`, which sends the real request. `defineTestConfig` and
+`defineStrykerConfig` close it, in the process that runs the test.
 
 Two rules follow from having done it:
 
@@ -322,6 +327,11 @@ is still measured.
   `infra/cdk`. The last two carried the coverage gate and no mutation
   configuration at all, and scored 77.40 and 80.84 the first time one was
   pointed at them.
+- `oxlint:borso/test-config-closes-the-network` rejects a `vitest*.config.ts` or a
+  `stryker.config.js` whose default export is not built by `defineTestConfig` of
+  `@borso/shared/build/closed-network` or `defineStrykerConfig` of
+  `stryker.shared.js`. `scripts/gates/app-registration.gate.ts` refuses an
+  application whose test script opens another file.
 - `oxlint:borso/no-hidden-role-query` fails on a `*ByRole` query passed
   `hidden: true` in a front-end file.
 - `oxlint:borso/site-test-lists-sources-as-modules` fails on a front-end test

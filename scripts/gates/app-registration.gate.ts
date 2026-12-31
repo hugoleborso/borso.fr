@@ -25,6 +25,9 @@ const TEST_FILE = /\.test\.tsx?$/u;
 const REPORTED_NAME = 'app';
 const STARTS_THE_REPORTING = 'startErrorReporting';
 
+const TEST_RUN = /\bvitest run\b(?:[^"&]*--config[= ]([^\s"]+))?/gu;
+const TEST_CONFIG = /^vitest(?:\.\w+)?\.config\.ts$/u;
+
 interface Rule {
   readonly isBroken: (application: Application) => boolean;
   readonly why: (slug: string) => string;
@@ -87,6 +90,12 @@ function isReportedOnlyAs({ slug, reporting }: Application): boolean {
   return names.length > 0 && names.every((name) => name === slug);
 }
 
+function isTestedWithoutItsConfig({ has, read }: Application): boolean {
+  return [...read('package.json').matchAll(TEST_RUN)].some(
+    ([, config = 'vitest.config.ts']) => !(TEST_CONFIG.test(config) && has(config)),
+  );
+}
+
 const RULES: readonly Rule[] = [
   {
     isBroken: ({ slug, pathFilters }) => !pathFilters.includes(`${slug}: 'apps/${slug}/**'`),
@@ -98,6 +107,11 @@ const RULES: readonly Rule[] = [
       has('vitest.config.ts') && !read('vitest.config.ts').includes('coverage: coverageGate('),
     why: () =>
       'vitest.config.ts does not take its coverage from coverageGate. Import it from scripts/vitest-coverage-gate.ts and set coverage: coverageGate(). See docs/dantotsus/two-coverage-runs-shared-one-scratch-folder.md',
+  },
+  {
+    isBroken: isTestedWithoutItsConfig,
+    why: (slug) =>
+      `a test script of ${slug} opens no vitest*.config.ts, so its tests reach the internet and may call production. Give it one that exports defineTestConfig(…), from @borso/shared/build/closed-network`,
   },
   {
     isBroken: ({ has, read }) =>
@@ -195,7 +209,7 @@ function listDeclaredKeys(repository: Repository): string[] {
 export const gate = defineGate({
   judgedOn: 'tree',
   scope:
-    /^. (?:apps\/[^/]+\/(?:package\.json|vitest\.config\.ts$|site\/index\.html$|bin\/|cdk\/|api\/src\/(?:database\/(?:migrations\/|client\.ts$)|helpers\/observability\/wide-event\.setup\.ts$)|site\/src\/(?:[^/]+\.tsx?$|observability\/))|\.github\/path-filters\.yml$|commitlint\.config\.js$|README\.md$|infra\/cdk\/src\/internal\/cf-host-routing-function\.code\.js$)/u,
+    /^. (?:apps\/[^/]+\/(?:package\.json|vitest[^/]*\.config\.ts$|site\/index\.html$|bin\/|cdk\/|api\/src\/(?:database\/(?:migrations\/|client\.ts$)|helpers\/observability\/wide-event\.setup\.ts$)|site\/src\/(?:[^/]+\.tsx?$|observability\/))|\.github\/path-filters\.yml$|commitlint\.config\.js$|README\.md$|infra\/cdk\/src\/internal\/cf-host-routing-function\.code\.js$)/u,
   subjects: (repository) => [
     ...listApplications(repository).map((slug) => ({
       at: `apps/${slug}`,

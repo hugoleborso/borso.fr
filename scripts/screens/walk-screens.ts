@@ -21,11 +21,7 @@ const VISIT_LIMIT_MS = 120_000;
 const CLOSE_LIMIT_MS = 5000;
 const PAGES_PER_CORE = 2;
 const PHONE_WIDTH_LIMIT = 1000;
-const LAUNCH_ARGUMENTS = [
-  '--use-fake-ui-for-media-stream',
-  '--use-fake-device-for-media-stream',
-  '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost',
-];
+const LAUNCH_ARGUMENTS = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'];
 const SETTLE = `(async (quietMs, limitMs) => {
   const deadline = performance.now() + limitMs;
   let changedAt = performance.now();

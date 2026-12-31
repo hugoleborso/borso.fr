@@ -99,9 +99,9 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: apps/${{ matrix.app }}/reports/mutation/incremental.json
-          key: stryker-${{ matrix.app }}-${{ hashFiles('pnpm-lock.yaml', 'stryker.shared.js', 'stryker-zero-test-guard.js', 'patches/**') }}-${{ hashFiles(format('apps/{0}/**/*.ts', matrix.app), format('apps/{0}/**/*.tsx', matrix.app), format('apps/{0}/stryker.config.js', matrix.app), '!**/node_modules/**', '!**/*.test.ts', '!**/*.test.tsx', '!**/*.core.ts', '!**/*.utils.ts', '!**/*.adapter.ts') }}-${{ github.sha }}
+          key: stryker-${{ matrix.app }}-${{ hashFiles('pnpm-lock.yaml', 'stryker.shared.js', 'stryker-zero-test-guard.js', 'packages/shared/build/closed-network.*', 'patches/**') }}-${{ hashFiles(format('apps/{0}/**/*.ts', matrix.app), format('apps/{0}/**/*.tsx', matrix.app), format('apps/{0}/stryker.config.js', matrix.app), '!**/node_modules/**', '!**/*.test.ts', '!**/*.test.tsx', '!**/*.core.ts', '!**/*.utils.ts', '!**/*.adapter.ts') }}-${{ github.sha }}
           restore-keys: |
-            stryker-${{ matrix.app }}-${{ hashFiles('pnpm-lock.yaml', 'stryker.shared.js', 'stryker-zero-test-guard.js', 'patches/**') }}-${{ hashFiles(format('apps/{0}/**/*.ts', matrix.app), format('apps/{0}/**/*.tsx', matrix.app), format('apps/{0}/stryker.config.js', matrix.app), '!**/node_modules/**', '!**/*.test.ts', '!**/*.test.tsx', '!**/*.core.ts', '!**/*.utils.ts', '!**/*.adapter.ts') }}-
+            stryker-${{ matrix.app }}-${{ hashFiles('pnpm-lock.yaml', 'stryker.shared.js', 'stryker-zero-test-guard.js', 'packages/shared/build/closed-network.*', 'patches/**') }}-${{ hashFiles(format('apps/{0}/**/*.ts', matrix.app), format('apps/{0}/**/*.tsx', matrix.app), format('apps/{0}/stryker.config.js', matrix.app), '!**/node_modules/**', '!**/*.test.ts', '!**/*.test.tsx', '!**/*.core.ts', '!**/*.utils.ts', '!**/*.adapter.ts') }}-
 
       - name: Mutation testing, every pure file
         run: |
@@ -125,9 +125,9 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: reports/mutation/incremental.json
-          key: stryker-tooling-${{ hashFiles('pnpm-lock.yaml', 'stryker.shared.js', 'stryker-zero-test-guard.js', 'patches/**') }}-${{ hashFiles('scripts/**/*.ts', 'stryker.config.js', '!**/*.test.ts', '!**/*.core.ts', '!**/*.utils.ts') }}-${{ github.sha }}
+          key: stryker-tooling-${{ hashFiles('pnpm-lock.yaml', 'stryker.shared.js', 'stryker-zero-test-guard.js', 'packages/shared/build/closed-network.*', 'patches/**') }}-${{ hashFiles('scripts/**/*.ts', 'stryker.config.js', '!**/*.test.ts', '!**/*.core.ts', '!**/*.utils.ts') }}-${{ github.sha }}
           restore-keys: |
-            stryker-tooling-${{ hashFiles('pnpm-lock.yaml', 'stryker.shared.js', 'stryker-zero-test-guard.js', 'patches/**') }}-${{ hashFiles('scripts/**/*.ts', 'stryker.config.js', '!**/*.test.ts', '!**/*.core.ts', '!**/*.utils.ts') }}-
+            stryker-tooling-${{ hashFiles('pnpm-lock.yaml', 'stryker.shared.js', 'stryker-zero-test-guard.js', 'packages/shared/build/closed-network.*', 'patches/**') }}-${{ hashFiles('scripts/**/*.ts', 'stryker.config.js', '!**/*.test.ts', '!**/*.core.ts', '!**/*.utils.ts') }}-
       - name: Mutation testing, every pure module under scripts/
         run: |
           scripts/keep-only-kills.sh reports/mutation/incremental.json
@@ -150,9 +150,9 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: infra/cdk/reports/mutation/incremental.json
-          key: stryker-infra-cdk-${{ hashFiles('pnpm-lock.yaml', 'stryker.shared.js', 'stryker-zero-test-guard.js', 'patches/**') }}-${{ hashFiles('infra/cdk/src/**/*.ts', 'infra/cdk/stryker.config.js', '!**/*.test.ts', '!**/*.utils.ts') }}-${{ github.sha }}
+          key: stryker-infra-cdk-${{ hashFiles('pnpm-lock.yaml', 'stryker.shared.js', 'stryker-zero-test-guard.js', 'packages/shared/build/closed-network.*', 'patches/**') }}-${{ hashFiles('infra/cdk/src/**/*.ts', 'infra/cdk/stryker.config.js', '!**/*.test.ts', '!**/*.utils.ts') }}-${{ github.sha }}
           restore-keys: |
-            stryker-infra-cdk-${{ hashFiles('pnpm-lock.yaml', 'stryker.shared.js', 'stryker-zero-test-guard.js', 'patches/**') }}-${{ hashFiles('infra/cdk/src/**/*.ts', 'infra/cdk/stryker.config.js', '!**/*.test.ts', '!**/*.utils.ts') }}-
+            stryker-infra-cdk-${{ hashFiles('pnpm-lock.yaml', 'stryker.shared.js', 'stryker-zero-test-guard.js', 'packages/shared/build/closed-network.*', 'patches/**') }}-${{ hashFiles('infra/cdk/src/**/*.ts', 'infra/cdk/stryker.config.js', '!**/*.test.ts', '!**/*.utils.ts') }}-
       - name: Mutation testing, every pure module under infra/cdk
         run: |
           scripts/keep-only-kills.sh infra/cdk/reports/mutation/incremental.json

@@ -1,7 +1,7 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import type { Browser } from 'playwright';
-import { launchChromium } from '../../../../scripts/browser/chromium.setup';
+import { launchChromiumOnline } from '../../../../scripts/browser/chromium.setup';
 import { createJourneyDriver } from './journey-driver.setup';
 import { createJourneyPresenter } from './journey-presenter.setup';
 import { JOURNEYS, type Journey } from './task-speed-journeys.setup';
@@ -152,7 +152,7 @@ async function main(): Promise<void> {
     videoDirectory: values.videos,
     videoLabel: values['video-label'],
   };
-  const browser = await launchChromium();
+  const browser = await launchChromiumOnline();
   const results: JourneyResult[] = [];
   try {
     for (const journey of selected) {

@@ -2,6 +2,7 @@ import { availableParallelism, tmpdir } from 'node:os';
 import { realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { closedNetwork } from './packages/shared/build/closed-network.config.ts';
 import { ZERO_TEST_GUARD_REPORTER } from './stryker-zero-test-guard.js';
 
 const MUTANT_TIMEOUT_MILLISECONDS = 8000;
@@ -37,6 +38,7 @@ function sandboxOutsideTheWorkspace() {
 }
 
 export function defineStrykerConfig({ mutate, vitest }) {
+  Object.assign(process.env, closedNetwork());
   return {
     packageManager: 'pnpm',
     testRunner: 'vitest',

@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vitest/config';
+import { defineTestConfig } from '@borso/shared/build/closed-network';
 import { coverageGate, listRerunTriggers } from '../../scripts/vitest-coverage-gate';
 
 const fromHere = (path: string) => fileURLToPath(new URL(path, import.meta.url));
@@ -11,7 +11,7 @@ const workspaceAliases = {
 };
 
 // @FollowsBlueprint workspace-test-config
-export default defineConfig({
+export default defineTestConfig({
   resolve: { alias: workspaceAliases },
   test: {
     forceRerunTriggers: listRerunTriggers(import.meta.url),

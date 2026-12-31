@@ -1726,6 +1726,9 @@ importers:
         specifier: 'catalog:'
         version: 3.4.9
     devDependencies:
+      '@borso/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@stryker-mutator/core':
         specifier: 'catalog:'
         version: 9.6.1(@types/node@24.19.2)

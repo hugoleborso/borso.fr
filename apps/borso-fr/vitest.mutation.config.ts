@@ -1,7 +1,7 @@
-import { defineConfig } from 'vitest/config';
+import { defineTestConfig } from '@borso/shared/build/closed-network';
 
 // @FollowsBlueprint workspace-test-config
-export default defineConfig({
+export default defineTestConfig({
   test: {
     projects: [
       {
