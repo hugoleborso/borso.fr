@@ -15,7 +15,7 @@ triggers:
 Verifying that a guard refuses, by running it and printing its status:
 
 ```bash
-scripts/db-read.sh "SELECT 1 FROM member_credential" 2>&1 | tail -2
+scripts/db-read.sh <mark> "SELECT 1 FROM member_credential" 2>&1 | tail -2
 echo "exit=$?"     # prints 0
 ```
 

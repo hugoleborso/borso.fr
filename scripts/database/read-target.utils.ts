@@ -1,5 +1,4 @@
 const ARGUMENT_SEPARATOR = '--';
-const BLANK = ' ';
 
 export const DEFAULT_APP = 'pragma';
 export const DEFAULT_STAGE = 'prod';
@@ -47,12 +46,10 @@ export function decideReadTarget(app: string, stage: string): TargetDecision {
   return { accepted: true, app, schemaName, stackName: `${app}-${stage}` };
 }
 
-export function readQueryArguments(argumentsAfterScript: readonly string[]): string {
-  const withoutSeparator =
-    argumentsAfterScript[0] === ARGUMENT_SEPARATOR
-      ? argumentsAfterScript.slice(1)
-      : argumentsAfterScript;
-  return withoutSeparator.join(BLANK);
+export function readQueryArguments(argumentsAfterScript: readonly string[]): readonly string[] {
+  return argumentsAfterScript[0] === ARGUMENT_SEPARATOR
+    ? argumentsAfterScript.slice(1)
+    : argumentsAfterScript;
 }
 
 const APPLICATION_NAMES: ReadonlySet<string | undefined> = new Set([

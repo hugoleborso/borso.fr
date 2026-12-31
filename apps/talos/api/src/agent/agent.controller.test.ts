@@ -97,6 +97,8 @@ const SEED = [
   },
 ];
 
+const LONGEST_HOOK_OUTPUT = 10_000;
+
 async function claimBatchLeftUnfinished(appliedAt: Date) {
   const unfinished = {
     applied: 0,
@@ -471,6 +473,27 @@ describe('/api/agent', () => {
         { slug: COMMITMENT, via: { verb: 'client', direction: 'in' } },
       ],
     });
+  });
+
+  it('serves the names it judges, and every column it serves is one a query may read', async () => {
+    const { app } = buildTestContext();
+    const answer = await requestJson(app, '/api/agent/shape', { headers: MAC });
+    const { markdown } = z.object({ markdown: z.string() }).parse(await answer.json());
+    const tables = [...markdown.matchAll(/^- (memory_\w+) : (.*)$/gm)];
+    expect(tables).toHaveLength(17);
+    expect(markdown.length).toBeLessThan(LONGEST_HOOK_OUTPUT);
+    expect(markdown).toContain('- memory_draft : slug, channel, recipients, subject (null)');
+    expect(markdown).toContain('due? (string | null)');
+    for (const [, table, described = ''] of tables) {
+      const columns = described.split(/(?: \([^)]*\))?(?:, |$)/).filter(Boolean);
+      const query = `SELECT ${columns.join(', ')} FROM ${table ?? ''} LIMIT 1`;
+      const read = await requestJson(app, '/api/agent/sql', {
+        method: 'POST',
+        headers: MAC,
+        body: { query },
+      });
+      expect(await read.json()).toMatchObject({ columns });
+    }
   });
 
   it('answers a read-only select and refuses anything else', async () => {

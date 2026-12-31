@@ -54,7 +54,7 @@ async function readPageMarkdown(slug: string): Promise<string | null> {
   try {
     return (await readMemoryPage(slug)).markdown;
   } catch (error) {
-    if (error instanceof TalosError && error.code === 'memory-not-found') return null;
+    if (error instanceof TalosError && error.code === 'memory-slug-absent') return null;
     throw error;
   }
 }

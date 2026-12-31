@@ -12,4 +12,4 @@ Closed: by 2026-11-11.
 
 ## Evidence
 
-`APP=pragma scripts/db-read.sh "SELECT 1 AS ok"` returned `{"ok":1}`
+`APP=pragma scripts/db-read.sh <mark> "SELECT 1 AS ok"` returned `{"ok":1}`

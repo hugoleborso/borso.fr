@@ -1,4 +1,5 @@
 import { asc, count, desc, eq, inArray, like, or, sql } from 'drizzle-orm';
+import { getTableConfig } from 'drizzle-orm/pg-core';
 import { getDatabase } from '../database/client';
 import {
   memoryChangeBatchTable,
@@ -21,6 +22,7 @@ import {
   memorySourceTable,
   memoryVerbTable,
 } from './memory.schema';
+import type { ShapedTable } from './memory-shape.core';
 
 export type MemoryDatabase = ReturnType<typeof getDatabase>;
 export type MemoryExecutor =
@@ -48,6 +50,21 @@ export const MEMORY_TABLES = {
 } as const;
 
 export type MemoryTableName = keyof typeof MEMORY_TABLES;
+
+// @FollowsBlueprint repository-query
+export function listTableShapes(): ShapedTable[] {
+  return Object.values(MEMORY_TABLES).map((table) => {
+    const { name, columns } = getTableConfig(table);
+    return {
+      name,
+      columns: columns.map((column) => ({
+        name: column.name,
+        type: column.getSQLType(),
+        isNullable: !column.notNull,
+      })),
+    };
+  });
+}
 
 // @FollowsBlueprint repository-query
 export async function findEntity(
@@ -257,6 +274,15 @@ export async function findState(
     .where(eq(memoryStateTable.key, key))
     .limit(1);
   return rows[0] ?? null;
+}
+
+// @FollowsBlueprint repository-query
+export async function listStateKeys(): Promise<string[]> {
+  const rows = await getDatabase()
+    .select({ key: memoryStateTable.key })
+    .from(memoryStateTable)
+    .orderBy(asc(memoryStateTable.key));
+  return rows.map(({ key }) => key);
 }
 
 export async function listStates(

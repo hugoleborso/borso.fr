@@ -116,7 +116,7 @@ export async function readSummarizedMemoryPage(slug: string): Promise<Summarized
     (await renderRecord(executor, slug)) ??
     (await renderContent(executor, slug));
   if (rendered === null)
-    throw new TalosError('memory-not-found', {
+    throw new TalosError('memory-slug-absent', {
       message: `page inconnue : ${slug}`,
     });
   const [relations, linking] = await Promise.all([

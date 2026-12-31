@@ -13,7 +13,7 @@ export async function readPage(slug: string): Promise<Page> {
     });
     return applyStoredTitle(await attachPageTitlesToOne(projectStoredPage(page), listPathsOfPage));
   } catch (error) {
-    if (error instanceof TalosError && error.code === 'memory-not-found') {
+    if (error instanceof TalosError && error.code === 'memory-slug-absent') {
       throw new TalosError('page-not-found');
     }
     throw error;

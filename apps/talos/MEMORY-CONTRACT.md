@@ -1,6 +1,6 @@
 # Talos memory API — frozen contract (v1)
 
-Status: frozen 2026-10-16. Every lot (borso.fr API, PWA, talos CLI, importer, verifier, skills) implements exactly this. A change to this file is a change to every lot: do not change it inside one lot; report the need instead.
+Status: frozen 2026-10-16. The code holds the names: the tables in `memory.schema.ts` and `memory-records.schema.ts`, the operations in `memory-changes.schema.ts`. `GET /api/agent/shape` serves both from that code, and `talos.py formes` prints them when a session starts. This file says what the values mean. Never copy it into another repository.
 
 Language: identifiers, JSON fields, table and column names in English. Values that belong to the owner's data (French front-matter keys, statuses such as `ouvert`, `proposee`, French headings) stay as they are: they are data. borso.fr is a **public** repository: no real data, no real names in code, tests or fixtures — synthetic only (Alice Martin, Acme…).
 
@@ -110,6 +110,7 @@ Commitments and drafts render the same way from `attributes` + `body`. A proposa
 |---|---|---|---|
 | GET | `/status` | | `{ cutover: "git" \| "database", counts: { entities, facts, relations, aliases, citations, sources, commitments, todos, proposals, drafts, journalEntries, documents, events }, lastEventAt: string \| null, tokenName }` |
 | GET | `/context?budget=<bytes>` | budget default 80000 | `{ markdown }`: sections in this order — `# Contexte Talos (<ISO now>)`, `## Préférences` (every `preferences/*` document, full), `## Focus`, `## Todo` (open personal todos) and `## Todo taff` (open work todos), `## Engagements ouverts` (slug, title, due), `## État` (cursors, last_scan), `## Derniers événements` (30, `- <occurred_at> <actor> <operation> <object_id> — <summary>`), `## Index` (one line per non-archived entity: `- [[slug]] (p<closeness>) — <title> : <summary truncated to 80 chars>`, sorted by kind then closeness desc, a 0 above an entity with no closeness). The index is truncated last (whole lines) to fit the budget; a final line says how many entries were cut |
+| GET | `/shape` | | `{ markdown }`: every table with its columns, every operation with its fields, the verbs and the state keys, read from the code and the database that judge the calls |
 | GET | `/page?slug=<slug>` | | `{ slug, type: "entity" \| "commitment" \| "proposal" \| "draft" \| "source" \| "journal" \| "document", markdown, outgoing: string[], incoming: string[] }`; 404 `{ error }` when unknown. `incoming` = slugs with a relation to it or whose body links `[[slug]]` |
 | GET | `/search?q=<text>&limit=<n≤50>` | | `{ items: { slug, type, title, excerpt, matchedIn: "title" \| "alias" \| "summary" \| "fact" \| "body" \| "content" }[] }`: case- and accent-insensitive `ILIKE` over entity title, aliases, summary, facts, body, commitments, sources, journal, documents; title and alias matches first; excerpt ±80 chars around the first hit |
 | GET | `/graph/neighbours?slug=&date=AAAA-MM-JJ&depth=1..3` | | `{ nodes: { slug, title, kind, closeness }[], edges: { id, from, verb, to, since, until, seen, sourceRef, isClosed }[] }` with the same date rule as `domain/graph.core.ts` (a relation counts at a date when `since` ≤ date; closed when `until` < date) |
@@ -119,8 +120,8 @@ Commitments and drafts render the same way from `attributes` + `body`. A proposa
 | GET | `/lint` | | `{ issues: { code, slug, message }[] }`: codes `missing-closeness`, `broken-link` (a `[[…]]` in a body or a relation target that resolves to nothing), `unknown-verb`, `since-after-until`, `stale-relation` (`seen` older than 180 days), `overdue-commitment` (open, due < today), `todo-commitment-mismatch` (todo done but its commitment open, or the reverse), `orphan-page` (entity with no relation and no incoming link) |
 | GET | `/export` | | `{ exportedAt, tables: { <table name>: row[] } }`, every memory table, events included, while the memory fits in one page. Past that, a 400 that names `/export/page`, because a Lambda cannot answer more than 6 MB |
 | GET | `/export/page` | `after?` | `{ exportedAt, tables, next }`, about 2 MiB of rows, or one row when that row alone is larger. `next` is the `after` of the following page, URL-encoded, and null on the last one. A table's rows are its rows of every page, one after the other. The pages are not read at one instant |
-| GET | `/document?slug=` | | `{ slug, content, contentType }`; 404 when unknown |
-| GET | `/state?key=` | | `{ key, value }`; 404 when unknown |
+| GET | `/document?slug=` | | `{ slug, content, contentType }`; 404 when unknown, which is an answer and rings nobody, as for `/page` |
+| GET | `/state?key=` | | `{ key, value }`; 404 when unknown. The keys are listed by `/shape`, so an unknown one is a wrong call and reaches Sentry |
 
 ## 6. `POST /api/agent/changes`
 

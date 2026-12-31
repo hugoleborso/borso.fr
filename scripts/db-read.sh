@@ -6,10 +6,12 @@
 # can name it without naming a package-manager run, which auto mode may drop.
 #
 # Usage:
-#   scripts/db-read.sh "SELECT count(*) FROM member"
-#   APP=last-loop-lepin scripts/db-read.sh "WITH … SELECT …"
+#   APP=pragma scripts/db-read.sh                    # its tables, and their mark
+#   APP=pragma scripts/db-read.sh <mark> "SELECT …"  # runs the statement
 #
-# APP defaults to pragma and STAGE is prod. With no statement it prints the apps it reads.
+# A statement with no mark, or with the mark of older tables, never leaves: it prints
+# the tables instead. APP defaults to pragma and STAGE is prod. Run bare, it prints the
+# apps it reads.
 # talos is refused: its data is private and agents read it through its own
 # API (ADR-2026-10-16T0716).
 set -euo pipefail

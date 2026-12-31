@@ -7,7 +7,7 @@ right: 'AWS write: CloudFormation delete-stack on a preview stack, and a DSQL ad
 
 # Free the two preview schemas pragma's cluster still holds
 
-Pragma's DSQL cluster allows ten schemas. On 2026-11-30 it held two preview schemas that no live preview uses (measured with `APP=pragma scripts/db-read.sh "SELECT nspname FROM pg_namespace ORDER BY 1"` and `aws cloudformation list-stacks`):
+Pragma's DSQL cluster allows ten schemas. On 2026-11-30 it held two preview schemas that no live preview uses (measured with `APP=pragma scripts/db-read.sh <mark> "SELECT nspname FROM pg_namespace ORDER BY 1"` and `aws cloudformation list-stacks`):
 
 - `pr_436`. No `pragma-pr-436` stack stands. Its failed Creates left it, because CDK's provider framework skips the Delete of a resource whose Create failed. The "Preview schema budget" step counts stacks, so it does not see this schema. See `docs/dantotsus/a-preview-that-failed-once-failed-on-every-push.md`.
 - `pr_231`. The stack `pragma-pr-231` has been `DELETE_FAILED` since 2026-10-29 13:16 UTC. Its Schema resource failed to delete with `schema has been updated by another transaction (OC001)`. The budget step counts this stack, so it holds a slot.
@@ -19,7 +19,7 @@ Do them in this order, each with its own confirmation:
 
 ## Done when
 
-`APP=pragma scripts/db-read.sh "SELECT nspname FROM pg_namespace WHERE nspname LIKE 'pr\_%' ORDER BY 1"` lists only schemas whose `pragma-pr-<n>` stack stands, and `aws cloudformation describe-stacks --stack-name pragma-pr-231` says the stack does not exist.
+`APP=pragma scripts/db-read.sh <mark> "SELECT nspname FROM pg_namespace WHERE nspname LIKE 'pr\_%' ORDER BY 1"` lists only schemas whose `pragma-pr-<n>` stack stands, and `aws cloudformation describe-stacks --stack-name pragma-pr-231` says the stack does not exist.
 
 ## Progress
 

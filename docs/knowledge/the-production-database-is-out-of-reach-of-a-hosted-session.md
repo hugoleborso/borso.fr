@@ -52,10 +52,13 @@ reading them.
 added one path, for the `prod` schema of pragma, last-loop-lepin and banana-rush. PR #321 added borsouvertures:
 
 ```bash
-scripts/db-read.sh "SELECT count(*) FROM member"                      # pragma, the default
-APP=last-loop-lepin scripts/db-read.sh "SELECT count(*) FROM runners"
-APP=banana-rush scripts/db-read.sh "SELECT count(*) FROM game"
+APP=pragma scripts/db-read.sh                                       # its tables and their mark
+APP=pragma scripts/db-read.sh <mark> "SELECT count(*) FROM member"  # one number
 ```
+
+- A statement with no mark, or with the mark of tables that changed since, is
+  refused before it leaves, and the tables are printed. The mark is the first
+  word of that output, so read the output whole.
 
 - It signs in as `ai_reader_prod`, a database role that holds `SELECT` on
   the `prod` schema and nothing else, one per application's cluster.

@@ -52,12 +52,20 @@ describe('isReportableFailure', () => {
     expect(isReportableFailure(new Error('boom'))).toBe(true);
   });
 
-  it.each([new TalosError('todo-not-found'), { status: 400 }])(
-    'leaves a named or client refusal unflagged: %o',
-    (failure) => {
-      expect(isReportableFailure(failure)).toBe(false);
+  it.each(['memory-refused', 'memory-not-found', 'invalid-agent-token'] as const)(
+    'reports a call of the assistant refused as %s',
+    (code) => {
+      expect(isReportableFailure(new TalosError(code))).toBe(true);
     },
   );
+
+  it.each([
+    new TalosError('memory-slug-absent'),
+    new TalosError('todo-not-found'),
+    { status: 400 },
+  ])('leaves a named or client refusal unflagged: %o', (failure) => {
+    expect(isReportableFailure(failure)).toBe(false);
+  });
 });
 
 describe('isMemoryConflict', () => {

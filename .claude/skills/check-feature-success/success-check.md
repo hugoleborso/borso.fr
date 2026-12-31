@@ -1,6 +1,6 @@
 # The success check's prompt
 
-Fill each `<…>` from the spec's *Success* table and paste the block as the scheduled task's prompt. The session it starts has no repository, no AWS CLI, no `add_repo` and no `set_session_title`, so the prompt says how to get what it needs. `scripts/db-read.sh` prints the applications it reads when run with no statement.
+Fill each `<…>` from the spec's *Success* table and paste the block as the scheduled task's prompt. The session it starts has no repository, no AWS CLI, no `add_repo` and no `set_session_title`, so the prompt says how to get what it needs. `scripts/db-read.sh`, run bare, prints the applications it reads.
 
 ```
 Goal: tell the operator, in French, whether "<feature>" of borso.fr reached its success figure. You only read. Change no file, no data and no setting, and open no pull request.
@@ -12,7 +12,7 @@ This session starts without the repository. Get everything yourself and ask him 
 
 The spec is docs/features/<app>/<slug>/spec/spec.md. Its success figure:
 - What people do: <figure>
-- Query: APP=<app> scripts/db-read.sh "<query>"
+- Query: APP=<app> scripts/db-read.sh <mark> "<query>". `APP=<app> scripts/db-read.sh` prints the mark, with the tables.
 - Baseline: <value> on <date>
 - Threshold: <threshold>
 

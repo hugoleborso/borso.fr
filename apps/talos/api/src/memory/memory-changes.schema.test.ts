@@ -1,4 +1,7 @@
+import { getTableColumns, getTableName } from 'drizzle-orm';
+import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
+import type { z } from 'zod';
 import {
   type ChangeOperation,
   type ChangeRequest,
@@ -6,6 +9,67 @@ import {
   changeRequestSchema,
   MAXIMUM_OPERATIONS_PER_CALL,
 } from './memory-changes.schema';
+import {
+  memoryAliasTable,
+  memoryCitationTable,
+  memoryEntityTable,
+  memoryFactTable,
+  memoryRelationTable,
+  memorySourceTable,
+  memoryVerbTable,
+} from './memory.schema';
+import {
+  memoryCommitmentTable,
+  memoryDocumentTable,
+  memoryDraftTable,
+  memoryFocusItemTable,
+  memoryJournalEntryTable,
+  memoryProposalTable,
+  memoryStateTable,
+  memoryTodoTable,
+} from './memory-records.schema';
+
+type OperationFamily = ChangeOperation['op'] extends infer Name
+  ? Name extends `${infer Family}.${string}`
+    ? Family
+    : never
+  : never;
+
+const TABLE_OF_OPERATION: Record<OperationFamily, PgTable> = {
+  entity: memoryEntityTable,
+  alias: memoryAliasTable,
+  fact: memoryFactTable,
+  relation: memoryRelationTable,
+  verb: memoryVerbTable,
+  source: memorySourceTable,
+  citation: memoryCitationTable,
+  commitment: memoryCommitmentTable,
+  todo: memoryTodoTable,
+  focus: memoryFocusItemTable,
+  proposal: memoryProposalTable,
+  draft: memoryDraftTable,
+  journal: memoryJournalEntryTable,
+  document: memoryDocumentTable,
+  state: memoryStateTable,
+};
+const TABLES_BY_FAMILY = new Map<string | undefined, PgTable>(Object.entries(TABLE_OF_OPERATION));
+
+function listOptionalFieldsOfNullableColumns() {
+  return changeOperationSchema.options.flatMap(({ shape }) => {
+    const operation = shape.op.value;
+    const table = TABLES_BY_FAMILY.get(operation.split('.')[0]);
+    if (table === undefined) throw new Error(`${operation} names no table`);
+    const columns: Record<string, PgColumn> = getTableColumns(table);
+    const fields = 'items' in shape ? shape.items.element.shape : shape;
+    return Object.entries<z.ZodType>(fields).flatMap(([field, schema]) => {
+      const column = columns[field];
+      if (column === undefined || column.notNull || !schema.safeParse(undefined).success) return [];
+      return [
+        { name: `${operation} ${field}`, schema, column: `${getTableName(table)}.${column.name}` },
+      ];
+    });
+  });
+}
 
 describe('changeRequestSchema', () => {
   const request: ChangeRequest = {
@@ -32,6 +96,23 @@ describe('changeRequestSchema', () => {
 });
 
 describe('changeOperationSchema', () => {
+  it.each(listOptionalFieldsOfNullableColumns())(
+    'accepts back the null read in $column: $name',
+    ({ schema }) => {
+      expect(schema.safeParse(null).success).toBe(true);
+    },
+  );
+
+  it('walks every table an operation writes', () => {
+    const walked = new Set(
+      listOptionalFieldsOfNullableColumns().map(({ column }) => column.split('.')[0]),
+    );
+    const nullable = Object.values(TABLE_OF_OPERATION)
+      .filter((table) => Object.values(getTableColumns(table)).some((column) => !column.notNull))
+      .map((table) => getTableName(table));
+    expect(walked).toEqual(new Set(nullable));
+  });
+
   it.each([
     [0, true],
     [5, true],

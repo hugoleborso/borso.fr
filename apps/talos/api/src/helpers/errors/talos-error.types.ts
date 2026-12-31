@@ -14,6 +14,7 @@ export const TALOS_ERRORS = {
   'invalid-agent-token': { status: 401, message: 'jeton invalide' },
   'memory-refused': { status: 400, message: 'requête refusée' },
   'memory-not-found': { status: 404, message: 'introuvable' },
+  'memory-slug-absent': { status: 404, message: 'introuvable' },
   'memory-conflict': { status: 409, message: 'conflit' },
   'memory-batch-running': { status: 429, message: 'lot en cours : renvoie le même appel' },
   'registration-closed': {

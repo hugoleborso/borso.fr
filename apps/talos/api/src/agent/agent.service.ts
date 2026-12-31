@@ -6,6 +6,7 @@ import type { ExportCursor } from '../memory/memory-export.core';
 import { readMemoryPage } from '../memory/memory-page.service';
 import {
   composeMemoryContext,
+  describeMemoryShape,
   exportMemory,
   lintMemory,
   openMemoryConnection,
@@ -60,6 +61,10 @@ export async function readAgentContext(budgetBytes: number): Promise<{ markdown:
     'agent.context_length': markdown.length,
   });
   return { markdown };
+}
+
+export async function readMemoryShape(): Promise<{ markdown: string }> {
+  return { markdown: await describeMemoryShape() };
 }
 
 export async function lintAgentMemory() {

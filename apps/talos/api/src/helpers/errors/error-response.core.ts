@@ -1,10 +1,20 @@
 import { z } from 'zod';
-import { isTalosError, TALOS_ERRORS, type TalosErrorStatus } from './talos-error.types';
+import {
+  isTalosError,
+  TALOS_ERRORS,
+  type TalosErrorCode,
+  type TalosErrorStatus,
+} from './talos-error.types';
 
 const UNEXPECTED_FAILURE_STATUS = 500;
 const UNEXPECTED_FAILURE_MESSAGE = 'Erreur inattendue.';
 const FIRST_CLIENT_ERROR_STATUS = 400;
 const LAST_CLIENT_ERROR_STATUS = 499;
+const ASSISTANT_REFUSALS: ReadonlySet<TalosErrorCode> = new Set([
+  'memory-refused',
+  'memory-not-found',
+  'invalid-agent-token',
+]);
 
 const clientFailureSchema = z.object({
   status: z.number().int().min(FIRST_CLIENT_ERROR_STATUS).max(LAST_CLIENT_ERROR_STATUS),
@@ -45,5 +55,6 @@ export function isMemoryConflict(failure: unknown): boolean {
 }
 
 export function isReportableFailure(failure: unknown): boolean {
+  if (isTalosError(failure) && ASSISTANT_REFUSALS.has(failure.code)) return true;
   return selectErrorResponse(failure).status === UNEXPECTED_FAILURE_STATUS;
 }
