@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { defineTestConfig } from '@borso/shared/build/closed-network';
+import { defineConfig } from 'vitest/config';
 import {
   coverageGate,
   listRerunTriggers,
@@ -54,7 +54,7 @@ const workspaceAliases = {
  * @BlueprintUsage Use for the vitest configuration of a full stack workspace, where fast pure tests and database tests have to share one run.
  * @BlueprintDescription Declares the two suites as projects rather than as separate configurations, so one command covers both, and gives each an explicit `sequence.groupOrder` because vitest refuses to schedule projects that disagree on `maxWorkers` inside a single group and aborts the whole run before a test executes. The database projects share the first group, because each worker owns the database its number names, and vitest frees the last number of a group once the next group has started, which would put two workers on one database. Coverage sits above the projects, since a run has one coverage configuration shared by all of them, and it is `coverageGate()` from `scripts/vitest-coverage-gate.ts`, whose per-file thresholds name the gated files rather than the whole tree. The pure project runs in Node, and a test that needs a page asks for jsdom in its first line, because building one costs each file more than most of them take to run. The pure suite is two projects, so CI collects coverage over the tests of the gated files alone: `core` holds those, `core-ungated` holds every other pure test, and no gated file waits for one of them to reach its threshold.
  */
-export default defineTestConfig({
+export default defineConfig({
   resolve: { alias: workspaceAliases },
   test: {
     forceRerunTriggers: listRerunTriggers(import.meta.url),

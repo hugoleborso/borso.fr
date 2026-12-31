@@ -1,10 +1,10 @@
 import { fileURLToPath } from 'node:url';
-import { defineTestConfig } from '@borso/shared/build/closed-network';
+import { defineConfig } from 'vitest/config';
 
 const fromHere = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
 // @FollowsBlueprint workspace-test-config
-export default defineTestConfig({
+export default defineConfig({
   define: { __BUILD_VERSION__: JSON.stringify('test') },
   resolve: {
     alias: {

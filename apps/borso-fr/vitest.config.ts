@@ -1,8 +1,8 @@
-import { defineTestConfig } from '@borso/shared/build/closed-network';
+import { defineConfig } from 'vitest/config';
 import { coverageGate, listRerunTriggers } from '../../scripts/vitest-coverage-gate';
 
 // @FollowsBlueprint workspace-test-config
-export default defineTestConfig({
+export default defineConfig({
   test: {
     forceRerunTriggers: listRerunTriggers(import.meta.url),
     maxWorkers: '100%',

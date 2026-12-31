@@ -128,7 +128,6 @@
       }
     ],
     "borso/no-comments": "error",
-    "borso/test-config-closes-the-network": "error",
     "borso/no-type-assertion-except-unknown": "error",
     "borso/no-inline-subscribe-in-use-sync-external-store": "error",
     "borso/no-inline-ref-callback": "error",

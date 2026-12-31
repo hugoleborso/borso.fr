@@ -86,7 +86,7 @@ changed=$(echo "$changed" | node "$(dirname "${BASH_SOURCE[0]}")/paths-to-grade.
 # The shared Stryker files reach every workspace. A `vitest.config` runs nothing
 # where `stryker.config.js` names the mutation config instead, since Stryker never
 # opens it there.
-if echo "$changed" | grep -qxE 'stryker\.shared\.js|stryker-zero-test-guard\.js|packages/shared/build/closed-network\..*'; then
+if echo "$changed" | grep -qxE 'stryker\.shared\.js|stryker-zero-test-guard\.js|closed-network\.setup\.js'; then
   setup_workspaces=$(find . -maxdepth 3 -name stryker.config.js -not -path '*/node_modules/*' |
     sed -E 's|^\./||; s|/?stryker\.config\.js$||; s|^$|.|')
 else
@@ -116,7 +116,7 @@ runs=0
 # Every changed gated file, whichever shard mutates it, as a path from the root,
 # so the setup runs below never mutate one a second time.
 mutated_by_shards=""
-toolchain=(pnpm-lock.yaml stryker.shared.js stryker-zero-test-guard.js packages/shared/build/closed-network.config.ts packages/shared/build/closed-network.setup.js)
+toolchain=(pnpm-lock.yaml stryker.shared.js stryker-zero-test-guard.js closed-network.setup.js)
 
 # Prints the flags for the incremental file of one run. Arguments: the directory
 # the run starts in, a regex for the paths its tests can import, and the files it

@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { defineTestConfig } from '@borso/shared/build/closed-network';
+import { defineConfig } from 'vitest/config';
 import {
   coverageGate,
   listRerunTriggers,
@@ -23,7 +23,7 @@ const coreSuite = {
 };
 
 // @FollowsBlueprint workspace-test-config
-export default defineTestConfig({
+export default defineConfig({
   resolve: { alias: workspaceAliases },
   test: {
     forceRerunTriggers: listRerunTriggers(import.meta.url),

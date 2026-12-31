@@ -1,9 +1,9 @@
 import { fileURLToPath } from 'node:url';
-import { defineTestConfig } from '@borso/shared/build/closed-network';
+import { defineConfig } from 'vitest/config';
 
 const fromHere = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
-export default defineTestConfig({
+export default defineConfig({
   test: {
     projects: [
       {

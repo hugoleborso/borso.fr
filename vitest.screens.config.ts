@@ -1,6 +1,6 @@
-import { defineTestConfig } from './packages/shared/build/closed-network.config';
+import { defineConfig } from 'vitest/config';
 
-export default defineTestConfig({
+export default defineConfig({
   test: {
     include: ['scripts/{browser,screens}/**/*.browser.test.ts'],
     environment: 'node',

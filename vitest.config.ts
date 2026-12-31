@@ -1,7 +1,7 @@
-import { defineTestConfig } from './packages/shared/build/closed-network.config';
+import { defineConfig } from 'vitest/config';
 import { coverageGate, listRerunTriggers, PURE_FILES } from './scripts/vitest-coverage-gate';
 
-export default defineTestConfig({
+export default defineConfig({
   test: {
     forceRerunTriggers: ['./', './apps/*/'].flatMap((folder) =>
       listRerunTriggers(new URL(folder, import.meta.url).href),

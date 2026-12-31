@@ -1,8 +1,8 @@
-import { defineTestConfig } from '../../packages/shared/build/closed-network.config';
+import { defineConfig } from 'vitest/config';
 import { coverageGate } from '../../scripts/vitest-coverage-gate';
 
 // @FollowsBlueprint workspace-test-config
-export default defineTestConfig({
+export default defineConfig({
   test: {
     include: ['test/unit/**/*.test.ts'],
     globalSetup: ['../../scripts/vitest-cdk-outdir-teardown.js'],

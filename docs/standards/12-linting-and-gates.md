@@ -144,7 +144,6 @@ There is no cache: the whole repository takes under a minute.
 | `borso/no-one-sided-stripe`                            | [08](./08-styling.md)                                      |
 | `borso/fixed-is-pinned`            | a dantotsu, [08](./08-styling.md)                          |
 | `borso/no-visual-viewport-in-layout`                   | a dantotsu, [08](./08-styling.md)                          |
-| `borso/test-config-closes-the-network`                 | a dantotsu, [10](./10-testing.md)                          |
 | `borso/no-vertical-scroll-container`                   | [05](./05-frontend-architecture.md), [08](./08-styling.md) |
 
 Six of the rules above came across from the Biome grit plugins, which are
@@ -374,7 +373,7 @@ scripts/gates/run.ts <gate>` runs one by its name, or all of them with none:
 | `frontend-env-vars.gate.ts` | a site reads a `VITE_*` variable no workflow sets, so the code behind it never runs |
 | `pure-modules-have-callers.gate.ts` | a `*.core.ts` or `*.utils.ts` is reached only from its own test, where coverage and mutation both score it at full marks while it runs nowhere |
 | `non-module-scripts.gate.ts` | an application's HTML carries a `<script src>` without `type="module"`, which ships un-bundled and 404s |
-| `app-registration.gate.ts` | a new application is missing its path filter, so it never deploys and nothing says so; or its site does not import its error reporting first; or it owns migrations that `pnpm dev` never applies, so its API answers 500 on every route; or a test script opens a file `borso/test-config-closes-the-network` does not read; or it deploys a prod bucket under a short name another AWS account may own |
+| `app-registration.gate.ts` | a new application is missing its path filter, so it never deploys and nothing says so; or its site does not import its error reporting first; or it owns migrations that `pnpm dev` never applies, so its API answers 500 on every route; or it deploys a prod bucket under a short name another AWS account may own |
 | `pwa-assets.gate.ts` | a web app manifest names an icon that does not ship |
 | `negative-claims-are-dated.gate.ts` | a knowledge entry says a tool does not work and carries no date |
 | `docs-state-no-moment.gate.ts` | a living document, a spec or a plan states a moment, such as `for now` or `as today` |

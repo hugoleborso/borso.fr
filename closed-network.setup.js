@@ -1,6 +1,7 @@
 import { Socket } from 'node:net';
 
 const THIS_MACHINE = new Set(['localhost', '127.0.0.1', '::1']);
+const CLOSES_EACH_NODE_PROCESS_STARTED_FROM_HERE = `--import=${import.meta.url}`;
 const openSocket = Socket.prototype.connect;
 
 function readHost([first, second]) {
@@ -17,3 +18,8 @@ Socket.prototype.connect = function connect(...target) {
   }
   return Reflect.apply(openSocket, this, target);
 };
+
+const { NODE_OPTIONS = '' } = process.env;
+if (!NODE_OPTIONS.includes(CLOSES_EACH_NODE_PROCESS_STARTED_FROM_HERE)) {
+  process.env.NODE_OPTIONS = `${NODE_OPTIONS} ${CLOSES_EACH_NODE_PROCESS_STARTED_FROM_HERE}`.trim();
+}

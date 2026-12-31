@@ -205,8 +205,11 @@ the fix.
 
 The stub does not close the network. It is an argument of the code under test,
 and Stryker rewrites that code: `options.fetcher ?? fetch` becomes
-`options.fetcher && fetch`, which sends the real request. `defineTestConfig` and
-`defineStrykerConfig` close it, in the process that runs the test.
+`options.fetcher && fetch`, which sends the real request. The process that runs
+the test closes it. Every process of Vitest loads `closed-network.setup.js`
+first, whatever the command and the configuration, because
+`patches/vitest/starts-with-the-network-closed.patch` puts it on the first line of
+the installed package. No configuration asks for it, and none can leave it out.
 
 Two rules follow from having done it:
 
@@ -327,11 +330,10 @@ is still measured.
   `infra/cdk`. The last two carried the coverage gate and no mutation
   configuration at all, and scored 77.40 and 80.84 the first time one was
   pointed at them.
-- `oxlint:borso/test-config-closes-the-network` rejects a `vitest*.config.ts` or a
-  `stryker.config.js` whose default export is not built by `defineTestConfig` of
-  `@borso/shared/build/closed-network` or `defineStrykerConfig` of
-  `stryker.shared.js`. `scripts/gates/app-registration.gate.ts` refuses an
-  application whose test script opens another file.
+- `scripts/closed-network.test.ts` starts Vitest each way it can be started, in a
+  folder that closes nothing itself, and fails when a call to another machine is
+  not refused. It also fails when a workspace installs a Vitest the patch did not
+  reach, such as a new version whose first lines changed.
 - `oxlint:borso/no-hidden-role-query` fails on a `*ByRole` query passed
   `hidden: true` in a front-end file.
 - `oxlint:borso/site-test-lists-sources-as-modules` fails on a front-end test

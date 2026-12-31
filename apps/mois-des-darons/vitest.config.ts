@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { defineTestConfig } from '@borso/shared/build/closed-network';
+import { defineConfig } from 'vitest/config';
 import { coverageGate, listRerunTriggers } from '../../scripts/vitest-coverage-gate';
 import { CORE_TEST_TIMEOUT_MILLISECONDS } from './vitest.timeout.config';
 
@@ -12,7 +12,7 @@ const workspaceAliases = {
 };
 
 // @FollowsBlueprint workspace-test-config
-export default defineTestConfig({
+export default defineConfig({
   resolve: { alias: workspaceAliases },
   test: {
     forceRerunTriggers: listRerunTriggers(import.meta.url),

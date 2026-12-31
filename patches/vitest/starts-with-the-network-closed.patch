@@ -1,0 +1,7 @@
+diff --git a/dist/path.js b/dist/path.js
+--- a/dist/path.js
++++ b/dist/path.js
+@@ -1,2 +1,3 @@
++import '../../../../../../closed-network.setup.js';
+ import { resolve } from 'node:path';
+ import url from 'node:url';

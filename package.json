@@ -59,6 +59,9 @@
   "pnpm": {
     "onlyBuiltDependencies": [
       "esbuild"
-    ]
+    ],
+    "patchedDependencies": {
+      "vitest": "patches/vitest/starts-with-the-network-closed.patch"
+    }
   }
 }
