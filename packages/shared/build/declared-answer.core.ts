@@ -115,14 +115,20 @@ function listTargets(types: DeclaredTypes, members: readonly number[]): readonly
   );
 }
 
+function hasOwnShape(types: DeclaredTypes, declared: NestedType): boolean {
+  if (declared.kind !== 'choice') return true;
+  const targets = listTargets(types, declared.members);
+  return targets.length > 1 && !targets.includes('any');
+}
+
 function selectTarget(types: DeclaredTypes, type: number): Target {
   const declared = types.get(type);
   if (declared === undefined || declared.kind === 'not-sent') return 'any';
   if (declared.kind === 'choice') {
+    if (hasOwnShape(types, declared)) return { type };
     const targets = listTargets(types, declared.members);
     const [only = 'any'] = targets;
-    if (targets.includes('any')) return 'any';
-    return targets.length > 1 ? { type } : only;
+    return targets.includes('any') ? 'any' : only;
   }
   if (declared.kind === 'written') return { values: [declared.written] };
   return isNested(declared) ? { type } : declared.kind;
@@ -146,8 +152,8 @@ function composeShape(
   if ('members' in declared) {
     const oneOf = listTargets(types, declared.members).map(refer);
     if (declared.kind === 'choice') return { oneOf };
-    const [only = 'any'] = oneOf;
-    return { list: oneOf.length === 1 ? only : 'any' };
+    const [only, ...others] = oneOf;
+    return { list: only === undefined || others.length > 0 ? 'any' : only };
   }
   const optional = declared.fields
     .filter((field) => canBeLeftOut(types, field))
@@ -163,12 +169,9 @@ export function composeAnswerShapes(
   types: DeclaredTypes,
   answers: readonly DeclaredAnswer[],
 ): AnswerShapes {
-  const composedTypes = [...types].flatMap(([type, declared]) => {
-    const target = selectTarget(types, type);
-    return isNested(declared) && isComposed(target) && target.type === type
-      ? [{ type, declared }]
-      : [];
-  });
+  const composedTypes = [...types].flatMap(([type, declared]) =>
+    isNested(declared) && hasOwnShape(types, declared) ? [{ type, declared }] : [],
+  );
   const refer = (target: Target): ShapeReference =>
     isComposed(target) ? composedTypes.findIndex(({ type }) => type === target.type) : target;
   const routes = [...new Set(answers.map(({ route }) => route))]

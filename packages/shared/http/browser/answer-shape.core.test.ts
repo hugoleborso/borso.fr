@@ -49,6 +49,7 @@ describe('isShapedAs', () => {
     [4, { a: true }, true],
     [4, { a: true, b: 1 }, false],
     [4, 'a', false],
+    [4, '', false],
     [{ values: ['lead', 2, true] }, 'lead', true],
     [{ values: ['lead', 2, true] }, 2, true],
     [{ values: ['lead', 2, true] }, true, true],
@@ -128,19 +129,20 @@ describe('selectAnsweredRoute', () => {
     ['POST', '/api/songs', null],
     ['GET', '/api/pages/concepts', 'GET /api/pages/:path{.+}'],
     ['GET', '/api/pages', null],
-  ])('reads %s %s as %s', (method, url, route) => {
-    expect(selectAnsweredRoute(SHAPES, method, url)).toBe(route);
+  ] as const)('reads %s %s as %s', (method, url, route) => {
+    const answered = route === null ? null : { route, shape: SHAPES.routes[route] };
+    expect(selectAnsweredRoute(SHAPES, method, url)).toEqual(answered);
   });
 
   it('finds the route of an address of several segments', () => {
-    expect(selectAnsweredRoute(SHAPES, 'GET', '/api/pages/concepts/bruit/doux')).toBe(
+    expect(selectAnsweredRoute(SHAPES, 'GET', '/api/pages/concepts/bruit/doux')?.route).toBe(
       'GET /api/pages/:path{.+}',
     );
   });
 
   it('prefers the written path to the parameter, whatever the order of the routes', () => {
     const routes = Object.fromEntries(Object.entries(SHAPES.routes).toReversed());
-    expect(selectAnsweredRoute({ ...SHAPES, routes }, 'GET', '/api/songs/search')).toBe(
+    expect(selectAnsweredRoute({ ...SHAPES, routes }, 'GET', '/api/songs/search')?.route).toBe(
       'GET /api/songs/search',
     );
   });

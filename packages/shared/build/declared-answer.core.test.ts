@@ -92,6 +92,7 @@ describe('composeAnswerShapes', () => {
     ],
     ['a choice of one text', { kind: 'choice', members: [TEXT, TEXT_AGAIN, MISSING] }, 'string'],
     ['a choice with an unknown', { kind: 'choice', members: [TEXT, UNKNOWN] }, 'any'],
+    ['a choice with a type nobody described', { kind: 'choice', members: [TEXT, 99] }, 'any'],
     ['a choice of nothing sent', { kind: 'choice', members: [MISSING] }, 'any'],
     ['one written value', { kind: 'written', written: true }, { values: [true] }],
     [
@@ -113,6 +114,7 @@ describe('composeAnswerShapes', () => {
     ['a list of mixed places', { kind: 'list', members: [TEXT, NULL] }, { list: 'any' }],
     ['a list of unread items', { kind: 'list', members: [] }, { list: 'any' }],
     ['a record', { kind: 'record', value: NULL }, { record: 'null' }],
+    ['a record of what is never sent', { kind: 'record', value: MISSING }, { record: 'any' }],
     ['a record with no field', { kind: 'fields', fields: [] }, { fields: {} }],
   ])('composes %s', (_type, declared, shape) => {
     expect(composeType(declared)).toEqual(shape);
@@ -146,6 +148,28 @@ describe('composeAnswerShapes', () => {
         optional: ['note', 'wish', 'extra', 'unread'],
       },
     ]);
+  });
+
+  it('writes no shape for a choice that comes down to one type, or to any', () => {
+    const songOrMissing = 101;
+    const songOrUnknown = 102;
+    const song = { name: 'id', type: TEXT, isMarkedOptional: false };
+    const types = new Map<number, DeclaredType>([
+      [TEXT, { kind: 'string' }],
+      [MISSING, { kind: 'not-sent' }],
+      [UNKNOWN, { kind: 'any' }],
+      [SONG, { kind: 'fields', fields: [song] }],
+      [songOrMissing, { kind: 'choice', members: [SONG, MISSING] }],
+      [songOrUnknown, { kind: 'choice', members: [SONG, UNKNOWN] }],
+    ]);
+    const answers = [
+      { route: 'GET /song', type: songOrMissing },
+      { route: 'GET /wish', type: songOrUnknown },
+    ];
+    expect(composeAnswerShapes(types, answers)).toEqual({
+      composed: [{ fields: { id: 'string' } }],
+      routes: { 'GET /song': 0, 'GET /wish': 'any' },
+    });
   });
 
   it('refers to a type inside itself, and joins the answers of one route', () => {

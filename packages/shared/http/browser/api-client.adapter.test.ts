@@ -71,6 +71,7 @@ describe('an answer read by the site', () => {
         tellNewVersion,
       )(new URL('https://a.fr/api/song'));
       const refusal = new AnswerOfAnotherVersionError('GET /api/song');
+      expect(refusal.name).toBe('AnswerOfAnotherVersionError');
       await expect(response.json()).rejects.toThrow(refusal);
       expect(reportError).toHaveBeenCalledExactlyOnceWith(refusal);
       expect(tellNewVersion).toHaveBeenCalledOnce();

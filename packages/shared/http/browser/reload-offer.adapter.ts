@@ -15,7 +15,7 @@ export function offerReload(readLabel: () => string): () => void {
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = readLabel();
-    button.setAttribute(OFFER_ATTRIBUTE, '');
+    button.toggleAttribute(OFFER_ATTRIBUTE, true);
     button.setAttribute(KEPT_REACHABLE_UNDER_SHEETS, 'true');
     button.addEventListener('click', reloadPage);
     document.body.append(button);

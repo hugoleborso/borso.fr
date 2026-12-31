@@ -73,9 +73,9 @@ export function checkAnswers(
   return async (input, init) => {
     const method = init?.method ?? READ_METHOD;
     const response = await send(input, init);
-    const route = selectAnsweredRoute(shapes, method, readUrl(input));
-    const shape = route === null ? undefined : shapes.routes[route];
-    if (route === null || shape === undefined || !response.ok) return response;
+    const answered = selectAnsweredRoute(shapes, method, readUrl(input));
+    if (answered === null || !response.ok) return response;
+    const { route, shape } = answered;
     const readBody = response.json.bind(response);
     const readAgain = async (): Promise<unknown> => {
       if (method.toUpperCase() !== READ_METHOD) return undefined;
@@ -86,7 +86,7 @@ export function checkAnswers(
       const body: unknown = await readBody();
       if (isShapedAs(shapes, shape, body)) return body;
       const freshBody = await readAgain();
-      if (freshBody !== undefined && isShapedAs(shapes, shape, freshBody)) return freshBody;
+      if (isShapedAs(shapes, shape, freshBody)) return freshBody;
       const refusal = new AnswerOfAnotherVersionError(route);
       report(refusal);
       throw refusal;

@@ -30,13 +30,13 @@ function isObject(value: unknown): value is Readonly<Record<string, unknown>> {
 
 function hasShapedFields(
   shapes: AnswerShapes,
-  { fields, optional = [] }: Extract<ComposedShape, { readonly fields: unknown }>,
+  { fields, optional }: Extract<ComposedShape, { readonly fields: unknown }>,
   value: Readonly<Record<string, unknown>>,
 ): boolean {
   return Object.entries(fields).every(([field, reference]) =>
     Object.hasOwn(value, field)
       ? isShapedAs(shapes, reference, value[field])
-      : optional.includes(field),
+      : optional?.includes(field) === true,
   );
 }
 
@@ -127,8 +127,9 @@ export function describeAnswersUnder(
   );
 }
 
-function isRouteOf(pattern: readonly string[], path: readonly string[]): boolean {
-  const hasWholePathParameter = pattern.at(-1)?.endsWith(WHOLE_PATH_PARAMETER_END) === true;
+function isRouteOf(route: string, path: readonly string[]): boolean {
+  const pattern = route.split(SEGMENT_SEPARATOR);
+  const hasWholePathParameter = route.endsWith(WHOLE_PATH_PARAMETER_END);
   return (
     (hasWholePathParameter ? pattern.length <= path.length : pattern.length === path.length) &&
     pattern.every((segment, index) => segment.startsWith(PARAMETER_MARK) || segment === path[index])
@@ -139,16 +140,22 @@ function countParameters(route: string): number {
   return route.split(PARAMETER_MARK).length;
 }
 
+export interface AnsweredRoute {
+  readonly route: string;
+  readonly shape: ShapeReference;
+}
+
 // @FollowsBlueprint core-decision
 export function selectAnsweredRoute(
   { routes }: AnswerShapes,
   method: string,
   url: string,
-): string | null {
+): AnsweredRoute | null {
   const { pathname } = new URL(url, 'http://site');
   const path = `${method.toUpperCase()} ${pathname}`.split(SEGMENT_SEPARATOR);
-  const [closest] = Object.keys(routes)
-    .filter((route) => isRouteOf(route.split(SEGMENT_SEPARATOR), path))
-    .toSorted((left, right) => countParameters(left) - countParameters(right));
+  const [closest] = Object.entries(routes)
+    .map(([route, shape]) => ({ route, shape }))
+    .filter(({ route }) => isRouteOf(route, path))
+    .toSorted((left, right) => countParameters(left.route) - countParameters(right.route));
   return closest ?? null;
 }
