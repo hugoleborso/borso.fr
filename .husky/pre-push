@@ -272,23 +272,8 @@ fi
 # `coverage.changed` follows `--changed`, so it measures only the changed files
 # the coverage include names. See
 # docs/dantotsus/the-coverage-gap-its-own-entry-had-named.md.
-#
-# An app whose component tests are heavy splits them off as `core-ungated`, which
-# no threshold reads. That project runs without coverage, as in ci.yml. Any other
-# `test:core` runs whole under coverage, so a project added there is never left
-# out. The second run starts even when the first fails, to name every failure.
-run_app_tests() {
-  if ! grep -qF '"test:core": "vitest run --project core --project core-ungated"' "apps/$1/package.json"; then
-    pnpm --filter "@borso-app/$1" run test:core --changed "$push_base" --coverage
-    return
-  fi
-  app_tests_status=0
-  pnpm --filter "@borso-app/$1" exec vitest run --project core --changed "$push_base" --coverage || app_tests_status=1
-  pnpm --filter "@borso-app/$1" exec vitest run --project core-ungated --changed "$push_base" || app_tests_status=1
-  return "$app_tests_status"
-}
 for app in $changed_app_slugs; do
-  start_gate "tests-$app" run_app_tests "$app"
+  start_gate "tests-$app" scripts/app-core-tests.sh "$app" --changed "$push_base"
 done
 
 # CI lints every commit of the branch, and the scopes are the folders of apps/,

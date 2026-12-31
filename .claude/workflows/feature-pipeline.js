@@ -32,6 +32,10 @@ const directives = input.directives || [];
 const app = featureDir.split('/')[2] || '';
 const WORKSPACES = { infra: '@borso/infra', meta: '<the workspace of the files you change>' };
 const workspace = WORKSPACES[app] || `@borso-app/${app}`;
+const testsChangedSince = (base) =>
+  WORKSPACES[app]
+    ? `pnpm --filter ${workspace} exec vitest run --changed ${base} --coverage`
+    : `scripts/app-core-tests.sh ${app} --changed ${base}`;
 
 if (featureDir === specPath || app === '') {
   return {
@@ -279,7 +283,7 @@ async function implement(task, previousReport, patch, gradedFrom) {
       '- before writing code, name the goal, the smallest change that meets it, and the data shape with its organising structure;',
       '- before a new file, run `scripts/blueprint.sh show <id>` with the blueprint id the plan names for it, copy that shape and mark the code `// @FollowsBlueprint <id>`. The commit refuses a new unmarked file under apps/ in a layer whose files mostly carry a marker;',
       '- a hook checks the page after each `agent-browser screenshot` of changed UI. When it prints `[page-health]`, the slice is not done;',
-      `- test only what changed, with \`pnpm --filter ${workspace} run test:core --changed ${work.head} --coverage\`, for an api/ or domain/ change \`pnpm --filter ${workspace} run test:e2e --changed ${work.head}\`, and for a screen that a file of the app's browser/ folder measures, \`pnpm --filter ${workspace} run test:browser <that file>\`;`,
+      `- test only what changed, with \`${testsChangedSince(work.head)}\`, for an api/ or domain/ change \`pnpm --filter ${workspace} run test:e2e --changed ${work.head}\`, and for a screen that a file of the app's browser/ folder measures, \`pnpm --filter ${workspace} run test:browser <that file>\`;`,
       '- to pick a number, such as a size, a scale or a weight, compute what every candidate gives in one script, then run the test once, on the one you keep;',
       ...(gradedFrom
         ? [
