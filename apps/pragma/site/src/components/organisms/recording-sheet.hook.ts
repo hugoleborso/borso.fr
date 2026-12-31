@@ -1,7 +1,7 @@
 /** @Feature takes */
 
 import { useRef, useState } from 'react';
-import { recordTakeBreadcrumb } from '../../observability/error-reporting.adapter';
+import { tellTakeIncident } from '../../lib/told-failures.setup';
 import { readBrowserRecorderEnvironment, startRecording } from '../../lib/recorder.adapter';
 import type { ActiveRecording, RecordingOutcome } from '../../lib/recorder.core';
 import { roundDurationSeconds } from '../../lib/take-queue.core';
@@ -78,7 +78,7 @@ export function useRecordingSheet(): RecordingSheetController {
     setPhase(STARTING);
     const keepInterrupted = (outcome: RecordingOutcome): void => {
       recording.current = null;
-      recordTakeBreadcrumb('RecordingInterrupted');
+      tellTakeIncident('RecordingInterrupted');
       setPhase(SAVING);
       void keep(recorded, 'interrupted', outcome);
     };

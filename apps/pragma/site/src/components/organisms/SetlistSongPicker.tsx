@@ -17,7 +17,7 @@ import {
   useCreateSong,
   useSongSearch,
 } from '../../lib/queries/songs.queries';
-import { reportSetlistBatchAddFailed } from '../../observability/error-reporting.adapter';
+import { tellSongsNotAdded } from '../../lib/told-failures.setup';
 import { recordProductEvent } from '../../observability/product-event.adapter';
 import { Button } from '../atoms/Button';
 import { RecordName } from '../atoms/RecordName';
@@ -177,7 +177,7 @@ function SetlistSongPickerContent({
           batch.renew();
         },
         onSaved: onAdded,
-        onError: () => reportSetlistBatchAddFailed(setlistId),
+        onError: () => tellSongsNotAdded(setlistId),
       },
     );
   };

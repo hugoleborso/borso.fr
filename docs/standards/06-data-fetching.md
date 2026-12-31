@@ -232,8 +232,25 @@ hand-rolled `<table>` with manual sort and filter state is banned.
 ## Reporting goes through one adapter
 
 A reporting client, e.g. Sentry, is imported in exactly one module per
-application, under `site/src/observability/`, and every component calls a
-function that module exports.
+application, under `site/src/observability/`. A module that meets a failure
+tells it, and imports nothing of the reporting. Start-up hands each told failure
+to the adapter, in one call whose fields are all required, so a report left out
+does not compile.
+
+```ts
+// apps/pragma/site/src/components/organisms/entry-note-save.hook.ts — do
+tellEntryNoteUnsaved(setlistId);
+
+// apps/pragma/site/src/observability/error-reporting.setup.ts — do
+reportToldFailures({ entryNoteUnsaved: reportEntryNoteSaveFailed, /* every other field */ });
+
+// a component — don't
+import { reportEntryNoteSaveFailed } from '../../observability/error-reporting.adapter';
+```
+
+An import of the adapter ties each test that reaches the module to it: one line
+of Pragma's adapter started 121 test files. See
+[the dantotsu](../dantotsus/the-line-that-every-screen-test-imports.md).
 
 The vocabulary is the reason. A breadcrumb carries a category, a level and a
 message, and when each call site picks its own, two screens report the same

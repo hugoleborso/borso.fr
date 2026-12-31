@@ -26,10 +26,15 @@ import { useStudiesOverview } from './studies.queries';
 
 vi.mock('../../observability/error-reporting.adapter', () => ({
   startErrorReporting: vi.fn(),
+  recordTakeBreadcrumb: vi.fn(),
   reportBandAlert: vi.fn(),
   reportChangeStorageFailed: vi.fn(),
+  reportEntryNoteSaveFailed: vi.fn(),
   reportReadBatchFailed: vi.fn(),
+  reportSetlistBatchAddFailed: vi.fn(),
   reportStreaksReadFailed: vi.fn(),
+  reportTakeQueueWriteFailed: vi.fn(),
+  reportTakeUploadFailed: vi.fn(),
 }));
 
 const PROFILE = { memberId: 'member-1', firstName: 'Ada', calendarFeeds: [] };

@@ -12,13 +12,10 @@ import {
   deferred,
   jsonResponse,
 } from '../../lib/queries/queries.test-utils';
-import { reportEntryNoteSaveFailed } from '../../observability/error-reporting.adapter';
+import { hearToldFailures } from '../../lib/told-failures.test-utils';
 import { type EntryNoteSave, useEntryNoteSave } from './entry-note-save.hook';
 
-vi.mock('../../observability/error-reporting.adapter', () => ({
-  reportEntryNoteSaveFailed: vi.fn(),
-}));
-
+const toldFailures = hearToldFailures();
 const ENTRY = { id: 'entry-1', setlistId: 'setlist-1', songId: 'song-1', position: 0, notes: '' };
 const NOTE = { setlistId: 'setlist-1', entryId: 'entry-1', savedText: '' };
 
@@ -99,7 +96,7 @@ describe('useEntryNoteSave', () => {
     server.answer.resolve(jsonResponse({ error: 'invalid' }, 422));
     await waitFor(() => expect(note.read().display).toBe('failed'));
     await waitFor(() => expect(note.read().error).toBeInstanceOf(ApiError));
-    expect(reportEntryNoteSaveFailed).toHaveBeenCalledExactlyOnceWith('setlist-1');
+    expect(toldFailures.entryNoteUnsaved).toHaveBeenCalledExactlyOnceWith('setlist-1');
   });
 
   it('says the note is kept on the phone while the server is late, then what it answered', async () => {

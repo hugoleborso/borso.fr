@@ -1,10 +1,16 @@
 import { onReadBatchFailed } from '../lib/api.client';
 import { reportBandFailures } from '../lib/band/band.setup';
+import { reportToldFailures } from '../lib/told-failures.setup';
 import {
+  recordTakeBreadcrumb,
   reportBandAlert,
   reportChangeStorageFailed,
+  reportEntryNoteSaveFailed,
   reportReadBatchFailed,
+  reportSetlistBatchAddFailed,
   reportStreaksReadFailed,
+  reportTakeQueueWriteFailed,
+  reportTakeUploadFailed,
   startErrorReporting,
 } from './error-reporting.adapter';
 import { selectBrowserReportingSettings } from '@borso/shared/observability/browser-reporting-settings';
@@ -22,4 +28,11 @@ reportBandFailures({
   storageFailed: reportChangeStorageFailed,
   alerted: reportBandAlert,
   streaksUnread: reportStreaksReadFailed,
+});
+reportToldFailures({
+  entryNoteUnsaved: reportEntryNoteSaveFailed,
+  songsNotAdded: reportSetlistBatchAddFailed,
+  takeNotUploaded: reportTakeUploadFailed,
+  takeNotQueued: reportTakeQueueWriteFailed,
+  takeIncidentMet: recordTakeBreadcrumb,
 });

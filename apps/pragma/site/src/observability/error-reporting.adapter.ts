@@ -20,6 +20,7 @@ import type {
   ScreenPlacementMeasurement,
 } from '../lib/screen-placement.core';
 import type { TakeStepFailure } from '../lib/take-queue.core';
+import type { TakeIncident } from '../lib/told-failures.setup';
 import type { BrowserReportingSettings } from '@borso/shared/observability/browser-reporting-settings';
 
 type ReportingOptions = NonNullable<Parameters<typeof Sentry.init>[0]>;
@@ -202,9 +203,7 @@ export function reportScreenPlacementBreach(
   });
 }
 
-export type TakeBreadcrumb = 'RecordingInterrupted' | 'take_upload_retried';
-
-export function recordTakeBreadcrumb(message: TakeBreadcrumb): void {
+export function recordTakeBreadcrumb(message: TakeIncident): void {
   Sentry.addBreadcrumb({ category: TAKES_BREADCRUMB_CATEGORY, message, level: 'info' });
 }
 

@@ -1,10 +1,5 @@
 /** @Feature takes */
 
-import {
-  recordTakeBreadcrumb,
-  reportTakeQueueWriteFailed,
-  reportTakeUploadFailed,
-} from '../observability/error-reporting.adapter';
 import { sendFileToPresignedUrl } from './object-upload.adapter';
 import {
   createTakeRecord,
@@ -15,6 +10,7 @@ import {
 import { readBrowserTakeQueueStorage } from './take-queue.adapter';
 import { buildQueuedTake, type QueueTakeOutcome, type TakeDraft } from './take-queue.core';
 import { createTakeQueue, type TakeTransportResult } from './take-queue.store';
+import { tellTakeIncident, tellTakeNotQueued, tellTakeNotUploaded } from './told-failures.setup';
 
 const ONLINE_EVENT = 'online';
 const SURFACE = 'take-queue';
@@ -35,8 +31,8 @@ export const takeQueue = createTakeQueue<ListedTake>({
   storage: readBrowserTakeQueueStorage(),
   transport: { sign: signTakeUpload, put: putTakeAudio, create: createTakeRecord },
   onCreated: writeCreatedTake,
-  onExhausted: (failure) => reportTakeUploadFailed(failure),
-  onRetry: () => recordTakeBreadcrumb('take_upload_retried'),
+  onExhausted: tellTakeNotUploaded,
+  onRetry: () => tellTakeIncident('take_upload_retried'),
   wait: waitFor,
   now: () => Date.now(),
   isOnline: () => navigator.onLine,
@@ -68,6 +64,6 @@ export async function queueTake(
   });
   if (typeof take === 'string') return take;
   const outcome = await takeQueue.enqueue({ take, audio });
-  if ('error' in outcome) reportTakeQueueWriteFailed(outcome.error);
+  if ('error' in outcome) tellTakeNotQueued(outcome.error);
   return outcome.kind;
 }
