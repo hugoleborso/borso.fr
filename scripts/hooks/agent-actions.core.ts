@@ -59,6 +59,8 @@ export const AGENT_ACTIONS = {
     names: [ANY_COMMAND, 'mcp__github__merge_pull_request'],
     isInEverySession: true,
   },
+  'list the Sentry issues': { names: ['mcp__Sentry__search_issues'], isInEverySession: false },
+  'close a Sentry issue': { names: ['mcp__Sentry__update_issue'], isInEverySession: false },
 } as const satisfies Readonly<Record<string, AgentActionTools>>;
 
 export type AgentAction = keyof typeof AGENT_ACTIONS;

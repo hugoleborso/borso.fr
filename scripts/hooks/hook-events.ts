@@ -25,6 +25,7 @@ import { noBroadKill } from './checks/no-broad-kill.core.ts';
 import { noDiscardingReset } from './checks/no-discarding-reset.core.ts';
 import { noHandDrawnArt } from './checks/no-hand-drawn-art.core.ts';
 import { hookNamesAreOffered } from './checks/hook-names-are-offered.core.ts';
+import { kaizenJudgesOpenIssues } from './checks/kaizen-judges-open-issues.core.ts';
 import { kaizenSweepIsSeeded } from './checks/kaizen-sweep-is-seeded.core.ts';
 import { noRelayedMergeClearance } from './checks/no-relayed-merge-clearance.core.ts';
 import { noSharedCheckoutSwitch } from './checks/no-shared-checkout-switch.core.ts';
@@ -73,6 +74,7 @@ const GUARDS_BY_EVENT: Readonly<Record<HookEvent, readonly Check[]>> = {
     parentWritesFirst,
     sessionTitleIsTheOperators,
     kaizenSweepIsSeeded,
+    kaizenJudgesOpenIssues,
     mockupReadsVisualRules,
     mockupCopy,
   ],

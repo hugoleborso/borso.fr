@@ -3,91 +3,156 @@ date: 2026-12-29
 introduced-at: conception
 detected-at: review
 severity: medium
-related-pr: none (the target of zero was set on 2026-11-14 with a window of seven days)
+related-pr: '#261'
 fix-commits: [self]
-eradication-kind: detection
-eradication-paths: [scripts/quality/quality-dashboard.core.ts, scripts/quality/dashboard/live-datasets.json]
-time-to-detect: 45 days
+eradication-kind: check
+eradication-paths: [scripts/hooks/checks/kaizen-judges-open-issues.core.ts, scripts/quality/quality-dashboard.core.ts, scripts/quality/sentry-issue-numbers.core.ts, scripts/quality/dashboard/live-datasets.json]
+time-to-detect: 54 days
 tags: [sentry, monitoring, quality, process]
-zone: docs/quality/targets.md
+zone: .claude/skills/after-task-kaizen/SKILL.md
 recurs: none (no earlier entry is about an alert left open)
 ---
 
-# Sentry: 40 alerts are open and 31 of them are already repaired, instead of 0 open
+# Sentry: 9 repaired alerts are still open instead of 0
 
 ## User impact
 
-Nobody can tell a live failure from a dead one. The alerts are named here by
-their Sentry number.
+The operator cannot tell a live failure from a dead one. The statuses were read
+in Sentry on 2026-12-30, one alert at a time, and the repairs in the code. The
+alerts are named by their Sentry number.
 
-| | Seen | Expected |
+| Alerts | Seen | Expected |
 | --- | --- | --- |
-| Alerts open | 40 of the 41 ever created (measured) | 0, the target of 2026-11-14 |
-| Repaired in the code and never closed | 31 (code read), 5 more probable | 0 |
-| Still able to happen | Pragma's reads refused at ten calls at once (Q), Borsouvertures' analysis not saved on an iPhone (19), Skull King's `toSorted` crash (10), probably a robot | each studied when it came |
-| Repaired by this pull request | Pragma's tab bar (S) | before the 32nd event |
+| 1, 2, 5, 6, 7, 8, 15, 16, 18, repaired | open | closed |
+| 4, 9, 13, 17 and the 18 other refusals of Talos, silenced while the call still fails | open | open, which is their right state |
+| 3, R, T, V, Y, whose cause is unknown | open | open |
+| Q, S, 10, 19, still reported that day | open | open |
+| N | closed by #345 | closed |
+
+The first count said 31 repaired. It counted the silenced ones as repaired.
+
+| Alert | Repair | Its author knew the number | The seven-day count existed |
+| --- | --- | --- | --- |
+| 1, 2, 5, 6, 8 | `c546bd036`, merged by #261 on 5 November | yes, « Sentry BORSOFR-1, 2, 6, 8 » and « BORSOFR-5 » in its message | no, it dates from 9 November |
+| 7 | `e55214d69`, #278, 5 November | yes, in the dantotsu it edits | no |
+| 15 | `d4e5fea9c`, #505, 15 December | no, the operator had sent a screenshot | yes |
+| 16 | `a16f9f048`, #582, merged on 25 December | yes, « BORSOFR-16 » in its message | yes |
+| 18 | `e01b5493b`, #582 | yes, in its spec | yes |
+
+BORSOFR-16 is repaired in production. Since 25 December, 20 of the 8,580 sweeps
+of Last Loop met one or two database refusals, and all 8,580 succeeded
+(CloudWatch, measured on 31 December). That these refusals are `OC001` is
+inferred.
 
 ## Causal chain
 
-- 40 alerts are open, and the board shows few or none.
-  - The figure counts alerts seen in the last seven days. One that goes quiet leaves it, open.
-    - It counted six applications of nine. Skull King, Archipel and Mois des darons had no row in `targets.md`, so an alert there missed no target.
-  - 31 repairs reached production and closed nothing.
-    - Sentry closes an alert when the merge message says `Fixes BORSOFR-<n>`. One of the last 500 pull requests carries such a line (#345).
-      - The Talos specification says why nobody added it. « Resolving the existing issues in Sentry. They stop receiving events once this deploys. »
+- 9 alerts are repaired and open.
+  - because the kaizen that follows each merge ends its row on the commit. #505:
+
+    ```md
+    | 04 | post-merge | Creating an edition answered 500 in prod | … | fixed: d4e5fea9c, … |
+    ```
+
+    The inventories of #261, #278, #505, #532 and #582 hold 227 rows and name no
+    alert.
+
+    - because its instruction lists where a row comes from, and each source is
+      written by the session or by GitHub. This is the line of defect, in
+      `.claude/skills/after-task-kaizen/SKILL.md` at `d4e5fea9c`:
+
+      ```md
+      Catalogue **every** moment of friction, one row each, from these sources:
+      ```
+
+      - because the list was written on 3 May as « Inventory the PR », by an
+        author who believed that a pull request holds everything its merge
+        leaves to finish.
+
+**Trigger.** Merge a repair, run the kaizen, then read the status of its alert
+in Sentry. The replay gives Claude the instruction, the real merge and the list of
+open alerts, in a checkout that ends at that merge.
 
 ## Root cause of occurrence
 
-*Thought an alert is solved once it stops, actually silence also means that
-nobody opened the screen, that Sentry dropped the events, or that the
-application is not counted.* (Method)
+*Thought a pull request holds everything its merge leaves to finish, actually
+the failure it repairs is also an issue in Sentry, which stays `unresolved`
+until somebody closes it, even when the author of the repair never saw it.*
+(Method)
 
-`is:unresolved` over 90 days returns 14 alerts of the 40. Sentry no longer
-serves the events of the other 26 (measured on 2026-12-29).
+The author was replayed with and without that fact, five times each
+(`claude -p`, 31 December):
+
+| Author | Without the fact | With it |
+| --- | --- | --- |
+| of the list of sources | 0 of 5 lists read the open issues | 5 of 5 |
+| of #505, who repairs a 500 from a screenshot | 0 of 5 look for the alert | 5 of 5 find it and close it |
+| of #261 and #582, who know the number | 10 of 10 put the closing after the deploy | 10 of 10 |
+
+The last row says why the kaizen is the place. The authors who knew the number
+leave the closing for after the deploy, and the kaizen is what runs then.
+
+The specification of #450 holds the same belief. « Resolving the existing issues
+in Sentry. They stop receiving events once this deploys. »
+
+[Sentry's documentation](https://docs.sentry.io/integrations/source-code-mgmt/github)
+says what closes an issue from a commit, « fixes <SENTRY-SHORT-ID> ». #345 wrote
+it, and its two alerts closed three minutes after the merge.
 
 ## Detection failure causes
 
-- **Monitoring:** six alert rules exist. Five name one Borsouvertures error each, the sixth is Sentry's own, and none ever fired.
-- **The kaizen:** it read the friction log, the pull request and the red CI. Its list of sources did not name Sentry.
-- **Local validation:** a preview reports nothing to Sentry, so its target of ten errors is always met.
+- **The 3S board:** it counted the alerts seen in the last seven days. A repaired alert is silent, so it left the count while open.
+- **The review:** it compares the code with the behaviours of the spec, and none speaks of the alert.
+- **The check after the merge of #582:** the session asked Sentry for its errors of the last 30 minutes. A repaired alert and a forgotten one both answer nothing.
+- **Sentry's emails:** each rule names one error of Borsouvertures. BORSOFR-Q came back on 7 December and wrote to nobody.
 
 ## Options
 
 | Option | Seen at | Result |
 | --- | --- | --- |
-| Count over 30 days in place of seven | ours | 14 alerts seen on 29 December. An alert still leaves after a month |
-| Count over 90 days | [Sentry's search](https://docs.sentry.io/concepts/search/) | the same 14 |
-| One rule that tells the operator of each new or returning alert | [Sentry alerts](https://docs.sentry.io/product/alerts/) | not created, because it writes in his Sentry account. It is the one that acts before the silence |
-| Close by hand the 31 repaired | ours | clears the figure once, and keeps its cause |
+| The kaizen judges every alert | ours, run on seven real merges | see *Countermeasure* |
+| `Fixes BORSOFR-16` in the commit | [Sentry](https://docs.sentry.io/integrations/source-code-mgmt/github), used by #345 | closes N and Q. The author of #505 has no number to write |
+| Refuse a pull request that cites an alert and closes none | ours, a hook | #505 passes, because it cites none |
+| Count over 30 or 90 days | `search_issues`, 90 days at most | 11 of the 40 on 30 December. Silence still hides the others |
+| Auto-resolve after 14 days of silence | [Sentry](https://docs.sentry.io/api/projects/update-a-project/), `resolveAge` of the project | closes Q and 10, whose defect was live. It is the same belief, automated |
 
 ## Countermeasure
 
-Borsouvertures tries a second time when the browser aborts the save of an
-analysis. The merge message of this pull request carries one `Fixes` line for
-each of the 31 alerts and for the tab bar. The alerts still able to happen stay
-open.
+The kaizen gives each alert a row, `repaired`, `open` or `closed`, and closes the
+repaired ones. A repair counts when it was deployed after the last event, and
+when the same failure would still reach Sentry. The merge message carries one
+`Fixes` line for each of the nine.
+
+The new kaizen was replayed three times on eight cases, the merges #261, #278,
+#450, #505, #532, #582 and #597, and #582 again with BORSOFR-15, which #505 had
+repaired (24 runs, 31 December). All 24 name exactly the repaired alerts, and
+none closes a silenced one. Sentry reopens an alert closed too early at its next event. BORSOFR-16 waits at #582 for the next schema change, and the
+kaizen of #597 closes it on the production figures above, three times of three.
 
 ## Eradication
 
-A target now names `every app`. The list of applications with Sentry, copied in
-the board's code, is deleted. The window is 30 days. A kaizen starts from what
-people met, and reads the open alerts first.
+A kaizen that leaves one alert without a row cannot open its pull request, in
+any application. The same hook refuses a `repaired` row whose alert was not
+closed in Sentry. Sentry numbers its alerts one after the other, so a skipped
+one shows as a gap, whatever the date of its last event.
 
-**Reference:** the commit adding this file.
+The board no longer has a window on open alerts. It counts the status, and its
+builder refuses a snapshot that skips a number.
+
+**Reference:** the commit rewriting this file.
 
 ```diff
--| `sentry-issues-open` | pragma | 0 |
--| `sentry-issues-open` | last-loop-lepin | 0 |
--| `sentry-issues-open` | banana-rush | 0 |
-+| `sentry-issues-open` | every app | 0 |
+-      "title": "Unresolved Sentry issues, live",
+-        "period": "30d",
 ```
+
+`git grep -n '"period"\|period:' scripts/quality .claude/skills/quality-dashboard`
+finds the windows left. They count errors, which are a rate.
 
 | Way | Run | Result |
 | --- | --- | --- |
-| holds an application created after a row for every app, unless a row names it | `scripts/quality/quality-dashboard.core.test.ts` | refused |
-| refuses to read a missing row as zero, because the call that fills it can fail | `scripts/quality/quality-dashboard.core.test.ts` | refused |
-| An alert silent for more than 30 days | `is:unresolved` over 90 days, 14 alerts of 40 | passes |
-| A new alert, before somebody opens the board | `find_alert_rules`, which lists no rule for it | passes |
-| A site whose reporting import is gone, read as zero errors | `scripts/quality/quality-dashboard.core.ts`, read. Archipel showed it for 14 days | passes |
-| An event without its `app` tag | `scripts/quality/quality-dashboard.core.ts`, read. Its count is asked by tag | passes |
-| A repair merged without its `Fixes` line | `git log`, where one of 500 pull requests carries one | passes |
+| refuses a repaired issue left open in Sentry | `scripts/hooks/checks/kaizen-judges-open-issues.core.test.ts` | refused |
+| names the quiet issue whose number is skipped | `scripts/hooks/checks/kaizen-judges-open-issues.core.test.ts` | refused |
+| refuses a kaizen that never read Sentry | `scripts/hooks/checks/kaizen-judges-open-issues.core.test.ts` | refused |
+| refuses a snapshot that forgets an issue which went quiet | `scripts/quality/quality-dashboard.core.test.ts` | refused |
+| A new alert after the last merge, before the next one | `docs/operator-backlog/sentry-tells-of-each-new-or-returned-issue.md` holds the rule to create | passes |
+| A kaizen whose title is not « docs: lessons from PR » | `scripts/hooks/checks/kaizen-judges-open-issues.core.ts`, read | passes |

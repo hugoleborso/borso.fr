@@ -22,7 +22,7 @@ also holds the applications created after it; a row naming one wins over it.
 | `sentry-errors-preview` | every app | 10 |
 | `sentry-errors-prod` | every app | 0 |
 | `user-bug-reports-open` | pragma | 0 |
-| `sentry-issues-open` | every app | 0 |
+| `sentry-issues-open` | repository | 0 |
 | `latency-p50` | pragma | 150 |
 | `latency-p50` | last-loop-lepin | 150 |
 | `latency-p50` | banana-rush | 150 |
@@ -47,7 +47,8 @@ also holds the applications created after it; a row naming one wins over it.
   `errors-preview`, `errors-prod`, `throttles-prod`, `sentry-errors-preview`,
   `sentry-errors-prod`, `sentry-issues-open`, `user-bug-reports-open`,
   `latency-p50`, `latency-p95`, `test-time`, `ci-time`. Write it in backticks.
-- The app is an application slug, or `repository` for the security rows.
+- The app is an application slug, or `repository` for a row the whole repository
+  shares.
 - The ceiling is a number: a count, milliseconds for latency, or seconds for
   `test-time` and `ci-time`. Lower is always better.
 - `test-time` is the slowest pull-request run of an application's unit suite
@@ -57,10 +58,13 @@ also holds the applications created after it; a row naming one wins over it.
   [standard 14](../standards/14-tool-runtime-budgets.md). The `repository` row
   of `test-time`, the root `scripts/` suite, has no ceiling because that
   standard budgets an application's suite only.
-- `sentry-issues-open` counts the distinct unresolved Sentry issues seen in the
-  last 30 days, the longest Sentry serves here. A week was too short: a quiet
-  issue left the count without being solved. Its ceiling is 0 since 2026-11-14, on the operator's call, so
-  every open issue is a problem to fix or resolve.
+- `sentry-issues-open` counts every Sentry issue whose status is unresolved,
+  whatever the date of its last event. It is a state, like the open
+  vulnerabilities, so it has no window. An issue leaves the count when the call
+  that failed now succeeds and somebody closes it in Sentry, which
+  `/after-task-kaizen` does after each merge. An issue whose report alone is
+  gone stays in the count. The ceiling is 0 since 2026-11-14, on the operator's
+  call.
 - The ceilings above were set on 2026-11-06 against the figures measured that
   day. `sentry-errors-preview` is the one row that measures nothing: previews
   run with Sentry off, because the DSN is a production environment variable, so

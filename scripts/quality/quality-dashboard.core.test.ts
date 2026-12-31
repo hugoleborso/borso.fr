@@ -14,7 +14,7 @@ import {
   buildMetricQueries,
   buildSecurityIndicators,
   buildSentryIndicators,
-  buildSentryIssueIndicators,
+  buildSentryIssueIndicator,
   isEverySourceUnavailable,
   judgeAgainstTarget,
   listBuckets,
@@ -706,48 +706,43 @@ const REPORTS = [
   { id: 'id-3', status: 'planned', createdAt: '2026-10-12T08:00:00Z', title: 'A' },
 ];
 
+const VALID_SNAPSHOT = {
+  sentry: { unavailable: 'x' },
+  sentryIssues: { unavailable: 'x' },
+  improvements: { unavailable: 'x' },
+  dependabot: { unavailable: 'x' },
+  secretScanning: 0,
+  ci: { unavailable: 'x' },
+};
+
 describe('Sentry issues', () => {
-  it('counts the open issues of each application', () => {
-    const indicators = buildSentryIssueIndicators(
-      {
+  it('counts every open issue, whatever the date of its last event', () => {
+    expect(
+      buildSentryIssueIndicator({
         kind: 'ok',
-        value: [
-          { app: 'pragma', count: 5 },
-          { app: 'pragma', count: 1 },
-          { app: 'talos', count: 0 },
-        ],
-      },
-      ['pragma', 'talos'],
-    );
-    expect(find(indicators, 'sentry-issues-open', 'pragma')).toEqual({
+        value: { open: ['BORSOFR-1', 'BORSOFR-3'], closed: ['BORSOFR-2'] },
+      }),
+    ).toEqual({
       id: 'sentry-issues-open',
       pillar: 'stability',
       label: 'Sentry issues open',
       unit: 'count',
-      app: 'pragma',
+      app: 'repository',
       points: [],
-      current: 6,
-      status: { kind: 'ok' },
-    });
-    expect(find(indicators, 'sentry-issues-open', 'talos')).toMatchObject({
-      current: 0,
+      current: 2,
       status: { kind: 'ok' },
     });
   });
 
-  it('refuses to read a missing row as zero, because the call that fills it can fail', () => {
-    const indicators = buildSentryIssueIndicators(
-      { kind: 'ok', value: [{ app: 'pragma', count: 5 }] },
-      ['pragma', 'talos'],
+  it('refuses a snapshot that forgets an issue which went quiet', () => {
+    const quiet = { open: ['BORSOFR-4'], closed: ['BORSOFR-1'] };
+    expect(() => readSnapshot({ ...VALID_SNAPSHOT, sentryIssues: quiet })).toThrow(
+      'the snapshot gives no status for BORSOFR-2, BORSOFR-3',
     );
-    expect(find(indicators, 'sentry-issues-open', 'talos')).toMatchObject({
-      current: null,
-      status: { kind: 'unavailable', reason: 'no issue count collected for this app' },
-    });
   });
 
   it('passes an unavailable source through', () => {
-    expect(buildSentryIssueIndicators(UNAVAILABLE, ['pragma']).at(0)).toMatchObject({
+    expect(buildSentryIssueIndicator(UNAVAILABLE)).toMatchObject({
       current: null,
       status: UNAVAILABLE,
     });
@@ -846,7 +841,7 @@ describe('readSnapshot', () => {
         hour: [{ app: 'pragma', environment: 'prod', count: 1 }],
         minute: [],
       },
-      sentryIssues: [{ app: 'pragma', count: 5 }],
+      sentryIssues: { open: ['BORSOFR-1'], closed: ['BORSOFR-2'] },
       improvements: [improvement, { ...improvement, id: 'id-2', kind: 'idea' }],
       dependabot: { criticalOrHigh: 1, other: 0 },
       secretScanning: 0,
@@ -875,7 +870,10 @@ describe('readSnapshot', () => {
         },
       ],
     });
-    expect(snapshot.sentryIssues).toEqual({ kind: 'ok', value: [{ app: 'pragma', count: 5 }] });
+    expect(snapshot.sentryIssues).toEqual({
+      kind: 'ok',
+      value: { open: ['BORSOFR-1'], closed: ['BORSOFR-2'] },
+    });
     expect(snapshot.dependabot).toEqual({ kind: 'ok', value: { criticalOrHigh: 1, other: 0 } });
     expect(snapshot.secretScanning).toEqual({ kind: 'ok', value: 0 });
   });
@@ -1046,14 +1044,12 @@ describe('targets', () => {
 
   it('holds an application created after a row for every app, unless a row names it', () => {
     const targets = readTargets(
-      ['| `sentry-issues-open` | every app | 0 |', '| `sentry-issues-open` | talos | 3 |'].join(
-        '\n',
-      ),
+      ['| `errors-prod` | every app | 0 |', '| `errors-prod` | talos | 3 |'].join('\n'),
     );
-    const judgeOpen = (app: string, count: number): string =>
-      judgeAgainstTarget(speedIndicator('sentry-issues-open', app, count), targets);
-    expect(judgeOpen('skull-king', 1)).toBe('over');
-    expect(judgeOpen('talos', 3)).toBe('within');
+    const judgeErrors = (app: string, count: number): string =>
+      judgeAgainstTarget(speedIndicator('errors-prod', app, count), targets);
+    expect(judgeErrors('skull-king', 1)).toBe('over');
+    expect(judgeErrors('talos', 3)).toBe('within');
   });
 });
 

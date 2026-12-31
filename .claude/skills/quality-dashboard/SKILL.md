@@ -7,7 +7,7 @@ description: Refresh the private borso.fr 3S board, the claude.ai dashboard show
 
 The board is a private claude.ai dashboard at https://claude.ai/artifact/SPfft3WuWwZh2YHRu3Ztab, made from the shared Dashboard Artifact type. `scripts/quality/dashboard/index.html` is its page and `scripts/quality/quality-dashboard.ts` builds its datasets. A session refreshes it because it holds the access CI lacks: AWS read, the Sentry MCP, the Pragma MCP and `gh`. [ADR 2026-11-04T1200](../../../docs/adr/2026-11-04T1200-the-quality-dashboard-is-a-private-artifact-a-session-refreshes.md) records why.
 
-The table at the top needs no refresh. It queries Sentry and pragma each time somebody opens the board, with that reader's connectors, from the calls in `scripts/quality/dashboard/live-datasets.json`. This skill refreshes the rest.
+The table at the top needs no refresh. It queries Sentry and pragma each time somebody opens the board, with that reader's connectors, from the calls in `scripts/quality/dashboard/live-datasets.json`.
 
 Refresh only when the operator asks.
 
@@ -18,7 +18,7 @@ Goal: `<scratchpad>/quality-dashboard/snapshot.json` holds one key per source th
 What the shape does not say:
 
 - **`sentry`**. Organization `borsofr`, region `https://de.sentry.io`, one project, and the `app` tag tells the applications apart. Call `search_errors` with `fields: ["app", "environment", "count()"]`: `rolling` over `7d`, `hour` over `12h`, `minute` over `1h`, and `weekly` once per Monday of the last eight weeks, with `query: "timestamp:>=<monday>T00:00:00 timestamp:<<next monday>T00:00:00"`. Leave out a week before the `app` tag existed (2026-10-26).
-- **`sentryIssues`**. Call `search_issues` once per app with `query: "is:unresolved app:\"<app>\""` and `period: "30d"`, and record the number of issues returned, a `0` included. Every app needs its entry, because here a missing row marks the app unavailable. Quote the tag value, or the search tools rewrite it into a project filter.
+- **`sentryIssues`**. `{ "open": [], "closed": [] }`, every issue number by status. `search_issues` forgets the quiet ones: what it returns for `is:unresolved` over `90d` is open. For every other number since `BORSOFR-1`, call `get_issue_activity`: closed only when its latest status line starts with `set_resolved` or `set_ignored`. Numbers count in base 32 without I, L, O and U.
 - **`improvements`**. The Pragma MCP `list_improvements`, every item. No `kind` in the reply means the source is unavailable.
 - **`dependabot`** and **`secretScanning`**. `gh api repos/hugoleborso/borso.fr/dependabot/alerts?state=open --paginate`, counted by `security_advisory.severity`, and `gh api repos/hugoleborso/borso.fr/secret-scanning/alerts?state=open`, counted. A 403 is the reason to record.
 - **`ci`**. `scripts/quality/collect-ci-runs.sh <snapshot.json>` adds it.
