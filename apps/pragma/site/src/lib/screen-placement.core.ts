@@ -207,9 +207,10 @@ export function sortBreachesByAge(
   before: FirstSeen,
   now: number,
 ): BreachesByAge {
-  const firstSeen = new Map(found.map(({ breach }) => [breach, before.get(breach) ?? now]));
-  const lasting = found.filter(
-    ({ breach }) => now - (firstSeen.get(breach) ?? now) >= LASTING_BREACH_MS,
-  );
+  const dated = found.map((each) => ({ each, since: before.get(each.breach) ?? now }));
+  const firstSeen = new Map(dated.map(({ each, since }) => [each.breach, since]));
+  const lasting = dated
+    .filter(({ since }) => now - since >= LASTING_BREACH_MS)
+    .map(({ each }) => each);
   return { firstSeen, lasting, isOneRecent: lasting.length < found.length };
 }
