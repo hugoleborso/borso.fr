@@ -404,6 +404,8 @@ describe('describePunchPanel', () => {
 describe('selectMarkFact', () => {
   it('tells a punch from a passage, and one station from another', () => {
     expect(selectMarkFact({ runnerSlug: 'alice' })).toBe('punch:alice');
-    expect(selectMarkFact({ runnerSlug: 'alice', stationId: 'top' })).toBe('passage:top:alice');
+    const passage = { runnerSlug: 'alice', stationId: 'top' };
+    expect(selectMarkFact({ ...passage, loopIndex: 3 })).toBe('passage:top:3:alice');
+    expect(selectMarkFact({ ...passage, loopIndex: 4 })).toBe('passage:top:4:alice');
   });
 });

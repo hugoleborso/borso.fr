@@ -214,6 +214,27 @@ describe('the kaizen workflow', () => {
     expect(readPrompt('Analyse list')).toContain('a bar in the middle');
   });
 
+  it.each(['bar', 'list'])('analyses a cause handed over under the taken name %s', async (slug) => {
+    const alone = { ...LIST, frictions: ['f3'] };
+    const { labels, readPrompt } = await replay(
+      {
+        'Analyse bar': {
+          status: 'done',
+          summary: '',
+          blockedBy: '',
+          handedOver: [{ ...LIST, slug }],
+        },
+      },
+      {
+        ...ARGS,
+        frictions: [...ARGS.frictions, { id: 'f3', what: 'a blank page', source: 'the log' }],
+        groups: [BOTH, alone],
+      },
+    );
+    expect(labels).toContain(`Test ${slug}-bis 1`);
+    expect(readPrompt(`Analyse ${slug}-bis`)).toContain('a slow list');
+  });
+
   it.each([
     ['Analyse bar', null],
     ['Challenge bar', null],

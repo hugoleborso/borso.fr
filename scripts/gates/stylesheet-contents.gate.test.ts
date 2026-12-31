@@ -42,6 +42,26 @@ describe('stylesheet-contents', () => {
     expect(checkApplication(kept)).toBe('');
   });
 
+  it('refuses a second entry that never starts what its classes need', () => {
+    const files = { 'app.css': STYLESHEET, 'art/main.tsx': 'createRoot(root).render(<App />);' };
+    expect(checkApplication(files)).toContain('art/main.tsx never calls followPageSlide');
+  });
+
+  it.each(['fixed top-6', 'group fixed', 'block lg:fixed', '!fixed', 'fixed! top-0'])(
+    'refuses class="%s" in an HTML page, on its line',
+    (classes) => {
+      const page = `<body>\n<button class="${classes}"></button>\n</body>`;
+      const refusals = checkApplication({ 'app.css': STYLESHEET, 'index.html': page });
+      expect(refusals).toContain('index.html:2');
+      expect(refusals).toContain('Write `pinned`');
+    },
+  );
+
+  it.each(['pinned top-6', 'table-fixed', 'bg-fixed'])('accepts class="%s" there', (classes) => {
+    const page = `<button class="${classes}"></button>`;
+    expect(checkApplication({ 'app.css': STYLESHEET, 'index.html': page })).toBe('');
+  });
+
   it('refuses a large text size that no screen can shrink', () => {
     const sizes = '--text-title: 22px;\n  --text-hero: 2.5rem;\n  --text-body: 1rem;';
     const refusals = checkApplication({ 'tokens.css': `@theme {\n  ${sizes}\n}\n` });

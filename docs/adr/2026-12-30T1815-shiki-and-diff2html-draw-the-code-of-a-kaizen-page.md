@@ -18,6 +18,14 @@ A kaizen page shows real code at each point of its causal chain, and the diff of
 | He can comment on a line | author | high | His comments are how he answers | The line is in the page's own DOM, not in a shadow root |
 | Passes the threshold of standard 13 | author | medium | It enters the lockfile of every app | `npm view`, `pnpm audit` |
 
+| Threshold of standard 13, read on 2026-12-31 | `shiki` 4.8.2 | `diff2html` 3.8.22 |
+|---|---|---|
+| Version age, and last release | 2026-12-22 | 2026-12-22 |
+| Source and licence | public, MIT | public, MIT |
+| Install script | none | none |
+| High or critical vulnerability in `pnpm audit` | none | none |
+| Downloads from 2026-12-23 to 12-29 | 46,238,464 | 471,206 |
+
 ## Decision
 
 **Shiki draws the snippets and diff2html draws the diffs.** Each covers one of the two pieces, and both write plain HTML at build time, so the page carries no script of theirs.

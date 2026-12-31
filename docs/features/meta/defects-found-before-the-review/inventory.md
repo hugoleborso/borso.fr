@@ -33,6 +33,7 @@ maintainer inherits checks that were tried on the defects they refuse.
 | 20 | Talos measured a long name once per letter to cut each line of its graph. On one core with the longest names, the page answered nothing for 10 s in 7 runs of 7, and in none of 5 after | a red `screens (talos)` of CI, then a CPU profile | a test bounds the number of measures |
 | 21 | `pnpm screens` showed each page a clock that never moved. The graph of Talos waits 1 ms before it lays its links, so the command had measured it without one link since #622 | the pictures of 2026-12-30, then the same page with a clock that runs | a test opens a page that waits on the clock |
 | 22 | `pnpm screens` gave its unbroken names to every second item, and a sheet opens on the first. A name ran out of the password sheet of Last Loop, the recording sheet and the sketch clips of Pragma, and the lines of Borsouvertures. Two screens of Last Loop were a few pixels too tall | row D7 of the visual validation of 2026-12-30, then the nine walks | the first item now holds the unbroken name. The command names the password sheet when its fix is removed |
+| 23 | 20 kaizens took a whole day, and one was accepted. The operator refused causal chains that told the day instead of the causes | his comments of 2026-12-30 and 31 | `.claude/workflows/kaizen.js`, its page in `scripts/kaizen/`, drawn with the two libraries of the ADR of 2026-12-30 |
 
 ## Behaviours
 
@@ -51,6 +52,8 @@ maintainer inherits checks that were tried on the defects they refuse.
 10. Talos's sign-in page offers « Réessayer » when the first reading of the session failed.
 11. The openings search of Borsouvertures keeps its button to show every opening when the text typed holds no letter.
 12. The offline changes of Pragma leave in order, keep what the server refused to be told, and come back after a reload, as before their code moved.
+13. The `kaizen` workflow gives each subject one analysis, one challenge, one correction with its build, and one test by another agent. A subject set aside never holds the others back, and each friction ends in a piece or in `stuck`.
+14. The kaizen page shows each cause with its code cut from git, the root on top and at the bottom of the chain, and a disagreement left with the challenger.
 
 ## Success
 

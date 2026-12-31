@@ -303,12 +303,19 @@ export function describeRunnerForPunch(runner: {
   return `${selectRunnerBibLabel(runner.bib)} ${runner.displayName}`.trim();
 }
 
-export function selectMarkFact({
-  runnerSlug,
-  stationId,
-}: {
+interface PunchedRunner {
   readonly runnerSlug: string;
-  readonly stationId?: string;
-}): SendSubject['fact'] {
-  return stationId === undefined ? `punch:${runnerSlug}` : `passage:${stationId}:${runnerSlug}`;
+  readonly stationId?: undefined;
+}
+
+interface PassedStation {
+  readonly runnerSlug: string;
+  readonly stationId: string;
+  readonly loopIndex: number;
+}
+
+export function selectMarkFact(mark: PunchedRunner | PassedStation): SendSubject['fact'] {
+  return mark.stationId === undefined
+    ? `punch:${mark.runnerSlug}`
+    : `passage:${mark.stationId}:${String(mark.loopIndex)}:${mark.runnerSlug}`;
 }

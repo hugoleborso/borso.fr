@@ -101,9 +101,11 @@ The tab bar and the strip of page actions are at `bottom-0` and lowered by
 
 No site can place an element from the height iOS announces, nor write `fixed`.
 `pinned` holds the position and takes the slide of the page back, and
-`followPageSlide` is its one reader. A site that never calls it is refused by
-`stylesheet-contents.gate.ts`. One element keeps `fixed`, `StudioRail.tsx` of
-Borso.fr, which already animates `translate`. A sheet still follows the keyboard
+`followPageSlide` is its one reader. An entry of a site that never calls it, and
+`fixed` in a class of an HTML page, are refused by `stylesheet-contents.gate.ts`.
+`StudioRail.tsx` of Borso.fr keeps `fixed`, because it already animates
+`translate`. So does `les-filles.html`, a page with its own style, no text field
+and two decorations. A sheet still follows the keyboard
 while a field is typed in, through the height React Aria keeps on its overlay.
 
 **Reference:** the commit rewriting this file.
@@ -113,7 +115,7 @@ while a field is typed in, through the height React Aria keeps on its overlay.
 +      className="lg:hidden pinned bottom-0 inset-x-0 …"
 ```
 
-`rg -n "\bfixed\b" apps/*/site/src` found the similar cases in Pragma, Talos,
+`rg -n "\bfixed\b" apps/*/site -g "*.{tsx,ts,css,html}"` found the similar cases in Pragma, Talos,
 Archipel, Last Loop Lépin, Mois des darons and Borso.fr, all moved to `pinned`.
 
 | Way | Run | Result |
@@ -122,6 +124,7 @@ Archipel, Last Loop Lépin, Mois des darons and Borso.fr, all moved to `pinned`.
 | `md:fixed` in `UndoSnackbar.tsx` of Pragma | `pnpm exec oxlint` | refused |
 | `fixed left-0 right-0 bottom-0` in `BottomNavigation.tsx` of Archipel | `pnpm exec oxlint` | refused |
 | `while-typing:hidden` taken off `NavigationBar.tsx` of Mois des darons | `pnpm exec oxlint` | refused |
+| `fixed` in a class of `index.html` of Borso.fr, and its Mondrian page without `followPageSlide` | `node --import ./scripts/typescript-resolve.mjs scripts/gates/run.ts` | refused |
 | a page slid by 79 px with no keyboard, as on 26 December | `apps/pragma/browser/bottom-bars.browser.test.ts` | refused |
 | a page slid as far as 430 px let it | `apps/pragma/browser/bottom-bars.browser.test.ts` | refused |
 | an area taller than the layout | `apps/pragma/browser/bottom-bars.browser.test.ts` | refused |

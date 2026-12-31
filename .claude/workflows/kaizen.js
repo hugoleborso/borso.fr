@@ -193,12 +193,10 @@ const describe = (subject, commit) =>
 const matchFriction = (id) => (text) => text === id || text.startsWith(`${id}:`);
 
 function readHandedOver(subject, handedOver) {
-  const others = handedOver
-    .filter(({ slug }) => !folders.has(slug))
-    .map((other) => {
-      const named = subject.frictions.filter((id) => other.frictions.some(matchFriction(id)));
-      return { ...other, frictions: named.length > 0 ? named : subject.frictions };
-    });
+  const others = handedOver.map((other) => {
+    const named = subject.frictions.filter((id) => other.frictions.some(matchFriction(id)));
+    return { ...other, frictions: named.length > 0 ? named : subject.frictions };
+  });
   const given = new Set(handedOver.flatMap((other) => other.frictions));
   const own = subject.frictions.filter((id) => !given.has(id));
   return { subject: own.length === 0 ? subject : { ...subject, frictions: own }, others };

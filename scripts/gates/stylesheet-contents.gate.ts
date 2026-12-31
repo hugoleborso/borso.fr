@@ -168,6 +168,15 @@ function listApplicationParts(stylesheets: readonly string[], { list }: Reposito
   }));
 }
 
+function listFixedClassFindings(html: string): Finding[] {
+  return [...html.matchAll(/\bclass="([^"]*)"/gu)]
+    .filter(([, classes = '']) => /(?:^|[\s:!])fixed(?:$|[\s!])/u.test(classes))
+    .map(({ index }) => ({
+      line: html.slice(0, index).split('\n').length,
+      why: '`fixed` slides off the screen with the page. Write `pinned`, from `@borso/shared/styles/pinned`',
+    }));
+}
+
 const STARTS = [
   ['keepLargeTextInItsBox()', 'so its large texts can leave their box'],
   ['followPageSlide()', 'so its `pinned` elements slide off the screen with the page'],
@@ -194,9 +203,13 @@ export const gate = defineGate<StyledPart>({
         at,
         listFindings: ({ read }: Repository) => listLargeTextFindings(read(at)),
       })),
-      ...list(/^apps\/[^/]+\/site\/src\/main\.tsx$/u).map((at) => ({
+      ...list(/^apps\/[^/]+\/site\/src\/(?:.+\/)?main\.tsx$/u).map((at) => ({
         at,
         listFindings: ({ read }: Repository) => listMissingStarts(at, read(at)),
+      })),
+      ...list(/^apps\/[^/]+\/site\/(?:.+\/)?[^/]+\.html$/u).map((at) => ({
+        at,
+        listFindings: ({ read }: Repository) => listFixedClassFindings(read(at)),
       })),
       ...listApplicationParts(stylesheets, repository),
     ];

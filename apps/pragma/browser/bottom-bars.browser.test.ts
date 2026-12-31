@@ -200,6 +200,24 @@ describe('the bottom bars of a phone', () => {
     expect(await readSheetPadding(page)).toBe('0px');
   });
 
+  it('leave a dialog where iOS slid it while its field is typed in', async () => {
+    await page.evaluate(() => {
+      const dialog = document.createElement('dialog');
+      dialog.append(document.createElement('input'), document.createElement('button'));
+      document.body.append(dialog);
+      dialog.showModal();
+    });
+    const readTranslation = () =>
+      page.locator('dialog').evaluate((dialog) => getComputedStyle(dialog).translate);
+
+    await page.locator('dialog input').focus();
+    await show(page, SHORT_AREA_OF_THE_REPORTED_LOSS);
+    expect(await readTranslation()).toBe('none');
+
+    await page.locator('dialog button').focus();
+    expect(await readTranslation()).toBe('0px 79px');
+  });
+
   it('leave a sheet its whole height unless a field is typed in', async () => {
     await page.goto(`${server.url}/setlists`);
     await page.getByRole('button', { name: 'Nouvelle setlist' }).first().click();

@@ -43,5 +43,9 @@
     --slide-taken-back: initial;
 
     translate: var(--page-slide, none);
+
+    @variant while-typing {
+      translate: none;
+    }
   }
 }

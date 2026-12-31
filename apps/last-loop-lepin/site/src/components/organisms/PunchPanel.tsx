@@ -160,7 +160,7 @@ export function PunchPanel({
     if (station !== null) {
       sendMark(
         runner,
-        selectMarkFact({ ...target, stationId: station.id }),
+        selectMarkFact({ ...target, loopIndex, stationId: station.id }),
         recordPassage,
         { ...target, loopIndex, stationId: station.id },
         () => {

@@ -20,9 +20,9 @@ A musician using Pragma on a phone, who changes page from the tab bar. They alwa
 4. A sheet pads its content above the keyboard only while a field is typed in, by the height React Aria keeps on its overlay. A false figure with no field typed in leaves no blank at its foot, where the figures of `01d35a63` left 173 px (measured in Chromium).
 5. The alarm reports a tab bar whose bottom is more than 2 px from the bottom of the layout viewport. It decides from the bar's rectangle and `innerHeight` alone, so a bounce or an impossible visible height neither starts nor hides a report.
 6. The alarm on a focused field that the keyboard hides is unchanged.
-7. In every site, an element held on the screen is `pinned` and takes the slide of the page back. A full-width bar at the bottom is hidden while a field is typed in, except the quick add bar of Talos, which holds the field.
-   - `StudioRail.tsx` of Borso.fr keeps `fixed`, because it already animates `translate`.
-8. `oxlint` refuses `fixed` and any layout read from `visualViewport` in a site. A site that never calls `followPageSlide` is refused by `scripts/gates/stylesheet-contents.gate.ts`.
+7. In every site, an element held on the screen is `pinned` and takes the slide of the page back. A full-width bar at the bottom is hidden while a field is typed in, except the quick add bar of Talos, which holds the field, and its toasts, which tell the result of the gesture. A dialog follows the glass too, unless its field is typed in.
+   - `StudioRail.tsx` of Borso.fr keeps `fixed`, because it already animates `translate`. `les-filles.html` keeps two `fixed` decorations, on a page with no text field.
+8. `oxlint` refuses `fixed` and any layout read from `visualViewport` in a site. `fixed` in a class of an HTML page, and a `main.tsx` that never calls `followPageSlide`, are refused by `scripts/gates/stylesheet-contents.gate.ts`.
 
 ## The alarm, tried on the recorded events
 
