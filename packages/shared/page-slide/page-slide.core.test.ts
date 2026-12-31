@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeTranslation, readPageSlide } from './page-slide.core';
+import { describeTranslation, readPageSlide, readSlideStillHeld } from './page-slide.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('readPageSlide', () => {
@@ -15,6 +15,25 @@ describe('readPageSlide', () => {
   ])('reads %s', (_state, area, layoutHeight, slide) => {
     expect(readPageSlide(area, layoutHeight)).toBe(slide);
   });
+});
+
+describe('readSlideStillHeld', () => {
+  it.each([
+    ['iOS 26.2, keyboard open', 62, [-62, 62, 62, -62], 62],
+    ['iOS 26.2, keyboard closing', 62, [-62, 62, 62, 0], 0],
+    ['fixed elements only half given back', 62, [-62, 62, 62, -31], 62],
+    ['iOS 26.2, scrolled, keyboard open', 86.33, [-86, 86.33, 86.33, -86], 86.33],
+    ['iOS 26.2, scrolled, keyboard closing', 86.33, [-86, 86.33, 86.33, 0], 0],
+    ['iOS 26.2, back from another app', 13.656, [-76, 75.656, 13.656, -14], 13.656],
+    ['the same, keyboard closing', 13.656, [-76, 75.656, 13.656, 0], 0],
+    ['Chromium, which measures from the layout', 79, [-300, 379, 79, 0], 79],
+  ] as const)(
+    'reads %s',
+    (_state, announced, [documentTop, pageTop, offsetTop, fixedTop], held) => {
+      const tops = { documentTop, pageTop, offsetTop, fixedTop };
+      expect(readSlideStillHeld(announced, tops)).toBe(held);
+    },
+  );
 });
 
 describe('describeTranslation', () => {

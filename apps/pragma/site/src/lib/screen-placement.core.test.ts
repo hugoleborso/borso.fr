@@ -14,7 +14,6 @@ import {
   placeSeenOf,
   readFieldPlace,
   readUnzoomedLayout,
-  sortBreachesByAge,
   visibleSpanOf,
 } from './screen-placement.core';
 
@@ -398,48 +397,5 @@ describe('listScreenPlacementBreaches', () => {
     expect(listScreenPlacementBreaches(placed, { visible: null, layout: LAYOUT })).toEqual([
       { breach: 'tab-bar-off-layout-bottom', element: liftedBar },
     ]);
-  });
-});
-
-describe('sortBreachesByAge', () => {
-  const bar = {
-    breach: 'tab-bar-off-layout-bottom',
-    element: { top: 719, bottom: 776 },
-  } as const;
-  const field = {
-    breach: 'focused-field-off-screen',
-    element: { top: 900, bottom: 944 },
-  } as const;
-
-  it('dates a new breach and believes it a second later', () => {
-    const first = sortBreachesByAge([bar], new Map(), 5000);
-    expect(first).toEqual({
-      firstSeen: new Map([[bar.breach, 5000]]),
-      lasting: [],
-      isOneRecent: true,
-    });
-
-    expect(sortBreachesByAge([bar], first.firstSeen, 5999).lasting).toEqual([]);
-    expect(sortBreachesByAge([bar], first.firstSeen, 6000)).toEqual({
-      firstSeen: first.firstSeen,
-      lasting: [bar],
-      isOneRecent: false,
-    });
-  });
-
-  it('gives each breach its own age, and forgets the one that ended', () => {
-    const before = new Map([[bar.breach, 5000]]);
-
-    expect(sortBreachesByAge([bar, field], before, 6000)).toEqual({
-      firstSeen: new Map<string, number>([
-        [bar.breach, 5000],
-        [field.breach, 6000],
-      ]),
-      lasting: [bar],
-      isOneRecent: true,
-    });
-    expect(sortBreachesByAge([field], before, 6000).firstSeen).toEqual(
-      new Map([[field.breach, 6000]]),
-    );
   });
 });

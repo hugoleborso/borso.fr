@@ -5,12 +5,10 @@ import { reportScreenPlacementBreach } from '../observability/error-reporting.ad
 import {
   type BoxOrigin,
   type FieldPlace,
-  type FirstSeen,
   type FocusedField,
   innerScrollOf,
   isFieldInSight,
   isFieldLeftByMember,
-  LASTING_BREACH_MS,
   listScreenPlacementBreaches,
   placedBarSpanOf,
   placeSeenOf,
@@ -21,7 +19,6 @@ import {
   type ScreenSpans,
   type UnzoomedLayout,
   SETTLE_DELAY_MS,
-  sortBreachesByAge,
   type VerticalSpan,
   type VisibleArea,
   visibleSpanOf,
@@ -42,6 +39,7 @@ export interface PlacementHost {
     Document,
     'activeElement' | 'addEventListener' | 'documentElement' | 'querySelector'
   >;
+  requestAnimationFrame(judge: () => void): number;
 }
 
 export type BreachReporter = (
@@ -83,7 +81,6 @@ export function watchScreenPlacement(
     report(breach, { element, visible: measuredArea, layoutHeight: height, zoom });
   };
   let sighting: FocusedField | null = null;
-  let firstSeen: FirstSeen = new Map();
   const readScreen = (): MeasuredScreen => {
     const page = host.document.documentElement;
     const { clientWidth, clientHeight } = page;
@@ -118,14 +115,12 @@ export function watchScreenPlacement(
         tabBar === null ? null : placedBarSpanOf(spanOf(tabBar), screen.origin, screen.layout),
       focusedField: readFieldToJudge(screen),
     };
-    const found = listScreenPlacementBreaches(placed, screen);
-    const sorted = sortBreachesByAge(found, firstSeen, Date.now());
-    firstSeen = sorted.firstSeen;
-    for (const { breach, element } of sorted.lasting) reportOnce(breach, element, screen.layout);
-    if (sorted.isOneRecent) lookAgain();
+    for (const { breach, element } of listScreenPlacementBreaches(placed, screen)) {
+      reportOnce(breach, element, screen.layout);
+    }
   };
-  const lookAgain = debounce(checkPlacement, LASTING_BREACH_MS);
-  const checkOnceSettled = debounce(checkPlacement, SETTLE_DELAY_MS);
+  const checkNextFrame = (): number => host.requestAnimationFrame(checkPlacement);
+  const checkOnceSettled = debounce(checkNextFrame, SETTLE_DELAY_MS);
   const noteFieldBeforeMove = (): void => {
     const field = host.document.activeElement;
     if (!isTypedField(field)) return;

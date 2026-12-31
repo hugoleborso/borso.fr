@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type BreachReporter, watchScreenPlacement } from './screen-placement.adapter';
-import { LASTING_BREACH_MS, SETTLE_DELAY_MS } from './screen-placement.core';
+import { SETTLE_DELAY_MS } from './screen-placement.core';
 
 const SCREEN_HEIGHT = 800;
 const KEYBOARD_TOP = 500;
@@ -65,7 +65,12 @@ function placeFieldAt(top: number): void {
 }
 
 function settle(): void {
-  vi.advanceTimersByTime(SETTLE_DELAY_MS + LASTING_BREACH_MS);
+  vi.advanceTimersByTime(SETTLE_DELAY_MS);
+}
+
+function judgeAtOnce(judge: () => void): number {
+  judge();
+  return 0;
 }
 
 describe('watchScreenPlacement', () => {
@@ -84,17 +89,33 @@ describe('watchScreenPlacement', () => {
 
   it('does nothing without a visual viewport', () => {
     expect(() =>
-      watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: null, document }, report),
+      watchScreenPlacement(
+        {
+          innerHeight: SCREEN_HEIGHT,
+          visualViewport: null,
+          document,
+          requestAnimationFrame: judgeAtOnce,
+        },
+        report,
+      ),
     ).not.toThrow();
   });
 
-  it('reports a tab bar off the layout bottom once the screen settles and it is still off a second later', () => {
+  it('reports a tab bar off the layout bottom once the screen settles', () => {
     const area = visibleArea(SCREEN_HEIGHT);
     mountTabBar(444, 500);
-    watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
+    watchScreenPlacement(
+      {
+        innerHeight: SCREEN_HEIGHT,
+        visualViewport: area,
+        document,
+        requestAnimationFrame: judgeAtOnce,
+      },
+      report,
+    );
 
     area.dispatchEvent(new Event('resize'));
-    vi.advanceTimersByTime(SETTLE_DELAY_MS + LASTING_BREACH_MS - 1);
+    vi.advanceTimersByTime(SETTLE_DELAY_MS - 1);
     expect(report).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
 
@@ -115,7 +136,10 @@ describe('watchScreenPlacement', () => {
   ])('reports the bar lost in event %s', (_event, bar, shown, innerHeight) => {
     const area = Object.assign(visibleArea(innerHeight), shown);
     mountTabBar(bar.top, bar.bottom);
-    watchScreenPlacement({ innerHeight, visualViewport: area, document }, report);
+    watchScreenPlacement(
+      { innerHeight, visualViewport: area, document, requestAnimationFrame: judgeAtOnce },
+      report,
+    );
 
     area.dispatchEvent(new Event('scroll'));
     settle();
@@ -130,7 +154,15 @@ describe('watchScreenPlacement', () => {
   ])('reports nothing for a bar at the layout bottom under %s', (_state, offsetTop, height) => {
     const area = visibleArea(SCREEN_HEIGHT);
     mountTabBar(744, 800);
-    watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
+    watchScreenPlacement(
+      {
+        innerHeight: SCREEN_HEIGHT,
+        visualViewport: area,
+        document,
+        requestAnimationFrame: judgeAtOnce,
+      },
+      report,
+    );
 
     Object.assign(area, { offsetTop, height });
     area.dispatchEvent(new Event('scroll'));
@@ -146,7 +178,10 @@ describe('watchScreenPlacement', () => {
     const { innerHeight, offsetTop, pageTop } = shown;
     const area = Object.assign(iphoneAreaOver(pageTop, 714), { offsetTop });
     mountTabBar(bottom - 57, bottom);
-    watchScreenPlacement({ innerHeight, visualViewport: area, document }, report);
+    watchScreenPlacement(
+      { innerHeight, visualViewport: area, document, requestAnimationFrame: judgeAtOnce },
+      report,
+    );
 
     area.dispatchEvent(new Event('scroll'));
     settle();
@@ -175,7 +210,10 @@ describe('watchScreenPlacement', () => {
   ])('tells a tab bar in place from a lost one on an iPhone %s', (_state, shown, inPlace) => {
     const { innerHeight, pageTop, ...figures } = shown;
     const area = Object.assign(iphoneAreaOver(pageTop, figures.height), figures);
-    watchScreenPlacement({ innerHeight, visualViewport: area, document }, report);
+    watchScreenPlacement(
+      { innerHeight, visualViewport: area, document, requestAnimationFrame: judgeAtOnce },
+      report,
+    );
 
     mountTabBar(inPlace - 57, inPlace);
     area.dispatchEvent(new Event('resize'));
@@ -192,7 +230,10 @@ describe('watchScreenPlacement', () => {
   it('says how far the page was zoomed, and gives the bar and the layout in one frame', () => {
     const area = Object.assign(iphoneAreaOver(100, 357), { width: 201 });
     mountTabBar(500, 557);
-    watchScreenPlacement({ innerHeight: 357, visualViewport: area, document }, report);
+    watchScreenPlacement(
+      { innerHeight: 357, visualViewport: area, document, requestAnimationFrame: judgeAtOnce },
+      report,
+    );
 
     area.dispatchEvent(new Event('resize'));
     settle();
@@ -208,7 +249,15 @@ describe('watchScreenPlacement', () => {
   it('reports nothing while the tab bar rests on the layout bottom', () => {
     const area = visibleArea(SCREEN_HEIGHT);
     mountTabBar(744, 800);
-    watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
+    watchScreenPlacement(
+      {
+        innerHeight: SCREEN_HEIGHT,
+        visualViewport: area,
+        document,
+        requestAnimationFrame: judgeAtOnce,
+      },
+      report,
+    );
 
     area.dispatchEvent(new Event('resize'));
     settle();
@@ -219,7 +268,15 @@ describe('watchScreenPlacement', () => {
   it('reports a breach once per page load', () => {
     const area = visibleArea(KEYBOARD_TOP);
     mountTabBar(444, 500);
-    watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
+    watchScreenPlacement(
+      {
+        innerHeight: SCREEN_HEIGHT,
+        visualViewport: area,
+        document,
+        requestAnimationFrame: judgeAtOnce,
+      },
+      report,
+    );
 
     area.dispatchEvent(new Event('resize'));
     settle();
@@ -231,7 +288,15 @@ describe('watchScreenPlacement', () => {
 
   it('reports a focused text area left under the keyboard', () => {
     const area = visibleArea(KEYBOARD_TOP);
-    watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
+    watchScreenPlacement(
+      {
+        innerHeight: SCREEN_HEIGHT,
+        visualViewport: area,
+        document,
+        requestAnimationFrame: judgeAtOnce,
+      },
+      report,
+    );
 
     focusFieldAt('textarea', 620);
     settle();
@@ -246,7 +311,15 @@ describe('watchScreenPlacement', () => {
 
   it('reports a focused input left under the keyboard', () => {
     const area = visibleArea(KEYBOARD_TOP);
-    watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
+    watchScreenPlacement(
+      {
+        innerHeight: SCREEN_HEIGHT,
+        visualViewport: area,
+        document,
+        requestAnimationFrame: judgeAtOnce,
+      },
+      report,
+    );
 
     focusFieldAt('input', 620);
     settle();
@@ -256,7 +329,15 @@ describe('watchScreenPlacement', () => {
 
   it('reports nothing for a focused field above the keyboard', () => {
     const area = visibleArea(KEYBOARD_TOP);
-    watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
+    watchScreenPlacement(
+      {
+        innerHeight: SCREEN_HEIGHT,
+        visualViewport: area,
+        document,
+        requestAnimationFrame: judgeAtOnce,
+      },
+      report,
+    );
 
     focusFieldAt('input', 300);
     settle();
@@ -271,7 +352,10 @@ describe('watchScreenPlacement', () => {
     'reports nothing for a field in sight on an iPhone, in %s',
     (_state, fieldTop, pageTop, height, innerHeight) => {
       const area = iphoneAreaOver(pageTop, height);
-      watchScreenPlacement({ innerHeight, visualViewport: area, document }, report);
+      watchScreenPlacement(
+        { innerHeight, visualViewport: area, document, requestAnimationFrame: judgeAtOnce },
+        report,
+      );
 
       focusFieldAt('input', fieldTop);
       settle();
@@ -282,7 +366,10 @@ describe('watchScreenPlacement', () => {
 
   it('reports a field under the keyboard of an iPhone whose page is scrolled', () => {
     const area = iphoneAreaOver(212, 404);
-    watchScreenPlacement({ innerHeight: 714, visualViewport: area, document }, report);
+    watchScreenPlacement(
+      { innerHeight: 714, visualViewport: area, document, requestAnimationFrame: judgeAtOnce },
+      report,
+    );
 
     focusFieldAt('input', 442);
     settle();
@@ -302,7 +389,10 @@ describe('watchScreenPlacement', () => {
     ['scrolled above the screen', -188, 1],
   ])('judges a field %s on an iPhone zoomed over its keyboard', (_state, fieldTop, reports) => {
     const area = Object.assign(iphoneAreaOver(343.4, 214.7), { width: 224.7 });
-    watchScreenPlacement({ innerHeight: 399, visualViewport: area, document }, report);
+    watchScreenPlacement(
+      { innerHeight: 399, visualViewport: area, document, requestAnimationFrame: judgeAtOnce },
+      report,
+    );
 
     focusFieldAt('input', fieldTop);
     settle();
@@ -321,7 +411,10 @@ describe('watchScreenPlacement', () => {
 
     beforeEach(() => {
       area = iphoneAreaOver(59, 384);
-      watchScreenPlacement({ innerHeight: 714, visualViewport: area, document }, report);
+      watchScreenPlacement(
+        { innerHeight: 714, visualViewport: area, document, requestAnimationFrame: judgeAtOnce },
+        report,
+      );
       focusFieldAt('input', 183);
       settle();
     });
@@ -463,7 +556,10 @@ describe('watchScreenPlacement', () => {
 
   it('reports a field that was already hidden when the member moved the page', () => {
     const area = iphoneAreaOver(59, 384);
-    watchScreenPlacement({ innerHeight: 714, visualViewport: area, document }, report);
+    watchScreenPlacement(
+      { innerHeight: 714, visualViewport: area, document, requestAnimationFrame: judgeAtOnce },
+      report,
+    );
     focusFieldAt('input', 500);
 
     document.dispatchEvent(new Event('touchmove'));
@@ -475,7 +571,15 @@ describe('watchScreenPlacement', () => {
   it('judges nothing more when the member moves a page with no field focused', () => {
     const area = visibleArea(SCREEN_HEIGHT);
     mountTabBar(444, 500);
-    watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
+    watchScreenPlacement(
+      {
+        innerHeight: SCREEN_HEIGHT,
+        visualViewport: area,
+        document,
+        requestAnimationFrame: judgeAtOnce,
+      },
+      report,
+    );
 
     document.dispatchEvent(new Event('touchmove'));
     document.dispatchEvent(new Event('scroll'));
@@ -493,7 +597,10 @@ describe('watchScreenPlacement', () => {
       const area = iphoneAreaOver(-74, 1130);
       Object.assign(area, { width: 461 });
       mountTabBar(bottom - 57, bottom);
-      watchScreenPlacement({ innerHeight: 1130, visualViewport: area, document }, report);
+      watchScreenPlacement(
+        { innerHeight: 1130, visualViewport: area, document, requestAnimationFrame: judgeAtOnce },
+        report,
+      );
 
       area.dispatchEvent(new Event('resize'));
       settle();
@@ -502,47 +609,53 @@ describe('watchScreenPlacement', () => {
     },
   );
 
-  describe('while the keyboard of an iPhone closes', () => {
-    const CLOSING_MS = 434;
-    let area: MovableArea;
+  it('judges the bar as the next frame draws it, once `pinned` has followed the page', () => {
+    const area = iphoneAreaOver(62, 377);
+    const frame: (() => void)[] = [];
+    const requestAnimationFrame = (judge: () => void) => frame.push(judge);
+    mountTabBar(719, 776);
+    watchScreenPlacement(
+      { innerHeight: 714, visualViewport: area, document, requestAnimationFrame },
+      report,
+    );
+    area.dispatchEvent(new Event('scroll'));
+    settle();
+    document.body.replaceChildren();
+    mountTabBar(657, 714);
+    for (const judge of frame) judge();
 
-    beforeEach(() => {
-      area = iphoneAreaOver(62, 377);
-      mountTabBar(719, 776);
-      watchScreenPlacement({ innerHeight: 714, visualViewport: area, document }, report);
-      area.dispatchEvent(new Event('scroll'));
-      vi.advanceTimersByTime(SETTLE_DELAY_MS);
-    });
+    expect(frame).toHaveLength(1);
+    expect(report).not.toHaveBeenCalled();
+  });
 
-    it('reports nothing for the bar iOS puts back within half a second', () => {
-      vi.advanceTimersByTime(CLOSING_MS);
-      placeDocumentAt(-62);
-      Object.assign(area, { offsetTop: 0, height: 714 });
-      document.body.replaceChildren();
-      mountTabBar(657, 714);
-      area.dispatchEvent(new Event('resize'));
-      settle();
+  it.each([
+    ['taken back as the fixed elements return', 657, 0],
+    ['still pushed down by a slide that is over', 719, 1],
+  ])('judges at once a bar %s, while an iPhone closes its keyboard', (_state, top, reports) => {
+    const area = iphoneAreaOver(62, 377);
+    mountTabBar(top, top + 57);
+    watchScreenPlacement(
+      { innerHeight: 714, visualViewport: area, document, requestAnimationFrame: judgeAtOnce },
+      report,
+    );
+    area.dispatchEvent(new Event('scroll'));
+    vi.advanceTimersByTime(SETTLE_DELAY_MS);
 
-      expect(report).not.toHaveBeenCalled();
-    });
-
-    it('does not take a second look too early for a proof', () => {
-      area.dispatchEvent(new Event('scroll'));
-      vi.advanceTimersByTime(LASTING_BREACH_MS - 1);
-      expect(report).not.toHaveBeenCalled();
-    });
-
-    it('reports the bar that stays there, then stops looking', () => {
-      vi.advanceTimersByTime(LASTING_BREACH_MS);
-
-      expect(report).toHaveBeenCalledOnce();
-      expect(vi.getTimerCount()).toBe(0);
-    });
+    expect(report).toHaveBeenCalledTimes(reports);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('ignores a focused element that takes no typing', () => {
     const area = visibleArea(KEYBOARD_TOP);
-    watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
+    watchScreenPlacement(
+      {
+        innerHeight: SCREEN_HEIGHT,
+        visualViewport: area,
+        document,
+        requestAnimationFrame: judgeAtOnce,
+      },
+      report,
+    );
     const button = placedElement('button', 620, 660);
     document.body.append(button);
 

@@ -3,7 +3,6 @@
 export const PINNED_EDGE_TOLERANCE_PX = 2;
 export const MINIMUM_VISIBLE_FIELD_PX = 16;
 export const SETTLE_DELAY_MS = 400;
-export const LASTING_BREACH_MS = 1000;
 
 export interface VerticalSpan {
   readonly top: number;
@@ -192,25 +191,4 @@ export function listScreenPlacementBreaches(
     breaches.push({ breach: 'focused-field-off-screen', element: focusedField });
   }
   return breaches;
-}
-
-export type FirstSeen = ReadonlyMap<ScreenPlacementBreach, number>;
-
-export interface BreachesByAge {
-  readonly firstSeen: FirstSeen;
-  readonly lasting: readonly PlacementBreachFound[];
-  readonly isOneRecent: boolean;
-}
-
-export function sortBreachesByAge(
-  found: readonly PlacementBreachFound[],
-  before: FirstSeen,
-  now: number,
-): BreachesByAge {
-  const dated = found.map((each) => ({ each, since: before.get(each.breach) ?? now }));
-  const firstSeen = new Map(dated.map(({ each, since }) => [each.breach, since]));
-  const lasting = dated
-    .filter(({ since }) => now - since >= LASTING_BREACH_MS)
-    .map(({ each }) => each);
-  return { firstSeen, lasting, isOneRecent: lasting.length < found.length };
 }

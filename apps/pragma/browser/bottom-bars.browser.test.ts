@@ -155,6 +155,18 @@ describe('the bottom bars of a phone', () => {
     expect(await readBars(page)).toEqual(BARS_IN_PLACE);
   });
 
+  it('stay in place when iOS puts the page back and still announces its slide', async () => {
+    await show(page, SHORT_AREA_OF_THE_REPORTED_LOSS);
+    expect(await readBars(page)).toEqual(BARS_IN_PLACE);
+
+    await page.evaluate(async () => {
+      document.body.style.transform = '';
+      await new Promise(requestAnimationFrame);
+    });
+
+    expect(await readBars(page)).toEqual(BARS_IN_PLACE);
+  });
+
   it('stay at the bottom after a return to the app that announces no true figure', async () => {
     await show(page, SHORT_AREA_OF_THE_REPORTED_LOSS);
     await page.evaluate(() => {
