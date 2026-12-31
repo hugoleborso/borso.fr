@@ -1,5 +1,40 @@
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import { parseSteps, readField } from './iphone-steps.core.ts';
+import { BRING_IN_SIGHT_SCRIPT, parseSteps, readField } from './iphone-steps.core.ts';
+
+describe('BRING_IN_SIGHT_SCRIPT', () => {
+  const VISIBLE_HEIGHT = 404;
+  const FIELD_HEIGHT = 44;
+
+  function bringInSight(topsInTurn: readonly number[]): { isInSight: unknown; scrolls: object[] } {
+    const tops = [...topsInTurn];
+    const scrolls: object[] = [];
+    const element = {
+      getBoundingClientRect: () => ({ top: tops.shift(), height: FIELD_HEIGHT }),
+      scrollIntoView: (options: object) => scrolls.push({ ...options }),
+    };
+    const isInSight: unknown = runInNewContext(`${BRING_IN_SIGHT_SCRIPT}(element)`, {
+      element,
+      visualViewport: { offsetTop: 212, height: VISIBLE_HEIGHT },
+    });
+    return { isInSight, scrolls };
+  }
+
+  it.each([30, 114, -21, 381])(
+    'leaves a target at %i px of the visible screen where it is, on a page iOS has slid',
+    (top) => {
+      expect(bringInSight([top, top])).toEqual({ isInSight: true, scrolls: [] });
+    },
+  );
+
+  it.each([442, 382, -22])('scrolls to a target hidden at %i px', (top) => {
+    expect(bringInSight([top, 180])).toEqual({ isInSight: true, scrolls: [{ block: 'center' }] });
+  });
+
+  it('says that a target stays hidden when the scroll does not bring it back', () => {
+    expect(bringInSight([442, 442])).toMatchObject({ isInSight: false });
+  });
+});
 
 describe('parseSteps', () => {
   it('reads one step a line, and skips blank lines and comments', () => {

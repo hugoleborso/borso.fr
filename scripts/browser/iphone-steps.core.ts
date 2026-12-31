@@ -2,6 +2,16 @@ const ORIENTATIONS = ['portrait', 'landscape'] as const;
 const TEXT_VERBS = ['open', 'install', 'tap', 'press', 'type', 'eval'] as const;
 const SHOT_NAME = /^[\w-]+$/u;
 
+export const BRING_IN_SIGHT_SCRIPT = `((element) => {
+  const isInSight = () => {
+    const box = element.getBoundingClientRect();
+    const middle = box.top + box.height / 2;
+    return middle > 0 && middle < visualViewport.height;
+  };
+  if (!isInSight()) element.scrollIntoView({ block: 'center' });
+  return isInSight();
+})`;
+
 type Orientation = (typeof ORIENTATIONS)[number];
 type TextVerb = (typeof TEXT_VERBS)[number];
 

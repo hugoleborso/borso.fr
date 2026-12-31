@@ -3,6 +3,7 @@ import {
   listScreenPlacementBreaches,
   isFieldOffScreen,
   isTabBarOffLayoutBottom,
+  layoutSpanOf,
   MINIMUM_VISIBLE_FIELD_PX,
   PINNED_EDGE_TOLERANCE_PX,
   visibleSpanOf,
@@ -30,6 +31,22 @@ describe('visibleSpanOf', () => {
 
   it.each([0, -136])('refuses a visible height of %i', (height) => {
     expect(visibleSpanOf({ offsetTop: 186, height }, 802)).toBeNull();
+  });
+});
+
+describe('layoutSpanOf', () => {
+  const box = { top: 373, bottom: 430 };
+
+  it('adds the offset back where boxes are measured from the visible screen, as on iOS', () => {
+    const iphone = { offsetTop: 79, pageTop: 340, documentTop: -340 };
+
+    expect(layoutSpanOf(box, iphone)).toEqual({ top: 452, bottom: 509 });
+  });
+
+  it('keeps a box already measured from the layout viewport, as in Chromium', () => {
+    const android = { offsetTop: 79, pageTop: 340, documentTop: -261 };
+
+    expect(layoutSpanOf(box, android)).toEqual(box);
   });
 });
 

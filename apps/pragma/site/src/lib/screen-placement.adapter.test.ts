@@ -5,14 +5,17 @@ import { SETTLE_DELAY_MS } from './screen-placement.core';
 
 const SCREEN_HEIGHT = 800;
 const KEYBOARD_TOP = 500;
+const FIELD_HEIGHT = 44;
 
 interface MovableArea extends EventTarget {
   offsetTop: number;
+  pageTop: number;
+  scale: number;
   height: number;
 }
 
 function visibleArea(height: number): MovableArea {
-  return Object.assign(new EventTarget(), { offsetTop: 0, height });
+  return Object.assign(new EventTarget(), { offsetTop: 0, pageTop: 0, scale: 1, height });
 }
 
 function placedElement<Tag extends keyof HTMLElementTagNameMap>(
@@ -32,9 +35,19 @@ function mountTabBar(top: number, bottom: number): void {
 }
 
 function focusFieldAt(tag: 'input' | 'textarea', top: number): void {
-  const field = placedElement(tag, top, top + 40);
+  const field = placedElement(tag, top, top + FIELD_HEIGHT);
   document.body.append(field);
   field.focus();
+}
+
+function placeDocumentAt(top: number): void {
+  const box = DOMRect.fromRect({ x: 0, y: top, width: 375, height: 2000 });
+  vi.spyOn(document.documentElement, 'getBoundingClientRect').mockReturnValue(box);
+}
+
+function iphoneAreaOver(pageTop: number, height: number): MovableArea {
+  placeDocumentAt(-pageTop);
+  return Object.assign(visibleArea(height), { offsetTop: pageTop, pageTop });
 }
 
 describe('watchScreenPlacement', () => {
@@ -47,6 +60,7 @@ describe('watchScreenPlacement', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
     document.body.replaceChildren();
   });
 
@@ -108,6 +122,17 @@ describe('watchScreenPlacement', () => {
     expect(report).not.toHaveBeenCalled();
   });
 
+  it('reports no tab bar while the member has pinch zoomed', () => {
+    const area = Object.assign(visibleArea(277.6), { offsetTop: 275.3, scale: 1.455 });
+    mountTabBar(382, 439);
+    watchScreenPlacement({ innerHeight: 491, visualViewport: area, document }, report);
+
+    area.dispatchEvent(new Event('resize'));
+    vi.advanceTimersByTime(SETTLE_DELAY_MS);
+
+    expect(report).not.toHaveBeenCalled();
+  });
+
   it('reports nothing while the tab bar rests on the layout bottom', () => {
     const area = visibleArea(SCREEN_HEIGHT);
     mountTabBar(744, 800);
@@ -140,7 +165,7 @@ describe('watchScreenPlacement', () => {
     vi.advanceTimersByTime(SETTLE_DELAY_MS);
 
     expect(report).toHaveBeenCalledExactlyOnceWith('focused-field-off-screen', {
-      element: { top: 620, bottom: 660 },
+      element: { top: 620, bottom: 664 },
       visible: { top: 0, bottom: KEYBOARD_TOP },
       layoutHeight: SCREEN_HEIGHT,
     });
@@ -161,6 +186,46 @@ describe('watchScreenPlacement', () => {
     watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
 
     focusFieldAt('input', 300);
+    vi.advanceTimersByTime(SETTLE_DELAY_MS);
+
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['event 68ca5384', 181, 255, 379, 634],
+    ['a page scrolled over its keyboard', 30, 212, 404, 714],
+  ])(
+    'reports nothing for a field in sight on an iPhone, in %s',
+    (_state, fieldTop, pageTop, height, innerHeight) => {
+      const area = iphoneAreaOver(pageTop, height);
+      watchScreenPlacement({ innerHeight, visualViewport: area, document }, report);
+
+      focusFieldAt('input', fieldTop);
+      vi.advanceTimersByTime(SETTLE_DELAY_MS);
+
+      expect(report).not.toHaveBeenCalled();
+    },
+  );
+
+  it('reports a field under the keyboard of an iPhone whose page is scrolled', () => {
+    const area = iphoneAreaOver(212, 404);
+    watchScreenPlacement({ innerHeight: 714, visualViewport: area, document }, report);
+
+    focusFieldAt('input', 442);
+    vi.advanceTimersByTime(SETTLE_DELAY_MS);
+
+    expect(report).toHaveBeenCalledExactlyOnceWith('focused-field-off-screen', {
+      element: { top: 654, bottom: 698 },
+      visible: { top: 212, bottom: 616 },
+      layoutHeight: 714,
+    });
+  });
+
+  it('reports no focused field while the member has pinch zoomed', () => {
+    const area = Object.assign(iphoneAreaOver(275.3, 277.6), { scale: 1.455 });
+    watchScreenPlacement({ innerHeight: 491, visualViewport: area, document }, report);
+
+    focusFieldAt('input', 230);
     vi.advanceTimersByTime(SETTLE_DELAY_MS);
 
     expect(report).not.toHaveBeenCalled();

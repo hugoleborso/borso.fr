@@ -2,7 +2,12 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { FIRST_VISIBLE_SCRIPT } from './first-visible.ts';
-import { type IphoneStep, parseSteps, readField } from './iphone-steps.core.ts';
+import {
+  BRING_IN_SIGHT_SCRIPT,
+  type IphoneStep,
+  parseSteps,
+  readField,
+} from './iphone-steps.core.ts';
 
 const [stepsPath = '', outDirectory = '', udid = '', wdaPath = ''] = process.argv.slice(2);
 const SERVER = 'http://127.0.0.1:4723';
@@ -17,15 +22,6 @@ const LONGEST_IOS_WAIT_MILLISECONDS = 120_000;
 const LONGEST_CALL_MILLISECONDS = 300_000;
 const SETTLE_MILLISECONDS = 1000;
 const CALIBRATION_ATTEMPTS = 5;
-const BRING_IN_SIGHT_SCRIPT = `((element) => {
-  const isInSight = () => {
-    const box = element.getBoundingClientRect();
-    const middle = box.top + box.height / 2 - visualViewport.offsetTop;
-    return middle > 0 && middle < visualViewport.height;
-  };
-  if (!isInSight()) element.scrollIntoView({ block: 'center' });
-  return isInSight();
-})`;
 const SAFARI_TIP = "label BEGINSWITH 'View Bookmarks'";
 const TIP_CLOSE_BUTTON = "type == 'XCUIElementTypeButton' AND label CONTAINS[c] 'close'";
 const SAFARI = 'com.apple.mobilesafari';
