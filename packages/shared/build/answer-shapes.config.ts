@@ -6,7 +6,7 @@ import {
   SymbolFlags,
   type Type,
   type TypeReference,
-} from 'typescript/unstable/sync';
+} from 'typescript/sync';
 import type { AnswerShapes, WrittenValue } from '../http/browser/answer-shape.core';
 import {
   composeAnswerShapes,
@@ -159,7 +159,7 @@ function listAnswers(checker: Checker, reader: RouterReader, schema: Type) {
 export function buildAnswerShapes(appDirectory: string, routerType: string): AnswerShapes {
   const compiler = new API();
   try {
-    const snapshot = compiler.updateSnapshot({ openProjects: [join(appDirectory, PROJECT_FILE)] });
+    const snapshot = compiler.createSnapshot({ openProjects: [join(appDirectory, PROJECT_FILE)] });
     const { checker, program } = getPresent(snapshot.getProjects()[0], PROJECT_FILE);
     const file = getPresent(program.getSourceFile(join(appDirectory, ROUTER_FILE)), ROUTER_FILE);
     const module = getPresent(checker.getSymbolAtLocation(file), 'module');

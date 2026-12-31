@@ -1,4 +1,4 @@
-import { TypeFlags } from 'typescript/unstable/sync';
+import { TypeFlags } from 'typescript/sync';
 import { describe, expect, it } from 'vitest';
 import {
   composeAnswerShapes,
