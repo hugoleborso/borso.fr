@@ -1,0 +1,4 @@
+2026-12-31	no-discarding-reset	refuse	5
+2026-12-31	no-swallowed-push	refuse	1
+2026-12-31	screenshot-page-health	context	1
+2026-12-31	worktree-dependencies	context	6

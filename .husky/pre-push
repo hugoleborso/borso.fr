@@ -268,13 +268,27 @@ fi
 # gate runs the same script. The back-e2e suites run in CI, per changed app. See
 # docs/dantotsus/two-coverage-gates-answered-to-one-name.md.
 #
-# Every Vitest run of this hook carries the per-file coverage gate. Vitest's
+# Every Vitest run of a gated file here carries the per-file coverage gate. Vitest's
 # `coverage.changed` follows `--changed`, so it measures only the changed files
 # the coverage include names. See
 # docs/dantotsus/the-coverage-gap-its-own-entry-had-named.md.
+#
+# An app whose component tests are heavy splits them off as `core-ungated`, which
+# no threshold reads. That project runs without coverage, as in ci.yml. Any other
+# `test:core` runs whole under coverage, so a project added there is never left
+# out. The second run starts even when the first fails, to name every failure.
+run_app_tests() {
+  if ! grep -qF '"test:core": "vitest run --project core --project core-ungated"' "apps/$1/package.json"; then
+    pnpm --filter "@borso-app/$1" run test:core --changed "$push_base" --coverage
+    return
+  fi
+  app_tests_status=0
+  pnpm --filter "@borso-app/$1" exec vitest run --project core --changed "$push_base" --coverage || app_tests_status=1
+  pnpm --filter "@borso-app/$1" exec vitest run --project core-ungated --changed "$push_base" || app_tests_status=1
+  return "$app_tests_status"
+}
 for app in $changed_app_slugs; do
-  start_gate "tests-$app" \
-    pnpm --filter "@borso-app/$app" run test:core --changed "$push_base" --coverage
+  start_gate "tests-$app" run_app_tests "$app"
 done
 
 # CI lints every commit of the branch, and the scopes are the folders of apps/,

@@ -36,11 +36,11 @@ services, and it runs on every commit.
 
 An application whose component tests are heavy splits that suite in two
 projects, and its `test:core` script runs both. `core` holds the tests of the
-gated files, and `core-ungated` every other test that needs no service. CI
-collects coverage over `core` alone, because collecting it slows a test and a
-gated file reaches its threshold through its own tests. A gated file that only a
-component test covers therefore fails in CI: write the missing case in its
-sibling test.
+gated files, and `core-ungated` every other test that needs no service. CI and
+the push collect coverage over `core` alone, because collecting it slows a test
+and a gated file reaches its threshold through its own tests. A gated file that
+only a component test covers therefore fails on the push: write the missing case
+in its sibling test.
 
 The `back-e2e` project runs the API against a real Postgres started by
 [`scripts/local-postgres.sh`](../../scripts/local-postgres.sh), which needs no
