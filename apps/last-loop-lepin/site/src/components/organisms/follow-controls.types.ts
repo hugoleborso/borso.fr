@@ -1,7 +1,7 @@
-import type { FollowableRunner } from './follow-stars.hook';
+import type { FollowableRunner, FollowStars } from './follow-stars.hook';
 
 export interface FollowControls {
   readonly followedSlugs: ReadonlySet<string>;
-  readonly isBeingSaved: (runnerSlug: string) => boolean;
+  readonly sends: FollowStars['sends'];
   readonly onToggle: (runner: FollowableRunner, isFollowing: boolean) => void;
 }

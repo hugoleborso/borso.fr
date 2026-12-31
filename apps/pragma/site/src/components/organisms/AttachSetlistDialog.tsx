@@ -1,5 +1,6 @@
 /** @Feature setlists */
 
+import { WaitOfRow } from '@borso/shared/query-cache/row-mutation';
 import type { JSX } from 'react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -80,20 +81,24 @@ export function AttachSetlistDialog({
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {candidates.map((setlist) => (
             <li key={setlist.id}>
-              <ListRow
-                onClick={() => attach(setlist)}
-                disabled={linkSetlist.isPendingFor({ setlistId: setlist.id, sessionId })}
-                leading={<Icon name="setlist" className="text-ink-soft" />}
-                className="rounded-md px-3 py-2.5 hover:bg-hover disabled:opacity-60"
-              >
-                <RecordName
-                  name={selectSetlistDisplayName(setlist.name, t('setlist.untitled'))}
-                  className="flex-1 text-ink"
-                />
-                <span className="text-meta text-ink-soft">
-                  {t('setlist.songCount', { count: setlist.songCount })}
-                </span>
-              </ListRow>
+              <WaitOfRow sends={linkSetlist.sends} row={{ setlistId: setlist.id, sessionId }}>
+                {(isLinking) => (
+                  <ListRow
+                    onClick={() => attach(setlist)}
+                    disabled={isLinking}
+                    leading={<Icon name="setlist" className="text-ink-soft" />}
+                    className="rounded-md px-3 py-2.5 hover:bg-hover disabled:opacity-60"
+                  >
+                    <RecordName
+                      name={selectSetlistDisplayName(setlist.name, t('setlist.untitled'))}
+                      className="flex-1 text-ink"
+                    />
+                    <span className="text-meta text-ink-soft">
+                      {t('setlist.songCount', { count: setlist.songCount })}
+                    </span>
+                  </ListRow>
+                )}
+              </WaitOfRow>
             </li>
           ))}
         </ul>

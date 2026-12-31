@@ -1,5 +1,6 @@
 /** @Feature sketches */
 
+import { WaitOfRow } from '@borso/shared/query-cache/row-mutation';
 import { SONG_TEXT_FIELD_MAX_LENGTH } from '@domain/input-limits.core';
 import type { JSX } from 'react';
 import { useState } from 'react';
@@ -71,12 +72,16 @@ export function SketchPage(): JSX.Element {
           )
         }
         actions={
-          <SketchHeaderActions
-            songId={composition.songId}
-            isCataloguing={catalogue.isPendingFor({ id: composition.id })}
-            onRename={() => setIsRenaming(true)}
-            onCatalogue={() => catalogue.mutate({ id: composition.id })}
-          />
+          <WaitOfRow sends={catalogue.sends} row={{ id: composition.id }}>
+            {(isCataloguing) => (
+              <SketchHeaderActions
+                songId={composition.songId}
+                isCataloguing={isCataloguing}
+                onRename={() => setIsRenaming(true)}
+                onCatalogue={() => catalogue.mutate({ id: composition.id })}
+              />
+            )}
+          </WaitOfRow>
         }
       />
       <SketchEditor sketch={sketch} library={inspirationsQuery} />

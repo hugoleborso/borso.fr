@@ -29,7 +29,7 @@ export function GoalForm({ goalPoints, isLockedAtOnce, onSaved, children }: Goal
     onSubmit: ({ value }) => {
       const picked = readGoalPoints(value.goal);
       setIsRefused(picked === null);
-      if (picked !== null) changeGoal.mutate(picked, { onSuccess: onSaved });
+      if (picked !== null) changeGoal.mutate({ goalPoints: picked }, { onSuccess: onSaved });
     },
   });
   const goal = useSelector(form.store, (state) => state.values.goal);

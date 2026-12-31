@@ -144,6 +144,7 @@ export function useChangePassword() {
 export function useRegisterPasskey() {
   const queryClient = useQueryClient();
   return useMutation({
+    content: ['label'],
     mutationFn: async (variables: { label: string }) => {
       const optionsResponse = await api.api.me.passkeys.options.$post();
       await throwOnFailure(optionsResponse, 'passkey-options');

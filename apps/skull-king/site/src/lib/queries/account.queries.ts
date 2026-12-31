@@ -57,6 +57,7 @@ export function useMyGames(isSignedIn: boolean) {
 export function useCreateAccount() {
   const queryClient = useQueryClient();
   return useMutation({
+    content: ['name'],
     mutationFn: async (mark: RosterPlayer) => {
       const optionsResponse = await api.api.accounts.registration.options.$post({
         json: { name: mark.name },

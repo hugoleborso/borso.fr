@@ -70,6 +70,7 @@ export interface RegisterVariables {
 // @FollowsBlueprint query-pessimistic-mutation
 export function useRegisterForConcert() {
   return useMutation({
+    content: ['firstName', 'email'],
     mutationFn: async (variables: RegisterVariables): Promise<StoredRegistration> => {
       const response = await concertRegistrationsApi.concerts[':sessionId'].registrations.$post({
         param: { sessionId: variables.sessionId },
@@ -127,6 +128,7 @@ interface AmendVariables extends StoredRegistration {
 // @FollowsBlueprint query-pessimistic-mutation
 export function useAmendRegistration() {
   return useMutation({
+    content: ['editToken'],
     mutationFn: async (variables: AmendVariables) => {
       const response = await concertRegistrationsApi.registrations[':registrationId'].$patch(
         {

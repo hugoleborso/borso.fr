@@ -23,6 +23,7 @@ export interface ExportSetlistVariables {
 export function useExportSetlistToSpotify() {
   const queryClient = useQueryClient();
   return useMutation({
+    content: ['untitledName'],
     mutationFn: async ({ setlistId, untitledName }: ExportSetlistVariables) => {
       await whenWaitingBandChangesLeft();
       const response = await api.api.setlists[':id']['spotify-playlist'].$put({

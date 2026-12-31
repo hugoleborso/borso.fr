@@ -1,3 +1,4 @@
+import { WaitOfRow } from '@borso/shared/query-cache/row-mutation';
 import { isDecisionRevocable, type Proposal } from '@domain/proposal.core';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -5,10 +6,7 @@ import { BottomSheet } from '../atoms/BottomSheet';
 import { ScrollingList } from '../atoms/ScrollingList';
 import { DecidedProposalRow } from '../molecules/DecidedProposalRow';
 import { RevokeDecisionButton } from '../molecules/RevokeDecisionButton';
-import {
-  useCancelProposalDecision,
-  useSendsOfProposals,
-} from '../../lib/queries/proposals.queries';
+import { sendsOfProposals, useCancelProposalDecision } from '../../lib/queries/proposals.queries';
 import {
   selectProposalStatus,
   selectStatusLabelKey,
@@ -29,7 +27,6 @@ export function ProposalHistorySheet({
 }: ProposalHistorySheetProps): JSX.Element {
   const { t } = useTranslation();
   const cancelDecision = useCancelProposalDecision();
-  const writes = useSendsOfProposals();
   return (
     <BottomSheet
       title={t('proposals.history', { count: proposals.length })}
@@ -49,14 +46,18 @@ export function ProposalHistorySheet({
               decisions={proposal.decisions}
               action={
                 isRevocable ? (
-                  <RevokeDecisionButton
-                    label={t('proposals.revoke')}
-                    isDisabled={writes.isPendingFor({ slug: proposal.slug })}
-                    onRevoke={() => {
-                      cancelDecision.mutate({ slug: proposal.slug });
-                      onClose();
-                    }}
-                  />
+                  <WaitOfRow sends={sendsOfProposals} row={{ slug: proposal.slug }}>
+                    {(isWriting) => (
+                      <RevokeDecisionButton
+                        label={t('proposals.revoke')}
+                        isDisabled={isWriting}
+                        onRevoke={() => {
+                          cancelDecision.mutate({ slug: proposal.slug });
+                          onClose();
+                        }}
+                      />
+                    )}
+                  </WaitOfRow>
                 ) : undefined
               }
             />

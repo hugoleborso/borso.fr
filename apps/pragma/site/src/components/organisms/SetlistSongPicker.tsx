@@ -1,5 +1,6 @@
 /** @Feature setlists */
 
+import { useIsSending } from '@borso/shared/query-cache/row-mutation';
 import type { CoverTile } from '@domain/source-track.core';
 import { indexRows, listStillThere } from '../../lib/found-row.utils';
 import { dropFailure } from '../../lib/failure-notice.store';
@@ -100,6 +101,7 @@ function SetlistSongPickerContent({
   const addEntries = useAddSetlistEntries();
   const identifyCreation = useIdentifyCreation();
   const batch = useNewRecordId();
+  const isAddingEntries = useIsSending(addEntries.sends, { id: batch.id, setlistId });
 
   const isSearchingService = isPickerSearchingService(source, songs, query);
   const search = useSongSearch(selectServiceQuery(isSearchingService, isOnline, searchedTitle));
@@ -121,7 +123,7 @@ function SetlistSongPickerContent({
       isSearchingService,
       searchError: search.error,
       songsBeingCreated,
-      isAddingEntries: addEntries.isPendingFor({ id: batch.id, setlistId }),
+      isAddingEntries,
     });
 
   const changeQuery = (nextQuery: string): void => {

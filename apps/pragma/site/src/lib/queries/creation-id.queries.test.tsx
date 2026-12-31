@@ -29,7 +29,7 @@ describe('useIdentifyCreation', () => {
     );
     const naima = result.current.identify({ title: 'Naima' });
     result.current.create.mutate(naima);
-    await waitFor(() => expect(result.current.create.isError).toBe(true));
+    await waitFor(() => expect(result.current.create.error).not.toBeNull());
     expect(result.current.identify({ title: 'Naima' })).toEqual(naima);
     expect(result.current.identify({ title: 'Dreams' }).id).not.toBe(naima.id);
   });

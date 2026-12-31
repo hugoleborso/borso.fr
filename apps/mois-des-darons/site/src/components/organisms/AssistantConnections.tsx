@@ -10,20 +10,19 @@ import {
   useDisconnectAssistant,
 } from '../../lib/queries/assistant-grants.queries';
 import { Button } from '../atoms/Button';
-import { FailureNote } from '../atoms/FailureNote';
 import { Icon } from '../atoms/Icon';
 import { ListRow } from '../atoms/ListRow';
 import { CopyField } from '../molecules/CopyField';
 import { EmptyState } from '../molecules/EmptyState';
-import { Sheet } from '../molecules/Sheet';
+import { DisconnectAssistantSheet } from './DisconnectAssistantSheet';
 import { LoadFailure } from './LoadFailure';
 
 // @FollowsBlueprint organism-mutation-panel
 export function AssistantConnections() {
   const { t } = useTranslation();
   const connected = useAssistantGrants();
-  const [leavingId, setLeavingId] = useState<string | null>(null);
   const disconnect = useDisconnectAssistant();
+  const [leavingId, setLeavingId] = useState<string | null>(null);
   const grants = connected.data?.grants ?? [];
   const leaving = grants.find(({ id }) => id === leavingId);
 
@@ -67,24 +66,14 @@ export function AssistantConnections() {
         ))}
       </ul>
       {leaving === undefined ? null : (
-        <Sheet
-          title={t('assistant.confirm-title', { name: leaving.clientName })}
-          titleLines="two"
+        <DisconnectAssistantSheet
+          grantId={leaving.id}
+          clientName={leaving.clientName}
+          disconnect={disconnect}
           onClose={() => {
             setLeavingId(null);
           }}
-        >
-          <FailureNote failure={disconnect.error} />
-          <Button
-            size="lg"
-            disabled={disconnect.isPendingFor(leaving.id)}
-            onClick={() => {
-              disconnect.mutate(leaving.id);
-            }}
-          >
-            {t('assistant.confirm')}
-          </Button>
-        </Sheet>
+        />
       )}
     </>
   );

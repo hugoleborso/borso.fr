@@ -1,5 +1,6 @@
 /** @Feature sessions */
 
+import { useIsSending } from '@borso/shared/query-cache/row-mutation';
 import { type JSX, useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { replaceOpened } from '../../lib/form-values.utils';
@@ -54,7 +55,7 @@ import {
   describeConcertChange,
   startConcertForm,
 } from '../../routes/sessions/concert-details.core';
-import { useIdentifyCreation } from '../../lib/queries/creation-id.queries';
+import { useNewRecordId } from '../molecules/new-record-id.hook';
 
 export interface SessionDetailProps {
   readonly session: SessionRecord;
@@ -93,8 +94,8 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
   const labelOf = useSessionLabel();
   const updateSession = useUpdateSession();
   const createSetlist = useCreateSetlist();
-  const identifyCreation = useIdentifyCreation();
-  const [newSetlistId, setNewSetlistId] = useState('');
+  const newSetlist = useNewRecordId();
+  const isCreatingSetlist = useIsSending(createSetlist.sends, { id: newSetlist.id });
   const songsQuery = useSongsList();
   const nowEpochMs = useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime);
   const [editedSession, setEditedSession] = useState<SessionRecord | null>(null);
@@ -180,9 +181,10 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
 
   const sessionLabel = labelOf(session);
   const addSongsToNewSetlist = (): void => {
-    const setlist = identifyCreation({ name: sessionLabel, sessionId: session.id });
-    setNewSetlistId(setlist.id);
-    followSaving(createSetlist.mutateAsync(setlist), {
+    const setlist = { id: newSetlist.id, name: sessionLabel, sessionId: session.id };
+    const creating = createSetlist.mutateAsync(setlist);
+    void creating.then(newSetlist.renew, () => undefined);
+    followSaving(creating, {
       onSaved: () => setPickingInto({ id: setlist.id, name: setlist.name }),
       onError: () => undefined,
       asker: 'page',
@@ -308,7 +310,7 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
       ) : null}
       <SessionPrimaryActions
         pills={pills}
-        isAddingSetlist={createSetlist.isPendingFor({ id: newSetlistId })}
+        isAddingSetlist={isCreatingSetlist}
         onAddSetlist={addSongsToNewSetlist}
         onAddAnotherSetlist={() => setSetlistChooser('add')}
         onChooseSongs={() => setIsChoosingSongs(true)}

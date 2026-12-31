@@ -14,6 +14,8 @@ import {
   selectKeypadAriaLabelKey,
   type TypedBibOutcome,
 } from './bib-keypad.core';
+import { isPunchKeyHeld, type MarkPlace } from './being-marked.core';
+import { useIsBeingMarked } from './being-marked.hook';
 import type { PunchTileView } from './punch-panel.core';
 
 const KEY_CLASS =
@@ -53,16 +55,18 @@ const KEYPAD_KEYS: readonly KeypadKeyView[] = [...DIGIT_KEYS, ...BOTTOM_ROW_KEYS
 
 interface BibKeypadProps {
   readonly tiles: readonly PunchTileView[];
+  readonly place: MarkPlace;
   readonly isTight: boolean;
   readonly onPunch: (runner: RunnerDto) => void;
   readonly lastMark: ReactNode;
 }
 
 // @FollowsBlueprint organism-state-machine
-export function BibKeypad({ tiles, isTight, onPunch, lastMark }: BibKeypadProps) {
+export function BibKeypad({ tiles, place, isTight, onPunch, lastMark }: BibKeypadProps) {
   const { t } = useTranslation();
   const [keypad, setKeypad] = useState<BibKeypadState>(EMPTY_BIB_KEYPAD);
   const { typed, runner, outcome, canPunch } = describeBibKeypad(tiles, keypad);
+  const isBeingMarked = useIsBeingMarked(place, runner?.slug ?? null);
   const outcomeLook = OUTCOME_LOOK[outcome];
   const isPacked = isKeypadPacked(tiles, isTight);
   const shownName = runner?.displayName ?? t('common.empty-value');
@@ -147,7 +151,7 @@ export function BibKeypad({ tiles, isTight, onPunch, lastMark }: BibKeypadProps)
         <button
           type="button"
           className="min-h-12 flex-[2] border-2 border-ink bg-accent font-display type-26 uppercase tracking-[0.06em] text-accent-ink disabled:opacity-50"
-          disabled={!canPunch}
+          disabled={isPunchKeyHeld({ canPunch, isBeingMarked })}
           onClick={punchTypedBib}
         >
           {t('admin.punch.keypad.punch-action')}

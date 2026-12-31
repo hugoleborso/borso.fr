@@ -74,6 +74,7 @@ export function useDeclareSuccess() {
 export function useRefuseSuccess() {
   const writeFeed = useWriteFeed();
   return useMutation({
+    content: ['reason'],
     mutationFn: async ({ successId, reason }: Refusal) => {
       const response = await refusalRoute({ param: { id: successId }, json: { reason } });
       await refuseUnlessAccepted(response);

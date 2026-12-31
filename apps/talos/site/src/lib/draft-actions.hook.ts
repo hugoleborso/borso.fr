@@ -1,3 +1,4 @@
+import type { Sends } from '@borso/shared/query-cache/row-mutation';
 import { useTranslation } from 'react-i18next';
 import {
   DRAFT_SHEET_ACTION,
@@ -21,7 +22,7 @@ export interface DraftActions {
   readonly copy: (body: string) => void;
   readonly markSent: (slug: string) => void;
   readonly abandon: (slug: string) => void;
-  readonly isWriting: (slug: string) => boolean;
+  readonly sends: Sends<{ readonly slug: string }>;
   readonly selectSheetActions: (draft: DraftActionTarget) => ActionSheetAction[];
 }
 
@@ -59,7 +60,7 @@ export function useDraftActions(): DraftActions {
     copy,
     markSent,
     abandon,
-    isWriting: (slug) => changeStatus.isPendingFor({ slug }),
+    sends: changeStatus.sends,
     selectSheetActions,
   };
 }

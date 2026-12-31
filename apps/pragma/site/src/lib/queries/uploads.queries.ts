@@ -20,6 +20,7 @@ export const uploadKeys = {
 // @FollowsBlueprint query-uncached-mutation
 export function useSignChartUpload() {
   return useMutation({
+    content: ['contentLength'],
     mutationFn: async (variables: Parameters<typeof api.api.uploads.sign.$post>[0]['json']) => {
       const response = await api.api.uploads.sign.$post({ json: variables });
       if (!response.ok) throw new ApiError(response.status, `sign ${response.status}`, null);

@@ -1,3 +1,4 @@
+import { useIsSending } from '@borso/shared/query-cache/row-mutation';
 import { Fragment, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getCurrentTime, readServerTime, subscribeClock } from '../clock-store';
@@ -79,6 +80,7 @@ export function ShotgunPage() {
   const { claimableRequests } = view;
   if (view.isProfileOpening) setHasOpenedProfile(true);
 
+  const isClaiming = useIsSending(claim.sends, { editionSlug });
   const claimEveryRequest = () => {
     setLatestAction('claim');
     claim.mutate({ editionSlug, unclaimedRequests: claimableRequests });
@@ -139,7 +141,7 @@ export function ShotgunPage() {
             unclaimedRequests={unclaimedRequests}
             nowMs={nowMs}
             footer={view.claimFooter}
-            isClaiming={claim.isPendingFor({ editionSlug })}
+            isClaiming={isClaiming}
             onClaim={claimEveryRequest}
             onSignIn={askToSignIn}
           />

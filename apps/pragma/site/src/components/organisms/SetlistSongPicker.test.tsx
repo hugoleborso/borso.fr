@@ -16,9 +16,15 @@ const batch = vi.hoisted(() => ({
   mutateAsync: vi.fn<(variables: unknown) => Promise<unknown>>(() => Promise.resolve()),
 }));
 
-vi.mock('../../lib/queries/setlist-entries.queries', () => ({
-  useAddSetlistEntries: () => ({ mutateAsync: batch.mutateAsync, isPendingFor: () => false }),
-}));
+vi.mock('../../lib/queries/setlist-entries.queries', async () => {
+  const { selectSendsOf } = await import('@borso/shared/query-cache/row-mutation');
+  return {
+    useAddSetlistEntries: () => ({
+      mutateAsync: batch.mutateAsync,
+      sends: selectSendsOf(['no-send']),
+    }),
+  };
+});
 
 const songSearch = vi.hoisted(() => ({
   useSongSearch: vi.fn<(title: string) => { data: undefined; error: null }>(() => ({
@@ -32,7 +38,7 @@ const songCreation = vi.hoisted(() => ({
 }));
 
 vi.mock('../../lib/queries/songs.queries', () => ({
-  useCreateSong: () => ({ mutateAsync: songCreation.mutateAsync, isPendingFor: () => false }),
+  useCreateSong: () => ({ mutateAsync: songCreation.mutateAsync }),
   useSongSearch: songSearch.useSongSearch,
 }));
 

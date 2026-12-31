@@ -1,3 +1,4 @@
+import { useIsSending, WaitOfRow } from '@borso/shared/query-cache/row-mutation';
 import clsx from 'clsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -5,8 +6,8 @@ import { formatHourMinute } from '../../lib/formatters.utils';
 import { selectLabel } from '../../lib/label.utils';
 import { listPresent } from '../../lib/optional.utils';
 import {
+  sendsOfCancellations,
   useCorrectPunch,
-  useSendsOfCancellations,
   useRunnerPunches,
   useVoidPunch,
 } from '../../lib/queries/punches';
@@ -71,6 +72,7 @@ function PunchTimeField({
   const [timeOfDay, setTimeOfDay] = useState(() => formatHourMinute(new Date(finishedAt)));
   const correctedFinishedAt = buildCorrectedFinishedAt(finishedAt, timeOfDay);
   const target = { punchId, editionSlug, runnerSlug: runner.slug };
+  const isCorrecting = useIsSending(correctPunch.sends, target);
 
   function saveCorrection(): void {
     for (const corrected of listPresent(correctedFinishedAt)) {
@@ -95,7 +97,7 @@ function PunchTimeField({
       <Button
         size="small"
         onClick={saveCorrection}
-        disabled={isCorrectionHeldBack(correctPunch.isPendingFor(target), correctedFinishedAt)}
+        disabled={isCorrectionHeldBack(isCorrecting, correctedFinishedAt)}
       >
         {t('admin.corrections.correct-action')}
       </Button>
@@ -114,10 +116,7 @@ function RunnerPunches({
   const { t } = useTranslation();
   const punches = useRunnerPunches(editionSlug, runner.slug, isOpen);
   const voidPunch = useVoidPunch();
-  const cancellations = useSendsOfCancellations();
-  const rows = (punches.data?.punches ?? []).filter(
-    ({ id }) => !cancellations.isPendingFor({ punchId: id, editionSlug, runnerSlug: runner.slug }),
-  );
+  const rows = punches.data?.punches ?? [];
 
   function cancelPunch(punchId: string): void {
     sendAbout(onFailureChange, {
@@ -152,51 +151,65 @@ function RunnerPunches({
             </li>
           </Show>
           {rows.map((punch) => (
-            <li key={punch.id} className={PUNCH_ROW_CLASS}>
-              <span className="font-mono text-[13px] tabular-nums text-ink-3">
-                {t('common.loop-short', { loop: punch.loopIndex })}
-              </span>
-              <Show when={punch.voidedAt === null}>
-                <PunchTimeField
-                  punchId={punch.id}
-                  finishedAt={punch.finishedAt}
-                  loopIndex={punch.loopIndex}
-                  runner={runner}
-                  editionSlug={editionSlug}
-                  onFailureChange={onFailureChange}
-                />
-              </Show>
-              <Show when={punch.voidedAt !== null}>
-                <span className={clsx('font-mono tabular-nums text-ink-3', PUNCH_TIME_CELL_CLASS)}>
-                  {formatHourMinute(new Date(punch.finishedAt))}
-                </span>
-              </Show>
-              <span>
-                <Pill tone={selectPunchTone(punch.voidedAt)}>
-                  {t(
-                    selectLabel(
-                      punch.voidedAt === null,
-                      'admin.corrections.valid',
-                      'admin.corrections.voided',
-                    ),
-                  )}
-                </Pill>
-              </span>
-              <Show when={punch.voidedAt === null}>
-                <Button
-                  variant="danger"
-                  size="small"
-                  onClick={() => {
-                    cancelPunch(punch.id);
-                  }}
-                >
-                  {t('admin.corrections.void-action')}
-                </Button>
-              </Show>
-              <Show when={punch.voidedAt !== null}>
-                <span className="font-mono tabular-nums text-ink-3">{t('common.empty-value')}</span>
-              </Show>
-            </li>
+            <WaitOfRow
+              key={punch.id}
+              sends={sendsOfCancellations}
+              row={{ punchId: punch.id, editionSlug, runnerSlug: runner.slug }}
+            >
+              {(isLeaving) =>
+                isLeaving ? null : (
+                  <li className={PUNCH_ROW_CLASS}>
+                    <span className="font-mono text-[13px] tabular-nums text-ink-3">
+                      {t('common.loop-short', { loop: punch.loopIndex })}
+                    </span>
+                    <Show when={punch.voidedAt === null}>
+                      <PunchTimeField
+                        punchId={punch.id}
+                        finishedAt={punch.finishedAt}
+                        loopIndex={punch.loopIndex}
+                        runner={runner}
+                        editionSlug={editionSlug}
+                        onFailureChange={onFailureChange}
+                      />
+                    </Show>
+                    <Show when={punch.voidedAt !== null}>
+                      <span
+                        className={clsx('font-mono tabular-nums text-ink-3', PUNCH_TIME_CELL_CLASS)}
+                      >
+                        {formatHourMinute(new Date(punch.finishedAt))}
+                      </span>
+                    </Show>
+                    <span>
+                      <Pill tone={selectPunchTone(punch.voidedAt)}>
+                        {t(
+                          selectLabel(
+                            punch.voidedAt === null,
+                            'admin.corrections.valid',
+                            'admin.corrections.voided',
+                          ),
+                        )}
+                      </Pill>
+                    </span>
+                    <Show when={punch.voidedAt === null}>
+                      <Button
+                        variant="danger"
+                        size="small"
+                        onClick={() => {
+                          cancelPunch(punch.id);
+                        }}
+                      >
+                        {t('admin.corrections.void-action')}
+                      </Button>
+                    </Show>
+                    <Show when={punch.voidedAt !== null}>
+                      <span className="font-mono tabular-nums text-ink-3">
+                        {t('common.empty-value')}
+                      </span>
+                    </Show>
+                  </li>
+                )
+              }
+            </WaitOfRow>
           ))}
         </ul>
       </Show>

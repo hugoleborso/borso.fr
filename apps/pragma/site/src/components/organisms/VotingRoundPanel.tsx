@@ -1,5 +1,6 @@
 /** @Feature audience-voting */
 
+import { useIsSending } from '@borso/shared/query-cache/row-mutation';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useIsOnline } from '../../lib/online-status.hook';
@@ -65,13 +66,14 @@ export function VotingRoundPanel({
   const historyLines = selectRoundHistoryLines(pastRounds, i18n.language);
   const standing = voteState.data?.state.pool ?? [];
   const outcome = selectReadOutcome([voteState]);
+  const isOpening = useIsSending(openRound.sends, { sessionId });
   const view = describeVotingRoundPanel({
     isOnline,
     part,
     round,
     pastRoundCount: pastRounds.length,
     outcome,
-    isOpening: openRound.isPendingFor({ sessionId }),
+    isOpening,
   });
 
   const parts: readonly SectionTab<VotePart>[] = [

@@ -1,5 +1,6 @@
 /** @Feature concert-registrations */
 
+import { useIsSending } from '@borso/shared/query-cache/row-mutation';
 import { CONCERT_PRIZE_ICONS, type ConcertPrizeIcon } from '@domain/concert-prize.core';
 import { useForm } from '@tanstack/react-form';
 import { type JSX, useState } from 'react';
@@ -164,6 +165,7 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
   const save = useSaveConcertAnnouncement();
   const sendPoster = useSaveConcertPoster();
   const removePoster = useRemoveConcertPoster();
+  const isSendingPoster = useIsSending(sendPoster.sends, { sessionId });
   const [part, setPart] = useState<PublicPagePart>('poster');
   const [fileRefusal, setFileRefusal] = useState<PosterRefusalKey | null>(null);
   const posterUrl = announcement.data?.posterUrl ?? null;
@@ -171,7 +173,7 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
     posterUrl,
     fileRefusal,
     sendError: sendPoster.error,
-    isSending: sendPoster.isPendingFor({ sessionId }),
+    isSending: isSendingPoster,
     isOnline,
   });
 
@@ -247,7 +249,7 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
                     icon="trash"
                     variant="quiet"
                     className="w-full border border-rule text-danger"
-                    disabled={sendPoster.isPendingFor({ sessionId })}
+                    disabled={isSendingPoster}
                     onClick={() => setIsConfirmingPosterRemoval(true)}
                   >
                     {t('sessions.posterRemove')}

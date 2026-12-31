@@ -244,6 +244,7 @@ export function ConcertRegistrationsCard({
               <RegistrationRow
                 key={registration.id}
                 registration={registration}
+                // eslint-disable-next-line borso/row-waits-for-itself -- a removal that fails puts the whole list back, so the next one waits for it
                 isRemovable={!isWriting}
                 onRemove={setRegistrationToRemove}
               />

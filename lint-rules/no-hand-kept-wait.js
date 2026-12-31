@@ -4,7 +4,7 @@ import { isSiteFile } from './site-paths.js';
 const MESSAGE =
   'This state is filled when a send leaves and emptied when its answer comes back, so it holds one ' +
   'send, and a second row pressed meanwhile erases the first. The mutation already knows every ' +
-  'send in flight: read `isPendingFor({ slug: row.slug })`. See docs/standards/06-data-fetching.md.';
+  'send in flight: read `useIsSending(sends, { slug })` in the row. See docs/standards/06-data-fetching.md.';
 
 const SCREEN_FILE = /(?<!\.test)\.tsx$|\.hook\.ts$/;
 const ANSWER_METHODS = new Set(['then', 'catch', 'finally']);

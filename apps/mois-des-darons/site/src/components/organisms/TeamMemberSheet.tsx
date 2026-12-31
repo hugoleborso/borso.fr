@@ -1,5 +1,6 @@
 /** @Feature team */
 
+import { useIsSending } from '@borso/shared/query-cache/row-mutation';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -25,6 +26,8 @@ export function TeamMemberSheet({ member, onClose }: TeamMemberSheetProps) {
   const changeAdmin = useChangeAdmin();
   const givePassword = useGivePassword();
   const { id, pseudo, isAdmin } = member;
+  const isGiving = useIsSending(givePassword.sends, id);
+  const isChanging = useIsSending(changeAdmin.sends, { memberId: id });
 
   if (givePassword.data !== undefined) {
     return (
@@ -41,7 +44,7 @@ export function TeamMemberSheet({ member, onClose }: TeamMemberSheetProps) {
         <FailureNote failure={givePassword.error} />
         <Button
           size="lg"
-          disabled={givePassword.isPendingFor(id)}
+          disabled={isGiving}
           onClick={() => {
             givePassword.mutate(id);
           }}
@@ -55,7 +58,7 @@ export function TeamMemberSheet({ member, onClose }: TeamMemberSheetProps) {
     <Sheet title={pseudo} onClose={onClose}>
       <Button
         variant="strong"
-        disabled={changeAdmin.isPendingFor({ memberId: id })}
+        disabled={isChanging}
         onClick={() => {
           changeAdmin.mutate({ memberId: id, isAdmin: !isAdmin });
         }}

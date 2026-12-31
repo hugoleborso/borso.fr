@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMutation, useSendsInFlight } from '@borso/shared/query-cache/row-mutation';
+import { selectSendsOf, useMutation } from '@borso/shared/query-cache/row-mutation';
 import type { InferResponseType } from 'hono/client';
 import { api, isResponseSuccessful, readApiError } from '../api';
 
@@ -70,17 +70,11 @@ export function useRegisterPunch() {
   });
 }
 
-export function useSendsOfPunches() {
-  return useSendsInFlight<RegisterPunchVariables>(punchKeys.registration());
-}
+export const sendsOfPunches = selectSendsOf<RegisterPunchVariables>(punchKeys.registration());
 
-export function useSendsOfStandings() {
-  return useSendsInFlight<StandingRow>(punchKeys.standingChange());
-}
+export const sendsOfStandings = selectSendsOf<StandingRow>(punchKeys.standingChange());
 
-export function useSendsOfCancellations() {
-  return useSendsInFlight<VoidPunchVariables>(punchKeys.cancellation());
-}
+export const sendsOfCancellations = selectSendsOf<VoidPunchVariables>(punchKeys.cancellation());
 
 // @FollowsBlueprint query-pessimistic-mutation
 export function useVoidPunch() {
@@ -111,6 +105,7 @@ export function useVoidPunch() {
 export function useCorrectPunch() {
   const queryClient = useQueryClient();
   return useMutation({
+    content: ['finishedAt'],
     scope: PUNCHES_WRITE_SCOPE,
     mutationFn: async (variables: CorrectPunchVariables) => {
       const response = await api.api.admin.punches[':id'].$put({
@@ -132,6 +127,7 @@ export function useCorrectPunch() {
 export function useCatchupPunch() {
   const queryClient = useQueryClient();
   return useMutation({
+    content: ['loopIndex'],
     mutationKey: punchKeys.standingChange(),
     mutationFn: async (variables: CatchupPunchVariables) => {
       const response = await api.api.admin.punches.catchup.$post({ json: variables });
@@ -149,6 +145,7 @@ export function useCatchupPunch() {
 // @FollowsBlueprint query-uncached-mutation
 export function useRecordDidNotFinish() {
   return useMutation({
+    content: ['outAtLoop'],
     mutationKey: punchKeys.standingChange(),
     mutationFn: async (variables: RecordDidNotFinishVariables) => {
       const response = await api.api.admin.dnfs.$post({ json: variables });

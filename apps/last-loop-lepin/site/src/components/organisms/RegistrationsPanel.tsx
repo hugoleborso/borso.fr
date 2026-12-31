@@ -1,3 +1,4 @@
+import { WaitOfRow } from '@borso/shared/query-cache/row-mutation';
 import clsx from 'clsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,9 +8,9 @@ import { type NameSize, selectNameSize } from '../../lib/name-size.utils';
 import { listPresent, listWhen } from '../../lib/optional.utils';
 import {
   type AdminRegistrationAction,
+  sendsOfAdminActions,
   useAdminRegistrationAction,
   useAdminRegistrations,
-  useSendsOfAdminActions,
 } from '../../lib/queries/registration.queries';
 import type { AdminRegistrationRowDto, RaceEditionDto } from '../../lib/race.types';
 import { Button } from '../atoms/Button';
@@ -67,7 +68,6 @@ export function RegistrationsPanel({
   const markWithdrawn = useAdminRegistrationAction(edition.slug, 'withdrawn');
   const [view, setView] = useState<'list' | 'password'>('list');
   const [resettingRequestId, setResettingRequestId] = useState<string | null>(null);
-  const sentActions = useSendsOfAdminActions();
   const mutationByAction = { paid: markPaid, refunded: markRefunded, withdrawn: markWithdrawn };
   const rows = registrations.data?.registrations ?? EMPTY_ROWS;
   const counts = countRegistrations(rows);
@@ -225,19 +225,23 @@ export function RegistrationsPanel({
                   </Show>
                   <Show when={listRowActions(row).length > 0}>
                     <div className="flex flex-wrap gap-2 short:gap-1">
-                      {listRowActions(row).map((action) => (
-                        <Button
-                          key={action}
-                          size="small"
-                          variant={selectActionVariant(action)}
-                          disabled={sentActions.isPendingFor({ requestId: row.requestId })}
-                          onClick={() => {
-                            runAction(action, row);
-                          }}
-                        >
-                          {t(selectActionLabelKey(action))}
-                        </Button>
-                      ))}
+                      <WaitOfRow sends={sendsOfAdminActions} row={{ requestId: row.requestId }}>
+                        {(isSending) =>
+                          listRowActions(row).map((action) => (
+                            <Button
+                              key={action}
+                              size="small"
+                              variant={selectActionVariant(action)}
+                              disabled={isSending}
+                              onClick={() => {
+                                runAction(action, row);
+                              }}
+                            >
+                              {t(selectActionLabelKey(action))}
+                            </Button>
+                          ))
+                        }
+                      </WaitOfRow>
                     </div>
                   </Show>
                 </div>

@@ -114,7 +114,7 @@ function buildTile(overrides: Partial<PunchTileView> = {}): PunchTileView {
     isLate: false,
     closedLoopCount: 0,
     tone: 'pending',
-    isHeld: false,
+    isKeptInPlace: false,
     ...overrides,
   };
 }
@@ -130,11 +130,6 @@ describe('describeBibKeypad', () => {
       outcome: 'to-punch',
       canPunch: true,
     });
-  });
-
-  it('holds the runner whose punch is leaving, and names him still', () => {
-    const view = describeBibKeypad([buildTile({ isHeld: true })], SEVEN);
-    expect(view).toMatchObject({ outcome: 'to-punch', canPunch: false });
   });
 
   it('refuses a runner already punched', () => {

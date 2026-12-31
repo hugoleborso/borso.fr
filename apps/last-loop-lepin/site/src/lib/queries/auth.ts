@@ -55,6 +55,7 @@ export function useSignedInAccount() {
 export function useGoogleSignIn() {
   const queryClient = useQueryClient();
   return useMutation({
+    content: ['credential'],
     mutationFn: async (variables: { readonly credential: string }) => {
       const response = await api.api.auth.google.$post({
         json: { credential: variables.credential },
@@ -80,6 +81,7 @@ type PasswordSignUpVariables = InferRequestType<
 export function usePasswordSignIn() {
   const queryClient = useQueryClient();
   return useMutation({
+    content: ['email', 'password'],
     mutationFn: async (variables: PasswordSignInVariables) => {
       const response = await api.api.auth.password['sign-in'].$post({ json: variables });
       if (!response.ok) throw await readApiError(response);
@@ -95,6 +97,7 @@ export function usePasswordSignIn() {
 export function usePasswordSignUp() {
   const queryClient = useQueryClient();
   return useMutation({
+    content: ['email', 'password', 'displayName'],
     mutationFn: async (variables: PasswordSignUpVariables) => {
       const response = await api.api.auth.password['sign-up'].$post({ json: variables });
       if (!response.ok) throw await readApiError(response);
@@ -113,6 +116,7 @@ type PasswordResetLinkVariables = InferRequestType<
 // @FollowsBlueprint query-pessimistic-mutation
 export function usePasswordResetLinkRequest() {
   return useMutation({
+    content: ['email'],
     mutationFn: async (variables: PasswordResetLinkVariables) => {
       const response = await api.api.auth.password['reset-request'].$post({ json: variables });
       if (!response.ok) throw await readApiError(response);
@@ -128,6 +132,7 @@ type NewPasswordVariables = InferRequestType<
 export function useNewPassword() {
   const queryClient = useQueryClient();
   return useMutation({
+    content: ['token', 'password'],
     mutationFn: async (variables: NewPasswordVariables) => {
       const response = await api.api.auth.password.reset.$post({ json: variables });
       if (!response.ok) throw await readApiError(response);
@@ -145,6 +150,7 @@ type PasswordResetVariables = InferRequestType<
 // @FollowsBlueprint query-pessimistic-mutation
 export function usePasswordReset() {
   return useMutation({
+    content: ['email', 'temporaryPassword'],
     mutationFn: async (variables: PasswordResetVariables) => {
       const response = await api.api.admin['password-accounts'].reset.$post({ json: variables });
       if (!response.ok) throw await readApiError(response);
@@ -156,6 +162,7 @@ export function usePasswordReset() {
 export function useTestSignIn() {
   const queryClient = useQueryClient();
   return useMutation({
+    content: ['subject', 'email', 'displayName'],
     mutationFn: async (variables: TestSignInVariables) => {
       const response = await testSeedApi['sign-in'].$post({ json: variables });
       if (!response.ok) throw await readApiError(response);

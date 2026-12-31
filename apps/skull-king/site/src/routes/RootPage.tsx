@@ -80,7 +80,7 @@ export function RootPage() {
   const { currentRound, phase } = game;
   const { isOvertakenNow, shownRefusal: moveFailure } = describeMoveRefusal({
     refusal: movePhase.error,
-    leftFrom: movePhase.variables?.from,
+    leftFrom: movePhase.refused?.from,
     overtakenRefusal,
     game,
   });

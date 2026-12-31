@@ -1,5 +1,6 @@
 /** @Feature concert-registrations */
 
+import { useIsSending } from '@borso/shared/query-cache/row-mutation';
 import { SEARCH_QUERY_MAX_LENGTH } from '@domain/input-limits.core';
 import { useForm } from '@tanstack/react-form';
 import { type JSX, useState } from 'react';
@@ -73,6 +74,7 @@ export function RegistrationFollowUpSheet({
   const members = useConcertMemberNames(true);
   const membersById = indexRows(members.data?.members);
   const amend = useAmendRegistration();
+  const isAmending = useIsSending(amend.sends, { registrationId: registration.registrationId });
   const form = useForm({
     defaultValues: NO_ANSWER,
     onSubmit: ({ value }) => {
@@ -159,10 +161,7 @@ export function RegistrationFollowUpSheet({
                 variant="primary"
                 size="lg"
                 className="min-h-13 flex-[1.4]"
-                disabled={isSubmitDisabled(
-                  hasAnswer,
-                  amend.isPendingFor({ registrationId: registration.registrationId }),
-                )}
+                disabled={isSubmitDisabled(hasAnswer, isAmending)}
                 onClick={send}
               >
                 {t('concerts.send')}

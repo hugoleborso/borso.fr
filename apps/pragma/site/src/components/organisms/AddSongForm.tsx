@@ -1,5 +1,6 @@
 /** @Feature songs */
 
+import { useIsSending } from '@borso/shared/query-cache/row-mutation';
 import { SONG_TEXT_FIELD_MAX_LENGTH } from '@domain/input-limits.core';
 import { useForm, useSelector } from '@tanstack/react-form';
 import { type JSX, useState } from 'react';
@@ -51,6 +52,7 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
   const navigateTo = useNavigateTo();
   const createSong = useCreateSong();
   const { id: newSongId } = useNewRecordId();
+  const isAdding = useIsSending(createSong.sends, { id: newSongId });
   const { settledValue: searchedTitle, settleLater } = useSettledValue(
     initialTitle.trim(),
     SEARCH_DEBOUNCE_MS,
@@ -143,7 +145,7 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
                   detail={hit.artist}
                   leading={<AlbumCover title={hit.title} deezerAlbumId={hit.deezerAlbumId} />}
                   // eslint-disable-next-line borso/row-waits-for-itself -- the tracks fill one form, and the whole form is leaving
-                  isDisabled={createSong.isPendingFor({ id: newSongId })}
+                  isDisabled={isAdding}
                   onSelect={() => writeDraft(applyPickedTrack(draft, hit))}
                 />
               </li>
@@ -182,7 +184,7 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
           variant="primary"
           size="lg"
           icon="plus"
-          disabled={isSubmitDisabled(isAddable, createSong.isPendingFor({ id: newSongId }))}
+          disabled={isSubmitDisabled(isAddable, isAdding)}
           onClick={() => void form.handleSubmit()}
         >
           {t('catalog.addSong')}

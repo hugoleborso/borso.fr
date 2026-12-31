@@ -29,7 +29,7 @@ export function InviteScreen({ game, onPlay }: InviteScreenProps) {
   const isClaimable = canClaimSeat(game, accountId);
   const [editedId, setEditedId] = useState<string | null>(null);
   const edited = game.players.find((player) => player.id === editedId);
-  const isEditedChangedLast = changePlayer.variables?.playerId === editedId;
+  const isEditedRefusedLast = changePlayer.refused?.playerId === editedId;
 
   return (
     <div className="mx-auto flex min-h-svh w-full max-w-lg flex-col gap-7 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-6">
@@ -79,7 +79,7 @@ export function InviteScreen({ game, onPlay }: InviteScreenProps) {
         <PirateSheet
           key={edited.id}
           player={edited}
-          failureCode={isEditedChangedLast ? readRejectionCode(changePlayer.error) : null}
+          failureCode={isEditedRefusedLast ? readRejectionCode(changePlayer.error) : null}
           onChange={(player, onRefused) => {
             changePlayer.mutate(
               {

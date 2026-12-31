@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useMutation, useSendsInFlight } from '@borso/shared/query-cache/row-mutation';
+import { selectSendsOf, useMutation } from '@borso/shared/query-cache/row-mutation';
 import { api, readApiError } from '../api';
 
 const POLL_INTERVAL_MS = 2_000;
@@ -44,6 +44,7 @@ export function useArchivedEditionPassages(editionSlug: string) {
 // @FollowsBlueprint query-uncached-mutation
 export function useRecordPassage() {
   return useMutation({
+    content: ['loopIndex'],
     mutationKey: passageKeys.recording(),
     mutationFn: async (variables: RecordPassageVariables) => {
       const response = await api.api.admin.passages.$post({ json: variables });
@@ -53,9 +54,9 @@ export function useRecordPassage() {
   });
 }
 
-export function useSendsOfPassages() {
-  return useSendsInFlight<RecordPassageVariables>(passageKeys.recording());
-}
+export const sendsOfPassages = selectSendsOf<RecordPassageVariables, 'loopIndex'>(
+  passageKeys.recording(),
+);
 
 // @FollowsBlueprint query-uncached-mutation
 export function useDeletePassage() {

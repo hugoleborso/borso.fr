@@ -6,7 +6,7 @@ severity: medium
 related-pr: none (the lock came with the first screens of Last Loop in a387b4985, 2026-05-12)
 fix-commits: [self]
 eradication-kind: check
-eradication-paths: [packages/shared/query-cache/row-mutation.hook.ts, packages/shared/query-cache/row-mutation.core.ts, lint-rules/row-waits-for-itself.js, lint-rules/no-hand-kept-wait.js, .oxlintrc.json]
+eradication-paths: [packages/shared/query-cache/row-mutation.hook.ts, packages/shared/query-cache/row-mutation.core.ts, lint-rules/row-waits-for-itself.js, lint-rules/no-hand-kept-wait.js, lint-rules/wait-names-a-given-row.js, .oxlintrc.json]
 time-to-detect: 231 days
 tags: [tanstack-query, mutations, react, last-loop-lepin, mois-des-darons, pragma, talos, blueprints]
 zone: apps/last-loop-lepin/site/src/components/organisms/PunchPanel.tsx
@@ -31,6 +31,7 @@ race of 16 May 2026 came from the runners' own phones.
 | The operator opens a learning in Talos while another is being decided | « Accepter » is greyed | It is free |
 | The operator decides two proposals in Talos, and the list is read again before the first answer | The first card is free again | It is held until its answer |
 | An organiser marks an entry refunded | « Mark refunded » is greyed on every entry | It is greyed on his alone |
+| An organiser creates an edition, and changes its slug while it leaves (found by the check of this entry, on its first repair) | The button is free again, and a second tap creates a second edition | The button waits, and one edition is created |
 | The operator types a new text in the memory search of Talos | The results of the text before stay under it until the answer | They leave |
 | A daron's proposal is refused, then his next title looks like a task (found by the review of PR #606, repaired there) | The question opens with « Ça n'a pas marché. Réessaie. » | No alert |
 | The network drops while a runner fills the shotgun form of Last Loop | The refresh fails behind the page, and the form disappears | The form stays, with what it holds |
@@ -101,6 +102,7 @@ this.#currentMutation = this.#client.getMutationCache().build(this.#client, this
 - **Visual review of May:** its test race had one runner in race, so no second tile was there to tap.
 - **Review:** it found the shape four times in the findings of December (measured by one reader on 120 rows), and each repair stayed on its own line.
 - **First eradication of this entry:** the type `RowSend` covered the mutations that declared it, in Last Loop Lepin alone.
+- **Second eradication:** `isPendingFor` was a method, so a list could still ask it for every row and close itself on the answer. Its plantings were the spellings already known.
 
 ## Options
 
@@ -108,10 +110,11 @@ Each reader was run on the real library, with the same sends.
 
 | Option | Seen at | Result |
 | --- | --- | --- |
-| Ask the library for every send in flight, through one shared hook that wants the whole name of the row | [`useMutationState`](https://tanstack.com/query/latest/docs/framework/react/reference/useMutationState) | Kept. Alice then Bruno sends two punches, a double tap on Alice sends one, and the shared name of a race does not compile |
+| Ask the library for every send in flight, through one shared hook that each row calls with its whole name | [`useMutationState`](https://tanstack.com/query/latest/docs/framework/react/reference/useMutationState) | Kept. Alice then Bruno sends two punches, a double tap on Alice sends one, and the shared name of a race does not compile |
 | Keep `busy`, and compare the runner | ours, first shape of `PendingProposalList` in Talos | Bruno is sent, then freed by the answer for Alice. A third tap sends him twice |
 | One `useMutation` per tile | ours | The tile of Alice leaves with its list and forgets its send. It does not fit the keypad, where one button serves every runner |
 | No wait, the tile is held once shown as punched | ours, the bib keypad | A punch cancelled on the phone beside leaves Alice held for good |
+| Ask the same through a method of the mutation, `isPendingFor(row)` | ours, first version of this repair | The screen is right, but `rows.some((row) => send.isPendingFor(row))` compiles, and a view, a guard or a `fieldset` then closes the list |
 | A shared type each mutation declares by hand, `RowSend` | ours | A new mutation that does not declare it passes every gate |
 | Leave as is | | The volunteer's second tap is lost, and the review pays a round for each new case |
 
@@ -123,51 +126,69 @@ chosen, so no other runner slides under a second tap. Replayed in Chrome on this
 code, the same two taps send two punches, answered 201 and 201, and a double tap
 on Alice sends one.
 
+A form that sends once waits for its own `isSubmitting`. `CreateEditionForm` asked
+the wait of the slug typed in its field, so a new slug freed « Créer l'édition »
+during the send. A task picked in a list is another matter: it names another row, so
+`DeclareSuccessForm` keeps the wait of the task it shows.
+
 Each answer to a follow carries the whole list of followed runners. Two answers in
 the other order would put back the older list, so an answer changes its own runner
 alone, and stops a reading of the list that left before it.
 
 ## Eradication
 
-A site can no longer ask « is something leaving ». Three gates refuse it, in every
-application, at the commit and in CI.
+A list can no longer write « is one of my rows leaving ». Its rows' waits cannot be
+gathered into one value, in every application, at the commit and in CI.
 
-- **The type.** The sites import `useMutation` from `@borso/shared/query-cache/row-mutation`. When the variables name a row, the result has no `isPending` and no `status`. `isPendingFor` wants every field that names the row.
-- **The import.** `useMutation`, `useMutationState`, `useIsMutating` and `MutationObserver` of the library are refused in a site.
-- **The list.** `borso/row-waits-for-itself` refuses a row held by a value that reads nothing of the row. `borso/no-hand-kept-wait` refuses a state filled by a send and emptied by its answer.
+- **The wait is a hook.** The component of a row asks `useIsSending(sends, row)`. `react/rules-of-hooks` refuses a hook in a `some`, a `filter`, a computed view or a handler. The first version was a method, `isPendingFor`, which any `rows.some(...)` could call: six new spellings of the lock passed every gate.
+- **The type.** The sites import `useMutation` from `@borso/shared/query-cache/row-mutation`. When the variables name a row, by any text or number they require, the result has no `isPending`, no `status` and no `variables`. The row wants every field that names it. The first version knew `id` and `slug` alone, so `{ bib }` and `{ email }` kept `isPending`.
+- **The row is given.** `borso/wait-names-a-given-row` refuses a row read from a field or from a state of the same component. A form that sends once waits for its own `isSubmitting`.
+- **The import.** `useMutation`, `useMutationState`, `useIsMutating` and `MutationObserver` of the library are refused in a site, with `useTransition`, `useActionState` and `useFormStatus` of React.
+- **The list.** `borso/row-waits-for-itself` refuses one value for every row, on the row, in a view of the rows, on the `fieldset` around them and in the guard of a handler. `borso/no-hand-kept-wait` refuses a state filled by a send and emptied by its answer.
 
-A list that waits whole, such as the ticks of one form, says so on its line with a
-reason. `grep -rn "eslint-disable.*row-waits-for-itself" apps/*/site/src` prints them.
+What stays open is said by hand. A list that waits whole, such as the ticks of one
+form, gives its reason on the line, and `content` lists the fields that name no row.
+`grep -rn "eslint-disable.*row-waits-for-itself" apps/*/site/src` and
+`grep -rn "content: \[" apps/*/site/src/lib` print them. A field wrongly listed in
+`content` brings `isPending` back, and the list rule then refuses it on the rows.
 
-**Reference:** the commit adding this file.
+**Reference:** the commit adding this file, then the one that made the wait a hook.
 
 ```diff
 -  const isPending = registerPunch.isPending || recordPassage.isPending;
-+  function isBeingMarked(runnerSlug: string): boolean {
-+    const target = { editionSlug: edition.slug, runnerSlug };
-+    return station === null
-+      ? punches.isPendingFor(target)
-+      : passagesSent.isPendingFor({ ...target, stationId: station.id });
-+  }
++export function PunchTile({ tile, place, onMark }: PunchTileProps) {
++  const isBeingMarked = useIsBeingMarked(place, runner.slug);
 -                  disabled={isPending}
-+                  disabled={tile.isHeld}
++      disabled={isTileHeld({ isKeptInPlace: tile.isKeptInPlace, isBeingMarked })}
 ```
 
-The line of the defect in a new screen, then the same with the race alone, at `tsc --noEmit`:
+The line of the defect in a new screen, the same with the race alone, then the wait of any row:
 
 ```
-error TS2551: Property 'isPending' does not exist on type 'RowMutation<...>'. Did you mean 'isPendingFor'?
+error TS2339: Property 'isPending' does not exist on type 'RowMutation<...>'.
 error TS2741: Property 'runnerSlug' is missing in type '{ editionSlug: string; }'
+error react-hooks(rules-of-hooks): React Hook "useIsSending" cannot be called inside a callback.
 ```
 
 | Way | Run | Result |
 | --- | --- | --- |
-| has no shared wait to read when the variables name a row | `packages/shared/query-cache/row-mutation.hook.test.ts`. The line of the defect, `registerPunch.isPending`, in a new screen of any site. `tsc` answers TS2551 | refused |
-| asks for every field that names the row, and for none that may be empty | `packages/shared/query-cache/row-mutation.hook.test.ts`. `registerPunch.isPendingFor({ editionSlug })` on each runner, which passed the types and the linter before. `tsc` answers TS2741, `runnerSlug` is missing | refused |
+| has no shared wait to read when the variables name a row | `packages/shared/query-cache/row-mutation.hook.test.ts`. The line of the defect, `registerPunch.isPending`, in a new screen of any site. `tsc` answers TS2339 | refused |
+| asks for every field that names the row, and for none that may be empty | `packages/shared/query-cache/row-mutation.hook.test.ts`. `useIsSending(registerPunch.sends, { editionSlug })` on each runner. `tsc` answers TS2741, `runnerSlug` is missing. `{ bib }` and `{ email }` name a row there too | refused |
+| leaves out of the row what is said to be content, and never a field that names a row | `packages/shared/query-cache/row-mutation.hook.test.ts`. `content: ['id']` does not compile | refused |
+| `const isSending = rows.some((row) => useIsSending(...))`, then one view per row that carries it | `oxlint apps/last-loop-lepin/site/src`, planted in a new organism. `rules-of-hooks` and `row-waits-for-itself` refuse it. With `isPendingFor` it passed | refused |
+| a view of the rows computed before they are drawn | `lint-rules/row-waits-for-itself.test.js`. `tiles = rows.map((row) => ({ slug, isHeld: isSending }))` | refused |
+| a guard in the gesture of a row | `lint-rules/row-waits-for-itself.test.js`. `if (isSending) return;` before `mutate`, with no `disabled` anywhere | refused |
+| a fieldset around the list | `lint-rules/row-waits-for-itself.test.js`. `<fieldset disabled={isSending}>` | refused |
+| a wait received from the parent, under another attribute | `lint-rules/row-waits-for-itself.test.js`. `isLocked={isSending}` on each row | refused |
+| the whole mutation handed to a row that reads `invite.isPending`, with `{ email }` as variables | `tsc --noEmit` in Talos, planted in a new organism. TS2741, `isPending` is missing in `RowMutation` | refused |
+| the last row pressed | `lint-rules/wait-names-a-given-row.test.js`. The row kept in a state at the tap, and its wait put on every row | refused |
+| waits for its own send while the slug is rewritten, and creates one edition | `apps/last-loop-lepin/site/src/components/organisms/CreateEditionForm.test.tsx`, planted in `apps/last-loop-lepin/site/src/components/organisms/CreateEditionForm.tsx`. Before, a slug typed during the send freed the button and a second edition was created | refused |
+| holds the task being declared until its answer, and leaves another task free | `apps/mois-des-darons/site/src/components/organisms/DeclareSuccessForm.test.tsx`, planted in `apps/mois-des-darons/site/src/components/organisms/DeclareSuccessForm.tsx`. Before, picking another task and coming back freed the button, and the same task was declared twice | refused |
+| the field of a form of TanStack Form | `lint-rules/wait-names-a-given-row.test.js`. `useIsSending(create.sends, { slug: values.slug })` | refused |
 | holds each row until its own answer, whichever comes first | `packages/shared/query-cache/row-mutation.hook.test.ts`. Before, the second send makes the first one forgotten | refused |
 | the send of what the rows share | `lint-rules/row-waits-for-itself.test.js`. The same line, planted in a list whose variables name the page alone | refused |
 | a wait handed down by the parent | `lint-rules/row-waits-for-itself.test.js`. `disabled={isBusy}` in a row, with `isBusy` in the props | refused |
-| a wait of any row | `lint-rules/row-waits-for-itself.test.js`. `rows.some((row) => send.isPendingFor(row))` on each row | refused |
+| a wait of any row | `lint-rules/row-waits-for-itself.test.js`. One wait asked above the list and put on each row | refused |
 | a shared wait beside a fact of the row | `lint-rules/row-waits-for-itself.test.js`. `disabled={row.isPunched \|\| isBusy}` | refused |
 | a shared wait named again inside the row | `lint-rules/row-waits-for-itself.test.js`. `const isHeld = bids.length > 0` inside the `.map` | refused |
 | the last send under another attribute | `lint-rules/row-waits-for-itself.test.js`. `isLocked={send.isPending}`, for a row known by a bare number | refused |
@@ -186,7 +207,7 @@ error TS2741: Property 'runnerSlug' is missing in type '{ editionSlug: string; }
 | leaves the failure of a proposal off the form once another title is typed | `apps/mois-des-darons/site/src/routes/TasksPage.test.tsx`, planted in `apps/mois-des-darons/site/src/components/organisms/ProposeTaskForm.tsx`. Before, the form keeps the refusal of the old title once it is edited | refused |
 | never shows the password given to one member under the name of another | `apps/mois-des-darons/site/src/routes/MePage.test.tsx`, planted in `apps/mois-des-darons/site/src/components/organisms/TeamPanel.tsx`. Before, the password given to one member shows under the name of another. The open sheet covers the rows, so the test reaches the second row and a finger does not | refused |
 | holds each card until its own decision is answered, whatever was decided after it | `apps/talos/site/src/components/organisms/ProposalBoard.test.tsx`, planted in `apps/talos/site/src/components/organisms/PendingProposalList.tsx`. Before, only the last decision is known, so the first proposal card is freed early | refused |
-| holds the sheet of the learning being decided, and leaves the sheet of another one free | `apps/talos/site/src/components/organisms/LearningList.test.tsx`, planted in `apps/talos/site/src/components/organisms/LearningEntries.tsx`. Before, any decision holds the sheet of every learning | refused |
+| holds the sheet of the learning being decided, and leaves the sheet of another one free | `apps/talos/site/src/components/organisms/LearningList.test.tsx`, planted in `apps/talos/site/src/components/organisms/LearningSheet.tsx`. Before, any decision holds the sheet of every learning | refused |
 | takes the results of the text before off the screen while the next ones are read | `apps/talos/site/src/components/organisms/BrainSearch.test.tsx`, planted in `apps/talos/site/src/lib/queries/brain.queries.ts`. Before, the results of the text before show under the new one | refused |
 | opened again on %s while one is being decided, holds its buttons: %s | `apps/talos/site/src/components/organisms/ProposalView.test.tsx`, planted in `apps/talos/site/src/components/organisms/ProposalView.tsx`. Before, the page of a proposal left and opened again was free during its decision | refused |
 | holds in the history the decision being %s alone | `apps/talos/site/src/components/organisms/ProposalBoard.test.tsx`, planted in `apps/talos/site/src/components/organisms/ProposalHistorySheet.tsx`. Before, one decision taken back held every row | refused |

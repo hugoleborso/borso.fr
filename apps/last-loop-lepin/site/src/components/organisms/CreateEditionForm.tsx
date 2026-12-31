@@ -69,7 +69,7 @@ export function CreateEditionForm({
     },
   });
   const values = useSelector(form.store, (state) => state.values);
-  const isCreating = createEdition.isPendingFor({ slug: values.slug });
+  const isCreating = useSelector(form.store, (state) => state.isSubmitting);
 
   return (
     <Card label={t(titleKey)}>

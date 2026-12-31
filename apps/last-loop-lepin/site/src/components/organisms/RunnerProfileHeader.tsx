@@ -6,6 +6,7 @@ import { type NameSize, selectNameSize } from '../../lib/name-size.utils';
 import { listPresent } from '../../lib/optional.utils';
 import { Show } from '../atoms/Show';
 import type { AdminErrorMessage } from './admin-errors.core';
+import type { FollowStars } from './follow-stars.hook';
 import { FollowStar } from './FollowStar';
 import { RefusalText } from './RefusalText';
 
@@ -28,7 +29,8 @@ interface RunnerProfileHeaderProps {
   readonly badge: ReactNode;
   readonly isFollowable: boolean;
   readonly isFollowing: boolean;
-  readonly isFollowPending: boolean;
+  readonly runnerSlug: string;
+  readonly followSends: FollowStars['sends'];
   readonly followRefusal: AdminErrorMessage | null;
   readonly onToggleFollow: () => void;
 }
@@ -43,7 +45,8 @@ export function RunnerProfileHeader({
   badge,
   isFollowable,
   isFollowing,
-  isFollowPending,
+  runnerSlug,
+  followSends,
   followRefusal,
   onToggleFollow,
 }: RunnerProfileHeaderProps) {
@@ -90,7 +93,8 @@ export function RunnerProfileHeader({
             <FollowStar
               runnerName={displayName}
               isFollowing={isFollowing}
-              isPending={isFollowPending}
+              runnerSlug={runnerSlug}
+              sends={followSends}
               onToggle={onToggleFollow}
             />
           </span>

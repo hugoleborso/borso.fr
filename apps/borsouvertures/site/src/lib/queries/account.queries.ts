@@ -46,6 +46,7 @@ async function postSignIn({ password }: { readonly password: string }): Promise<
 export function useSignIn() {
   const queryClient = useQueryClient();
   return useMutation({
+    content: ['password'],
     mutationFn: postSignIn,
     onSuccess: (session) => {
       queryClient.setQueryData(accountKeys.session(), session);

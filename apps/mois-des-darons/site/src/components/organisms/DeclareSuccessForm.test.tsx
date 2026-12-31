@@ -52,6 +52,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const findSubmit = () =>
+  screen.getByRole<HTMLButtonElement>('button', { name: /^(C'est fait|Envoi…)$/ });
+
 // @FollowsBlueprint test-component-render
 describe('DeclareSuccessForm', () => {
   it('picks an open task, and offers no button on a task already done', async () => {
@@ -99,6 +102,44 @@ describe('DeclareSuccessForm', () => {
       taskId: 'run',
       isProofAdminsOnly: true,
       proofKey: UPLOAD.objectKey,
+    });
+  });
+
+  it('holds the task being declared until its answer, and leaves another task free', async () => {
+    const held: ((response: Response) => void)[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        () =>
+          new Promise<Response>((resolve) => {
+            held.push(resolve);
+          }),
+      ),
+    );
+    const client = new QueryClient();
+    const drawForm = (taskId: string) => (
+      <QueryClientProvider client={client}>
+        <DeclareSuccessForm
+          choices={[RUN, { ...RUN, id: 'swim', title: 'Aller nager' }]}
+          taskId={taskId}
+          onPick={vi.fn()}
+          onDeclared={vi.fn()}
+        />
+      </QueryClientProvider>
+    );
+    const { rerender } = render(drawForm('run'));
+    await userEvent.click(findSubmit());
+    expect(findSubmit().disabled).toBe(true);
+    rerender(drawForm('swim'));
+    expect(findSubmit().disabled).toBe(false);
+    rerender(drawForm('run'));
+    expect(findSubmit().disabled).toBe(true);
+    expect(held).toHaveLength(1);
+    held[0]?.(Response.json({}, { status: 500 }));
+    await vi.waitFor(() => {
+      expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Réessayer' }).disabled).toBe(
+        false,
+      );
     });
   });
 });

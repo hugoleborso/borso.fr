@@ -1,3 +1,4 @@
+import { useIsSending } from '@borso/shared/query-cache/row-mutation';
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useTranslation } from 'react-i18next';
 import { formatElevationMetres, formatLocaleKilometres } from '../../lib/formatters.utils';
@@ -111,9 +112,9 @@ export function EditionEditForm({ edition, onFailureChange }: EditionEditFormPro
 
   const actions = describeEditionActions({
     isAnyBeingWritten: useIsEditionBeingWritten(),
-    isSaving: replaceEdition.isPendingFor({ slug: edition.slug }),
-    isStarting: transition.isPendingFor({ slug: edition.slug }),
-    isDeleting: deleteEdition.isPendingFor({ slug: edition.slug }),
+    isSaving: useIsSending(replaceEdition.sends, { slug: edition.slug }),
+    isStarting: useIsSending(transition.sends, { slug: edition.slug }),
+    isDeleting: useIsSending(deleteEdition.sends, { slug: edition.slug }),
   });
 
   return (

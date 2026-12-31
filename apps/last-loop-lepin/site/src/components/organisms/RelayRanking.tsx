@@ -130,10 +130,11 @@ export function RelayRanking({
                 </a>
                 {listPresent(follow).map((controls) => (
                   <FollowStar
+                    runnerSlug={team.runner.slug}
                     key="follow"
                     runnerName={team.runner.displayName}
                     isFollowing={isFollowing}
-                    isPending={controls.isBeingSaved(team.runner.slug)}
+                    sends={controls.sends}
                     onToggle={() => {
                       controls.onToggle(team.runner, isFollowing);
                     }}

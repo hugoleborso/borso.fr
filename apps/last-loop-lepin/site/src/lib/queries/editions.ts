@@ -95,6 +95,7 @@ export function useCreateEdition() {
 export function useReplaceEdition() {
   const queryClient = useQueryClient();
   return useMutation({
+    content: ['displayName', 'startsAt', 'endsAt'],
     mutationFn: async (variables: ReplaceEditionVariables) => {
       const { slug, ...body } = variables;
       const response = await api.api.admin.editions[':slug'].$put({ param: { slug }, json: body });

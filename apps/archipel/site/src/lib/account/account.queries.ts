@@ -68,6 +68,7 @@ function useWritePlayer() {
 export function useSignUp() {
   const writePlayer = useWritePlayer();
   return useMutation({
+    content: ['email', 'password', 'nickname'],
     mutationFn: async (input: SignUpInput) => {
       const response = await signUpRoute({ json: input });
       await refuseUnlessAccepted(response);
@@ -80,6 +81,7 @@ export function useSignUp() {
 export function usePasswordSignIn() {
   const writePlayer = useWritePlayer();
   return useMutation({
+    content: ['email', 'password'],
     mutationFn: async (input: PasswordSignInInput) => {
       const response = await passwordSignInRoute({ json: input });
       await refuseUnlessAccepted(response);
@@ -92,6 +94,7 @@ export function usePasswordSignIn() {
 export function useGoogleSignIn() {
   const writePlayer = useWritePlayer();
   return useMutation({
+    content: ['idToken'],
     mutationFn: async ({ idToken }: { readonly idToken: string }) => {
       const response = await api.api.accounts['sign-in'].google.$post({ json: { idToken } });
       await refuseUnlessAccepted(response);
@@ -137,6 +140,7 @@ export function useAddPasskey() {
 
 export function usePasswordResetRequest() {
   return useMutation({
+    content: ['email'],
     mutationFn: async ({ email }: { readonly email: string }) => {
       const response = await api.api.accounts['password-reset'].request.$post({
         json: { email },
@@ -148,6 +152,7 @@ export function usePasswordResetRequest() {
 
 export function usePasswordReset() {
   return useMutation({
+    content: ['token', 'password'],
     mutationFn: async (input: PasswordResetInput) => {
       const response = await passwordResetRoute({ json: input });
       await refuseUnlessAccepted(response);

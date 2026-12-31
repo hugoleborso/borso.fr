@@ -106,7 +106,8 @@ export function RunnerProfilePage({ editionSlug, runnerSlug }: RunnerProfilePage
               ))}
               isFollowable={liveSlug !== ''}
               isFollowing={isFollowing}
-              isFollowPending={followStars.isBeingSaved(runnerSlug)}
+              runnerSlug={runnerSlug}
+              followSends={followStars.sends}
               followRefusal={followStars.refusal}
               onToggleFollow={() => {
                 followStars.toggle(profile, isFollowing);

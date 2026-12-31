@@ -180,7 +180,6 @@ export interface PunchPanelFacts {
   readonly overlay: PunchOverlay;
   readonly stationId: string | null;
   readonly passages: readonly StationPassageView[] | undefined;
-  readonly isBeingMarked: (runnerSlug: string) => boolean;
   readonly filter: PunchTileFilter;
   readonly slugsKeptInPlace: ReadonlySet<string>;
   readonly isFinishPrompted: boolean;
@@ -189,7 +188,7 @@ export interface PunchPanelFacts {
 
 export interface PunchTileView extends PunchTile {
   readonly tone: PunchTileTone;
-  readonly isHeld: boolean;
+  readonly isKeptInPlace: boolean;
 }
 
 export interface PunchPanelView {
@@ -214,9 +213,7 @@ export function describePunchPanel(facts: PunchPanelFacts): PunchPanelView {
   const tiles = marked.map((tile) => ({
     ...tile,
     tone: selectPunchTileTone(tile.isPunched, tile.isLate),
-    isHeld:
-      facts.isBeingMarked(tile.entry.runner.slug) ||
-      (tile.isPunched && facts.slugsKeptInPlace.has(tile.entry.runner.slug)),
+    isKeptInPlace: tile.isPunched && facts.slugsKeptInPlace.has(tile.entry.runner.slug),
   }));
   const punched = countPunchedTiles(tiles);
   return {

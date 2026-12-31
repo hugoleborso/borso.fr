@@ -110,10 +110,12 @@ export function useSongPreview(id: string, isEnabled: boolean) {
 // @FollowsBlueprint query-band-change
 export function useCreateSong() {
   const { songs } = readBand().collections;
-  return useBandChange((variables: Identified<SongCreateVariables>) =>
-    changeBand('createSong', () => {
-      songs.insert(buildOptimisticSong(variables.id, new Date().toISOString(), variables));
-    }),
+  return useBandChange(
+    (variables: Identified<SongCreateVariables>) =>
+      changeBand('createSong', () => {
+        songs.insert(buildOptimisticSong(variables.id, new Date().toISOString(), variables));
+      }),
+    { content: ['title'] },
   );
 }
 

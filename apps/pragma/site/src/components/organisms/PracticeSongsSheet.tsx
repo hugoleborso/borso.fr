@@ -1,5 +1,6 @@
 /** @Feature sessions */
 
+import { useIsSending } from '@borso/shared/query-cache/row-mutation';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { findKnown, indexRows, listStillThere } from '../../lib/found-row.utils';
@@ -82,7 +83,7 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
   const sessionsQuery = useSessionsList();
   const saveSongs = useSavePracticeSongs();
   const { id } = useNewRecordId();
-  const isSaving = saveSongs.isPendingFor({ id, practiceId: props.practice.id });
+  const isSaving = useIsSending(saveSongs.sends, { id, practiceId: props.practice.id });
   const [step, setStep] = useState<PracticeSongsStep>('sources');
   const [query, setQuery] = useState('');
   const { songIds: practiceSongIds, songsById, entriesBySetlistId } = props.practiceSongs;

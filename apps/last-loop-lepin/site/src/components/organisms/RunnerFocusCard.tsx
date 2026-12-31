@@ -83,10 +83,11 @@ export function RunnerFocusCard({
         </a>
         {listPresent(follow).map((controls) => (
           <FollowStar
+            runnerSlug={runner.slug}
             key="follow"
             runnerName={runner.displayName}
             isFollowing={controls.followedSlugs.has(runner.slug)}
-            isPending={controls.isBeingSaved(runner.slug)}
+            sends={controls.sends}
             onToggle={() => {
               controls.onToggle(runner, controls.followedSlugs.has(runner.slug));
             }}

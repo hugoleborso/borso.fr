@@ -59,6 +59,7 @@ function useSettleTask() {
 export function useProposeTask() {
   const settleTask = useSettleTask();
   return useMutation({
+    content: ['title'],
     mutationKey: tasksKeys.proposal(),
     mutationFn: async (body: TaskProposalBody) => {
       const response = await proposalRoute({ json: body });
@@ -94,6 +95,7 @@ export function useSendOf(proposal: TaskProposalBody | null): ProposalSend {
 export function useCastVote(taskId: string, onCast: () => void) {
   const settleTask = useSettleTask();
   return useMutation({
+    content: ['points'],
     mutationFn: async (vote: Vote) => {
       const response = await voteRoute({ param: { id: taskId }, json: vote });
       await refuseUnlessAccepted(response);

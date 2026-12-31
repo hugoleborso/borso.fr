@@ -1,10 +1,11 @@
+import { WaitOfRow } from '@borso/shared/query-cache/row-mutation';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { listWhen } from '../../lib/optional.utils';
 import {
+  sendsOfStandings,
   useCatchupPunch,
   useRecordDidNotFinish,
-  useSendsOfStandings,
 } from '../../lib/queries/punches';
 import type { RaceEditionDto, RankedRunnerDto } from '../../lib/race.types';
 import { recordAnalyticsEvent } from '../../observability/sentry';
@@ -53,15 +54,14 @@ export function DidNotFinishPanel({
   const [view, setView] = useState<DidNotFinishView>('pending');
   const recordDidNotFinish = useRecordDidNotFinish();
   const catchupPunch = useCatchupPunch();
-  const standings = useSendsOfStandings();
   const { totals, shown, isEmptyNoteShown } = describeDidNotFinishPanel(
     ranked,
     view,
     isFinishPrompted,
   );
 
-  function isChangingStanding(entry: RankedRunnerDto): boolean {
-    return standings.isPendingFor({ editionSlug: edition.slug, runnerSlug: entry.runner.slug });
+  function nameStanding(entry: RankedRunnerDto) {
+    return { editionSlug: edition.slug, runnerSlug: entry.runner.slug };
   }
 
   function confirmOut(entry: RankedRunnerDto): void {
@@ -110,15 +110,19 @@ export function DidNotFinishPanel({
   }
 
   const reinstateButton = (entry: RankedRunnerDto) => (
-    <Button
-      size="small"
-      onClick={() => {
-        reinstate(entry);
-      }}
-      disabled={isChangingStanding(entry)}
-    >
-      {t('admin.did-not-finish.catch-up')}
-    </Button>
+    <WaitOfRow sends={sendsOfStandings} row={nameStanding(entry)}>
+      {(isSending) => (
+        <Button
+          size="small"
+          onClick={() => {
+            reinstate(entry);
+          }}
+          disabled={isSending}
+        >
+          {t('admin.did-not-finish.catch-up')}
+        </Button>
+      )}
+    </WaitOfRow>
   );
   const rowByView: Readonly<Record<DidNotFinishView, (entry: RankedRunnerDto) => ReactNode>> = {
     pending: (entry) => (
@@ -130,16 +134,20 @@ export function DidNotFinishPanel({
         actions={
           <>
             {reinstateButton(entry)}
-            <Button
-              variant="danger"
-              size="small"
-              onClick={() => {
-                confirmOut(entry);
-              }}
-              disabled={isChangingStanding(entry)}
-            >
-              {t('admin.did-not-finish.confirm-action')}
-            </Button>
+            <WaitOfRow sends={sendsOfStandings} row={nameStanding(entry)}>
+              {(isSending) => (
+                <Button
+                  variant="danger"
+                  size="small"
+                  onClick={() => {
+                    confirmOut(entry);
+                  }}
+                  disabled={isSending}
+                >
+                  {t('admin.did-not-finish.confirm-action')}
+                </Button>
+              )}
+            </WaitOfRow>
           </>
         }
       />
@@ -163,16 +171,20 @@ export function DidNotFinishPanel({
         displayName={entry.runner.displayName}
         detail={t('admin.did-not-finish.last-loop', { loop: selectOutAtLoop(entry) })}
         actions={
-          <Button
-            variant="danger"
-            size="small"
-            onClick={() => {
-              withdraw(entry);
-            }}
-            disabled={isChangingStanding(entry)}
-          >
-            {t('admin.did-not-finish.withdraw-action')}
-          </Button>
+          <WaitOfRow sends={sendsOfStandings} row={nameStanding(entry)}>
+            {(isSending) => (
+              <Button
+                variant="danger"
+                size="small"
+                onClick={() => {
+                  withdraw(entry);
+                }}
+                disabled={isSending}
+              >
+                {t('admin.did-not-finish.withdraw-action')}
+              </Button>
+            )}
+          </WaitOfRow>
         }
       />
     ),

@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+import { QueryClientProvider } from '@tanstack/react-query';
+import type { ReactElement, ReactNode } from 'react';
+import { createIsolatedQueryClient } from '../../lib/queries/queries.test-utils';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
@@ -24,22 +27,32 @@ const writes = vi.hoisted(() => ({
 vi.mock('../../lib/queries/audience.queries', () => ({
   useSuggestionSearch: () => ({ data: undefined, error: null, isFetching: false }),
 }));
-vi.mock('../../lib/queries/concert-registrations.queries', () => ({
-  useAmendRegistration: () => ({ mutate: writes.amend, isPendingFor: () => false, error: null }),
-  useConcertMemberNames: lists.concertMembers,
-}));
+vi.mock('../../lib/queries/concert-registrations.queries', async () => {
+  const { selectSendsOf } = await import('@borso/shared/query-cache/row-mutation');
+  return {
+    useAmendRegistration: () => ({
+      mutate: writes.amend,
+      sends: selectSendsOf(['no-send']),
+      error: null,
+    }),
+    useConcertMemberNames: lists.concertMembers,
+  };
+});
 vi.mock('../../lib/queries/sessions.queries', () => ({
   useCreateSession: () => ({ mutateAsync: writes.createSession }),
   useSessionsList: lists.sessions,
 }));
 vi.mock('../../lib/queries/setlists.queries', () => ({ useSetlistsList: lists.setlists }));
 vi.mock('../../lib/queries/songs.queries', () => ({ useSongsList: lists.songs }));
-vi.mock('../../lib/queries/practice-songs.queries', () => ({
-  useSavePracticeSongs: () => ({
-    mutateAsync: writes.savePracticeSongs,
-    isPendingFor: () => false,
-  }),
-}));
+vi.mock('../../lib/queries/practice-songs.queries', async () => {
+  const { selectSendsOf } = await import('@borso/shared/query-cache/row-mutation');
+  return {
+    useSavePracticeSongs: () => ({
+      mutateAsync: writes.savePracticeSongs,
+      sends: selectSendsOf(['no-send']),
+    }),
+  };
+});
 
 const ADA = { id: 'member-1', firstName: 'Ada', color: '#c0392b' };
 const BASSIST = { id: 'member-2', firstName: 'Bo', color: '#2d5fa0' };
@@ -57,6 +70,15 @@ function read(data: object) {
   return { status: 'success', fetchStatus: 'idle', data, error: null };
 }
 
+function renderForm(form: ReactElement) {
+  const client = createIsolatedQueryClient();
+  return render(form, {
+    wrapper: ({ children }: { readonly children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+}
+
 // @FollowsBlueprint test-component-render
 describe('a form left open while the record it names is deleted', () => {
   afterEach(() => {
@@ -70,7 +92,7 @@ describe('a form left open while the record it names is deleted', () => {
     ['with its owner while the members are unread', undefined, ADA.id],
   ])('saves a bar %s', async (_case, owners, ownerMemberId) => {
     const onSubmit = vi.fn();
-    render(
+    renderForm(
       <BarForm
         initial={{ ...BLANK_BAR_FORM, id: 'bar-1', name: 'Le Zinc', ownerMemberId: ADA.id }}
         owners={owners}
@@ -98,7 +120,7 @@ describe('a form left open while the record it names is deleted', () => {
         onCreated={() => undefined}
       />
     );
-    const { rerender } = render(drawDialog([CONCERT]));
+    const { rerender } = renderForm(drawDialog([CONCERT]));
     fireEvent.change(screen.getByLabelText('Prepared concert'), { target: { value: CONCERT.id } });
     rerender(drawDialog(laterConcerts));
     fireEvent.click(screen.getByRole('button', { name: 'Create' }));
@@ -117,7 +139,7 @@ describe('a form left open while the record it names is deleted', () => {
       />
     );
     lists.concertMembers.mockReturnValue(read({ members: [ADA, BASSIST] }));
-    const { rerender } = render(sheet);
+    const { rerender } = renderForm(sheet);
     const send = screen.getByRole('button', { name: 'Send' });
     fireEvent.click(screen.getByRole('button', { name: 'Ada' }));
     expect(send).toHaveProperty('disabled', false);
@@ -179,7 +201,7 @@ describe('a form left open while the record it names is deleted', () => {
     const wedding = { ...gala, id: 'wedding', name: 'Wedding' };
     lists.sessions.mockReturnValue(read({ sessions: [CONCERT] }));
     lists.setlists.mockReturnValue(read({ setlists: [gala, wedding] }));
-    const { rerender } = render(drawSheet(songs));
+    const { rerender } = renderForm(drawSheet(songs));
     fireEvent.click(screen.getByRole('tab', { name: 'Setlists' }));
     fireEvent.click(screen.getByRole('checkbox', { name: /^Gala/ }));
     fireEvent.click(screen.getByRole('checkbox', { name: /^Wedding/ }));

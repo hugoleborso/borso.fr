@@ -69,6 +69,7 @@ export function useLeaderboard(id: string) {
 export function useCreateGroup() {
   const queryClient = useQueryClient();
   return useMutation({
+    content: ['name'],
     mutationFn: async (creation: GroupCreation) => {
       const response = await groupsRoute.$post({ json: creation });
       await refuseUnlessAccepted(response);

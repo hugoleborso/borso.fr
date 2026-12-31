@@ -239,20 +239,30 @@ whatever it was about.
 
 - Every site imports `useMutation` from `@borso/shared/query-cache/row-mutation`,
   and the linter refuses the one of the library. When the variables name a row,
-  by a bare string, an `id`, a `slug`, a `path` or a field that ends in `Id` or
-  `Slug`, the type has no `isPending`. The row asks for its own wait with
-  `isPendingFor({ slug: row.slug })`, and it reads every send of that hook in flight.
-- `isPendingFor` takes every field that names the row, so what several rows share
-  does not compile alone: a punch asks for `editionSlug` and `runnerSlug`. A field
-  that may be empty names no row, and is left out.
-- A component that shows the sends of another asks `useSendsInFlight` with their
-  `mutationKey`, as `useSendsOfPunches` does.
-- `borso/row-waits-for-itself` refuses, inside a `.map`, a `disabled` that reads
-  nothing of the row, alone or on one side of a `||`. It refuses the same of any
-  attribute whose value comes from `isPending` or `isPendingFor`. It covers what
-  the types cannot name, such as a row known by its number alone, or a wait handed
-  down by a parent. The fields of one form that leaves whole say so on the line.
-- A form that creates its record asks its own `isSubmitting`, or the identifier it sent.
+  by any text or number they require, the type has no `isPending`. The component
+  of the row asks for its own wait with `useIsSending(sends, { slug })`, and it
+  reads every send of that hook in flight.
+- `useIsSending` is a hook, so `react/rules-of-hooks` refuses it in a `some`, a
+  `filter`, a view computed before the markup or a tap handler. No list can gather
+  the waits of its rows into one value. A row drawn inside a `.map` is a component
+  of its own, or is wrapped in `<WaitOfRow sends={sends} row={{ slug: row.slug }}>`.
+- The row takes every field that names it, so what several rows share does not
+  compile alone: a punch asks for `editionSlug` and `runnerSlug`. A field that may
+  be empty names no row, and is left out. A field that says what is sent, and not
+  whom, is listed in `content`, such as a password. An `id`, a `slug`, a `path` or
+  a field that ends in `Id` or `Slug` cannot be listed there. With nothing left to
+  name a row, the library's result comes back whole.
+- A component that shows the sends of another reads them by their `mutationKey`,
+  through `selectSendsOf`, as `sendsOfPunches` does.
+- A form that sends once waits for itself, with
+  `useSelector(form.store, (state) => state.isSubmitting)`, and its `onSubmit` awaits
+  the send. A slug typed in a field changes during the send, so a wait asked for
+  that slug frees the button and creates the record twice.
+  `borso/wait-names-a-given-row` refuses a row read from a field or from a state of
+  the same component. A sheet opened on a row is a component that receives it.
+- `borso/row-waits-for-itself` refuses one value for the whole list: on a row, in a
+  view of the rows, on the `fieldset` around them, or in a handler that returns
+  before it sends. The fields of one form that leaves whole say so on the line.
 - `borso/no-hand-kept-wait` refuses a state filled when a send leaves and emptied
   by its answer. It holds one send, as `isPending` does.
 - In Last Loop Lepin a send leaves through `sendAbout`, which asks for the name

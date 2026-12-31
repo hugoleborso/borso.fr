@@ -1,5 +1,6 @@
 /** @Feature sessions */
 
+import { type Sends, WaitOfRow } from '@borso/shared/query-cache/row-mutation';
 import { findKnown, indexRows } from '../../lib/found-row.utils';
 import { type GearHolding, nextGearHoldingAfterTap } from '@domain/gear-status.core';
 import { type JSX, useState } from 'react';
@@ -28,7 +29,8 @@ export interface GearChecklistSectionsProps {
   readonly checklist: GearChecklist;
   readonly members: readonly ListedMember[];
   readonly signedInMemberId: string | null;
-  readonly isCopying: (fromSessionId: string) => boolean;
+  readonly sessionId: string;
+  readonly copies: Sends<{ readonly sessionId: string; readonly fromSessionId: string }>;
   readonly onCopy: (fromSessionId: string) => void;
   readonly onHoldingChange: (itemId: string, holding: GearHolding) => void;
   readonly onOpenSheet: (item: GearItemRecord) => void;
@@ -51,7 +53,8 @@ export function GearChecklistSections({
   checklist,
   members,
   signedInMemberId,
-  isCopying,
+  sessionId,
+  copies,
   onCopy,
   onHoldingChange,
   onOpenSheet,
@@ -104,17 +107,21 @@ export function GearChecklistSections({
           icon="clipboard"
           action={
             copySource === null ? null : (
-              <Button
-                variant="secondary"
-                icon="copy"
-                disabled={isCopying(copySource.sessionId)}
-                onClick={() => onCopy(copySource.sessionId)}
-              >
-                {t('gear.copy', {
-                  source: copySource.venue ?? formatSessionDate(copySource.date, i18n.language),
-                  count: copySource.itemCount,
-                })}
-              </Button>
+              <WaitOfRow sends={copies} row={{ sessionId, fromSessionId: copySource.sessionId }}>
+                {(isCopying) => (
+                  <Button
+                    variant="secondary"
+                    icon="copy"
+                    disabled={isCopying}
+                    onClick={() => onCopy(copySource.sessionId)}
+                  >
+                    {t('gear.copy', {
+                      source: copySource.venue ?? formatSessionDate(copySource.date, i18n.language),
+                      count: copySource.itemCount,
+                    })}
+                  </Button>
+                )}
+              </WaitOfRow>
             )
           }
         >

@@ -580,6 +580,7 @@
         "borso/no-default-on-unread-data": "error",
         "borso/no-hand-kept-wait": "error",
         "borso/row-waits-for-itself": "error",
+        "borso/wait-names-a-given-row": "error",
         "borso/no-refetch-of-optimistically-written-query": "error",
         "borso/no-request-fan-out-in-site": "error",
         "borso/optimistic-mutation-declares-scope": "error",
@@ -699,7 +700,17 @@
                   "useIsMutating",
                   "MutationObserver"
                 ],
-                "message": "One screen sends for several rows at once, and this answers for the last send or for all of them. Import useMutation or useSendsInFlight from @borso/shared/query-cache/row-mutation, and ask isPendingFor the row. See docs/standards/06-data-fetching.md."
+                "message": "One screen sends for several rows at once, and this answers for the last send or for all of them. Import useMutation or selectSendsOf from @borso/shared/query-cache/row-mutation, and ask useIsSending in the component of the row. See docs/standards/06-data-fetching.md."
+              },
+              {
+                "name": "react",
+                "importNames": ["useTransition", "useActionState"],
+                "message": "This wait says that one send is leaving, and not whose. Send with useMutation from @borso/shared/query-cache/row-mutation, and ask useIsSending in the component of the row. See docs/standards/06-data-fetching.md."
+              },
+              {
+                "name": "react-dom",
+                "importNames": ["useFormStatus"],
+                "message": "This wait says that one send is leaving, and not whose. Send with useMutation from @borso/shared/query-cache/row-mutation, and ask useIsSending in the component of the row. See docs/standards/06-data-fetching.md."
               }
             ],
             "patterns": [
@@ -727,7 +738,17 @@
                   "useIsMutating",
                   "MutationObserver"
                 ],
-                "message": "One screen sends for several rows at once, and this answers for the last send or for all of them. Import useMutation or useSendsInFlight from @borso/shared/query-cache/row-mutation, and ask isPendingFor the row. See docs/standards/06-data-fetching.md."
+                "message": "One screen sends for several rows at once, and this answers for the last send or for all of them. Import useMutation or selectSendsOf from @borso/shared/query-cache/row-mutation, and ask useIsSending in the component of the row. See docs/standards/06-data-fetching.md."
+              },
+              {
+                "name": "react",
+                "importNames": ["useTransition", "useActionState"],
+                "message": "This wait says that one send is leaving, and not whose. Send with useMutation from @borso/shared/query-cache/row-mutation, and ask useIsSending in the component of the row. See docs/standards/06-data-fetching.md."
+              },
+              {
+                "name": "react-dom",
+                "importNames": ["useFormStatus"],
+                "message": "This wait says that one send is leaving, and not whose. Send with useMutation from @borso/shared/query-cache/row-mutation, and ask useIsSending in the component of the row. See docs/standards/06-data-fetching.md."
               }
             ],
             "patterns": [
@@ -760,7 +781,17 @@
                   "useIsMutating",
                   "MutationObserver"
                 ],
-                "message": "One screen sends for several rows at once, and this answers for the last send or for all of them. Import useMutation or useSendsInFlight from @borso/shared/query-cache/row-mutation, and ask isPendingFor the row. See docs/standards/06-data-fetching.md."
+                "message": "One screen sends for several rows at once, and this answers for the last send or for all of them. Import useMutation or selectSendsOf from @borso/shared/query-cache/row-mutation, and ask useIsSending in the component of the row. See docs/standards/06-data-fetching.md."
+              },
+              {
+                "name": "react",
+                "importNames": ["useTransition", "useActionState"],
+                "message": "This wait says that one send is leaving, and not whose. Send with useMutation from @borso/shared/query-cache/row-mutation, and ask useIsSending in the component of the row. See docs/standards/06-data-fetching.md."
+              },
+              {
+                "name": "react-dom",
+                "importNames": ["useFormStatus"],
+                "message": "This wait says that one send is leaving, and not whose. Send with useMutation from @borso/shared/query-cache/row-mutation, and ask useIsSending in the component of the row. See docs/standards/06-data-fetching.md."
               }
             ],
             "patterns": [

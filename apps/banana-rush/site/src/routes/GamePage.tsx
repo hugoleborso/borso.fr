@@ -64,7 +64,7 @@ export function GamePage() {
   const resolveRound = useResolveRound(joinCode, token ?? '', currentRound);
   const rematch = useRematch(joinCode, token ?? '');
   const claimRematchSeat = useClaimRematchSeat(joinCode, token ?? '');
-  const joinGame = useJoinGame();
+  const joinGame = useJoinGame(joinCode);
   const [isRecapOpen, setIsRecapOpen] = useState(false);
 
   const secondsRemaining = useRoundClock(
@@ -170,7 +170,7 @@ export function GamePage() {
             takenAvatars={game.players.map((player) => player.avatar)}
             submitting={joinGame.isPending}
             onSubmit={(values) => {
-              joinGame.mutate({ joinCode, body: values });
+              joinGame.mutate(values);
             }}
           />
         </div>
@@ -204,7 +204,7 @@ export function GamePage() {
             secondsRemaining={secondsRemaining}
             submitting={placeBid.isPending}
             onBid={(amount) => {
-              placeBid.mutate(amount);
+              placeBid.mutate({ amount });
             }}
           />
         ) : null}

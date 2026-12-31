@@ -1,6 +1,6 @@
 import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMutation, useSendsInFlight } from '@borso/shared/query-cache/row-mutation';
+import { selectSendsOf, useMutation } from '@borso/shared/query-cache/row-mutation';
 import { api, readApiError } from '../api';
 import { readStoredDeviceId } from '../device-id.utils';
 import { applyFollowChange, type FollowChange } from './followed-runners.core';
@@ -46,8 +46,8 @@ export function useFollowedRunners(editionSlug: string) {
   });
 }
 
-export function useSendsOfFollows(editionSlug: string) {
-  return useSendsInFlight<FollowChange>(followKeys.change(editionSlug));
+export function selectSendsOfFollows(editionSlug: string) {
+  return selectSendsOf<FollowChange>(followKeys.change(editionSlug));
 }
 
 // @FollowsBlueprint query-pessimistic-mutation

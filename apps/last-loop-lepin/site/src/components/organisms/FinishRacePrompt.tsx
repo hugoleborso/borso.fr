@@ -1,3 +1,4 @@
+import { useIsSending } from '@borso/shared/query-cache/row-mutation';
 import { useTranslation } from 'react-i18next';
 import { selectLabel } from '../../lib/label.utils';
 import { listWhen } from '../../lib/optional.utils';
@@ -23,7 +24,7 @@ export function FinishRacePrompt({
     onFailureChange(selectEditionWriteError(error));
   });
 
-  const isFinishing = transition.isPendingFor({ slug: edition.slug });
+  const isFinishing = useIsSending(transition.sends, { slug: edition.slug });
 
   function finishRace(): void {
     const isConfirmed = globalThis.confirm(t('admin.finish.confirm', { runners: totalRunners }));

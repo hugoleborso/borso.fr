@@ -58,6 +58,7 @@ export function useBoards() {
 export function useCreateBoard() {
   const queryClient = useQueryClient();
   return useMutation({
+    content: ['name'],
     mutationFn: async (body: BoardBody) => {
       const response = await creationRoute({ json: body });
       await refuseUnlessAccepted(response);
@@ -89,6 +90,7 @@ function useSendDraft(boardId: string, request: DraftRequest) {
   const unsavedKey = boardsKeys.unsaved(boardId);
   return useMutation({
     scope: nameWriteQueue(boardId),
+    content: ['name'],
     mutationFn: async (content: BoardContent) => {
       const route = ROUTE_BY_REQUEST[request];
       const response = await route({ param: { id: boardId }, json: content });

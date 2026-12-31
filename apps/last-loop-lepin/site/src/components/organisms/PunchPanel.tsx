@@ -1,4 +1,3 @@
-import clsx from 'clsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatLoopIndex } from '../../lib/formatters.utils';
@@ -10,9 +9,8 @@ import {
   useDeletePassage,
   useEditionPassages,
   useRecordPassage,
-  useSendsOfPassages,
 } from '../../lib/queries/passages.queries';
-import { useRegisterPunch, useSendsOfPunches, useVoidPunch } from '../../lib/queries/punches';
+import { useRegisterPunch, useVoidPunch } from '../../lib/queries/punches';
 import type { RaceEditionDto, RankedRunnerDto, RunnerDto, StationDto } from '../../lib/race.types';
 import { recordAnalyticsEvent } from '../../observability/sentry';
 import { type FilterChip, FilterChips } from '../atoms/FilterChips';
@@ -34,29 +32,19 @@ import {
   type PunchMode,
   type PunchOverlay,
   type PunchTileFilter,
-  type PunchTileTone,
   readPunchId,
-  selectRunnerBibText,
   withoutPendingPunch,
   withPendingPunch,
   withPunchBack,
 } from './punch-panel.core';
 import { PunchModeSwitch } from './PunchModeSwitch';
+import { PunchTile } from './PunchTile';
 import { RaceOverBanner } from './RaceOverBanner';
 import { type ReportFailure, sendAbout, type SendOf } from './send-about.utils';
 import { hasEditionEnded } from './spectator.core';
 
 const EMPTY_STATIONS: readonly StationDto[] = [];
 const NO_SLUG: ReadonlySet<string> = new Set();
-const TILE_CLASS =
-  'flex min-h-16 w-full min-w-0 flex-col items-center justify-center gap-0.5 border-2 border-ink px-[3px] py-1 transition-transform duration-150 active:scale-[0.97] disabled:cursor-progress disabled:opacity-60';
-
-const TILE_CLASS_BY_TONE: Readonly<Record<PunchTileTone, string>> = {
-  pending: 'bg-bg-elev text-ink',
-  punched: 'bg-forest text-paper',
-  late: 'bg-bg-elev text-ink border-warn',
-};
-
 interface PunchPanelProps {
   readonly edition: RaceEditionDto;
   readonly ranked: readonly RankedRunnerDto[];
@@ -70,7 +58,7 @@ interface PunchPanelProps {
  * @Blueprint organism-mutation-panel
  * @BlueprintName Organism Mutation Panel
  * @BlueprintUsage Use for a panel whose controls each fire a mutation and have to look applied before the server answers. Read everything, then let one pure function return the finished view, and only draw it here.
- * @BlueprintDescription Each tile's click handler writes an immutable overlay through `withPendingPunch` and then sends the write through `sendAbout`, whose refusal names the runner, puts the overlay back with `withoutPendingPunch` and reaches the page even once the panel is gone, so the optimistic state is a value rather than an effect watching the request. A tile waits for its own write alone, asked with `isPendingFor` and the race and runner it names, because several writes leave together. The tile stays at its place until another filter or place is chosen, so no other runner slides under a second tap. The overlay carries the loop it belongs to, so the next loop simply stops matching it and nothing has to clear it. Every fact the panel reads goes to `describePunchPanel`, one pure function that answers the finished view: which tiles show, in which tone, which are held and what the counts say. The markup reads that view and decides nothing.
+ * @BlueprintDescription Each tile's click handler writes an immutable overlay through `withPendingPunch` and then sends the write through `sendAbout`, whose refusal names the runner, puts the overlay back with `withoutPendingPunch` and reaches the page even once the panel is gone, so the optimistic state is a value rather than an effect watching the request. Each tile is a component that waits for its own write alone, asked with `useIsSending` and the race and runner it draws, because several writes leave together. The tile stays at its place until another filter or place is chosen, so no other runner slides under a second tap. The overlay carries the loop it belongs to, so the next loop simply stops matching it and nothing has to clear it. Every fact the panel reads goes to `describePunchPanel`, one pure function that answers the finished view: which tiles show, in which tone, which stay in place and what the counts say. The markup reads that view and decides nothing.
  */
 export function PunchPanel({
   edition,
@@ -91,8 +79,6 @@ export function PunchPanel({
   const recordPassage = useRecordPassage();
   const voidPunch = useVoidPunch();
   const deletePassage = useDeletePassage();
-  const punches = useSendsOfPunches();
-  const passagesSent = useSendsOfPassages();
   const settings = usePublicRegistrationSettings(edition.slug);
   const passages = useEditionPassages(edition.slug);
   // eslint-disable-next-line borso/no-default-on-unread-data -- a place not read is not offered, and no sentence says there is none
@@ -103,20 +89,13 @@ export function PunchPanel({
   const clock = projectPunchLoopClock(edition.startsAt, edition.intervalMinutes, now.getTime());
   const loopIndex = clock.currentLoopIndex;
   const station = stations.find((candidate) => candidate.id === punchPlace) ?? null;
-  function isBeingMarked(runnerSlug: string): boolean {
-    const target = { editionSlug: edition.slug, runnerSlug };
-    return station === null
-      ? punches.isPendingFor(target)
-      : passagesSent.isPendingFor({ ...target, stationId: station.id });
-  }
-
+  const place = { editionSlug: edition.slug, stationId: station?.id ?? null };
   const { tiles, shownTiles, counts, isTicketTight, isNobodyNoteShown } = describePunchPanel({
     ranked,
     clock,
     overlay,
-    stationId: station?.id ?? null,
+    stationId: place.stationId,
     passages: passages.data?.passages,
-    isBeingMarked,
     filter: tileFilter,
     slugsKeptInPlace,
     isFinishPrompted,
@@ -183,6 +162,11 @@ export function PunchPanel({
       if (punchId === null) return;
       setLastMark({ kind: 'punch', punchId, ...mark });
     });
+  }
+
+  function markShownRunner(runner: RunnerDto): void {
+    setSlugsKeptInPlace((current) => new Set([...current, runner.slug]));
+    markRunner(runner);
   }
 
   function undoLastMark(mark: LastMark): void {
@@ -269,38 +253,17 @@ export function PunchPanel({
           // eslint-disable-next-line borso/no-vertical-scroll-container -- The bibs are the one list of this screen.
           className="m-0 grid min-h-0 list-none grid-cols-4 content-start gap-1 overflow-y-auto p-0 sm:grid-cols-8 sm:gap-1.5 lg:grid-cols-10"
         >
-          {shownTiles.map((tile) => {
-            const runner = tile.entry.runner;
-            return (
-              <li key={runner.slug} className="flex min-w-0">
-                <button
-                  type="button"
-                  className={clsx(TILE_CLASS, TILE_CLASS_BY_TONE[tile.tone])}
-                  data-tone={tile.tone}
-                  aria-label={t('admin.punch.tile-label', {
-                    runner: describeRunnerForPunch(runner),
-                  })}
-                  onClick={() => {
-                    setSlugsKeptInPlace((current) => new Set([...current, runner.slug]));
-                    markRunner(runner);
-                  }}
-                  disabled={tile.isHeld}
-                >
-                  <span className="font-display type-24 leading-none tabular-nums">
-                    {selectRunnerBibText(runner.bib)}
-                  </span>
-                  <span className="max-w-full break-words font-display text-[11px] font-bold leading-tight tracking-[-0.02em] lg:text-[13px] lg:tracking-normal">
-                    {runner.displayName}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
+          {shownTiles.map((tile) => (
+            <li key={tile.entry.runner.slug} className="flex min-w-0">
+              <PunchTile tile={tile} place={place} onMark={markShownRunner} />
+            </li>
+          ))}
         </ul>
       </Show>
       <Show when={mode === 'keypad'}>
         <BibKeypad
           tiles={tiles}
+          place={place}
           isTight={isFailureShown}
           onPunch={markRunner}
           lastMark={lastMarkBar}

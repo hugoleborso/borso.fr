@@ -1,10 +1,5 @@
-import {
-  type MutationKey,
-  type QueryClient,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
-import { useMutation, useSendsInFlight } from '@borso/shared/query-cache/row-mutation';
+import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
+import { selectSendsOf, useMutation } from '@borso/shared/query-cache/row-mutation';
 import type { InferResponseType } from 'hono/client';
 import { PENDING_PROPOSAL_STATUS } from '@domain/proposal.core';
 import { ApiError, api, readApiError } from '../api.client';
@@ -74,9 +69,9 @@ interface ProposalRow {
   readonly slug: string;
 }
 
-export function useSendsOfProposals(writes: MutationKey = proposalKeys.writes()) {
-  return useSendsInFlight<ProposalRow>(writes);
-}
+export const sendsOfProposals = selectSendsOf<ProposalRow>(proposalKeys.writes());
+
+export const sendsOfDecisions = selectSendsOf<ProposalRow>(proposalKeys.decision());
 
 // @FollowsBlueprint query-optimistic-mutation
 export function useDecideProposal() {

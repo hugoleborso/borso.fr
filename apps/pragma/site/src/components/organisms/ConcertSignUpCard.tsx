@@ -1,5 +1,6 @@
 /** @Feature concert-registrations */
 
+import { useIsSending } from '@borso/shared/query-cache/row-mutation';
 import { type AnimationEvent, type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -44,6 +45,8 @@ export function ConcertSignUpCard({ concert }: ConcertSignUpCardProps): JSX.Elem
   const { t, i18n } = useTranslation();
   const isOnline = useIsOnline();
   const signUp = useRegisterForConcert();
+  const isLeaving = useIsSending(signUp.sends, { sessionId: concert.sessionId });
+  const [sent, setSent] = useState<RegisterVariables | null>(null);
   const [storedRegistration] = useState(() => readStoredRegistration(concert.sessionId));
   const rememberedCheck = useRememberedRegistrationCheck(concert.sessionId, storedRegistration);
   const [hasSignedUpHere, setHasSignedUpHere] = useState(false);
@@ -54,7 +57,7 @@ export function ConcertSignUpCard({ concert }: ConcertSignUpCardProps): JSX.Elem
   const [isFollowUpOpen, setIsFollowUpOpen] = useState(false);
   const view = describeSignUpCard({
     status: selectSignUpStatus({
-      isLeaving: signUp.isPendingFor({ sessionId: concert.sessionId }),
+      isLeaving,
       error: signUp.error,
       data: signUp.data,
     }),
@@ -75,6 +78,7 @@ export function ConcertSignUpCard({ concert }: ConcertSignUpCardProps): JSX.Elem
   const send = (variables: RegisterVariables): void => {
     setHasOpened(false);
     setHasLeft(false);
+    setSent(variables);
     signUp.mutate(variables, {
       onSuccess: () => {
         setHasSignedUpHere(true);
@@ -101,7 +105,7 @@ export function ConcertSignUpCard({ concert }: ConcertSignUpCardProps): JSX.Elem
   };
 
   const retry = (): void => {
-    if (signUp.variables !== undefined) send(signUp.variables);
+    if (sent !== null) send(sent);
   };
 
   const calendarMenu = <CalendarChoiceMenu concert={concert} />;
@@ -166,10 +170,10 @@ export function ConcertSignUpCard({ concert }: ConcertSignUpCardProps): JSX.Elem
           }
         />
       )}
-      {view.isFollowUpShown && signUp.data !== undefined && signUp.variables !== undefined ? (
+      {view.isFollowUpShown && signUp.data !== undefined && sent !== null ? (
         <RegistrationFollowUpSheet
           registration={signUp.data}
-          firstName={signUp.variables.firstName}
+          firstName={sent.firstName}
           onDone={() => setIsFollowUpOpen(false)}
         />
       ) : null}

@@ -297,6 +297,7 @@ describe('screens-fit-safari', () => {
       <BibKeypad
         isTight={false}
         tiles={[]}
+        place={{ editionSlug: EDITION.slug, stationId: null }}
 
         onPunch={vi.fn()}
         lastMark={null}

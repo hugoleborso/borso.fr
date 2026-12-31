@@ -185,7 +185,8 @@ export function SessionGearPage(): JSX.Element {
             checklist={checklist}
             members={members}
             signedInMemberId={signedInMemberId}
-            isCopying={(fromSessionId) => copyItems.isPendingFor({ sessionId, fromSessionId })}
+            copies={copyItems.sends}
+            sessionId={sessionId}
             onCopy={(fromSessionId) => copyItems.mutate({ sessionId, fromSessionId })}
             onHoldingChange={(id, holding) => changeItem({ id, ...holding, seen: 'as-shown' })}
             onOpenSheet={openSheet}

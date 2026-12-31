@@ -1,6 +1,6 @@
 import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMutation, useSendsInFlight } from '@borso/shared/query-cache/row-mutation';
+import { selectSendsOf, useMutation } from '@borso/shared/query-cache/row-mutation';
 import { pickThrottledRetryDelay, shouldRetryThrottledClick } from '../throttled-click.utils';
 import { keepUnclaimedRequest, type UnclaimedRequestDto } from '../unclaimed-request.utils';
 import { api, readApiError } from '../api';
@@ -154,6 +154,7 @@ export function useRequestSeat() {
 export function useAcceptWaiver() {
   const queryClient = useQueryClient();
   return useMutation({
+    content: ['textVersion'],
     mutationFn: async (variables: WaiverVariables) => {
       const response = await api.api.me.waiver.$post({ json: variables });
       if (!response.ok) throw await readApiError(response);
@@ -223,9 +224,9 @@ const ADMIN_ACTION_BY_NAME = {
 
 export type AdminRegistrationAction = keyof typeof ADMIN_ACTION_BY_NAME;
 
-export function useSendsOfAdminActions() {
-  return useSendsInFlight<AdminRegistrationActionVariables>(registrationKeys.adminAction());
-}
+export const sendsOfAdminActions = selectSendsOf<AdminRegistrationActionVariables>(
+  registrationKeys.adminAction(),
+);
 
 // @FollowsBlueprint query-pessimistic-mutation
 export function useAdminRegistrationAction(editionSlug: string, action: AdminRegistrationAction) {

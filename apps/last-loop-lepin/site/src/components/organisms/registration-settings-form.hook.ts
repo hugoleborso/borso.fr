@@ -46,6 +46,7 @@ export function useRegistrationSettingsForm(
     },
   });
   const values = useSelector(form.store, (state) => state.values);
+  const isSaving = useSelector(form.store, (state) => state.isSubmitting);
 
   function holdValues(held: SettingsEditValues, isEdited: boolean): void {
     if (!isEdited) {
@@ -66,7 +67,7 @@ export function useRegistrationSettingsForm(
     values,
     setField,
     isSaved,
-    isSaving: replaceSettings.isPending,
-    isRefused: replaceSettings.isError,
+    isSaving,
+    isRefused: replaceSettings.error !== null,
   };
 }

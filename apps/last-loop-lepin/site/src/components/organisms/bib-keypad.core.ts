@@ -89,7 +89,7 @@ export function describeBibKeypad(
   }
   const { runner } = match.tile.entry;
   if (match.tile.isPunched) return { typed, runner, outcome: 'already-punched', canPunch: false };
-  return { typed, runner, outcome: 'to-punch', canPunch: !match.tile.isHeld };
+  return { typed, runner, outcome: 'to-punch', canPunch: true };
 }
 
 export type BibKeypadKeyKind = 'digit' | 'relay' | 'delete';
