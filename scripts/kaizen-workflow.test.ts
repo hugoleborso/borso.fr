@@ -224,6 +224,12 @@ describe('the kaizen workflow', () => {
     });
   });
 
+  it('leaves mutation and the whole suites to CI', async () => {
+    const { readPrompt } = await replay();
+    expect(readPrompt('Implement bar 1')).toContain('mutation and the whole suites belong to CI');
+    expect(readPrompt('Test bar 1')).toContain('mutation and the whole suites belong to CI');
+  });
+
   it('shows each challenge in a phase of its own', async () => {
     const { phaseOf } = await replay({ 'Challenge bar': review('C2') });
     expect(phaseOf('Analyse bar')).toBe('Analyse');
@@ -259,6 +265,23 @@ describe('the kaizen workflow', () => {
       'Test list 1',
     ]);
     expect(readPrompt('Implement bar 1')).toContain('why S5?');
+  });
+
+  it('tests a piece an earlier run built, and repairs it from its commit', async () => {
+    const refused = [{ checkpoint: 'C2', line: '', ask: 'why C2?' }];
+    const { labels, readPrompt } = await replay(
+      { 'Test bar 1': verdict('T2') },
+      { ...ARGS, groups: [{ ...BAR, isWritten: true, refused, builtSha: 'built' }] },
+    );
+    expect(labels).toEqual([
+      'Test bar 1',
+      'Challenge bar again 1',
+      'Implement bar 2',
+      'Test bar 2',
+      'Challenge bar again 2',
+    ]);
+    expect(readPrompt('Test bar 1')).toContain('reset --hard built');
+    expect(readPrompt('Implement bar 2')).toContain('reset --hard built');
   });
 
   it('hands over a second cause found inside one friction', async () => {

@@ -2,7 +2,7 @@ export const meta = {
   name: 'kaizen',
   description: 'Take frictions to tested solutions, with a challenge after each station',
   whenToUse:
-    "Frictions, defects or the operator's comments to analyse and solve. Pass { frictions: [{ id, what, source }], operatorWords, branch, workDir } as args, and { groups: [{ slug, title, shared, frictions, isWritten, refused }] } to go on from an earlier run: a written piece in workDir is challenged, or taken back on what refused it. Pass isBuiltApart to build every group at once from the branch, each for a pull request of its own. It ends on the pieces of the page he challenges, before any merge.",
+    "Frictions, defects or the operator's comments to analyse and solve. Pass { frictions: [{ id, what, source }], operatorWords, branch, workDir } as args, and { groups: [{ slug, title, shared, frictions, isWritten, refused, builtSha }] } to go on from an earlier run: a written piece in workDir is challenged, or taken back on what refused it. A piece already built carries its commit in builtSha, and goes straight to its test. Pass isBuiltApart to build every group at once from the branch, each for a pull request of its own. It ends on the pieces of the page he challenges, before any merge.",
   phases: [
     { title: 'Group', detail: 'one agent groups the frictions, another challenges the groups' },
     {
@@ -141,6 +141,9 @@ const ONLY_WORK_DIR = `Write every file you keep inside ${workDir}. Commit nothi
 
 const GIVE_BACK = `Last of all, once every file you keep is in ${workDir}, stop each server and database you started, then give the disk back: run \`git clean -fd\` in your worktree, then \`git reset --hard <the commit it opened on>\`, which \`git reflog\` shows. Claude Code removes a worktree only when it stands where it opened, and thirty left behind fill the disk and stop every other agent.`;
 
+const EACH_CHECK_ONCE =
+  'Each check has one home: mutation and the whole suites belong to CI, so never run them here.';
+
 async function ask(prompt, options) {
   try {
     return await agent(prompt, options);
@@ -251,7 +254,9 @@ When some of these frictions turn out to have another cause, analyse one cause a
     subject = handed.subject;
     studies = handed.others.map((other) => analyse(openFolder(other)));
   }
-  if (subject.refused?.length > 0) return settle({ refused: subject.refused });
+  if (subject.refused?.length > 0 || subject.builtSha !== undefined) {
+    return settle({ refused: subject.refused ?? [] });
+  }
   const review = await challenge(subject, branch, `Challenge ${subject.slug}`);
   if (review === null) return settle({ reason: DIED });
   const refused = listRefused(review);
@@ -271,16 +276,20 @@ async function build({ subject, refused, facts }, head) {
       round > 1
         ? `What stands on this commit was refused. Repair the cause of each point:\n${show(broken)}`
         : `Its challenger refused these checkpoints. Go and see again, then correct the piece, once:\n${show(refused)}\nPut these facts right in it too:\n${show(facts)}${wasChainRefused ? '\nAnother agent challenges your causal chain again once you are done.' : ''}\nWhen you went to see and still disagree, keep your version and write the remark and your answer in \`disagreements\`, in what you return and in the piece: the operator settles it on the page. Then implement its solution, correction and eradication, from the diff of its prototype.`;
-    const built = await ask(
-      `${describe(subject, start)}The piece is ${subject.piece}. ${brief}
-Follow docs/standards/ and write the dantotsu it asks for, from docs/dantotsus/_template.md. Commit in your worktree, push nothing, and return your last commit in \`sha\`. Keep what the commits before yours do.`,
-      {
-        label: `Implement ${subject.slug} ${round}`,
-        phase: 'Implement',
-        schema: WORK,
-        isolation: 'worktree',
-      },
-    );
+    const isBuiltEarlier = round === 1 && subject.builtSha !== undefined;
+    const built = isBuiltEarlier
+      ? { sha: subject.builtSha, disagreements: [] }
+      : await ask(
+          `${describe(subject, start)}The piece is ${subject.piece}. ${brief}
+Follow docs/standards/ and write the dantotsu it asks for, from docs/dantotsus/_template.md. Commit in your worktree, push nothing, and return your last commit in \`sha\`. Keep what the commits before yours do.
+${EACH_CHECK_ONCE} Yours are the tests of the files you change, their types and their lint. Run each once, after your last edit, and again only on a file you changed since.`,
+          {
+            label: `Implement ${subject.slug} ${round}`,
+            phase: 'Implement',
+            schema: WORK,
+            isolation: 'worktree',
+          },
+        );
     if (built === null || built.status === 'blocked') {
       return { reason: built ? built.blockedBy : DIED, broken, disagreements };
     }
@@ -288,7 +297,7 @@ Follow docs/standards/ and write the dantotsu it asks for, from docs/dantotsus/_
     disagreements = [...disagreements, ...built.disagreements];
     const [verdict, secondReview] = await Promise.all([
       ask(
-        `${COMMON}\n${startFrom(start)} Commit nothing. ${GIVE_BACK}\n\nYou built none of this. Test and challenge the solution of ${subject.piece} on commit ${start}, against the checkpoints of *Test*. Replay its gestures on the version its chain shows failing and on ${start}, plant the defect again in another file and in another application, and look for the way through it. What the challenge refused before the code was written:\n${show(refused)}
+        `${COMMON}\n${startFrom(start)} Commit nothing. ${GIVE_BACK}\n\nYou built none of this. Test and challenge the solution of ${subject.piece} on commit ${start}, against the checkpoints of *Test*. Replay its gestures on the version its chain shows failing and on ${start}, plant the defect again in another file and in another application, and look for the way through it. ${EACH_CHECK_ONCE} Yours is the replay, so trust the tests its author ran. What the challenge refused before the code was written:\n${show(refused)}
 Put the pictures and the final diffs beside the piece, name them in it, and check it with \`pnpm exec tsx scripts/kaizen/kaizen-page.ts check ${subject.piece}\`.`,
         {
           label: `Test ${subject.slug} ${round}`,

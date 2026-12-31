@@ -44,4 +44,4 @@ A wrong or missing fact never sends a piece back. It is written with its correct
 - **T1** The gestures were replayed on the version before and on the version after, with a picture of each at 375 px wide, or its log line when no screen shows it.
 - **T2** The defect, written again in another file and in another application, is refused.
 - **T3** The code is the solution that was accepted, and the root is gone from it.
-- **T4** What worked still works: the tests of the changed code and their mutation pass, and nothing else a user sees has moved.
+- **T4** What worked still works: nothing else a user sees has moved. The author ran the tests of the changed files, and CI runs their mutation and the whole suites before the merge.

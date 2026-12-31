@@ -25,6 +25,9 @@ challenge grades.
   disagreement, which the page shows the operator.
 - A chain with a broken point is challenged again once corrected, while its
   solution is tested. A wrong cause would otherwise reach the operator built.
+- Each check runs in one place. The builder runs the tests, types and lint of the
+  files it changes, the tester replays the defect, and CI runs mutation and the
+  whole suites. A surviving mutant comes back from CI, later than it did before.
 - One repair after the tester or the second challenge refuses. A solution
   refused twice leaves no commit.
 - An analyst who finds two causes keeps one and hands the other frictions to a
