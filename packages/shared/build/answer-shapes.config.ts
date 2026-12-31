@@ -7,7 +7,7 @@ import {
   type Type,
   type TypeReference,
 } from 'typescript/unstable/sync';
-import type { AnswerShapes } from '../http/browser/answer-shape.core';
+import type { AnswerShapes, WrittenValue } from '../http/browser/answer-shape.core';
 import {
   composeAnswerShapes,
   type DeclaredAnswer,
@@ -56,6 +56,12 @@ class RouterReader {
     return isUnion ? type.getTypes() : [type];
   }
 
+  writtenValueOf(type: Type): WrittenValue | undefined {
+    const isLiteral = type.isLiteralType();
+    if (!isLiteral || typeof type.value === 'bigint') return undefined;
+    return type.value;
+  }
+
   literalsOf(type: Type): readonly unknown[] {
     return this.membersOf(type).flatMap((member) => {
       const isWritten = member.isLiteralType();
@@ -76,6 +82,8 @@ class RouterReader {
 
   private read(type: Type): { declared: DeclaredType; reached: readonly Type[] } {
     const [entry] = this.checker.getIndexInfosOfType(type);
+    const written = this.writtenValueOf(type);
+    if (written !== undefined) return { declared: { kind: 'written', written }, reached: [] };
     const isJoined = type.isIntersectionType();
     const kind = selectTypeKind({
       flags: type.flags,

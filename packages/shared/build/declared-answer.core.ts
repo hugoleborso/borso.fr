@@ -1,11 +1,13 @@
 import { TypeFlags } from 'typescript/unstable/sync';
 import type {
   AnswerShapes,
+  ClosedList,
   ComposedShape,
+  WrittenValue,
   ShapeReference,
 } from '../http/browser/answer-shape.core';
 
-type Scalar = Exclude<ShapeReference, number>;
+type Scalar = Exclude<ShapeReference, number | ClosedList>;
 
 export interface TypeFacts {
   readonly flags: number;
@@ -26,6 +28,7 @@ export interface DeclaredField {
 
 export type DeclaredType =
   | { readonly kind: Exclude<TypeKind, ComposedKind> }
+  | { readonly kind: 'written'; readonly written: WrittenValue }
   | { readonly kind: 'choice' | 'list'; readonly members: readonly number[] }
   | { readonly kind: 'record'; readonly value: number }
   | { readonly kind: 'fields'; readonly fields: readonly DeclaredField[] };
@@ -74,11 +77,38 @@ export function isAnswerChecked(
   );
 }
 
-type Target = Scalar | { readonly type: number };
+type NestedType = Extract<
+  DeclaredType,
+  { readonly members: unknown } | { readonly value: unknown } | { readonly fields: unknown }
+>;
+
+function isNested(declared: DeclaredType): declared is NestedType {
+  return 'members' in declared || 'value' in declared || 'fields' in declared;
+}
+
+type Target = Scalar | ClosedList | { readonly type: number };
+
+function isClosedList(target: Target): target is ClosedList {
+  return typeof target === 'object' && 'values' in target;
+}
+
+function isComposed(target: Target): target is { readonly type: number } {
+  return typeof target === 'object' && 'type' in target;
+}
+
+function compareWritten(left: WrittenValue, right: WrittenValue): number {
+  return String(left).localeCompare(String(right));
+}
+
+function joinClosedLists(targets: readonly Target[]): readonly Target[] {
+  const values = [...new Set(targets.filter(isClosedList).flatMap((list) => list.values))];
+  const others = targets.filter((target) => !isClosedList(target));
+  return values.length === 0 ? others : [...others, { values: values.toSorted(compareWritten) }];
+}
 
 function listTargets(types: DeclaredTypes, members: readonly number[]): readonly Target[] {
   const sent = members.filter((member) => types.get(member)?.kind !== 'not-sent');
-  const targets = sent.map((member) => selectTarget(types, member));
+  const targets = joinClosedLists(sent.map((member) => selectTarget(types, member)));
   return targets.filter(
     (target, index) =>
       targets.findIndex((other) => JSON.stringify(other) === JSON.stringify(target)) === index,
@@ -94,9 +124,8 @@ function selectTarget(types: DeclaredTypes, type: number): Target {
     if (targets.includes('any')) return 'any';
     return targets.length > 1 ? { type } : only;
   }
-  return 'members' in declared || 'value' in declared || 'fields' in declared
-    ? { type }
-    : declared.kind;
+  if (declared.kind === 'written') return { values: [declared.written] };
+  return isNested(declared) ? { type } : declared.kind;
 }
 
 function canBeLeftOut(types: DeclaredTypes, { type, isMarkedOptional }: DeclaredField): boolean {
@@ -110,24 +139,21 @@ function canBeLeftOut(types: DeclaredTypes, { type, isMarkedOptional }: Declared
 
 function composeShape(
   types: DeclaredTypes,
-  type: number,
+  declared: NestedType,
   refer: (target: Target) => ShapeReference,
 ): ComposedShape {
-  const declared = types.get(type);
-  if (declared !== undefined && 'value' in declared)
-    return { record: refer(selectTarget(types, declared.value)) };
-  if (declared !== undefined && 'members' in declared) {
+  if ('value' in declared) return { record: refer(selectTarget(types, declared.value)) };
+  if ('members' in declared) {
     const oneOf = listTargets(types, declared.members).map(refer);
     if (declared.kind === 'choice') return { oneOf };
     const [only = 'any'] = oneOf;
     return { list: oneOf.length === 1 ? only : 'any' };
   }
-  const declaredFields = declared !== undefined && 'fields' in declared ? declared.fields : [];
-  const optional = declaredFields
+  const optional = declared.fields
     .filter((field) => canBeLeftOut(types, field))
     .map(({ name }) => name);
   const fields = Object.fromEntries(
-    declaredFields.map((field) => [field.name, refer(selectTarget(types, field.type))]),
+    declared.fields.map((field) => [field.name, refer(selectTarget(types, field.type))]),
   );
   return optional.length === 0 ? { fields } : { fields, optional };
 }
@@ -137,12 +163,14 @@ export function composeAnswerShapes(
   types: DeclaredTypes,
   answers: readonly DeclaredAnswer[],
 ): AnswerShapes {
-  const composedTypes = [...types.keys()].filter((type) => {
+  const composedTypes = [...types].flatMap(([type, declared]) => {
     const target = selectTarget(types, type);
-    return typeof target === 'object' && target.type === type;
+    return isNested(declared) && isComposed(target) && target.type === type
+      ? [{ type, declared }]
+      : [];
   });
   const refer = (target: Target): ShapeReference =>
-    typeof target === 'object' ? composedTypes.indexOf(target.type) : target;
+    isComposed(target) ? composedTypes.findIndex(({ type }) => type === target.type) : target;
   const routes = [...new Set(answers.map(({ route }) => route))]
     .toSorted((left, right) => left.localeCompare(right))
     .map((route) => {
@@ -154,7 +182,7 @@ export function composeAnswerShapes(
     composedTypes.length + choices.findIndex((choice) => choice.route === route);
   return {
     composed: [
-      ...composedTypes.map((type) => composeShape(types, type, refer)),
+      ...composedTypes.map(({ declared }) => composeShape(types, declared, refer)),
       ...choices.map(({ oneOf }) => ({ oneOf })),
     ],
     routes: Object.fromEntries(

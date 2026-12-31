@@ -1,4 +1,10 @@
-export type ShapeReference = 'any' | 'boolean' | 'null' | 'number' | 'string' | number;
+export type WrittenValue = string | number | boolean;
+
+export interface ClosedList {
+  readonly values: readonly WrittenValue[];
+}
+
+export type ShapeReference = 'any' | 'boolean' | 'null' | 'number' | 'string' | ClosedList | number;
 
 export type ComposedShape =
   | { readonly list: ShapeReference }
@@ -17,7 +23,6 @@ export interface AnswerShapes {
 const PARAMETER_MARK = ':';
 const WHOLE_PATH_PARAMETER_END = '{.+}';
 const SEGMENT_SEPARATOR = '/';
-const QUERY_MARK = /[?#]/;
 
 function isObject(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -54,11 +59,18 @@ export function isShapedAs(
   if (reference === 'any') return true;
   if (reference === 'null') return value === null;
   if (typeof reference === 'string') return typeof value === reference;
+  if (typeof reference === 'object') return reference.values.some((written) => written === value);
   const shape = shapes.composed[reference];
   return shape === undefined || isComposedAs(shapes, shape, value);
 }
 
 const READ_ROUTE = 'GET ';
+const METHOD_END = ' ';
+
+function isRouteUnder(route: string, paths: readonly string[]): boolean {
+  const pattern = route.slice(route.indexOf(METHOD_END) + 1);
+  return paths.some((path) => pattern === path || pattern.startsWith(`${path}/`));
+}
 
 // @FollowsBlueprint core-decision
 export function isReadAnswerUnder(
@@ -68,9 +80,50 @@ export function isReadAnswerUnder(
 ): boolean {
   return Object.entries(shapes.routes).some(
     ([route, reference]) =>
-      paths.some(
-        (path) => route === `${READ_ROUTE}${path}` || route.startsWith(`${READ_ROUTE}${path}/`),
-      ) && isShapedAs(shapes, reference, value),
+      route.startsWith(READ_ROUTE) &&
+      isRouteUnder(route, paths) &&
+      isShapedAs(shapes, reference, value),
+  );
+}
+
+type Rename = (reference: ShapeReference) => ShapeReference;
+
+function renameReferences(shape: ComposedShape, rename: Rename): ComposedShape {
+  if ('oneOf' in shape) return { oneOf: shape.oneOf.map(rename) };
+  if ('list' in shape) return { list: rename(shape.list) };
+  if ('record' in shape) return { record: rename(shape.record) };
+  const fields = Object.entries(shape.fields).map(
+    ([field, reference]) => [field, rename(reference)] as const,
+  );
+  return { ...shape, fields: Object.fromEntries(fields) };
+}
+
+function describeAnswer({ composed }: AnswerShapes, answer: ShapeReference): string {
+  const reached: number[] = [];
+  const rename: Rename = (reference) => {
+    if (typeof reference !== 'number') return reference;
+    if (!reached.includes(reference)) reached.push(reference);
+    return reached.indexOf(reference);
+  };
+  const described: unknown[] = [rename(answer)];
+  for (const reference of reached) {
+    const shape = composed[reference];
+    described.push(shape === undefined ? null : renameReferences(shape, rename));
+  }
+  return JSON.stringify(described);
+}
+
+export type DescribedAnswers = Readonly<Record<string, string>>;
+
+// @FollowsBlueprint core-projection
+export function describeAnswersUnder(
+  shapes: AnswerShapes,
+  paths: readonly string[],
+): DescribedAnswers {
+  return Object.fromEntries(
+    Object.entries(shapes.routes)
+      .filter(([route]) => isRouteUnder(route, paths))
+      .map(([route, reference]) => [route, describeAnswer(shapes, reference)]),
   );
 }
 
@@ -92,7 +145,7 @@ export function selectAnsweredRoute(
   method: string,
   url: string,
 ): string | null {
-  const { pathname } = new URL(url.split(QUERY_MARK)[0] ?? url, 'http://site');
+  const { pathname } = new URL(url, 'http://site');
   const path = `${method.toUpperCase()} ${pathname}`.split(SEGMENT_SEPARATOR);
   const [closest] = Object.keys(routes)
     .filter((route) => isRouteOf(route.split(SEGMENT_SEPARATOR), path))

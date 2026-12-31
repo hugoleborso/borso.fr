@@ -13,7 +13,8 @@ const UNCHECKED_CLIENT_MESSAGE =
 const CLIENT_MODULE = 'hono/client';
 const UNCHECKED_CLIENT = 'hc';
 
-function importsUncheckedClient(specifier) {
+function readsUncheckedClient(specifier) {
+  if (specifier.type === 'ExportSpecifier') return specifier.local.name === UNCHECKED_CLIENT;
   if (specifier.type !== 'ImportSpecifier') return specifier.type === 'ImportNamespaceSpecifier';
   return specifier.imported.name === UNCHECKED_CLIENT;
 }
@@ -42,14 +43,24 @@ export default {
     messages: { directFetch: MESSAGE, uncheckedClient: UNCHECKED_CLIENT_MESSAGE },
   },
   create(context) {
+    function refuseUncheckedNames(node) {
+      if (node.source?.value !== CLIENT_MODULE) return;
+      if (node.importKind === 'type' || node.exportKind === 'type') return;
+      for (const specifier of node.specifiers) {
+        const isType = specifier.importKind === 'type' || specifier.exportKind === 'type';
+        if (isType || !readsUncheckedClient(specifier)) continue;
+        context.report({ node: specifier, messageId: 'uncheckedClient' });
+      }
+    }
+    function refuseWholeModule(node) {
+      if (node.source.value !== CLIENT_MODULE || node.exportKind === 'type') return;
+      context.report({ node, messageId: 'uncheckedClient' });
+    }
     return {
-      ImportDeclaration(node) {
-        if (node.source.value !== CLIENT_MODULE || node.importKind === 'type') return;
-        for (const specifier of node.specifiers) {
-          if (specifier.importKind === 'type' || !importsUncheckedClient(specifier)) continue;
-          context.report({ node: specifier, messageId: 'uncheckedClient' });
-        }
-      },
+      ImportDeclaration: refuseUncheckedNames,
+      ExportNamedDeclaration: refuseUncheckedNames,
+      ExportAllDeclaration: refuseWholeModule,
+      ImportExpression: refuseWholeModule,
       CallExpression(node) {
         const isFetchCall =
           (node.callee.type === 'Identifier' && node.callee.name === 'fetch') ||

@@ -8,7 +8,10 @@ import { isVotingRoundClosed } from './queries/voting-round-refusal.core';
 
 const IDENTIFIER = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/giu;
 
-export type FailedReadKey = Extract<ParseKeys, 'common.readFailed' | 'common.readGone'>;
+export type FailedReadKey = Extract<
+  ParseKeys,
+  'common.newVersion' | 'common.readFailed' | 'common.readGone'
+>;
 export type FailedChangeKey = Extract<
   ParseKeys,
   'audience.roundClosed' | 'common.writeFailed' | 'common.needsNetwork'

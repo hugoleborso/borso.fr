@@ -4,6 +4,7 @@
   "common.loading": "Chargement",
   "common.error": "Chargement impossible",
   "common.retry": "Réessayer",
+  "common.new-version": "Charger la nouvelle version",
   "common.save": "Enregistrer",
   "common.cancel": "Annuler",
   "common.edit": "Modifier",

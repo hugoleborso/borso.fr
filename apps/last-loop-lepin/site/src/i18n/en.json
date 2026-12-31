@@ -10,6 +10,7 @@
     "elevation-gain": "{{metres}} m of climb",
     "loop-short": "L{{loop}}",
     "action": {
+      "new-version": "Load the new version",
       "cancel": "Cancel",
       "close": "Close",
       "retry": "Try again",

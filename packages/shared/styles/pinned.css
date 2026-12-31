@@ -49,3 +49,23 @@
     }
   }
 }
+
+@layer components {
+  [data-reload-offer] {
+    @apply pinned;
+
+    inset: calc(env(safe-area-inset-top) + 0.5rem) 0 auto;
+    z-index: 2147483647;
+    width: fit-content;
+    min-height: 44px;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+    border: 1px solid Canvas;
+    border-radius: 999px;
+    background: CanvasText;
+    color: Canvas;
+    font: inherit;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+}

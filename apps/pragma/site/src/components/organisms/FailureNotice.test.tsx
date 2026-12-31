@@ -16,9 +16,11 @@ import {
 } from '../../lib/queries/queries.test-utils';
 import { noteMemberScreen } from '../../lib/failure-notice.store';
 import { NOTICE_HEIGHT_PROPERTY } from '../../lib/page-header-room.adapter';
+import { noteNewVersion } from '../../lib/new-version.store';
 import { NetworkDropError } from '../../lib/read-batch.core';
 import { FailureSentence } from '../molecules/FailureSentence';
 import { Sheet } from '../molecules/Sheet';
+import * as recovery from '../../lib/recovery.adapter';
 import { FailureNotice } from './FailureNotice';
 
 const READ_FAILED = 'The latest data could not be loaded. Check the connection.';
@@ -418,5 +420,23 @@ describe('FailureNotice', () => {
     expect(screen.getByRole('dialog', { name: 'Edit' })).toBeTruthy();
     expect(alert.closest('[inert], [aria-hidden="true"]')).toBeNull();
     expect(alert.closest('[data-failure-notice]')?.classList.contains('z-55')).toBe(true);
+  });
+});
+
+describe('FailureNotice in a page of an older version', () => {
+  afterEach(cleanup);
+
+  it('reloads in place of blaming the connection in a page of an older version', async () => {
+    await i18next.changeLanguage('en');
+    const reload = vi.spyOn(recovery, 'reload').mockReturnValue(undefined);
+    const readAgain = vi.fn<() => Promise<unknown>>(refuseRead);
+    render(around(createIsolatedQueryClient(), <SongsScreen read={readAgain} />));
+    expect(await screen.findByText(READ_FAILED)).toBeTruthy();
+
+    act(noteNewVersion);
+    expect(readAlerts()).toEqual(['A new version is out.']);
+    fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
+    expect(reload).toHaveBeenCalledOnce();
+    expect(readAgain).toHaveBeenCalledOnce();
   });
 });

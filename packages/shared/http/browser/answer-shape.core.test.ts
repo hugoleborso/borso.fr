@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   type AnswerShapes,
+  describeAnswersUnder,
   isReadAnswerUnder,
   isShapedAs,
   selectAnsweredRoute,
@@ -48,6 +49,11 @@ describe('isShapedAs', () => {
     [4, { a: true }, true],
     [4, { a: true, b: 1 }, false],
     [4, 'a', false],
+    [{ values: ['lead', 2, true] }, 'lead', true],
+    [{ values: ['lead', 2, true] }, 2, true],
+    [{ values: ['lead', 2, true] }, true, true],
+    [{ values: ['lead', 2, true] }, 'prospect', false],
+    [{ values: ['lead', 2, true] }, '2', false],
     [9, 'a shape the build never wrote', true],
   ] as const)('reads %s against %j as %s', (reference, value, expected) => {
     expect(isShapedAs(SHAPES, reference, value)).toBe(expected);
@@ -62,6 +68,54 @@ describe('isReadAnswerUnder', () => {
     expect(isReadAnswerUnder(SHAPES, ['/api/songs'], 4)).toBe(false);
     expect(isReadAnswerUnder(SHAPES, ['/api/votes'], {})).toBe(false);
     expect(isReadAnswerUnder(SHAPES, [], { songs: [] })).toBe(false);
+  });
+});
+
+function describeSongs(composed: AnswerShapes['composed'], answer = 0) {
+  return describeAnswersUnder({ composed, routes: { 'POST /api/songs': answer } }, ['/api/songs']);
+}
+
+describe('describeAnswersUnder', () => {
+  const TREE = [
+    { fields: { status: { values: ['idea'] }, parts: 1, notes: 2 }, optional: ['notes'] },
+    { list: 0 },
+    { oneOf: ['null', 3] },
+    { record: 'string' },
+  ] as const;
+
+  it('describes each answer under the path, a write included, and no longer name', () => {
+    expect(Object.keys(describeAnswersUnder(SHAPES, ['/api/songs', '/api/votes']))).toEqual([
+      'GET /api/songs',
+      'GET /api/songs/:id',
+      'GET /api/songs/search',
+      'POST /api/votes',
+    ]);
+    expect(describeAnswersUnder(SHAPES, [])).toEqual({});
+  });
+
+  it('reads the same when the build numbered the same shapes in another order', () => {
+    const renumbered = [
+      { record: 'string' },
+      { oneOf: ['null', 0] },
+      { list: 3 },
+      { fields: { status: { values: ['idea'] }, parts: 2, notes: 1 }, optional: ['notes'] },
+    ] as const;
+    expect(describeSongs(renumbered, 3)).toEqual(describeSongs(TREE));
+  });
+
+  it.each([
+    ['a value', [{ ...TREE[0], fields: { ...TREE[0].fields, status: { values: ['wip'] } } }]],
+    ['what may be left out', [{ fields: TREE[0].fields }]],
+    ['the items of a list', [TREE[0], { list: 'any' }]],
+    ['a choice', [TREE[0], TREE[1], { oneOf: ['null'] }]],
+    ['a record', [TREE[0], TREE[1], TREE[2], { record: 'number' }]],
+  ] as const)('differs once %s changes', (_part, changed) => {
+    const composed = TREE.map((shape, index) => changed[index] ?? shape);
+    expect(describeSongs(composed)).not.toEqual(describeSongs(TREE));
+  });
+
+  it('describes a shape the build never wrote', () => {
+    expect(describeSongs([], 4)).toEqual({ 'POST /api/songs': '[0,null]' });
   });
 });
 

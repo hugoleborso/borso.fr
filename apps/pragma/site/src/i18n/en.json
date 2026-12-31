@@ -286,6 +286,7 @@
     "needsNetwork": "This needs the network. Check the connection, then try again.",
     "offlineSince": "Offline · data from {{date}}",
     "offlineTitle": "Offline",
+    "newVersion": "A new version is out.",
     "readFailed": "The latest data could not be loaded. Check the connection.",
     "readGone": "Something on this page cannot be found. It may have been deleted.",
     "save": "Save",

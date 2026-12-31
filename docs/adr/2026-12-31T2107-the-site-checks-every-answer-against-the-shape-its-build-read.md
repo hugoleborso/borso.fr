@@ -21,13 +21,17 @@ A site reads its API through the Hono client, which types each answer with the r
 
 ## Decision
 
-**The build writes the shape of every answer, and the one API client refuses another shape.** A Vite plugin reads the router type through the TypeScript 7 compiler and writes the shapes into the bundle. `createApiClient` compares each JSON answer with its shape. It is the only option that covers a page left open and still keeps a kept read whose shape fits.
+**The build writes the shape of every answer, and the one API client refuses another shape.** A Vite plugin reads the router type through the TypeScript 7 compiler and writes the shapes into the bundle. `createApiClient` compares each JSON answer with its shape. A closed list of values is part of the shape, so a value renamed or added later is refused too. A refused answer offers the reload. It is the only option that covers a page left open and still keeps a kept read whose answer did not change.
 
 ## Consequences
 
 - `+` A field the site reads is present, or the read fails where the screen already handles a failed read.
 - `+` A new route is checked with no line to write.
-- `-` 349 lines of our own read types through `typescript/unstable/sync`, an interface TypeScript may change. The build then fails, and names what the compiler did not give.
+- `+` A page of an older version says so and offers the reload, so the member leaves it when nothing is being typed.
+- `+` Pragma signs its kept reads with the answers of their routes. A list that holds a part of an answer reopens in the next version when those answers did not change.
+- `-` A value added to a closed list refuses the answer on every page left open, even on a screen that would have drawn it. The member keeps what is shown and reloads.
+- `-` A hook that starts to keep another part of an unchanged answer reopens the old part. It needs a new query key.
+- `-` 385 lines of our own read types through `typescript/unstable/sync`, an interface TypeScript may change. The build then fails, and names what the compiler did not give.
 - `-` A declared type that lies about its JSON refuses a working answer. The answers of 8 local APIs were compared with their shapes on 31 December and none was refused, but not every route answered.
 - `-` A write the API accepted can have its answer refused. The change is kept, and the member reads a failure.
 - `-` 0.3 to 4.4 KB more in each bundle, compressed, and 4 to 8 seconds more in each build on a loaded machine.
@@ -41,9 +45,9 @@ A site reads its API through the Hono client, which types each answer with the r
 - **Summary:** `readAnswerShapes` writes the shapes and `createApiClient` checks each answer. A foreign read is asked once more past the HTTP cache, then refused and reported.
 - **Strengths:**
   - It holds whatever path the answer took.
-  - A field renamed in each of the 398 answers that have one was refused 398 times.
+  - A field renamed in each of the 398 answers that have one was refused 398 times. A new value planted in each of the 902 closed lists they hold was refused 902 times.
 - **Costs:**
-  - 539 lines, tests apart, of which 349 read the compiler. The script turned down on 23 November had 137.
+  - 670 lines, tests apart, of which 385 read the compiler. The script turned down on 23 November had 137.
 - **Rationale:** It wins on the three high criteria. Its code is the price.
 
 ### Option B — typia (rejected)
@@ -86,12 +90,12 @@ A site reads its API through the Hono client, which types each answer with the r
 | Page left open | ✓ refused | ✓ refused | ✓ refused | ✓ refused | ✗ crash |
 | Keeps what fits | ✓ compared by shape | ✓ the same | ✓ the same | ✗ dropped at each deploy | ✓ kept |
 | Nothing to remember | ✓ read off the router | ✗ one call per type | ✗ one schema per answer | ✓ one header | ✗ a guard per field |
-| Code of our own | ✗ 539 lines | ✓ one call per type | ✗ 400 schemas | ✓ little | ✓ none |
+| Code of our own | ✗ 670 lines | ✓ one call per type | ✗ 400 schemas | ✓ little | ✓ none |
 
 ## Implementation pointers
 
 - Spec: none, a kaizen
 - Plan: none
 - Commit: the commit adding this file
-- Files: `packages/shared/build/answer-shapes.config.ts`, `packages/shared/build/declared-answer.core.ts`, `packages/shared/http/browser/answer-shape.core.ts`, `packages/shared/http/browser/api-client.adapter.ts`, `lint-rules/no-direct-api-fetch-in-site.js`
+- Files: `packages/shared/build/answer-shapes.config.ts`, `packages/shared/build/declared-answer.core.ts`, `packages/shared/http/browser/answer-shape.core.ts`, `packages/shared/http/browser/api-client.adapter.ts`, `packages/shared/http/browser/reload-offer.adapter.ts`, `apps/pragma/site/src/lib/queries/persisted-query.core.ts`, `lint-rules/no-direct-api-fetch-in-site.js`
 - Related ADRs: builds on [ADR-2026-12-25T1157](./2026-12-25T1157-pragma-is-offline-first-through-tanstack-db.md)

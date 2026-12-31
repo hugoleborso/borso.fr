@@ -7,7 +7,7 @@ const FIXTURE = join(import.meta.dirname, 'answer-shapes-fixture');
 
 const SONG = {
   id: 'song-1',
-  status: 'a status added later',
+  status: 'idea',
   deezerAlbumId: null,
   energy: 3,
   isPlayed: true,
@@ -49,6 +49,8 @@ describe('buildAnswerShapes', () => {
     ['left out of a nested record', { ...SONG, lineup: { member: null } }],
     ['sent as an object', { ...SONG, createdAt: {} }],
     ['sent in none of its forms', { ...SONG, chart: {} }],
+    ['given a value added to its list later', { ...SONG, status: 'to_play' }],
+    ['given a form added later', { ...SONG, chart: { kind: 'image' } }],
   ])('refuses a song with a field %s', (_change, song) => {
     const sent: unknown = JSON.parse(JSON.stringify({ songs: [song] }));
     expect(isAnswerOf('GET /api/songs', sent)).toBe(false);

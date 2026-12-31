@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isFailureStripShown, isReadAgainOffered } from './failure-strip.core';
+import { isFailureStripShown, selectFailedReadExit } from './failure-strip.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('isFailureStripShown', () => {
@@ -29,9 +29,10 @@ describe('isFailureStripShown', () => {
   });
 });
 
-describe('isReadAgainOffered', () => {
-  it('holds for a read that failed, never for a record that is gone', () => {
-    expect(isReadAgainOffered('common.readFailed')).toBe(true);
-    expect(isReadAgainOffered('common.readGone')).toBe(false);
+describe('selectFailedReadExit', () => {
+  it('reads a failed read again, reloads a page of an older version, and offers nothing for a record that is gone', () => {
+    expect(selectFailedReadExit('common.readFailed')).toBe('common.readAgain');
+    expect(selectFailedReadExit('common.newVersion')).toBe('crash.reload');
+    expect(selectFailedReadExit('common.readGone')).toBeNull();
   });
 });

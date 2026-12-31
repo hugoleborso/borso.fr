@@ -82,9 +82,10 @@ describe('selectWrittenRootsBehind', () => {
 });
 
 describe('listReadPaths', () => {
-  it('names the addresses a query root reads, and none for a root nobody wrote down', () => {
+  it('names the addresses a query root reads, its own first, even for a root nobody wrote down', () => {
     expect(listReadPaths('studies', TABLE)).toStrictEqual(['/api/studies', '/api/mastery']);
-    expect(listReadPaths('unknown', TABLE)).toStrictEqual([]);
+    expect(listReadPaths('unknown', TABLE)).toStrictEqual(['/api/unknown']);
+    expect(listReadPaths('auth')).toStrictEqual(['/api/auth', '/api/instruments']);
     expect(listReadPaths('free-slots')).toStrictEqual(['/api/free-slots']);
   });
 });

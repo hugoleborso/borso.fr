@@ -1,4 +1,4 @@
-import { isKeptAnswerReadable } from '@borso/shared/http/api-client';
+import { describeBuiltAnswers, isKeptAnswerReadable } from '@borso/shared/http/api-client';
 import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import { hashKey, MutationCache, type Query, QueryCache, QueryClient } from '@tanstack/react-query';
@@ -32,6 +32,7 @@ import {
   isQueryPersisted,
   OTHER_READS_MAX_AGE_MS,
   reopenKeptReads,
+  signKeptReads,
 } from './queries/persisted-query.core';
 
 const DEFAULT_STALE_TIME_MS = 300_000;
@@ -101,12 +102,21 @@ async function takeOverEarlierCopy(): Promise<PersistedClient | undefined> {
   return moved;
 }
 
+function describeAnswersOf(queryRoot: string) {
+  return describeBuiltAnswers(listReadPaths(queryRoot));
+}
+
+async function persistSigned(client: PersistedClient): Promise<void> {
+  await queryCachePersister.persistClient(signKeptReads(client, describeAnswersOf));
+}
+
 async function restoreKeptReads(): Promise<PersistedClient | undefined> {
   const kept = (await queryCachePersister.restoreClient()) ?? (await takeOverEarlierCopy());
   if (kept === undefined) return undefined;
   return reopenKeptReads(kept, {
     build: __BUILD_VERSION__,
     now: Date.now(),
+    describe: describeAnswersOf,
     isReadable: ({ queryKey, state }) =>
       isKeptAnswerReadable(listReadPaths(queryKey[0]), state.data),
   });
@@ -117,7 +127,11 @@ function isMutationPersisted(): boolean {
 }
 
 export const queryCachePersistOptions = {
-  persister: { ...queryCachePersister, restoreClient: restoreKeptReads },
+  persister: {
+    ...queryCachePersister,
+    persistClient: persistSigned,
+    restoreClient: restoreKeptReads,
+  },
   maxAge: Number.POSITIVE_INFINITY,
   buster: __BUILD_VERSION__,
   dehydrateOptions: {

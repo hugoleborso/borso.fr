@@ -10,6 +10,7 @@
     "elevation-gain": "{{metres}} m D+",
     "loop-short": "B{{loop}}",
     "action": {
+      "new-version": "Charger la nouvelle version",
       "cancel": "Annuler",
       "close": "Fermer",
       "retry": "Réessayer",

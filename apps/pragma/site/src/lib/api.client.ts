@@ -6,6 +6,7 @@ import { isWriteMethod } from './live-invalidation.core';
 import { NetworkDropError } from './read-batch.core';
 import { createReadTransport, type ReadBatchFailure } from './read-batch.adapter';
 import { noteWhetherAnswered } from './server-silence.store';
+import { noteNewVersion } from './new-version.store';
 import { canAnswerEndedSession, isEndedSessionBody } from './session-end.core';
 import { nameWriteNobodyKeeps } from './unkept-write.core';
 
@@ -123,6 +124,7 @@ export async function fetchWatchingSessionEnd(
 export const api = createApiClient<AppRouter>(API_BASE === '' ? '/' : API_BASE, {
   init: { credentials: 'include' },
   fetch: fetchWatchingSessionEnd,
+  tellNewVersion: noteNewVersion,
 });
 
 export function isResponseSuccessful<TResponse extends { readonly ok: boolean }>(

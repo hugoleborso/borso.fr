@@ -45,10 +45,13 @@ The front end builds one client from the type:
 ```ts
 // site/src/lib/api.ts
 import { createApiClient } from '@borso/shared/http/api-client';
+import { offerReload } from '@borso/shared/http/reload-offer';
+import i18next from 'i18next';
 import type { AppRouter } from '../../../api/src/app';
 
 export const api = createApiClient<AppRouter>(API_BASE === '' ? '/' : API_BASE, {
   init: { credentials: 'include' },
+  tellNewVersion: offerReload(() => i18next.t('common.new-version')),
 });
 ```
 
@@ -69,7 +72,10 @@ commit.
 A read answered in another shape is asked once more past the HTTP cache. If it is
 still foreign, `response.json()` throws `AnswerOfAnotherVersionError`, which reaches
 Sentry and the failure state the query already has. A write is never sent twice. A
-field the site does not know is accepted, and so is a new value of a text field.
+field the site does not know is accepted. A value the site does not know is refused
+wherever the API declares a closed list, such as `'lead' | 'booked'`, so a page left
+open loses that read until it reloads. `tellNewVersion` offers that reload, because
+asking again compares with the same old shapes.
 
 The API base URL matters, because the front end and the API sit on different
 origins in preview and in production. A relative `/api/...` string reaches the

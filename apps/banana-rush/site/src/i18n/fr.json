@@ -1,6 +1,7 @@
 {
   "appName": "Banana Rush",
   "common": {
+    "newVersion": "Charger la nouvelle version",
     "bananas_one": "{{count}} banane",
     "bananas_other": "{{count}} bananes",
     "back": "Retour",

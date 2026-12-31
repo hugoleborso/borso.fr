@@ -14,6 +14,12 @@ createRuleTester().run('no-direct-api-fetch-in-site', rule, {
     "import { type hc, type InferResponseType } from 'hono/client';",
     "import { InferRequestType } from 'hono/client';",
     "import { hc } from 'elsewhere';",
+    "export { hc } from 'elsewhere';",
+    "export type { hc } from 'hono/client';",
+    "export { type hc, InferRequestType } from 'hono/client';",
+    "export type * from 'hono/client';",
+    "await import('elsewhere');",
+    'export const hc = 1;',
   ],
   invalid: [
     { code: "import { hc } from 'hono/client';", errors: [{ messageId: 'uncheckedClient' }] },
@@ -23,6 +29,16 @@ createRuleTester().run('no-direct-api-fetch-in-site', rule, {
     },
     {
       code: "import * as client from 'hono/client';",
+      errors: [{ messageId: 'uncheckedClient' }],
+    },
+    { code: "export { hc } from 'hono/client';", errors: [{ messageId: 'uncheckedClient' }] },
+    {
+      code: "export { hc as open } from 'hono/client';",
+      errors: [{ messageId: 'uncheckedClient' }],
+    },
+    { code: "export * from 'hono/client';", errors: [{ messageId: 'uncheckedClient' }] },
+    {
+      code: "const { hc } = await import('hono/client');",
       errors: [{ messageId: 'uncheckedClient' }],
     },
     { code: "await fetch('/api/runners');", errors: [{ messageId: 'directFetch' }] },

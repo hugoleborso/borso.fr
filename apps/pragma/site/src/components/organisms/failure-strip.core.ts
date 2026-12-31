@@ -18,6 +18,12 @@ export function isFailureStripShown(facts: FailureStripFacts): boolean {
   return facts.failedReadKey !== null || facts.failedChangeKey !== null || facts.refusedCount > 0;
 }
 
-export function isReadAgainOffered(failedReadKey: FailedReadKey): boolean {
-  return failedReadKey === 'common.readFailed';
+const EXIT_BY_FAILED_READ = {
+  'common.newVersion': 'crash.reload',
+  'common.readFailed': 'common.readAgain',
+  'common.readGone': null,
+} as const satisfies Readonly<Record<FailedReadKey, string | null>>;
+
+export function selectFailedReadExit(failedReadKey: FailedReadKey) {
+  return EXIT_BY_FAILED_READ[failedReadKey];
 }

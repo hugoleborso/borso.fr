@@ -24,6 +24,7 @@
     "./http/bearer-request": "./http/bearer-request.middleware.ts",
     "./http/invalid-input": "./http/invalid-input.core.ts",
     "./http/api-client": "./http/browser/api-client.adapter.ts",
+    "./http/reload-offer": "./http/browser/reload-offer.adapter.ts",
     "./http/api-failure": "./http/browser/api-failure.core.ts",
     "./http/rejection-code": "./http/browser/rejection-code.core.ts",
     "./crypto/token-hash": "./crypto/token-hash.utils.ts",

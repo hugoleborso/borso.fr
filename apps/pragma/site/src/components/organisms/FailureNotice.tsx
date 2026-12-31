@@ -20,10 +20,12 @@ import {
   reserveRoomForFailureNotice,
   reserveRoomForSceneNotice,
 } from '../../lib/page-header-room.adapter';
+import { wasNewVersionNoted, subscribeNewVersion } from '../../lib/new-version.store';
+import { reload } from '../../lib/recovery.adapter';
 import { Button } from '../atoms/Button';
 import { IconButton } from '../atoms/IconButton';
 import { RefusedChanges } from '../molecules/RefusedChanges';
-import { type FailurePlace, isFailureStripShown, isReadAgainOffered } from './failure-strip.core';
+import { type FailurePlace, isFailureStripShown, selectFailedReadExit } from './failure-strip.core';
 
 export interface FailureNoticeProps {
   readonly place?: FailurePlace;
@@ -49,19 +51,26 @@ interface FailedReadProps {
   readonly onReadAgain: () => void;
 }
 
+const NEW_VERSION_KEY = 'common.newVersion';
+
 function FailedRead({ failedReadKey, onReadAgain }: FailedReadProps): JSX.Element {
   const { t } = useTranslation();
-  const isOffered = isReadAgainOffered(failedReadKey);
+  const exitKey = selectFailedReadExit(failedReadKey);
   return (
     <div className="flex items-center gap-2 pr-1 pl-4">
       <p role="alert" className={LINE_CLASS}>
         {t(failedReadKey)}
       </p>
-      {isOffered ? (
-        <Button variant="quiet" size="sm" icon="refresh" onClick={onReadAgain}>
-          {t('common.readAgain')}
+      {exitKey === null ? null : (
+        <Button
+          variant="quiet"
+          size="sm"
+          icon="refresh"
+          onClick={failedReadKey === NEW_VERSION_KEY ? reload : onReadAgain}
+        >
+          {t(exitKey)}
         </Button>
-      ) : null}
+      )}
     </div>
   );
 }
@@ -70,7 +79,9 @@ function FailedRead({ failedReadKey, onReadAgain }: FailedReadProps): JSX.Elemen
 export function FailureNotice({ place = 'over-page' }: FailureNoticeProps): JSX.Element {
   const { t } = useTranslation();
   const notice = failureNoticeOf(useQueryClient());
-  const failedReadKey = useSyncExternalStore(subscribeFailures, notice.readFailedRead);
+  const isNewVersionOut = useSyncExternalStore(subscribeNewVersion, wasNewVersionNoted);
+  const unreadKey = useSyncExternalStore(subscribeFailures, notice.readFailedRead);
+  const failedReadKey = isNewVersionOut ? NEW_VERSION_KEY : unreadKey;
   const failedChangeKey = useSyncExternalStore(subscribeFailures, notice.readFailedChange);
   const refused = useSyncExternalStore(subscribeFailures, readToldRefusals);
   const isSceneTelling = useSyncExternalStore(subscribeFailures, hasSceneNotice);

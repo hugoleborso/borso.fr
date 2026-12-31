@@ -66,5 +66,6 @@ export function listReadPaths(
   queryRoot: unknown,
   table: Readonly<Record<string, readonly ApiRoot[]>> = QUERY_READ_ROOTS,
 ): readonly string[] {
-  return (table[String(queryRoot)] ?? []).map((root) => `/api/${root}`);
+  const roots = [String(queryRoot), ...(table[String(queryRoot)] ?? [])];
+  return [...new Set(roots)].map((root) => `/api/${root}`);
 }

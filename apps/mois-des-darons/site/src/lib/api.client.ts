@@ -3,6 +3,8 @@
 import type { AppRouter } from '@api/app';
 import type { CompetitionRefusalCode } from '@domain/competition-refusal-codes.types';
 import { createApiClient } from '@borso/shared/http/api-client';
+import { offerReload } from '@borso/shared/http/reload-offer';
+import i18next from 'i18next';
 import {
   composeAssistantAddress,
   composePortraitAddress,
@@ -21,7 +23,10 @@ interface Answer {
 }
 
 // @FollowsBlueprint typed-api-client
-export const api = createApiClient<AppRouter>(API_BASE, { init: { credentials: 'include' } });
+export const api = createApiClient<AppRouter>(API_BASE, {
+  init: { credentials: 'include' },
+  tellNewVersion: offerReload(() => i18next.t('common.new-version')),
+});
 
 export async function refuseUnlessAccepted(
   response: Answer,

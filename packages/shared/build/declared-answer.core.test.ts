@@ -12,7 +12,7 @@ const PLAIN = { partFlags: [], isUnion: false, isList: false, isIndexed: false }
 // @FollowsBlueprint test-pure-unit
 describe('selectTypeKind', () => {
   it.each([
-    ['string', 'a text or one of its written values', { flags: TypeFlags.StringLiteral }],
+    ['string', 'a text built from others', { flags: TypeFlags.TemplateLiteral }],
     ['number', 'a number', { flags: TypeFlags.Number }],
     ['null', 'null', { flags: TypeFlags.Null }],
     ['boolean', 'a boolean, which is a choice of two', { flags: TypeFlags.Boolean, isUnion: true }],
@@ -59,6 +59,9 @@ const SONG = 5;
 const NAMES = 6;
 const FOLDER = 7;
 const TEXT_AGAIN = 8;
+const LEAD = 9;
+const BOOKED = 10;
+const TWO = 11;
 
 function composeType(declared: DeclaredType) {
   const type = 100;
@@ -68,6 +71,9 @@ function composeType(declared: DeclaredType) {
     [MISSING, { kind: 'not-sent' }],
     [UNKNOWN, { kind: 'any' }],
     [TEXT_AGAIN, { kind: 'string' }],
+    [LEAD, { kind: 'written', written: 'lead' }],
+    [BOOKED, { kind: 'written', written: 'booked' }],
+    [TWO, { kind: 'written', written: 2 }],
     [type, declared],
   ]);
   const { composed, routes } = composeAnswerShapes(types, [{ route: 'GET /a', type }]);
@@ -87,6 +93,22 @@ describe('composeAnswerShapes', () => {
     ['a choice of one text', { kind: 'choice', members: [TEXT, TEXT_AGAIN, MISSING] }, 'string'],
     ['a choice with an unknown', { kind: 'choice', members: [TEXT, UNKNOWN] }, 'any'],
     ['a choice of nothing sent', { kind: 'choice', members: [MISSING] }, 'any'],
+    ['one written value', { kind: 'written', written: true }, { values: [true] }],
+    [
+      'a closed list of values, always in one order',
+      { kind: 'choice', members: [LEAD, TWO, BOOKED, LEAD, MISSING] },
+      { values: [2, 'booked', 'lead'] },
+    ],
+    [
+      'a closed list that may be null',
+      { kind: 'choice', members: [LEAD, NULL, BOOKED] },
+      { oneOf: ['null', { values: ['booked', 'lead'] }] },
+    ],
+    [
+      'a list of one written value',
+      { kind: 'list', members: [LEAD] },
+      { list: { values: ['lead'] } },
+    ],
     ['a list', { kind: 'list', members: [TEXT] }, { list: 'string' }],
     ['a list of mixed places', { kind: 'list', members: [TEXT, NULL] }, { list: 'any' }],
     ['a list of unread items', { kind: 'list', members: [] }, { list: 'any' }],
@@ -98,6 +120,7 @@ describe('composeAnswerShapes', () => {
 
   it('lets a field be absent when it is marked so, may be undefined, or is unknown', () => {
     const orMissing = 101;
+    const unread = 102;
     const types = new Map<number, DeclaredType>([
       [TEXT, { kind: 'string' }],
       [MISSING, { kind: 'not-sent' }],
@@ -112,14 +135,15 @@ describe('composeAnswerShapes', () => {
             { name: 'note', type: TEXT, isMarkedOptional: true },
             { name: 'wish', type: orMissing, isMarkedOptional: false },
             { name: 'extra', type: UNKNOWN, isMarkedOptional: false },
+            { name: 'unread', type: unread, isMarkedOptional: false },
           ],
         },
       ],
     ]);
     expect(composeAnswerShapes(types, [{ route: 'GET /song', type: SONG }]).composed).toEqual([
       {
-        fields: { id: 'string', note: 'string', wish: 'string', extra: 'any' },
-        optional: ['note', 'wish', 'extra'],
+        fields: { id: 'string', note: 'string', wish: 'string', extra: 'any', unread: 'any' },
+        optional: ['note', 'wish', 'extra', 'unread'],
       },
     ]);
   });

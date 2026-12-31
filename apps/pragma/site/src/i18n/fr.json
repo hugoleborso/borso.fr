@@ -286,6 +286,7 @@
     "needsNetwork": "Il faut du réseau pour ça. Vérifie la connexion, puis réessaie.",
     "offlineSince": "Hors ligne · données du {{date}}",
     "offlineTitle": "Hors ligne",
+    "newVersion": "Une nouvelle version est arrivée.",
     "readFailed": "Les dernières données n’ont pas pu être chargées. Vérifie la connexion.",
     "readGone": "Un élément de cette page est introuvable. Il a peut-être été supprimé.",
     "save": "Enregistrer",

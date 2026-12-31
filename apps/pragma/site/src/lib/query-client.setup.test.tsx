@@ -16,6 +16,7 @@ import { createFakeRecordDatabase } from './fake-record-database.test-utils';
 import { NetworkDropError } from './read-batch.core';
 import { authKeys, type SessionProbeResult } from './queries/auth.queries';
 import { concertRegistrationKeys } from './queries/concert-registrations.queries';
+import { meKeys } from './queries/me.queries';
 import { songKeys } from './queries/songs.queries';
 import {
   queryCachePersistOptions,
@@ -274,6 +275,52 @@ describe('the query cache saved on the phone', () => {
     expect(saved).toMatchObject({ buster: queryCachePersistOptions.buster });
     expect(queryClient.getQueryData(SONGS_READ)).toStrictEqual({ songs: [{ id: 'song-1' }] });
     expect(queryClient.getMutationCache().getAll()).toEqual([]);
+  });
+});
+
+function shapesWhere(label: string) {
+  return {
+    composed: [
+      { fields: { passkeys: 1 } },
+      { list: 2 },
+      { fields: { id: 'string', [label]: 'string', createdAt: 'string' } },
+    ],
+    routes: { 'GET /api/me/passkeys': 0 },
+  };
+}
+
+describe('a read whose site keeps a part of the answer', () => {
+  const PASSKEYS = [{ id: 'passkey-1', label: 'iPhone de Hugo', createdAt: '2026-12-31' }];
+
+  async function reopenInNextBuild(shapes: object): Promise<void> {
+    vi.stubGlobal('__ANSWER_SHAPES__', shapesWhere('label'));
+    queryClient.setQueryData(meKeys.passkeys(), PASSKEYS);
+    await persistQueryClientSave({ queryClient, ...queryCachePersistOptions });
+    queryClient.clear();
+    const kept = (await bandRowsStorage.getItem(PERSISTED_CACHE_KEY)) ?? '';
+    const { buster } = queryCachePersistOptions;
+    await bandRowsStorage.setItem(
+      PERSISTED_CACHE_KEY,
+      kept.replace(`"buster":"${buster}"`, '"buster":"the build before"'),
+    );
+    vi.stubGlobal('__ANSWER_SHAPES__', shapes);
+    await persistQueryClientRestore({ queryClient, ...queryCachePersistOptions });
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    queryClient.clear();
+  });
+
+  it('never leaves a kept part of an answer lost though its answer did not change', async () => {
+    await reopenInNextBuild(shapesWhere('label'));
+    expect(queryClient.getQueryData(meKeys.passkeys())).toStrictEqual(PASSKEYS);
+    expect(queryClient.getQueryState(meKeys.passkeys())?.isInvalidated).toBe(true);
+  });
+
+  it('is read again when its answer changed', async () => {
+    await reopenInNextBuild(shapesWhere('name'));
+    expect(queryClient.getQueryData(meKeys.passkeys())).toBeUndefined();
   });
 });
 
