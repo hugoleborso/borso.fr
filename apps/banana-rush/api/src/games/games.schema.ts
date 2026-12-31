@@ -116,16 +116,23 @@ export const joinCodeParamSchema = z.object({
 });
 
 export const outcomesSchema = z.array(
-  z.object({
-    playerId: z.guid(),
-    bid: z.number().int(),
-    stashBefore: z.number().int(),
-    stashAfter: z.number().int(),
-    crateWon: z.number().int(),
-    tariffPaid: z.number().int(),
-    tariffReceived: z.number().int(),
-    busted: z.boolean(),
-  }),
+  z
+    .object({
+      playerId: z.guid(),
+      bid: z.number().int(),
+      stashBefore: z.number().int(),
+      stashAfter: z.number().int(),
+      crateWon: z.number().int(),
+      tariffPaid: z.number().int(),
+      tariffReceived: z.number().int(),
+      busted: z.boolean(),
+    })
+    .meta({
+      inAnyOrder: {
+        'a round fills or empties a stash': ['stashBefore', 'stashAfter'],
+        'a player pays more or less than he receives': ['tariffPaid', 'tariffReceived'],
+      },
+    }),
 );
 
 export type CreateGameInput = z.infer<typeof createGameSchema>;

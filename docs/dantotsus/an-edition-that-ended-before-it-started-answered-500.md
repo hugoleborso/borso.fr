@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#12'
 fix-commits: [self]
 eradication-kind: check
-eradication-paths: [scripts/quality/check-schema-bounds.ts, scripts/quality/schema-bounds.core.ts, lint-rules/request-schema-in-schema-file.js, lint-rules/no-own-failure-on-caller-values.js, apps/last-loop-lepin/api/src/edition/edition.schema.ts]
+eradication-paths: [scripts/quality/check-schema-bounds.ts, scripts/quality/schema-bounds.core.ts, scripts/quality/schema-bounds-trials.core.ts, lint-rules/request-schema-in-schema-file.js, lint-rules/no-own-failure-on-caller-values.js, apps/last-loop-lepin/api/src/edition/edition.schema.ts]
 time-to-detect: days
 tags: [last-loop-lepin, zod, hono, validation, backend]
 zone: apps/last-loop-lepin/api/src/edition/edition.schema.ts
@@ -71,7 +71,9 @@ the service are our own failure, actually `z.object` reads each field alone and
 accepts two valid dates in either order.* (Machine)
 
 `safeParse` on the schema of `5353b6de1` gives `success: true` for an end before
-the start, and `success: false` for a start with no time (replayed).
+the start, and `success: false` for a start with no time (replayed). The
+repository gave its author no example of the contrary: `git grep -E
+'\.(refine|superRefine)\(' 5353b6de1 -- apps packages` prints nothing.
 
 That the author held this belief is a hypothesis. It predicts every refusal of
 that commit. A refusal has its own class when the schema cannot know it, such as
@@ -114,11 +116,21 @@ request with the saved dates.
 
 A request can no longer carry two bounds without a rule between them, in any
 API. `check-schema-bounds.ts` loads each `.schema.ts` and sends every object its
-two bounds the wrong way round. `request-schema-in-schema-file` refuses a route
-or a tool that reads its request with anything else than a schema those files
-export, so none escapes the check. For a rule that is no pair of bounds,
-`no-own-failure-on-caller-values` refuses a plain `Error` or an `assert` on what
-the caller sent.
+two bounds the wrong way round: two dates, two times, two values of a tuple, or
+two numbers whose names are opposites or differ by one word.
+
+It takes the values it sends from the limits each field declares, so
+`.min(2).max(8)` is tried with 2 and 3, and a year from 2000 with 2000 and 2001.
+When fewer than two of its values enter a field, it could not judge the pair. It
+refuses the schema and asks for two values in `.meta({ examples })`. Two bounds
+whose order is free are named together with their reason, so a field added later
+is asked for. The first version of this check always sent 1 and 15 June 2026,
+and stayed silent on `minPlayers` beside `maxPlayers`.
+
+`request-schema-in-schema-file` refuses a route or a tool that reads its request
+with anything else than a schema those files export, so none escapes the check.
+For a rule that is no pair of bounds, `no-own-failure-on-caller-values` refuses a
+plain `Error` or an `assert` on what the caller sent.
 
 **Reference:** the commit adding this file.
 
@@ -140,6 +152,11 @@ ended before it started, and now answer 400.
 | --- | --- | --- |
 | The reported defect, `.refine` taken off `createEditionInputSchema` | `scripts/quality/check-schema-bounds.ts` | refused |
 | names two dates no rule orders, the line of 12 May | `scripts/quality/schema-bounds.core.test.ts` | refused |
+| `minPlayers` beside `maxPlayers` in `createGameSchema` of Banana Rush, both from 2 to 8 | `scripts/quality/check-schema-bounds.ts` | refused |
+| `startYear` and `endYear` from 2000 in a schema of Pragma | `scripts/quality/check-schema-bounds.ts` | refused |
+| two dates of Talos named `from` and `to` | `scripts/quality/check-schema-bounds.ts` | refused |
+| names two bounds none of its values enter, with or without a rule | `scripts/quality/schema-bounds.core.test.ts` | refused |
+| names the two bounds of a tuple, dates or numbers, until a rule orders them | `scripts/quality/schema-bounds.core.test.ts` | refused |
 | two bounds written inside the route | `lint-rules/request-schema-in-schema-file.test.js` | refused |
 | two bounds written above the route, as statusUpdateSchema on 12 May | `lint-rules/request-schema-in-schema-file.test.js` | refused |
 | a schema imported from a file the check does not load | `lint-rules/request-schema-in-schema-file.test.js` | refused |
@@ -147,5 +164,6 @@ ended before it started, and now answer 400.
 | a validator beside a schema the file keeps for itself | `lint-rules/request-schema-in-schema-file.test.js` | refused |
 | a body read with no schema | `lint-rules/request-schema-in-schema-file.test.js` | refused |
 | the same check as an assert | `lint-rules/no-own-failure-on-caller-values.test.js` | refused |
-| Two linked numbers whose names are not opposites, such as `arrival` and `departure` in minutes | `scripts/quality/check-schema-bounds.ts` | passes |
+| Two linked numbers whose names share no word and are not opposites, such as `goal` and `reached` | `scripts/quality/check-schema-bounds.ts` | passes |
+| Two free texts that hold dates, with no dated name and no example, such as `booked` and `paid` in `z.string()` | `scripts/quality/check-schema-bounds.ts` | passes |
 | Two bounds in the path of a route, each read with `context.req.param` | `lint-rules/request-schema-in-schema-file.js` | passes |

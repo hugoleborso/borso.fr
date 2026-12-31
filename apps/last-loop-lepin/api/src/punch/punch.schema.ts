@@ -81,14 +81,16 @@ export const catchupPunchInputSchema = z.object({
   loopIndex: z.number().int().positive(),
 });
 
-export const selfPunchInputSchema = z.object({
-  editionSlug: editionSlugSchema,
-  runnerSlug: runnerSlugSchema,
-  clientLat: z.number().min(-MAX_LATITUDE_DEGREES).max(MAX_LATITUDE_DEGREES).nullable(),
-  clientLng: z.number().min(-MAX_LONGITUDE_DEGREES).max(MAX_LONGITUDE_DEGREES).nullable(),
-  clientAccuracyM: z.number().nonnegative().nullable(),
-  ranBySlotIndex: z.number().int().positive().nullable().optional(),
-});
+export const selfPunchInputSchema = z
+  .object({
+    editionSlug: editionSlugSchema,
+    runnerSlug: runnerSlugSchema,
+    clientLat: z.number().min(-MAX_LATITUDE_DEGREES).max(MAX_LATITUDE_DEGREES).nullable(),
+    clientLng: z.number().min(-MAX_LONGITUDE_DEGREES).max(MAX_LONGITUDE_DEGREES).nullable(),
+    clientAccuracyM: z.number().nonnegative().nullable(),
+    ranBySlotIndex: z.number().int().positive().nullable().optional(),
+  })
+  .meta({ inAnyOrder: { 'two coordinates of one place': ['clientLat', 'clientLng'] } });
 
 export const createDidNotFinishInputSchema = z.object({
   editionSlug: editionSlugSchema,

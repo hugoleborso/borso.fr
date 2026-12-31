@@ -105,8 +105,8 @@ export const createEditionInputSchema = editionFieldsSchema
 export type CreateEditionInput = z.infer<typeof createEditionInputSchema>;
 
 const DATES_CHECKED_ONCE_MERGED = {
-  datesInAnyOrder: {
-    endsAt: 'replaceSetupEdition checks the dates once merged with the saved ones',
+  inAnyOrder: {
+    'replaceSetupEdition checks the dates once merged with the saved ones': ['startsAt', 'endsAt'],
   },
 };
 

@@ -130,7 +130,8 @@ const bonusesSchema = z
     skullKingByMermaid: bonusCountSchema(MAXIMUM_BONUS_COUNT.skullKingByMermaid),
     loot: bonusCountSchema(MAXIMUM_BONUS_COUNT.loot),
   })
-  .strict();
+  .strict()
+  .meta({ inAnyOrder: { 'two counts of cards': ['standardFourteen', 'blackFourteen'] } });
 
 export const writeEntrySchema = z
   .object({

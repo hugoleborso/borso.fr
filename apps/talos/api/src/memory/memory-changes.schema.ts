@@ -14,7 +14,11 @@ const TODO_LINE_SEGMENT_PATTERN = /^[^|\r\n]*$/;
 const slugSchema = z.string().min(1).max(MAXIMUM_SLUG_LENGTH);
 const longTextSchema = z.string().max(MAXIMUM_TEXT_BYTES);
 const shortTextSchema = z.string().max(MAXIMUM_SLUG_LENGTH);
-const dateTextSchema = z.string().min(1).max(MAXIMUM_SLUG_LENGTH);
+const dateTextSchema = z
+  .string()
+  .min(1)
+  .max(MAXIMUM_SLUG_LENGTH)
+  .meta({ examples: ['2026-06-15', '2026-07-25'] });
 const decisionLineSchema = z.string().max(MAXIMUM_DECISION_LINE_LENGTH);
 const attributeValueSchema = z.union([z.string(), z.array(z.string())]);
 export const attributesSchema = z.record(z.string(), attributeValueSchema);
@@ -58,9 +62,11 @@ interface DatedLine {
   readonly until?: string | null | undefined;
 }
 
-const LEARNED_ON_IS_FREE = {
-  datesInAnyOrder: { learnedOn: 'the day the line was learned says nothing about its period' },
+const LINE_DATES_IN_ANY_ORDER = {
+  'the day a line was learned or seen says nothing about its start': ['since', 'learnedOn', 'seen'],
+  'nor about its end': ['until', 'learnedOn', 'seen'],
 };
+const PAGES_IN_ANY_ORDER = { 'two pages, not two dates': ['from', 'to'] };
 const PERIOD_REFUSAL = { path: ['until'], message: 'until-before-since' };
 const isDatedLineOrdered = ({ since, until }: DatedLine) =>
   isPeriodOrdered(since ?? '', until ?? '');
@@ -87,7 +93,9 @@ export const changeOperationSchema = z.discriminatedUnion('op', [
     expectedVersion: z.number().int().min(1).optional(),
   }),
   z.object({ op: z.literal('entity.archive'), slug: slugSchema }),
-  z.object({ op: z.literal('entity.rename'), from: slugSchema, to: slugSchema }),
+  z
+    .object({ op: z.literal('entity.rename'), from: slugSchema, to: slugSchema })
+    .meta({ inAnyOrder: PAGES_IN_ANY_ORDER }),
   z.object({
     op: z.literal('alias.add'),
     slug: slugSchema,
@@ -104,7 +112,7 @@ export const changeOperationSchema = z.discriminatedUnion('op', [
       ...datedLineFields,
     })
     .refine(isDatedLineOrdered, PERIOD_REFUSAL)
-    .meta(LEARNED_ON_IS_FREE),
+    .meta({ inAnyOrder: LINE_DATES_IN_ANY_ORDER }),
   z.object({ op: z.literal('fact.close'), ...closingFields }),
   z.object({ op: z.literal('fact.confirm'), ...confirmingFields }),
   z
@@ -116,7 +124,7 @@ export const changeOperationSchema = z.discriminatedUnion('op', [
       ...datedLineFields,
     })
     .refine(isDatedLineOrdered, PERIOD_REFUSAL)
-    .meta(LEARNED_ON_IS_FREE),
+    .meta({ inAnyOrder: { ...LINE_DATES_IN_ANY_ORDER, ...PAGES_IN_ANY_ORDER } }),
   z.object({ op: z.literal('relation.close'), ...closingFields }),
   z.object({ op: z.literal('relation.confirm'), ...confirmingFields }),
   z.object({
@@ -171,9 +179,8 @@ export const changeOperationSchema = z.discriminatedUnion('op', [
       isUniqueInList: z.boolean().optional(),
     })
     .meta({
-      datesInAnyOrder: {
-        dueDate: 'a todo can be late the day it is written',
-        doneOn: 'a todo can be written down after it was done',
+      inAnyOrder: {
+        'a todo can be written down late, or after it was done': ['addedOn', 'dueDate', 'doneOn'],
       },
     }),
   z
@@ -187,7 +194,7 @@ export const changeOperationSchema = z.discriminatedUnion('op', [
       extra: z.array(todoExtraPairSchema).optional(),
       isUniqueInList: z.boolean().optional(),
     })
-    .meta({ datesInAnyOrder: { dueDate: 'a todo is done early or late' } }),
+    .meta({ inAnyOrder: { 'a todo is done early or late': ['dueDate', 'doneOn'] } }),
   z.object({ op: z.literal('todo.remove'), id: shortTextSchema.min(1) }),
   z.object({
     op: z.literal('focus.replace'),
@@ -243,7 +250,9 @@ export const changeOperationSchema = z.discriminatedUnion('op', [
       attributes: attributesSchema.optional(),
       body: longTextSchema,
     })
-    .meta({ datesInAnyOrder: { sentOn: 'a draft can be written down after it was sent' } }),
+    .meta({
+      inAnyOrder: { 'a draft can be written down after it was sent': ['createdOn', 'sentOn'] },
+    }),
   z.object({
     op: z.literal('draft.status'),
     slug: slugSchema,

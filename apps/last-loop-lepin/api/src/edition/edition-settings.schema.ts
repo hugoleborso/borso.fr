@@ -58,30 +58,36 @@ const priceCentsSchema = z.number().int().min(0).max(MAXIMUM_PRICE_CENTS).nullab
 
 const seatCountSchema = z.number().int().min(0).max(MAXIMUM_SEATS_PER_KIND);
 
-export const editionSettingsInputSchema = z.object({
-  organiserEmails: z.array(z.email()).max(MAXIMUM_ORGANISERS),
-  shotgunOpensAt: storedInstantSchema.nullable(),
-  soloSeats: seatCountSchema,
-  relaySeats: seatCountSchema,
-  relayTeamSize: z.number().int().min(MINIMUM_RELAY_TEAM_SIZE).max(MAXIMUM_RELAY_TEAM_SIZE),
-  priceCents: priceCentsSchema,
-  relayPriceCents: priceCentsSchema,
-  payeeIban: z.string().trim().toUpperCase().regex(IBAN_PATTERN).nullable(),
-  weroHandle: z.string().trim().min(1).max(MAXIMUM_WERO_HANDLE_LENGTH).nullable(),
-  whatsappUrl: z
-    .url({ protocol: /^https$/ })
-    .max(MAXIMUM_URL_LENGTH)
-    .nullable(),
-  requiresLicenceOrPps: z.boolean(),
-  stations: stationsColumnSchema
-    .max(MAXIMUM_STATIONS)
-    .refine(hasDistinctStationIds, { message: 'station ids must be distinct' }),
-});
+const SEATS_IN_ANY_ORDER = {
+  inAnyOrder: { 'an edition can hold more relays than solo runners': ['soloSeats', 'relaySeats'] },
+};
+
+export const editionSettingsInputSchema = z
+  .object({
+    organiserEmails: z.array(z.email()).max(MAXIMUM_ORGANISERS),
+    shotgunOpensAt: storedInstantSchema.nullable(),
+    soloSeats: seatCountSchema,
+    relaySeats: seatCountSchema,
+    relayTeamSize: z.number().int().min(MINIMUM_RELAY_TEAM_SIZE).max(MAXIMUM_RELAY_TEAM_SIZE),
+    priceCents: priceCentsSchema,
+    relayPriceCents: priceCentsSchema,
+    payeeIban: z.string().trim().toUpperCase().regex(IBAN_PATTERN).nullable(),
+    weroHandle: z.string().trim().min(1).max(MAXIMUM_WERO_HANDLE_LENGTH).nullable(),
+    whatsappUrl: z
+      .url({ protocol: /^https$/ })
+      .max(MAXIMUM_URL_LENGTH)
+      .nullable(),
+    requiresLicenceOrPps: z.boolean(),
+    stations: stationsColumnSchema
+      .max(MAXIMUM_STATIONS)
+      .refine(hasDistinctStationIds, { message: 'station ids must be distinct' }),
+  })
+  .meta(SEATS_IN_ANY_ORDER);
 
 export type EditionSettingsInput = z.infer<typeof editionSettingsInputSchema>;
 
-export const updateEditionSettingsInputSchema = editionSettingsInputSchema.extend({
-  seen: editionSettingsInputSchema,
-});
+export const updateEditionSettingsInputSchema = editionSettingsInputSchema
+  .extend({ seen: editionSettingsInputSchema })
+  .meta(SEATS_IN_ANY_ORDER);
 
 export type UpdateEditionSettingsInput = z.infer<typeof updateEditionSettingsInputSchema>;
