@@ -121,6 +121,7 @@ function keepSong(queryClient: QueryClient): void {
     id: ROW_ID,
     title: 'Naima',
     artist: 'John Coltrane',
+    deezerAlbumId: null,
     status: 'ready',
     notes: '',
     structureNotes: '',

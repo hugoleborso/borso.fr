@@ -250,6 +250,45 @@ describe('changeOperationSchema', () => {
     ).toBe(false);
   });
 
+  describe('a line or a proposal with a start and an end', () => {
+    const fact = { op: 'fact.add', slug: 'personnes/alice', value: 'Acme' };
+    const relation = { op: 'relation.add', from: 'moi', verb: 'connait', to: 'personnes/alice' };
+    const proposal = {
+      op: 'proposal.upsert',
+      slug: 'propositions/x',
+      category: 'outil',
+      status: 'ouverte',
+      title: 'Relire',
+      priority: 'haute',
+      body: '',
+    };
+
+    it.each([
+      [fact, { since: '2026-07-25', until: '2026-06-15' }, 'until', 'until-before-since'],
+      [relation, { since: '2026-07-25', until: '2026-06-15' }, 'until', 'until-before-since'],
+      [
+        proposal,
+        { createdOn: '2026-07-25', expiresOn: '2026-06-15' },
+        'expiresOn',
+        'expires-before-created',
+      ],
+    ])('refuses %j when it ends first', (operation, period, field, message) => {
+      const read = changeOperationSchema.safeParse({ ...operation, ...period });
+      expect(read.error?.issues).toMatchObject([{ path: [field], message }]);
+    });
+
+    it.each([
+      [fact, {}],
+      [fact, { since: '2026-06-15', until: null }],
+      [relation, { since: null, until: '2026-06-15' }],
+      [relation, { since: '2026-06-15', until: '2026-07-25' }],
+      [proposal, { createdOn: '2026-06-15' }],
+      [proposal, { createdOn: '2026-06-15', expiresOn: '2026-07-25' }],
+    ])('takes %j over %j', (operation, period) => {
+      expect(changeOperationSchema.safeParse({ ...operation, ...period }).success).toBe(true);
+    });
+  });
+
   it('lets a todo update clear the due date with null', () => {
     const cleared: ChangeOperation = { op: 'todo.update', id: 'a1b2c3d4e5', dueDate: null };
     expect(changeOperationSchema.parse(cleared)).toEqual(cleared);
