@@ -96,6 +96,8 @@ and put every screen of one check in one file.
 Sign in with a `fetch` in an `eval` step. The form brings the Save Password
 prompt of iOS, which hides the page until `press Not Now`.
 
+No step scrolls by finger, so a bounce past the edge of the page cannot be played.
+
 `eval` returns a value and does not wait for a promise. Store the answer on
 `window`, add a `pause`, and read it with a second `eval`.
 
