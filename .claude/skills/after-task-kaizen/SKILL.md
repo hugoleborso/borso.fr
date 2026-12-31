@@ -35,7 +35,7 @@ It ends in one of two ways:
 - `ready-for-the-operator`, with the last commit, one `kaizen.json` per group with its own commit, and the groups set aside in `stuck`. Bring the commit onto the branch with `git merge --ff-only`.
 - `stopped`, when no group is left or an agent gave no answer. Run it again with `resumeFromRunId`, which keeps the work done. When the script changed since, pass the `groups` of its journal instead, with `isWritten` where a piece stands in `workDir`, and `refused` where its challenge is known. Pass one group at a time when the operator watches the tokens: a group costs four agents, six when the tester refuses once.
 
-A group is set aside when the tester refuses it twice, and never holds the others back. Once they are shown, rename the session « [Bloqué] <reason> », and tell him which checkpoint broke and what each round answered. It is a defect of the workflow, so a friction of the next kaizen.
+A group is set aside when the tester refuses it twice, and never holds the others back. Once they are shown, rename the session « [Bloqué] <reason> », and tell him which checkpoint broke and what each build answered. It is a defect of the workflow, so a friction of the next kaizen.
 
 A solution as large as a feature is routed with `/route`, for every application.
 
@@ -51,9 +51,9 @@ Fill [`template.md`](./template.md) as the body, titled `docs: lessons from PR #
 
 ## 4. Show him the strategic ones only
 
-The others ship, then archive this session with no message. A kaizen is strategic when it changes a screen, how several applications are organised, or a rule he set, can lose production data, treats a root that came back, or adds a question, a wait or a CI run. Publish that one as a private artifact, per [`page.md`](./page.md).
+The others ship, then archive this session with no message. A kaizen is strategic when it changes a screen, how several applications are organised, or a rule he set, can lose production data, treats a root that came back, or adds a question, a wait or a CI run. Publish each subject as a private artifact of its own, as soon as it is ready, per [`page.md`](./page.md).
 
-The last message is the link, with no question.
+The message is the link, with no question.
 
 - **He challenges.** Each of his comments is a friction, in his words. Run them through the workflow again, then update the page.
 - **He validates.** Schedule the `check` of each `kaizen.json` with `create_trigger`, `afterDays` from the merge, then merge. A check that misses its figure is a friction too.

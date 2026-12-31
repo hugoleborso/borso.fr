@@ -116,3 +116,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-30 18:29] `main` the model sentence of the rule on clear sentences, « BoardStage rend sa hauteur à chaque bandeau ajouté », was itself unclear to the operator (where: .claude/skills/humanizer/PROVENANCE.md:14)
 - [2026-12-31 07:19] `main` The operator refused a causal chain that told the events of a day: three of its six « parce que » were false. (where: .claude/skills/dantotsu/stations.md:16)
 - [2026-12-31 07:48] `main` The operator called a new rule of S4 overfit: it was written from one dantotsu read on Notion. (where: .claude/skills/dantotsu/stations.md S4)
+- [2026-12-31 08:57] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash cd /home/user/borso.fr; export PATH=/opt/node24/bin:$PATH; S=/tmp/claude-0/s/627489111054/scratchpad … ude/skills/dantotsu/stations.md .claude/skills/after-task-kaizen/page.md docs/dantotsus/_template.md)

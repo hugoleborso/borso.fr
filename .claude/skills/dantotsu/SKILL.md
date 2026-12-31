@@ -31,19 +31,19 @@ Copy the [template](../../../docs/dantotsus/_template.md) to `docs/dantotsus/<sl
 **Causal chain.** The drawing `standard.md` describes, as nested bullets.
 
 - « Parce que » is true between every two nodes. A chain is causes, never a succession of events.
-- Each node is a state someone observed, actual beside expected, under its concrete name.
+- Each node is a state someone observed, with its real code, actual beside expected, under its concrete name.
 - The root cause is the last node, and the eradication treats that one.
 - The line of defect, when one exists, is quoted mid-chain. The chain goes on below it to the way we work. « V8 stores integer keys slowly » was too low for a red `main`: 28 pushes had landed on it. « The schema refuses 129 characters » was too low for a wrong message: a business decision lived outside the pure functions.
 
-**Root cause of occurrence.** *Thought ___, actually ___*, proven by a replay or a quoted source. Then ask once more which exemption, copy, step or earlier fix made that belief safe to hold.
+**Root cause of occurrence.** *Thought ___, actually ___*, proven by a replay or a quoted source. Knowing the « actually », its author writes the right code the first time.
 
 **Detection failure causes.** The specific reason each layer missed it, in firing order. "There was no test" is pushed to why.
 
 **Options.** Three or more, one read where it ships and one that only deletes. Each was run on the defect and on harder cases.
 
-**Countermeasure.** The minimal change that restores the behaviour, on the same rule as the eradication.
+**Countermeasure.** The minimal change that repairs this occurrence, on the same rule as the eradication.
 
-**Eradication.** It changes how the thing is made.
+**Eradication.** It changes how the thing is made, and it is radical. With the same false idea, the next author cannot write the defect in any application.
 
 - Delete the exemption, copy or step that let the defect in, then make the right line the easiest to write, on the ladder of [`docs/dantotsus/README.md`](../../../docs/dantotsus/README.md). An edit to a document is `knowledge`.
 - A check is inspection and stock. It ships only when no structure holds the way, and it replaces another. A command nobody is made to run holds nothing. Neither does a list kept by hand.

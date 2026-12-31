@@ -1,6 +1,6 @@
 # The kaizen page
 
-The operator reads it to learn how his software fails and to accept or challenge what you propose. One command builds it from the pieces the workflow accepted:
+The operator reads it to learn how his software fails and to accept or challenge what you propose. Each subject has its own page, shown as soon as its test passes. One command builds it:
 
 ```bash
 pnpm exec tsx scripts/kaizen/kaizen-page.ts build <page.html> "<subject>" "<state>" <kaizen.json>...
@@ -13,7 +13,7 @@ A title is the gap to the standard in his words, « Archipel : le plateau fait 7
 | Tab | What it holds |
 | --- | --- |
 | Problème | What he saw beside what he should have seen, the difference framed by `mark`, then his gestures and the figures |
-| Cause | The root, as thought and actually, then the gesture that reproduces it. The chain under them goes from what he saw down to the root, repeated as its last link, each point with its real code, the value obtained and the value expected |
+| Cause | The root, as thought and actually, then the gesture that reproduces it. The chain under them goes from what he saw down to the root, repeated as its last link, each point with its real code, the value obtained and the value expected. A disagreement left with the challenger stands under the root, for him to settle |
 | Correction | What repairs this occurrence: the diff, then the same screen before and after |
 | Éradication | Why the next one cannot be written: what disappears, its diff, the defect written again elsewhere and refused, the similar cases, the figure to check later |
 | Changements visibles | Each screen that changes, before and after |

@@ -27,9 +27,16 @@ and who measured them.
 
 ## Causal chain
 
-- <What the user saw>
-  - because <the state of the code that makes it happen, with its value>
-    - because <the cause of that one, through the faulty line, down to the root cause>
+- <What the user saw, with its measure>
+  - because <the state of the code that makes it happen, its value instead of the expected one>
+
+    ```ts
+    <the faulty line, as it was>
+    ```
+
+    - because <why it was written so, down to the false idea of its author>
+
+**Trigger.** <The gestures, and the command that replays them.>
 
 ## Root cause of occurrence
 
@@ -52,11 +59,11 @@ is. Each one was built and run on the defect and on harder cases.>
 
 ## Countermeasure
 
-<The minimal change, and how it was verified.>
+<The minimal change that repairs this occurrence, and how it was verified.>
 
 ## Eradication
 
-<What is gone, or what makes the class impossible or refused.>
+<What is gone or refused, so that the next author with the same false idea cannot write the defect in any application.>
 
 **Reference:** commit [`<sha>`](url), or "the commit adding this file" for `fix-commits: [self]`. Its pull request is the one `git log` names, never a number guessed before it opens.
 
