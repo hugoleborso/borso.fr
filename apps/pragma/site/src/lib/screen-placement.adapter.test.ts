@@ -140,6 +140,25 @@ describe('watchScreenPlacement', () => {
     expect(report).not.toHaveBeenCalled();
   });
 
+  it('reports a tab bar still out of place once the bounce ends', () => {
+    const area = visibleArea(SCREEN_HEIGHT);
+    mountTabBar(644, 700);
+    watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
+
+    Object.assign(area, { offsetTop: 38, pageTop: 38 });
+    area.dispatchEvent(new Event('scroll'));
+    vi.advanceTimersByTime(SETTLE_DELAY_MS);
+    expect(report).not.toHaveBeenCalled();
+    Object.assign(area, { offsetTop: 0, pageTop: 0 });
+    area.dispatchEvent(new Event('scroll'));
+    vi.advanceTimersByTime(SETTLE_DELAY_MS);
+
+    expect(report).toHaveBeenCalledExactlyOnceWith(
+      'tab-bar-off-visible-bottom',
+      expect.objectContaining({ element: { top: 644, bottom: 700 } }),
+    );
+  });
+
   it('reports nothing for a field in sight on an iPhone scrolled over its keyboard', () => {
     const area = visibleArea(379);
     placeDocumentAt(-255);

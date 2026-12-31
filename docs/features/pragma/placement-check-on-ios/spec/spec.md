@@ -33,3 +33,4 @@ The go is the standing order of the scheduled run « Main propre et Sentry », w
 ## Out of scope
 
 - Why a phone shows a visible area of keyboard height with no field focused, as in `01d35a63`. The event cannot tell a keyboard closing from a value iOS left behind.
+- A phone that keeps an `offsetTop` past its edge with no keyboard and no further scroll. The check stays silent there until the next scroll, resize or focus.
