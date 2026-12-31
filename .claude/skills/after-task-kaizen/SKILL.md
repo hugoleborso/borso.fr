@@ -32,10 +32,10 @@ Each row becomes a friction, `{ id, what, source }`: what was seen and where, ne
 
 It ends in one of two ways:
 
-- `ready-for-the-operator`, with the commit, one `kaizen.json` per group and the groups set aside in `stuck`. Bring the commit onto the branch with `git merge --ff-only`.
-- `stopped`, when no group is left or an agent gave no answer. Run it again with `resumeFromRunId`, which keeps the work done. When the script changed since, pass the `groups` of its journal instead, with `isWritten` where a piece stands in `workDir`.
+- `ready-for-the-operator`, with the last commit, one `kaizen.json` per group with its own commit, and the groups set aside in `stuck`. Bring the commit onto the branch with `git merge --ff-only`.
+- `stopped`, when no group is left or an agent gave no answer. Run it again with `resumeFromRunId`, which keeps the work done. When the script changed since, pass the `groups` of its journal instead, with `isWritten` where a piece stands in `workDir`, and `refused` where its challenge is known. Pass one group at a time when the operator watches the tokens: a group costs four agents, six when the tester refuses once.
 
-A group is set aside at its third refusal, and never holds the others back. Once they are shown, rename the session « [Bloqué] <reason> », and tell him which checkpoint broke and what each round answered. It is a defect of the workflow, so a friction of the next kaizen.
+A group is set aside when the tester refuses it twice, and never holds the others back. Once they are shown, rename the session « [Bloqué] <reason> », and tell him which checkpoint broke and what each round answered. It is a defect of the workflow, so a friction of the next kaizen.
 
 A solution as large as a feature is routed with `/route`, for every application.
 

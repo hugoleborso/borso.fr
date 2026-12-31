@@ -198,6 +198,13 @@ describe('the page of the kaizens', () => {
     expect(after).not.toContain('parce que');
   });
 
+  it('shows each disagreement left with the challenger, right under the root', () => {
+    expect(render(parse({ disagreements: ['C2 : `run.log` dit autre chose.'] }))).toContain(
+      '</div><h4 class="bad">Désaccord avec le relecteur, à trancher</h4><ul class="items"><li>C2 : <code>run.log</code> dit autre chose.</li></ul><h4>Pour reproduire',
+    );
+    expect(render(parse())).not.toContain('Désaccord');
+  });
+
   it('keeps the spaces of a French quotation and the signs of the code', () => {
     const html = render(parse({ title: '« a » & "b"' }));
     expect(html).toContain('«\u00A0a\u00A0» &amp; &quot;b&quot;');

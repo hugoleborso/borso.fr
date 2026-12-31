@@ -99,6 +99,16 @@ export const lastLoopLepinManifest: ArchitectureManifest = {
       access: 'credential',
     },
     {
+      id: 'browser-scroll',
+      icon: '📜',
+      name: 'Element scrolling',
+      technology: 'Browser scroll API',
+      description:
+        'Read at start-up for how far iOS slides the page, so the elements pinned to the screen do not slide with it.',
+      boundary: 'browser-platform',
+      access: 'open',
+    },
+    {
       id: 'browser-local-storage',
       icon: '💾',
       name: 'localStorage',

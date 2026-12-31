@@ -12,19 +12,21 @@ of each agent, and the outcomes.
 
 [`kaizen.js`](./kaizen.js) takes frictions to tested solutions. One agent groups
 them and another corrects the groups. Each group then has one agent for its
-causes and its solutions, and one challenger. One agent implements every
-accepted solution, and another tests them.
+causes and its solutions, and one challenger, all groups at once. The solutions
+are then built one after the other. One agent answers the challenge and builds,
+and another tests.
 [`stations.md`](../skills/dantotsu/stations.md) numbers the checkpoints each
 challenge grades.
 
 - The challenger answers every checkpoint, because the schema requires each
-  number. A broken causal chain sends back the chain alone, and a
-  wrong fact goes with the piece to be put right without a refusal.
-- The tester sends a solution back to its implementation or to its cause.
+  number. A broken causal chain hides what it says of the solution, and a
+  wrong fact goes with the piece to be put right.
+- One challenge and one correction. What the author still refuses to change is a
+  disagreement, which the page shows the operator.
+- One repair after the tester refuses. A solution refused twice leaves no commit.
 - An analyst who finds two causes keeps one and hands the other frictions to a
   new analyst.
-- The third refusal sets one group aside, with its reason in `stuck`. The other
-  groups go on to the end.
+- A group set aside goes in `stuck` with its reason. The others go on to the end.
 
 `scripts/kaizen-workflow.test.ts` replays its order.
 

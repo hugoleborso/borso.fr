@@ -60,6 +60,7 @@ export const kaizenSchema = z.strictObject({
     proof: prose,
     source: words,
   }),
+  disagreements: z.array(prose).default([]),
   detection: z.array(z.strictObject({ layer: prose, reason: prose })).min(1),
   options: z
     .array(z.strictObject({ name: prose, seenAt: words, result: prose }))
@@ -222,14 +223,18 @@ function renderImpact({ kaizen, sources }: SourcedKaizen): string {
 }
 
 function renderCause({ kaizen, sources }: SourcedKaizen): string {
-  const { root, chain, trigger, detection } = kaizen;
+  const { root, chain, trigger, detection, disagreements } = kaizen;
+  const toSettle =
+    disagreements.length === 0
+      ? ''
+      : `<h4 class="bad">Désaccord avec le relecteur, à trancher</h4>${renderList(disagreements.map((one) => `<li>${renderText(one)}</li>`))}`;
   const why = '<div class="up">↑ parce que</div>';
   const rows = chain.map(
     (row) =>
       `<div class="row-of">${row.map((point) => renderPoint(point, sources)).join('')}</div>`,
   );
   const cause = `<div class="root"><h4>Cause racine</h4><p><b>On croyait</b><br>${renderText(root.thought)}</p><p><b>En fait</b><br>${renderText(root.actually)}</p></div>`;
-  return `${cause}<h4>Pour reproduire</h4><p>${renderText(trigger.says)}</p><p class="with">Se rejoue avec ${renderText(trigger.replay)}</p><h4>La chaîne causale</h4><div class="node"><b>${renderText(kaizen.impact.seen.says)}</b></div>${why}${rows.join(why)}${why}${cause}<details><summary>La preuve</summary><p>${renderText(root.proof)}</p><p class="with">${renderText(root.source)}</p></details><h4>Pourquoi personne ne l’a vu</h4>${renderList(detection.map(({ layer, reason }) => renderItem(layer, reason)))}`;
+  return `${cause}${toSettle}<h4>Pour reproduire</h4><p>${renderText(trigger.says)}</p><p class="with">Se rejoue avec ${renderText(trigger.replay)}</p><h4>La chaîne causale</h4><div class="node"><b>${renderText(kaizen.impact.seen.says)}</b></div>${why}${rows.join(why)}${why}${cause}<details><summary>La preuve</summary><p>${renderText(root.proof)}</p><p class="with">${renderText(root.source)}</p></details><h4>Pourquoi personne ne l’a vu</h4>${renderList(detection.map(({ layer, reason }) => renderItem(layer, reason)))}`;
 }
 
 function renderCorrection({ kaizen, sources }: SourcedKaizen): string {
