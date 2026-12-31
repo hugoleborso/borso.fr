@@ -34,7 +34,9 @@ writing on a closed connection.** The new connection reads the schema when it
 opens, and every later attempt returns to it by construction. The transaction
 stays the library's. The client an application receives holds `unsafe`, `begin`,
 `options` and `end` alone, because every other way postgres.js sends a statement
-leaves through the pool without that retry.
+leaves through the pool without that retry. A transaction is judged on the first
+refusal the database gave it, before its commit, and never on what the work of
+the application makes of that refusal.
 
 ## Consequences
 
@@ -47,6 +49,8 @@ leaves through the pool without that retry.
 - `-` The guard repairs a defect of the library. It goes away with postgres.js 4.
 - `-` An application writes no tagged template of postgres.js. It writes its SQL
   through Drizzle's `sql`, or `unsafe`.
+- `-` The work of a refused transaction runs again even when it handled the error,
+  so what it does outside the transaction happens twice.
 - `~` A write that lost to another write (`OC000`) keeps its waits and the pool.
 
 ## Alternatives considered

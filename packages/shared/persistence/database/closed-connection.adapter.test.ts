@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { sendingNothingOnClosedConnections } from './closed-connection.adapter';
+import { isConflictAbort } from './conflict-abort.core';
 
 const CLOSED = new Error('write CONNECTION_CLOSED');
+const OUTDATED = Object.assign(new Error('schema has been updated (OC001)'), { code: '40001' });
+const ABORTED = Object.assign(new Error('current transaction is aborted'), { code: '25P02' });
 
 type Work = (transaction: FakeTransaction) => unknown;
 
@@ -18,10 +21,12 @@ async function letEverythingSettle(): Promise<void> {
 function openFakeClient() {
   const sent: string[] = [];
   const endings: ((reason: Error) => void)[] = [];
+  let isAborted = false;
   const scope = async (work: Work, ending: string, undoing: string): Promise<unknown> => {
     try {
       const answer = await work(transaction);
       sent.push(ending);
+      await letEverythingSettle();
       return answer;
     } catch (error) {
       sent.push(undoing);
@@ -33,6 +38,11 @@ function openFakeClient() {
     unsafe: async (statement) => {
       sent.push(statement);
       await letEverythingSettle();
+      if (isAborted) throw ABORTED;
+      if (statement === 'outdated') {
+        isAborted = true;
+        throw OUTDATED;
+      }
       if (statement === 'refused') throw new Error('refused by a rule');
       if (statement === 'closed') {
         setImmediate(() => {
@@ -125,6 +135,52 @@ describe('sendingNothingOnClosedConnections', () => {
     });
 
     expect(sent).toStrictEqual(['begin read write', 'refused', 'rollback to', 'b', 'commit']);
+  });
+
+  it.each([
+    [
+      'is sent again by its author',
+      async ({ unsafe }: FakeTransaction) =>
+        await unsafe('outdated').catch(async () => await unsafe('again')),
+    ],
+    [
+      'is hidden by another error',
+      async ({ unsafe }: FakeTransaction) =>
+        await unsafe('outdated').catch(() => {
+          throw new Error('game-not-found');
+        }),
+    ],
+    [
+      'is swallowed',
+      async ({ unsafe }: FakeTransaction) => await unsafe('outdated').catch(() => 'swallowed'),
+    ],
+    [
+      'is swallowed around a nested part',
+      async ({ savepoint }: FakeTransaction) =>
+        await savepoint('nested', async ({ unsafe }) => await unsafe('outdated')).catch(() => null),
+    ],
+  ])('rolls back with the first refusal when it %s, and never commits', async (_name, work) => {
+    const { client, sent } = openFakeClient();
+
+    await expect(client.begin('read write', work)).rejects.toBe(OUTDATED);
+
+    expect(sent.at(-1)).toBe('rollback');
+    expect(sent).not.toContain('commit');
+  });
+
+  it('fails a transaction whose refused statement nobody awaited, with an error no retry runs again', async () => {
+    const { client } = openFakeClient();
+
+    const running = client.begin('read write', async ({ unsafe }) => {
+      void unsafe('outdated');
+      await Promise.resolve();
+    });
+
+    const failure: unknown = await running.catch((error: unknown) => error);
+    expect(failure).toEqual(
+      new Error('a statement nobody awaited was refused, so its transaction may have kept nothing'),
+    );
+    expect(isConflictAbort(failure)).toBe(false);
   });
 
   it.each([

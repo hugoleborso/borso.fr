@@ -46,11 +46,7 @@ export function isConflictAbort(error: unknown): boolean {
 export function isConnectionOutdated(error: unknown): boolean {
   if (readErrorCode(error) === OUTDATED_CONNECTION_CODE) return true;
   const withMessage = messageSchema.safeParse(error);
-  if (withMessage.success && OUTDATED_CONNECTION_IN_MESSAGE.test(withMessage.data.message)) {
-    return true;
-  }
-  const withCause = causeSchema.safeParse(error);
-  return withCause.success && isConnectionOutdated(withCause.data.cause);
+  return withMessage.success && OUTDATED_CONNECTION_IN_MESSAGE.test(withMessage.data.message);
 }
 
 export function isWorthRetrying(error: unknown, attempt: number): boolean {

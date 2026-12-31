@@ -2,13 +2,20 @@
  * @DependsOnExternal postgres.js
  */
 
-type StatementRunner = (...statement: never[]) => unknown;
+import { isConflictAbort } from './conflict-abort.core';
+
+type StatementRunner = (...statement: never[]) => Promise<unknown>;
 type Work = (transaction: OpenTransaction) => unknown;
 type WorkRunner = (...optionsThenWork: (string | Work)[]) => Promise<unknown>;
 
 interface OpenTransaction {
   readonly unsafe: StatementRunner;
   readonly savepoint: WorkRunner;
+}
+
+interface TransactionState {
+  readonly end: AbortController;
+  readonly failures: Error[];
 }
 
 async function waitForConnectionEvents(): Promise<void> {
@@ -19,42 +26,60 @@ async function leaveUnanswered(): Promise<never> {
   return await new Promise<never>(() => undefined);
 }
 
-function stoppingWithItsConnection(work: Work, end: AbortSignal): Work {
+function noteFailureWithoutStarting(statement: Promise<unknown>, failures: Error[]): void {
+  void Promise.prototype.then.call(statement, undefined, (error: Error) => {
+    failures.push(error);
+  });
+}
+
+function throwFirstRefusal(failures: readonly Error[]): void {
+  const refusal = failures.find(isConflictAbort);
+  if (refusal !== undefined) throw refusal;
+}
+
+function endingWithItsConnectionOrItsRefusal(work: Work, state: TransactionState): Work {
   return async (transaction) => {
     try {
-      return await work(refusingAfterTheEnd(transaction, end));
+      return await work(watchingItsStatements(transaction, state));
     } finally {
       await waitForConnectionEvents();
-      if (end.aborted) await leaveUnanswered();
+      if (state.end.signal.aborted) await leaveUnanswered();
+      throwFirstRefusal(state.failures);
     }
   };
 }
 
 function guardingItsWork(
   optionsThenWork: Parameters<WorkRunner>,
-  end: AbortSignal,
+  state: TransactionState,
 ): Parameters<WorkRunner> {
   return optionsThenWork.map((given) =>
-    typeof given === 'function' ? stoppingWithItsConnection(given, end) : given,
+    typeof given === 'function' ? endingWithItsConnectionOrItsRefusal(given, state) : given,
   );
 }
 
-function refusingAfterTheEnd(transaction: OpenTransaction, end: AbortSignal): OpenTransaction {
+function watchingItsStatements(
+  transaction: OpenTransaction,
+  state: TransactionState,
+): OpenTransaction {
   const refuseOnceEnded = (): void => {
-    if (end.aborted) throw new Error('this transaction has ended, so it sends nothing');
+    if (state.end.signal.aborted)
+      throw new Error('this transaction has ended, so it sends nothing');
   };
   return new Proxy(transaction, {
     get(target, property): unknown {
       if (property === 'unsafe') {
-        return (...statement: Parameters<StatementRunner>) => {
+        return (...parameters: Parameters<StatementRunner>) => {
           refuseOnceEnded();
-          return target.unsafe(...statement);
+          const statement = target.unsafe(...parameters);
+          noteFailureWithoutStarting(statement, state.failures);
+          return statement;
         };
       }
       if (property === 'savepoint') {
         return async (...nested: Parameters<WorkRunner>) => {
           refuseOnceEnded();
-          return await target.savepoint(...guardingItsWork(nested, end));
+          return await target.savepoint(...guardingItsWork(nested, state));
         };
       }
       return undefined;
@@ -73,16 +98,21 @@ export function sendingNothingOnClosedConnections<
     get(target, property, receiver): unknown {
       if (property !== 'begin') return Reflect.get(target, property, receiver);
       return async (...transaction: Parameters<WorkRunner>) => {
-        const end = new AbortController();
+        const state = { end: new AbortController(), failures: [] };
         try {
           const answer: unknown = await Reflect.apply(
             target.begin,
             target,
-            guardingItsWork(transaction, end.signal),
+            guardingItsWork(transaction, state),
           );
+          if (state.failures.some(isConflictAbort)) {
+            throw new Error(
+              'a statement nobody awaited was refused, so its transaction may have kept nothing',
+            );
+          }
           return answer;
         } finally {
-          end.abort();
+          state.end.abort();
         }
       };
     },

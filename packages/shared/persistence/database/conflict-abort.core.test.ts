@@ -46,14 +46,13 @@ describe('isConflictAbort', () => {
 });
 
 describe('isConnectionOutdated', () => {
-  it('reads a refusal for a schema change, by its code, its message or the error it was wrapped around', () => {
+  it('reads a refusal for a schema change, by its code or its message', () => {
     const refusal = {
       code: '40001',
       message: 'schema has been updated by another transaction (OC001)',
     };
     expect(isConnectionOutdated(refusal)).toBe(true);
     expect(isConnectionOutdated({ code: 'OC001' })).toBe(true);
-    expect(isConnectionOutdated({ message: 'Failed query: select 1', cause: refusal })).toBe(true);
   });
 
   it('leaves a write that lost to another write, and any other failure, to their own rule', () => {
@@ -63,7 +62,7 @@ describe('isConnectionOutdated', () => {
         message: 'change conflicts with another transaction (OC000)',
       }),
     ).toBe(false);
-    expect(isConnectionOutdated({ cause: { code: 'OC000' } })).toBe(false);
+    expect(isConnectionOutdated({ code: 'OC000' })).toBe(false);
     expect(isConnectionOutdated({ message: 'syntax error at or near "OC001"' })).toBe(false);
     expect(isConnectionOutdated('OC001')).toBe(false);
   });

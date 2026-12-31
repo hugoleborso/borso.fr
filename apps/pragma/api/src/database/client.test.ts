@@ -37,6 +37,23 @@ describe('a pool whose every connection missed a schema change (back-e2e)', () =
     expect(rows[0]).toEqual({ answer: 1 });
   });
 
+  it('commits a transaction whose author sends the refused statement again', async () => {
+    const rows = await getDatabase().transaction(async (transaction) => {
+      const read = async () => await transaction.execute(sql.raw(READ_AS_DSQL));
+      return await read().catch(read);
+    });
+    expect(rows[0]).toEqual({ answer: 1 });
+  });
+
+  it('starts no statement of a transaction that nobody awaits', async () => {
+    const answer = await getDatabase().$client.begin('read only', async (transaction) => {
+      void transaction.unsafe('not a statement');
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      return 'committed';
+    });
+    expect(answer).toBe('committed');
+  });
+
   it('fails only the request whose connection the database closes, and answers the next ones', async () => {
     const database = getDatabase();
 
