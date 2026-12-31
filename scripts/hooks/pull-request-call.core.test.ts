@@ -36,7 +36,10 @@ const CREATE = {
   repo: '{repo}',
   head: '',
   base: '',
-  title: null,
+  title: {
+    unreadable:
+      'the call names no title, and this hook cannot read the one gh would take from the commits; pass it as --title',
+  },
   body: null,
 } as const;
 

@@ -1,5 +1,5 @@
 // @FollowsBlueprint utils-pure-module
-import { measureIssueRange } from '../../quality/sentry-issue-numbers.core.ts';
+import { listForgottenIssues } from '../../quality/sentry-issue-numbers.core.ts';
 import { isCallTo } from '../agent-actions.core.ts';
 import { type Check, type HookWorld, PASS, refuse, type Verdict } from '../check.core.ts';
 import { locatePullRequestCall, ON_PULL_REQUEST_CALLS } from '../pull-request-call.core.ts';
@@ -14,35 +14,44 @@ const LATEST_STATUS =
   /\b(?:auto_)?set_(resolved\w*|unresolved|regression|ignored|escalating|ongoing)/u;
 const RESOLVED = /^resolved(?!_in_pull_request)/u;
 const NO_SUCH_ISSUE = /\b404\b|not found|does not exist/iu;
+const EVERY_ISSUE = { query: '', sort: 'new', period: '90d' };
 const OPEN_REPORTS =
   "SELECT left(id::text, 8) AS id FROM improvement WHERE status NOT IN ('shipped', 'declined')";
 const REPORT = /^\{"id":"([0-9a-f]{8})"\}$/gmu;
 
 interface SentryAnswers {
   readonly statuses: ReadonlyMap<string, 'closed' | 'open'>;
-  readonly missing: ReadonlySet<string>;
+  readonly erased: ReadonlySet<string>;
+  readonly newest: readonly string[] | null;
 }
 
 function readIssue({ input: { issueId, issueUrl }, answer }: ToolCall): string {
   return String(ISSUE.exec(`${String(issueId)} ${String(issueUrl)} ${answer}`.toUpperCase())?.[0]);
 }
 
+function isEveryIssue({ input }: ToolCall): boolean {
+  return Object.entries(EVERY_ISSUE).every(([field, value]) => input[field] === value);
+}
+
 function readSentryAnswers(transcript: string): SentryAnswers {
   const statuses = new Map<string, 'closed' | 'open'>();
-  const missing = new Set<string>();
+  const erased = new Set<string>();
+  let newest: readonly string[] | null = null;
   for (const call of listToolCalls(readRows(transcript))) {
+    if (isCallTo('list Sentry issues', call.name) && !call.hasFailed && isEveryIssue(call))
+      newest = ISSUE.exec(call.answer) ?? [];
     const isReading = isCallTo('read a Sentry issue', call.name);
     if (!isReading && !isCallTo('close a Sentry issue', call.name)) continue;
     const issue = readIssue(call);
     if (call.hasFailed) {
-      if (isReading && NO_SUCH_ISSUE.test(call.answer)) missing.add(issue);
+      if (isReading && NO_SUCH_ISSUE.test(call.answer)) erased.add(issue);
       continue;
     }
     const status = isReading ? LATEST_STATUS.exec(call.answer)?.[1] : call.input['status'];
     if (!isReading && status === undefined) continue;
     statuses.set(issue, RESOLVED.test(String(status)) ? 'closed' : 'open');
   }
-  return { statuses, missing };
+  return { statuses, erased, newest };
 }
 
 function findOpenReports(world: HookWorld): readonly string[] | null {
@@ -53,13 +62,15 @@ function findOpenReports(world: HookWorld): readonly string[] | null {
 
 function listFaults(
   rows: ReadonlyMap<string, string>,
-  { statuses, missing }: SentryAnswers,
+  { statuses, erased, newest }: SentryAnswers,
   reports: readonly string[] | null,
 ): readonly string[] {
   const issues = [...rows.keys()].filter((record) => ISSUE.test(record));
   if (issues.length === 0) return ['no Sentry issue has a row.'];
-  const { forgotten, last, next } = measureIssueRange(issues);
-  const unjudged = [...forgotten, ...(reports ?? []).filter((report) => !rows.has(report))];
+  const unjudged = [
+    ...listForgottenIssues(issues, newest ?? []).filter((issue) => !erased.has(issue)),
+    ...(reports ?? []).filter((report) => !rows.has(report)),
+  ];
   const stillOpen = [...rows]
     .filter(([, status]) => status !== 'open')
     .map(([record]) => record)
@@ -67,11 +78,11 @@ function listFaults(
       ISSUE.test(record) ? statuses.get(record) !== 'closed' : reports?.includes(record),
     );
   return [
-    ...(statuses.has(last) && missing.has(next)
-      ? []
-      : [
-          `Sentry did not say that ${last} is its last issue. Call get_issue_activity on ${last}, then on ${next}, which must answer 404. Without a Sentry connector, ask the operator to connect one.`,
-        ]),
+    ...(newest === null
+      ? [
+          'Sentry never listed its newest issue. Call search_issues with query "", sort "new" and period "90d". Without a Sentry connector, ask the operator to connect one.',
+        ]
+      : []),
     ...(reports === null
       ? ['production did not list the open reports of Pragma. Run scripts/db-read.sh to see why.']
       : []),

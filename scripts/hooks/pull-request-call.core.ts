@@ -17,7 +17,7 @@ export type PullRequestCall =
       readonly kind: 'create';
       readonly head: string;
       readonly base: string;
-      readonly title: TextReading | null;
+      readonly title: TextReading;
       readonly body: TextReading | null;
     })
   | (PullRequestTarget & {
@@ -102,6 +102,10 @@ const SELECTED_NUMBER = /(?:^#?|\/pull\/)([0-9]+)(?:[/?#]|$)/u;
 const OWNER = '{owner}';
 const REPO = '{repo}';
 const KAIZEN_MERGE = /(?:^|\/)scripts\/pr\/merge-kaizen\.sh$/u;
+const NO_TITLE: TextReading = {
+  unreadable:
+    'the call names no title, and this hook cannot read the one gh would take from the commits; pass it as --title',
+};
 const STDIN = '-';
 const FILE_PREFIX = '@';
 const BODY_CHECKER = /(?:^|\/)check-pr-body\.ts$/u;
@@ -183,7 +187,7 @@ function buildCall(
       repo,
       head: readText(readField('head')),
       base: readText(readField('base')),
-      title: readField('title'),
+      title: readField('title') ?? NO_TITLE,
       body: readField('body'),
     };
   }

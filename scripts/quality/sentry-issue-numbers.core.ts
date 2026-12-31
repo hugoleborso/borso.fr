@@ -23,20 +23,13 @@ function nameIssue(rank: number): string {
   return `BORSOFR-${writeIssueNumber(rank)}`;
 }
 
-export interface IssueRange {
-  readonly forgotten: readonly string[];
-  readonly last: string;
-  readonly next: string;
-}
-
-export function measureIssueRange(issues: readonly string[]): IssueRange {
-  const read = new Set(issues.map(readIssueRank));
-  const last = Math.max(0, ...read);
-  return {
-    forgotten: Array.from({ length: last }, (_, index) => index + 1)
-      .filter((rank) => !read.has(rank))
-      .map(nameIssue),
-    last: nameIssue(last),
-    next: nameIssue(last + 1),
-  };
+export function listForgottenIssues(
+  judged: readonly string[],
+  newest: readonly string[],
+): readonly string[] {
+  const read = new Set(judged.map(readIssueRank));
+  const last = Math.max(0, ...read, ...newest.map(readIssueRank));
+  return Array.from({ length: last }, (_, index) => index + 1)
+    .filter((rank) => !read.has(rank))
+    .map(nameIssue);
 }

@@ -26,10 +26,10 @@ Read whole: the friction log (`git diff <merge-sha>^ <merge-sha> -- docs/kaizen`
 
 A decision after the go is a row, caused in the spec. A cause in a log is a hypothesis.
 
-**Sentry issues.** Read the status of each with `get_issue_activity`, up to the first number that answers 404. Give each a row under `## Sentry issues`, `| BORSOFR-15 | repaired | d4e5fea9c |`:
+**Sentry issues.** `search_issues` with `{ query: "", sort: "new", period: "90d" }` names the newest. Read each up to it with `get_issue_activity`. A 404 is an erased one. Give the others a row under `## Sentry issues`, `| BORSOFR-15 | repaired | d4e5fea9c |`:
 
-- `repaired`: a commit deployed after its last event, in this merge or an earlier one, makes the failing call succeed for the person who made it, or tells them what to correct. The same failure would still reach Sentry. Close it with `update_issue`.
-- `open`: anything else: no such commit, a silenced report, or a repair the next kaizen has to observe. Say for whom it fails.
+- `repaired`: a commit deployed after its last event, in this merge or before, makes the failing call succeed for the person who made it, or tells them what to correct. The same failure would still reach Sentry. Close it with `update_issue`.
+- `open`: anything else, such as a silenced report or an unobserved repair. Say for whom it fails.
 - `closed`: by what.
 
 **Pragma reports.** Give each open request the same row, `| 882deba5 | repaired | 9bc2d78d6 |`, by the start of its id, from `scripts/db-read.sh "SELECT * FROM improvement WHERE status NOT IN ('shipped', 'declined')"`. `repaired`: a merged commit does what the member asked. Mark it `shipped` with `save_improvement`.
@@ -43,7 +43,7 @@ It ends in two ways:
 - `ready-for-the-operator`, with the last commit, one `kaizen.json` and commit per group, and the groups set aside in `stuck`. Bring it onto the branch with `git merge --ff-only`.
 - `stopped`, when no group is left or an agent gave no answer. Run it again with `resumeFromRunId`. When the script changed since, pass the `groups` of its journal instead, with `isWritten` and `refused`. Pass one group at a time when he watches the tokens.
 
-A group is set aside when the tester refuses it twice, and never holds the others back. Once shown, rename the session « [Bloqué] <reason> », and tell him which checkpoint broke. It is a friction of the next kaizen.
+A group is set aside when the tester refuses it twice. Once shown, rename the session « [Bloqué] <reason> », and tell him which checkpoint broke. It is a friction of the next kaizen.
 
 A solution as large as a feature goes through `/route`, for every application.
 

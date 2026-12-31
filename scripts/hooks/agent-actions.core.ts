@@ -60,6 +60,7 @@ export const AGENT_ACTIONS = {
     isInEverySession: true,
   },
   'read a Sentry issue': { names: ['mcp__Sentry__get_issue_activity'], isInEverySession: false },
+  'list Sentry issues': { names: ['mcp__Sentry__search_issues'], isInEverySession: false },
   'close a Sentry issue': { names: ['mcp__Sentry__update_issue'], isInEverySession: false },
 } as const satisfies Readonly<Record<string, AgentActionTools>>;
 

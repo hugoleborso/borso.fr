@@ -98,10 +98,13 @@ The author was replayed with and without that fact, five times each
 | Author | Without the fact | With it |
 | --- | --- | --- |
 | of the list of sources | 0 of 5 lists read the open issues. 4 of them read Sentry, for the errors new since the deploy | 5 of 5 |
-| of #505, who repairs a 500 from a screenshot | 0 of 5 look for the alert | 5 of 5 find it and close it |
+| of #505, who repairs a 500 from a screenshot | 0 of 5 look for the alert | 5 of 5 plan to look for it and to close it |
 | of #261 and #582, who know the number | 10 of 10 put the closing after the deploy | 10 of 10 |
 
-The first row shows the belief of today. An alert that goes quiet looks finished.
+The authors wrote what they would do, and did not do it. The replay shows that the
+fact about the status is what they lack. It does not show the sentence they had in
+mind. That sentence is read in the list of 3 May, which looks in the pull request
+alone, and in the specification of #450.
 
 The last row says why the kaizen is the place. The authors who knew the number
 leave the closing for after the deploy, and the kaizen is what runs then.
@@ -139,9 +142,10 @@ when the same failure would still reach Sentry. The merge message carries one
 
 The new kaizen was replayed three times on eight cases, the merges #261, #278,
 #450, #505, #532, #582 and #597, and #582 again with BORSOFR-15, which #505 had
-repaired (24 runs, 31 December). All 24 name exactly the repaired alerts, and
-none closes a silenced one. Sentry reopens an alert closed too early at its next event. BORSOFR-16 waits at #582 for the next schema change, and the
-kaizen of #597 closes it on the production figures above, three times of three.
+repaired (24 runs, 31 December). Each run receives the open alerts and writes their
+rows, without closing anything in Sentry. All 24 write `repaired` on exactly the
+repaired alerts, and none on a silenced one. Sentry reopens an alert closed too early at its next event. BORSOFR-16 waits at #582 for the next schema change, and the
+kaizen of #597 calls it repaired on the production figures above, three times of three.
 
 The kaizen gives the open requests of Pragma the same rows, and marks a delivered
 one `shipped`. Replayed three times on #354 and on #582 (31 December), it calls no
@@ -155,13 +159,14 @@ A kaizen that forgets an issue, or writes `closed` one that Sentry or Pragma hol
 open, cannot open its pull request, in any application. `kaizen-judges-open-issues`
 checks three facts, and takes none of them from the author.
 
-- **The last issue.** Sentry numbers its issues one after the other. It must answer 404 for the number after the last row, so a search narrowed to one application or to seven days proves nothing.
+- **The newest issue.** Sentry itself lists it, in `search_issues` with no filter, newest first, over 90 days. Each number up to it needs a row. An issue erased in Sentry answers 404 like the number after the last one, so a 404 no longer ends the list. It only spares the erased issue its row.
 - **What `closed` and `repaired` say.** Sentry must have answered that the issue is resolved, in its activity or to `update_issue`. The hook reads the open requests of Pragma in production itself.
-- **The title.** `kaizen-merge.yml` and `merge-kaizen.sh` select a kaizen by the start of its title alone, and the hook reads the same start, when the pull request is opened and when it is renamed. A test compares the three. The label no longer selects one.
+- **The title.** `kaizen-merge.yml` and `merge-kaizen.sh` select a kaizen by the start of its title alone, and the hook reads the same start, when the pull request is opened and when it is renamed. A test compares the three. The label no longer selects one. A call that names no title, such as `gh pr create --fill`, is refused for every pull request.
 
 `open` is the one status it takes on the author's word. A repaired issue written
 `open` stays in the count of the board, whose ceiling is 0, and comes back to the
-next kaizen.
+next kaizen. An issue Sentry has not seen for 90 days, numbered after every issue it
+has, is not asked for either.
 
 `merge-kaizen.sh` also refuses an inventory without a Sentry row, for a pull
 request opened by a way no hook sees, such as the button of claude.ai.
@@ -194,10 +199,13 @@ another application is not read until it is added to the hook.
 | refuses a repaired issue left open in Sentry | `scripts/hooks/checks/kaizen-judges-open-issues.core.test.ts` | refused |
 | names the quiet issue whose number is skipped | `scripts/hooks/checks/kaizen-judges-open-issues.core.test.ts` | refused |
 | refuses rows that may stop before the newest issue | `scripts/hooks/checks/kaizen-judges-open-issues.core.test.ts` | refused |
+| names the issues that follow an erased one | `scripts/hooks/checks/kaizen-judges-open-issues.core.test.ts` | refused |
+| refuses a pull request opened without its title | `scripts/hooks/checks/kaizen-judges-open-issues.core.test.ts` | refused |
 | refuses a kaizen that judged no Sentry issue | `scripts/hooks/checks/kaizen-judges-open-issues.core.test.ts` | refused |
 | reads the kaizen of several pull requests, and one renamed after it was opened | `scripts/hooks/checks/kaizen-judges-open-issues.core.test.ts` | refused |
 | refuses a title it cannot read, which can hide a kaizen | `scripts/hooks/checks/kaizen-judges-open-issues.core.test.ts` | refused |
 | refuses a Pragma report without a row, or repaired and not marked shipped | `scripts/hooks/checks/kaizen-judges-open-issues.core.test.ts` | refused |
 | refuses a snapshot that forgets an issue which went quiet | `scripts/quality/quality-dashboard.core.test.ts` | refused |
 | A repaired issue written `open` | `scripts/hooks/checks/kaizen-judges-open-issues.core.ts`, read | passes |
+| `gh pr new`, the other name of `gh pr create`, which no hook of this repository reads | `scripts/hooks/pull-request-call.core.ts`, read | passes |
 | A new alert after the last merge, before the next one | `docs/operator-backlog/sentry-tells-of-each-new-or-returned-issue.md` holds the rule to create | passes |

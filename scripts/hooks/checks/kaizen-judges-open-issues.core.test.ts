@@ -36,9 +36,19 @@ const miss = (
 const close = (input: Record<string, unknown>): string =>
   callTool(UPDATE, { status: 'resolved', ...input }, '{"current":{"status":"resolved"}}');
 
+const EVERY_ISSUE = { query: '', sort: 'new', period: '90d' };
+const list = (
+  issues: readonly string[],
+  input: Record<string, unknown> = EVERY_ISSUE,
+  isError = false,
+): string => {
+  const answer = JSON.stringify({ issues: issues.map((shortId) => ({ shortId })) });
+  return callTool('mcp__Sentry__search_issues', input, answer, isError);
+};
+
 const ONE_CLOSED = read('BORSOFR-1', FEED.resolved);
 const TWO_CLOSED = close({ issueId: 'BORSOFR-2' });
-const LAST = [read('BORSOFR-3', FEED.opened), miss('BORSOFR-4')].join('\n');
+const LAST = [read('BORSOFR-3', FEED.opened), list(['BORSOFR-3', 'BORSOFR-1'])].join('\n');
 const ANSWERED = [ONE_CLOSED, TWO_CLOSED, LAST].join('\n');
 const REPORT = '882deba5';
 const INVENTORY = [
@@ -49,8 +59,8 @@ const INVENTORY = [
 ].join('\n');
 const TITLE = 'docs: lessons from PR #505';
 const PATH = 'docs/features/meta/lessons-from-pr-505/inventory.md';
-const NOT_LAST =
-  '[kaizen-judges-open-issues] Sentry did not say that BORSOFR-3 is its last issue. Call get_issue_activity on BORSOFR-3, then on BORSOFR-4, which must answer 404. Without a Sentry connector, ask the operator to connect one.';
+const NOT_LISTED =
+  '[kaizen-judges-open-issues] Sentry never listed its newest issue. Call search_issues with query "", sort "new" and period "90d". Without a Sentry connector, ask the operator to connect one.';
 const NOT_SAID =
   '[kaizen-judges-open-issues] written closed or repaired, and Sentry or Pragma did not say so:';
 
@@ -129,33 +139,47 @@ describe('kaizenJudgesOpenIssues', () => {
   });
 
   it.each([
-    ['the last issue was never read', miss('BORSOFR-4')],
-    ['the next number was never asked', read('BORSOFR-3', FEED.opened)],
-    [
-      'the next number exists',
-      [read('BORSOFR-3', FEED.opened), read('BORSOFR-4', FEED.opened)].join('\n'),
-    ],
-    [
-      'the next number answered another error',
-      [read('BORSOFR-3', FEED.opened), miss('BORSOFR-4', 'API error (401)')].join('\n'),
-    ],
-    [
-      'the 404 came from another call',
-      [
-        read('BORSOFR-3', FEED.opened),
-        callTool(UPDATE, { issueId: 'BORSOFR-4', status: 'resolved' }, '404', true),
-      ].join('\n'),
-    ],
+    ['nobody asked', ''],
+    ['404 taken for the end of the list', miss('BORSOFR-4')],
+    ['the unresolved ones alone', list(['BORSOFR-3'], { sort: 'new', period: '90d' })],
+    ['one application alone', list(['BORSOFR-3'], { ...EVERY_ISSUE, query: 'app:pragma' })],
+    ['a week alone', list([], { ...EVERY_ISSUE, period: '7d' })],
+    ['another order', list(['BORSOFR-1'], { ...EVERY_ISSUE, sort: 'date' })],
+    ['a refused search', list(['BORSOFR-3'], EVERY_ISSUE, true)],
   ])('refuses rows that may stop before the newest issue: %s', (_case, last) => {
     const transcript = [ONE_CLOSED, TWO_CLOSED, last].join('\n');
-    expect(readFaults({ transcript })).toBe(NOT_LAST);
+    expect(readFaults({ transcript })).toBe(NOT_LISTED);
+  });
+
+  it('names the issues that follow an erased one, and asks no row for the erased one', () => {
+    const erased = [ANSWERED, miss('BORSOFR-4'), list(['BORSOFR-6', 'BORSOFR-3'])].join('\n');
+    expect(readFaults({ transcript: erased })).toBe(
+      '[kaizen-judges-open-issues] no row for BORSOFR-5, BORSOFR-6.',
+    );
+    const inventory = `${INVENTORY}\n| BORSOFR-5 | open | x |\n| BORSOFR-6 | open | x |`;
+    expect(readFaults({ transcript: erased, inventory })).toBe('pass');
+  });
+
+  it.each([
+    ['another error', miss('BORSOFR-4', 'API error (401)')],
+    [
+      'the 404 of another call',
+      callTool(UPDATE, { issueId: 'BORSOFR-4', status: 'resolved' }, '404', true),
+    ],
+  ])('takes no issue as erased from %s', (_case, call) => {
+    const transcript = [ANSWERED, call, list(['BORSOFR-4'])].join('\n');
+    expect(readFaults({ transcript })).toBe('[kaizen-judges-open-issues] no row for BORSOFR-4.');
+  });
+
+  it('lets a kaizen through when Sentry saw no issue for ninety days', () => {
+    expect(readFaults({ transcript: [ONE_CLOSED, TWO_CLOSED, list([])].join('\n') })).toBe('pass');
   });
 
   it('reads no file when the call names no transcript, and none it cannot open', () => {
     const inventory = '| BORSOFR-3 | open | x |';
     const { verdict, filesRead } = open({ transcript: null, inventory });
     expect([verdict.kind, filesRead]).toEqual(['refuse', []]);
-    expect(readFaults({ transcript: null, hasPath: true, inventory })).toContain(NOT_LAST);
+    expect(readFaults({ transcript: null, hasPath: true, inventory })).toContain(NOT_LISTED);
   });
 
   it('names the quiet issue whose number is skipped', () => {
@@ -263,6 +287,17 @@ describe('kaizenJudgesOpenIssues', () => {
     });
   });
 
+  it.each(['gh pr create --fill --body b', 'gh pr create --body b', create('')])(
+    'refuses a pull request opened without its title: %s',
+    (command) => {
+      const { verdict } = open({ command });
+      expect(verdict).toMatchObject({
+        kind: 'refuse',
+        lines: [expect.stringContaining('the call names no title')],
+      });
+    },
+  );
+
   it('reads the title kaizen-merge.yml and merge-kaizen.sh select a kaizen by', () => {
     const workflow = readFileSync(
       resolve(REPOSITORY, '.github/workflows/kaizen-merge.yml'),
@@ -277,7 +312,6 @@ describe('kaizenJudgesOpenIssues', () => {
     for (const command of [
       create(" -f title='fix: x'"),
       create(" -f title='x docs: lessons from PR #505'"),
-      create(''),
       'git push',
       'gh api repos/o/r/pulls/3 -X PATCH -f body=b',
       'gh api repos/o/r/pulls/3/merge -X PUT',

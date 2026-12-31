@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { requireAt } from './require-at.core';
-import { measureIssueRange, type SentryIssueStatuses } from './sentry-issue-numbers.core';
+import { listForgottenIssues, type SentryIssueStatuses } from './sentry-issue-numbers.core';
 import { startOfWeek, type DefectDot } from './weak-points.core';
 
 export type Pillar = 'security' | 'stability' | 'speed';
@@ -873,8 +873,9 @@ export function readSnapshot(raw: unknown): Snapshot {
   }
   const snapshot = parsed.data;
   const issues = snapshot.sentryIssues;
-  const { forgotten } = measureIssueRange(
+  const forgotten = listForgottenIssues(
     issues.kind === 'ok' ? [...issues.value.open, ...issues.value.closed] : [],
+    [],
   );
   if (forgotten.length > 0)
     throw new Error(`the snapshot gives no status for ${forgotten.join(', ')}`);
