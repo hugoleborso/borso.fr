@@ -9,8 +9,22 @@ createRuleTester().run('no-direct-api-fetch-in-site', rule, {
     "await fetch('https://example.com/api/thing');",
     'await fetch(buildApiUrl(path));',
     'await fetch();',
+    "import { createApiClient } from '@borso/shared/http/api-client';",
+    "import type { InferResponseType } from 'hono/client';",
+    "import { type hc, type InferResponseType } from 'hono/client';",
+    "import { InferRequestType } from 'hono/client';",
+    "import { hc } from 'elsewhere';",
   ],
   invalid: [
+    { code: "import { hc } from 'hono/client';", errors: [{ messageId: 'uncheckedClient' }] },
+    {
+      code: "import { hc as open, type InferResponseType } from 'hono/client';",
+      errors: [{ messageId: 'uncheckedClient' }],
+    },
+    {
+      code: "import * as client from 'hono/client';",
+      errors: [{ messageId: 'uncheckedClient' }],
+    },
     { code: "await fetch('/api/runners');", errors: [{ messageId: 'directFetch' }] },
     {
       code: 'await fetch("/api/runners", { method: "POST" });',

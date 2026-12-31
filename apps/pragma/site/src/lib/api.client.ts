@@ -1,6 +1,6 @@
 import type { AppRouter } from '@api/app';
 import { REALTIME_CLIENT_HEADER } from '@domain/stale-scope.core';
-import { hc } from 'hono/client';
+import { createApiClient } from '@borso/shared/http/api-client';
 import { createListeners } from './listeners.utils';
 import { isWriteMethod } from './live-invalidation.core';
 import { NetworkDropError } from './read-batch.core';
@@ -118,9 +118,9 @@ export async function fetchWatchingSessionEnd(
  * @Blueprint typed-api-client
  * @BlueprintName Typed API Client
  * @BlueprintUsage Use for every call a front end makes to its own API. One client per application, built from the router type.
- * @BlueprintDescription Builds the client as `hc<AppRouter>`, so route paths, parameters, request bodies and JSON responses are all read off the back end's router type and a renamed field becomes a compile error in the component that reads it. The base URL is resolved once from the build environment rather than written as a relative `/api` string, because the front end and the API sit on different origins in preview, and `credentials: 'include'` is set here so no caller has to remember the session cookie. Every answer also passes `fetchWatchingSessionEnd`, so a 401 that says the session is gone ends it once for the whole application rather than in each place that reads a response. The same function throws on a write the phone must keep that carries no key, so no caller can send one around the offline queue.
+ * @BlueprintDescription Builds the client with `createApiClient<AppRouter>`, so route paths, parameters, request bodies and JSON responses are all read off the back end's router type and a renamed field becomes a compile error in the component that reads it. The type only describes the API of the same commit, so the client also compares each JSON answer with the shape the build read off that type, and refuses the answer of another version. The base URL is resolved once from the build environment rather than written as a relative `/api` string, because the front end and the API sit on different origins in preview, and `credentials: 'include'` is set here so no caller has to remember the session cookie. Every answer also passes `fetchWatchingSessionEnd`, so a 401 that says the session is gone ends it once for the whole application rather than in each place that reads a response. The same function throws on a write the phone must keep that carries no key, so no caller can send one around the offline queue.
  */
-export const api = hc<AppRouter>(API_BASE === '' ? '/' : API_BASE, {
+export const api = createApiClient<AppRouter>(API_BASE === '' ? '/' : API_BASE, {
   init: { credentials: 'include' },
   fetch: fetchWatchingSessionEnd,
 });

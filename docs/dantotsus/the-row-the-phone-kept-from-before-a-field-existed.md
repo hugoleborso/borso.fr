@@ -96,3 +96,7 @@ a fill of the wrong type fails the second check.
 `sessionPlaces` by hand for the copy of the earlier outbox. A field whose type
 changes is not caught, and a row answered by an API older than the site during
 a deploy is not filled.
+
+| Way | Run | Result |
+| --- | --- | --- |
+| a row answered by an API of another version than the site, in [the site trusted a type that had read no answer](./the-site-trusted-a-type-that-had-read-no-answer.md) | `grep -n "response.json()" apps/pragma/site/src/lib/queries/songs.queries.ts` at `d3ebba2a3` | passes |

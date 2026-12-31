@@ -2,7 +2,7 @@
 
 import type { AppRouter } from '@api/app';
 import type { CompetitionRefusalCode } from '@domain/competition-refusal-codes.types';
-import { hc } from 'hono/client';
+import { createApiClient } from '@borso/shared/http/api-client';
 import {
   composeAssistantAddress,
   composePortraitAddress,
@@ -21,7 +21,7 @@ interface Answer {
 }
 
 // @FollowsBlueprint typed-api-client
-export const api = hc<AppRouter>(API_BASE, { init: { credentials: 'include' } });
+export const api = createApiClient<AppRouter>(API_BASE, { init: { credentials: 'include' } });
 
 export async function refuseUnlessAccepted(
   response: Answer,

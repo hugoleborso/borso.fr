@@ -1,5 +1,5 @@
 import type { AppRouter } from '@api/app';
-import { hc } from 'hono/client';
+import { createApiClient } from '@borso/shared/http/api-client';
 
 const RAW_API_BASE: unknown = import.meta.env.VITE_API_BASE;
 const API_BASE: string =
@@ -8,6 +8,6 @@ const API_BASE: string =
     : '';
 
 // @FollowsBlueprint typed-api-client
-export const api = hc<AppRouter>(API_BASE === '' ? '/' : API_BASE, {
+export const api = createApiClient<AppRouter>(API_BASE === '' ? '/' : API_BASE, {
   init: { credentials: 'include' },
 });

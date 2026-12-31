@@ -60,3 +60,11 @@ export function selectWrittenRootsBehind(
 ): readonly string[] {
   return [...expandReadRoots(table[String(queryRoot)] ?? [])];
 }
+
+// @FollowsBlueprint core-lookup-table
+export function listReadPaths(
+  queryRoot: unknown,
+  table: Readonly<Record<string, readonly ApiRoot[]>> = QUERY_READ_ROOTS,
+): readonly string[] {
+  return (table[String(queryRoot)] ?? []).map((root) => `/api/${root}`);
+}

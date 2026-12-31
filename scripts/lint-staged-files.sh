@@ -55,9 +55,11 @@ shopt -s dotglob nullglob
 
 # Turn a folder of the overlay that is a link into a real folder whose entries
 # are links, so one file inside it can be replaced. One `ln` for all of them:
-# a process per entry cost a third of a second on a two-core machine.
+# a process per entry cost a third of a second on a two-core machine. The
+# folders above it open first, or the write goes through a link to the real one.
 open_folder() {
   local target="$overlay/$1"
+  if [[ "$1" == */* ]]; then open_folder "${1%/*}"; fi
   [ -L "$target" ] || return 0
   rm "$target"
   mkdir "$target"
@@ -98,7 +100,6 @@ for project in "${!listed_by_project[@]}"; do
     [[ "$entries" == *"$declaration,"* ]] || entries+="$declaration,"
   done < <(grep -o '"\./[^"]*\.d\.ts"' <<<"$configuration" || true)
   if [ "$project" != "." ]; then
-    open_folder "${project%/*}"
     open_folder "$project"
   fi
   rm "$overlay/$project/tsconfig.json"

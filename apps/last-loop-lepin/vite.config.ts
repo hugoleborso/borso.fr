@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { readAnswerShapes } from '@borso/shared/build/answer-shapes';
 import { proxyToLocalApi } from '@borso/shared/build/local-api-proxy';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
@@ -22,7 +23,7 @@ export default defineConfig({
     outDir: fromHere('./dist'),
     emptyOutDir: true,
   },
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), readAnswerShapes(fromHere('./'), 'AppType')],
   server: {
     port: LOCAL_SITE_PORT,
     proxy: {

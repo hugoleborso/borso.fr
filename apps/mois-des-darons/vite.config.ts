@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { readAnswerShapes } from '@borso/shared/build/answer-shapes';
 import { OLDEST_SUPPORTED_BROWSERS } from '@borso/shared/build/browser-floor';
 import { proxyToLocalApi } from '@borso/shared/build/local-api-proxy';
 import tailwindcss from '@tailwindcss/vite';
@@ -37,7 +38,7 @@ export default defineConfig({
     cssTarget: OLDEST_SUPPORTED_BROWSERS,
     cssMinify: 'lightningcss',
   },
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), readAnswerShapes(fromHere('./'))],
   server: {
     port: LOCAL_SITE_PORT,
     proxy: Object.fromEntries(API_PATH_PREFIXES.map((prefix) => [prefix, LOCAL_API])),

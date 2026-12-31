@@ -1,5 +1,5 @@
 import type { AppType, TestSeedRouterType } from '@api/app';
-import { hc } from 'hono/client';
+import { createApiClient } from '@borso/shared/http/api-client';
 import { composeApiOrigin, composeApiUrl, selectApiBase } from './api-base.utils';
 import { readApiBaseSetting } from './environment';
 
@@ -12,13 +12,16 @@ export function apiUrl(pathname: string): string {
 }
 
 // @FollowsBlueprint typed-api-client
-export const api = hc<AppType>(composeApiOrigin(API_BASE), {
+export const api = createApiClient<AppType>(composeApiOrigin(API_BASE), {
   init: { credentials: 'include' },
 });
 
-export const testSeedApi = hc<TestSeedRouterType>(composeApiUrl(API_BASE, '/api/__test'), {
-  init: { credentials: 'include' },
-});
+export const testSeedApi = createApiClient<TestSeedRouterType>(
+  composeApiUrl(API_BASE, '/api/__test'),
+  {
+    init: { credentials: 'include' },
+  },
+);
 
 export function isResponseSuccessful(response: { readonly ok: boolean }): boolean {
   return response.ok;

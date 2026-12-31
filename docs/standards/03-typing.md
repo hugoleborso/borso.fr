@@ -86,7 +86,7 @@ the body cannot widen the public contract without anyone noticing.
 | A Drizzle table  | `typeof runnersTable.$inferSelect`      |
 | A Drizzle insert | `typeof runnersTable.$inferInsert`      |
 | A Zod schema     | `z.infer<typeof schema>`                |
-| The Hono routes  | `hc<typeof apiRouter>` on the front end |
+| The Hono routes  | `createApiClient<AppRouter>` on the site |
 
 A hand-written copy of any of the four drifts away from its source. See
 [06. Data fetching](./06-data-fetching.md).

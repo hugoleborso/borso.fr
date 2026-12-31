@@ -1,0 +1,167 @@
+import { TypeFlags } from 'typescript/unstable/sync';
+import type {
+  AnswerShapes,
+  ComposedShape,
+  ShapeReference,
+} from '../http/browser/answer-shape.core';
+
+type Scalar = Exclude<ShapeReference, number>;
+
+export interface TypeFacts {
+  readonly flags: number;
+  readonly partFlags: readonly number[];
+  readonly isUnion: boolean;
+  readonly isList: boolean;
+  readonly isIndexed: boolean;
+}
+
+export type ComposedKind = 'choice' | 'fields' | 'list' | 'record';
+export type TypeKind = Scalar | 'not-sent' | ComposedKind;
+
+export interface DeclaredField {
+  readonly name: string;
+  readonly type: number;
+  readonly isMarkedOptional: boolean;
+}
+
+export type DeclaredType =
+  | { readonly kind: Exclude<TypeKind, ComposedKind> }
+  | { readonly kind: 'choice' | 'list'; readonly members: readonly number[] }
+  | { readonly kind: 'record'; readonly value: number }
+  | { readonly kind: 'fields'; readonly fields: readonly DeclaredField[] };
+
+export type DeclaredTypes = ReadonlyMap<number, DeclaredType>;
+
+export interface DeclaredAnswer {
+  readonly route: string;
+  readonly type: number;
+}
+
+const SCALARS: readonly (readonly [number, Scalar])[] = [
+  [TypeFlags.StringLike, 'string'],
+  [TypeFlags.NumberLike, 'number'],
+  [TypeFlags.BooleanLike, 'boolean'],
+  [TypeFlags.Null, 'null'],
+];
+const NOT_SENT = TypeFlags.Undefined | TypeFlags.Void | TypeFlags.Never;
+const COMPOSED = TypeFlags.Object | TypeFlags.Intersection;
+const JSON_FORMAT = 'json';
+const FIRST_FAILURE_STATUS = 300;
+
+function findScalar(flags: number): Scalar | undefined {
+  return SCALARS.find(([scalarFlags]) => (flags & scalarFlags) !== 0)?.[1];
+}
+
+// @FollowsBlueprint core-decision
+export function selectTypeKind(facts: TypeFacts): TypeKind {
+  const scalar = [facts.flags, ...facts.partFlags].map(findScalar).find((found) => found);
+  if (scalar !== undefined) return scalar;
+  if (facts.isUnion) return 'choice';
+  if ((facts.flags & NOT_SENT) !== 0) return 'not-sent';
+  if ((facts.flags & COMPOSED) === 0) return 'any';
+  if (facts.isList) return 'list';
+  return facts.isIndexed ? 'record' : 'fields';
+}
+
+// @FollowsBlueprint core-decision
+export function isAnswerChecked(
+  formats: readonly unknown[],
+  statuses: readonly unknown[],
+): boolean {
+  return (
+    formats.includes(JSON_FORMAT) &&
+    statuses.some((status) => typeof status === 'number' && status < FIRST_FAILURE_STATUS)
+  );
+}
+
+type Target = Scalar | { readonly type: number };
+
+function listTargets(types: DeclaredTypes, members: readonly number[]): readonly Target[] {
+  const sent = members.filter((member) => types.get(member)?.kind !== 'not-sent');
+  const targets = sent.map((member) => selectTarget(types, member));
+  return targets.filter(
+    (target, index) =>
+      targets.findIndex((other) => JSON.stringify(other) === JSON.stringify(target)) === index,
+  );
+}
+
+function selectTarget(types: DeclaredTypes, type: number): Target {
+  const declared = types.get(type);
+  if (declared === undefined || declared.kind === 'not-sent') return 'any';
+  if (declared.kind === 'choice') {
+    const targets = listTargets(types, declared.members);
+    const [only = 'any'] = targets;
+    if (targets.includes('any')) return 'any';
+    return targets.length > 1 ? { type } : only;
+  }
+  return 'members' in declared || 'value' in declared || 'fields' in declared
+    ? { type }
+    : declared.kind;
+}
+
+function canBeLeftOut(types: DeclaredTypes, { type, isMarkedOptional }: DeclaredField): boolean {
+  const declared = types.get(type);
+  const members = declared?.kind === 'choice' ? declared.members : [type];
+  return (
+    isMarkedOptional ||
+    members.some((member) => ['any', 'not-sent'].includes(types.get(member)?.kind ?? 'any'))
+  );
+}
+
+function composeShape(
+  types: DeclaredTypes,
+  type: number,
+  refer: (target: Target) => ShapeReference,
+): ComposedShape {
+  const declared = types.get(type);
+  if (declared !== undefined && 'value' in declared)
+    return { record: refer(selectTarget(types, declared.value)) };
+  if (declared !== undefined && 'members' in declared) {
+    const oneOf = listTargets(types, declared.members).map(refer);
+    if (declared.kind === 'choice') return { oneOf };
+    const [only = 'any'] = oneOf;
+    return { list: oneOf.length === 1 ? only : 'any' };
+  }
+  const declaredFields = declared !== undefined && 'fields' in declared ? declared.fields : [];
+  const optional = declaredFields
+    .filter((field) => canBeLeftOut(types, field))
+    .map(({ name }) => name);
+  const fields = Object.fromEntries(
+    declaredFields.map((field) => [field.name, refer(selectTarget(types, field.type))]),
+  );
+  return optional.length === 0 ? { fields } : { fields, optional };
+}
+
+// @FollowsBlueprint core-decision
+export function composeAnswerShapes(
+  types: DeclaredTypes,
+  answers: readonly DeclaredAnswer[],
+): AnswerShapes {
+  const composedTypes = [...types.keys()].filter((type) => {
+    const target = selectTarget(types, type);
+    return typeof target === 'object' && target.type === type;
+  });
+  const refer = (target: Target): ShapeReference =>
+    typeof target === 'object' ? composedTypes.indexOf(target.type) : target;
+  const routes = [...new Set(answers.map(({ route }) => route))]
+    .toSorted((left, right) => left.localeCompare(right))
+    .map((route) => {
+      const answered = answers.filter((answer) => answer.route === route).map(({ type }) => type);
+      return { route, oneOf: listTargets(types, answered).map(refer) };
+    });
+  const choices = routes.filter(({ oneOf }) => oneOf.length > 1);
+  const referToChoice = (route: string) =>
+    composedTypes.length + choices.findIndex((choice) => choice.route === route);
+  return {
+    composed: [
+      ...composedTypes.map((type) => composeShape(types, type, refer)),
+      ...choices.map(({ oneOf }) => ({ oneOf })),
+    ],
+    routes: Object.fromEntries(
+      routes.map(({ route, oneOf: [only = 'any', ...others] }) => [
+        route,
+        others.length === 0 ? only : referToChoice(route),
+      ]),
+    ),
+  };
+}

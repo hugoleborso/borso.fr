@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "imports": {
+    "#declared-answer": "./build/declared-answer.core.ts"
+  },
   "exports": {
     "./persistence/browser/browser-storage": "./persistence/browser/browser-storage.adapter.ts",
     "./persistence/browser/record-store": "./persistence/browser/record-store.adapter.ts",
@@ -20,6 +23,7 @@
     "./http/bearer-token": "./http/bearer-token.core.ts",
     "./http/bearer-request": "./http/bearer-request.middleware.ts",
     "./http/invalid-input": "./http/invalid-input.core.ts",
+    "./http/api-client": "./http/browser/api-client.adapter.ts",
     "./http/api-failure": "./http/browser/api-failure.core.ts",
     "./http/rejection-code": "./http/browser/rejection-code.core.ts",
     "./crypto/token-hash": "./crypto/token-hash.utils.ts",
@@ -29,6 +33,7 @@
     "./notifications/web-push": "./notifications/web-push.adapter.ts",
     "./notifications/web-push-outcome": "./notifications/web-push.core.ts",
     "./notifications/vapid-key": "./notifications/vapid-key.utils.ts",
+    "./build/answer-shapes": "./build/answer-shapes.config.ts",
     "./build/browser-floor": "./build/browser-floor.config.ts",
     "./build/clear-of-midnight": "./build/clear-of-midnight.setup.js",
     "./build/jsdom-missing-apis": "./build/jsdom-missing-apis.setup.js",

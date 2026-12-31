@@ -17,6 +17,12 @@ The Hono client removes the second copy. You export the router type from the
 API entry point, the front end reads it, and a renamed field on the back end
 becomes a TypeScript error in the component that reads it.
 
+That type describes the API of the same commit and is erased at run time. A page
+left open through a deploy, a copy kept by a service worker and a site deployed
+before its API all read the answer of another version. So the build writes the
+shape of every answer into the bundle, and the client refuses an answer that has
+another one ([ADR-2026-12-31T2107](../adr/2026-12-31T2107-the-site-checks-every-answer-against-the-shape-its-build-read.md)).
+
 TanStack Query removes the second problem, which is that hand-rolled fetching
 in React means writing loading state, error state, caching, deduplication, and
 refetching over and over, and getting one of the five wrong each time.
@@ -38,10 +44,10 @@ The front end builds one client from the type:
 
 ```ts
 // site/src/lib/api.ts
-import { hc } from 'hono/client';
+import { createApiClient } from '@borso/shared/http/api-client';
 import type { AppRouter } from '../../../api/src/app';
 
-export const api = hc<AppRouter>(API_BASE === '' ? '/' : API_BASE, {
+export const api = createApiClient<AppRouter>(API_BASE === '' ? '/' : API_BASE, {
   init: { credentials: 'include' },
 });
 ```
@@ -53,6 +59,17 @@ const response = await api.api.runners[':runnerId'].$get({
   param: { runnerId },
 });
 ```
+
+`vite.config.ts` lists `readAnswerShapes(import.meta.dirname)` of
+`@borso/shared/build/answer-shapes` in its plugins. It reads the router type through
+the TypeScript compiler at each build. A production site built without it refuses to
+start. `vite dev` and the tests check nothing, because their site and API are of one
+commit.
+
+A read answered in another shape is asked once more past the HTTP cache. If it is
+still foreign, `response.json()` throws `AnswerOfAnotherVersionError`, which reaches
+Sentry and the failure state the query already has. A write is never sent twice. A
+field the site does not know is accepted, and so is a new value of a text field.
 
 The API base URL matters, because the front end and the API sit on different
 origins in preview and in production. A relative `/api/...` string reaches the
@@ -411,7 +428,7 @@ one test serve every site.
 - `oxlint:borso/no-vendor-sdk-outside-adapter` rejects an import of a reporting
   SDK from anywhere under `site/` other than `observability/`.
 - `oxlint:borso/no-direct-api-fetch-in-site` rejects a `fetch` call whose URL
-  literal starts with `/api/`.
+  literal starts with `/api/`, and an import of `hc`, whose answers nobody checks.
 - `oxlint:borso/no-api-anchor-in-site` rejects a JSX attribute whose literal
   value starts with `/api/`.
 - `oxlint:borso/no-server-state-in-use-state` rejects a `useEffect` that calls

@@ -1,3 +1,4 @@
+import { isKeptAnswerReadable } from '@borso/shared/http/api-client';
 import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import { hashKey, MutationCache, type Query, QueryCache, QueryClient } from '@tanstack/react-query';
@@ -26,6 +27,7 @@ import {
 import { writeKeepingStaleness } from './queries/cache-write.queries';
 import { isJustLeftUnread, isStillLeftUnread } from './queries/read-failure.core';
 import { isReadAgainOnReturn, selectNetworkRetryDelay } from './queries/network-retry.core';
+import { listReadPaths } from './queries/query-read-roots.core';
 import {
   isQueryPersisted,
   OTHER_READS_MAX_AGE_MS,
@@ -101,7 +103,13 @@ async function takeOverEarlierCopy(): Promise<PersistedClient | undefined> {
 
 async function restoreKeptReads(): Promise<PersistedClient | undefined> {
   const kept = (await queryCachePersister.restoreClient()) ?? (await takeOverEarlierCopy());
-  return kept === undefined ? undefined : reopenKeptReads(kept, __BUILD_VERSION__, Date.now());
+  if (kept === undefined) return undefined;
+  return reopenKeptReads(kept, {
+    build: __BUILD_VERSION__,
+    now: Date.now(),
+    isReadable: ({ queryKey, state }) =>
+      isKeptAnswerReadable(listReadPaths(queryKey[0]), state.data),
+  });
 }
 
 function isMutationPersisted(): boolean {
