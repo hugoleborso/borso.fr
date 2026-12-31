@@ -3,6 +3,7 @@
 import { debounce } from './debounce.utils';
 import { reportScreenPlacementBreach } from '../observability/error-reporting.adapter';
 import {
+  isVisibleAreaBouncing,
   layoutSpanOf,
   listScreenPlacementBreaches,
   type ScreenPlacementBreach,
@@ -55,7 +56,7 @@ export function watchScreenPlacement(
   };
   const checkPlacement = (): void => {
     const visible = visibleSpanOf(area, host.innerHeight);
-    if (visible === null) return;
+    if (visible === null || isVisibleAreaBouncing(area, visible)) return;
     const tabBar = host.document.querySelector(TAB_BAR_SELECTOR);
     const field = host.document.activeElement;
     const isFieldTyped = isTypedField(field);

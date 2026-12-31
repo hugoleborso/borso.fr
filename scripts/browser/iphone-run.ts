@@ -20,7 +20,7 @@ const CALIBRATION_ATTEMPTS = 5;
 const BRING_IN_SIGHT_SCRIPT = `((element) => {
   const isInSight = () => {
     const box = element.getBoundingClientRect();
-    const middle = box.top + box.height / 2 - visualViewport.offsetTop;
+    const middle = box.top + box.height / 2;
     return middle > 0 && middle < visualViewport.height;
   };
   if (!isInSight()) element.scrollIntoView({ block: 'center' });

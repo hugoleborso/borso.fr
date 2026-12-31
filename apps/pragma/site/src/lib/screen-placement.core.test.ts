@@ -3,6 +3,7 @@ import {
   listScreenPlacementBreaches,
   isFieldOffScreen,
   isTabBarOffVisibleBottom,
+  isVisibleAreaBouncing,
   layoutSpanOf,
   MINIMUM_VISIBLE_FIELD_PX,
   PINNED_EDGE_TOLERANCE_PX,
@@ -31,6 +32,25 @@ describe('visibleSpanOf', () => {
 
   it.each([0, -136])('refuses a visible height of %i', (height) => {
     expect(visibleSpanOf({ offsetTop: 186, height }, 802)).toBeNull();
+  });
+});
+
+describe('isVisibleAreaBouncing', () => {
+  const PAST_ITS_EDGE = PINNED_EDGE_TOLERANCE_PX + 1;
+
+  it.each([
+    ['top', -PAST_ITS_EDGE, 0],
+    ['bottom', 300 + PAST_ITS_EDGE, 300],
+  ])('flags a visible screen past the %s of the layout viewport', (_edge, offsetTop, top) => {
+    const visible = { top, bottom: top + 500 };
+
+    expect(isVisibleAreaBouncing({ offsetTop, height: 500 }, visible)).toBe(true);
+  });
+
+  it('accepts a visible screen past an edge by no more than the tolerance', () => {
+    const area = { offsetTop: -PINNED_EDGE_TOLERANCE_PX, height: 500 };
+
+    expect(isVisibleAreaBouncing(area, ABOVE_KEYBOARD)).toBe(false);
   });
 });
 

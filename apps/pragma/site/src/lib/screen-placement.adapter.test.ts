@@ -127,6 +127,19 @@ describe('watchScreenPlacement', () => {
     expect(report).not.toHaveBeenCalled();
   });
 
+  it('reports nothing while an iPhone bounces, whatever its boxes are measured from', () => {
+    const area = visibleArea(SCREEN_HEIGHT);
+    mountTabBar(744, 800);
+    placeDocumentAt(-38);
+    watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
+
+    Object.assign(area, { offsetTop: 38, pageTop: 38 });
+    area.dispatchEvent(new Event('scroll'));
+    vi.advanceTimersByTime(SETTLE_DELAY_MS);
+
+    expect(report).not.toHaveBeenCalled();
+  });
+
   it('reports nothing for a field in sight on an iPhone scrolled over its keyboard', () => {
     const area = visibleArea(379);
     placeDocumentAt(-255);

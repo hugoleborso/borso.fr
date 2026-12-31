@@ -2,3 +2,6 @@
 2026-12-31	no-swallowed-push	refuse	1
 2026-12-31	npx-runs-pnpm-exec	refuse	1
 2026-12-31	session-start	context	1
+2026-12-31	agent-work-folder	acted	1
+2026-12-31	knowledge-triggers	context	1
+2026-12-31	worktree-dependencies	context	1

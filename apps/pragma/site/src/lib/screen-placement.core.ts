@@ -30,6 +30,10 @@ export function visibleSpanOf(area: VisibleArea, layoutHeight: number): Vertical
   return { top, bottom: top + area.height };
 }
 
+export function isVisibleAreaBouncing(area: VisibleArea, visible: VerticalSpan): boolean {
+  return Math.abs(area.offsetTop - visible.top) > PINNED_EDGE_TOLERANCE_PX;
+}
+
 export interface BoxOrigin {
   readonly offsetTop: number;
   readonly pageTop: number;
