@@ -609,6 +609,27 @@
       }
     },
     {
+      "files": ["apps/*/site/**/*.{ts,tsx}"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          {
+            "globals": [
+              {
+                "name": "WebSocket",
+                "message": "A page that shows nothing of what the connection updates would hold it too, since the tabs of a browser share one session. Open it with connectWhileRead of @borso/shared/realtime/connect-while-read, from the read its messages update. See docs/standards/06-data-fetching.md."
+              },
+              {
+                "name": "EventSource",
+                "message": "A page that shows nothing of what the connection updates would hold it too, since the tabs of a browser share one session. Open it with connectWhileRead of @borso/shared/realtime/connect-while-read, from the read its messages update. See docs/standards/06-data-fetching.md."
+              }
+            ],
+            "checkGlobalObject": true
+          }
+        ]
+      }
+    },
+    {
       "files": ["apps/pragma/site/src/**/*.{ts,tsx}"],
       "rules": {
         "borso/no-arbitrary-tailwind-value": "error",

@@ -78,6 +78,7 @@
     "./secrets/parameter-store": "./secrets/parameter-store.client.ts",
     "./realtime/public-config": "./realtime/public-config.controller.ts",
     "./realtime/broadcast": "./realtime/broadcast.adapter.ts",
+    "./realtime/connect-while-read": "./realtime/browser/connect-while-read.adapter.ts",
     "./realtime/connection-poster": "./realtime/connection-poster.setup.ts",
     "./realtime/local-socket": "./realtime/local-socket.core.ts",
     "./realtime/socket-answer": "./realtime/socket-answer.middleware.ts",

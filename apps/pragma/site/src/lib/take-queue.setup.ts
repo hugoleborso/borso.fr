@@ -42,7 +42,11 @@ function drainTakeQueue(): void {
   void takeQueue.drain();
 }
 
+const started = { isStarted: false };
+
 export function startTakeQueue(): void {
+  if (started.isStarted) return;
+  started.isStarted = true;
   takeQueue
     .load()
     .then(drainTakeQueue)

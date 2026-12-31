@@ -1,6 +1,7 @@
 /** @DependsOnExternal browser-websocket */
 /** @Feature live-invalidation */
 
+import { type Connect, connectWhileRead } from '@borso/shared/realtime/connect-while-read';
 import type { QueryClient } from '@tanstack/react-query';
 import { REALTIME_CLIENT_ID } from './api.client';
 import {
@@ -11,6 +12,7 @@ import {
   type LiveConnectionEvent,
   selectInvalidationFilters,
 } from './live-invalidation.core';
+import { bandListKey } from './band/band-lists.core';
 import { noteBandStillInSync } from './band/band.setup';
 import { readMemberPresence } from './member-presence.setup';
 import { isSignedIn } from './queries/auth.queries';
@@ -31,11 +33,12 @@ export interface LiveSocket {
   readonly close: () => void;
 }
 
+export type OpenSocket = (address: string, listeners: LiveSocketListeners) => LiveSocket;
+
 export interface LiveInvalidationSettings {
   readonly queryClient: QueryClient;
   readonly clientId: string;
   readonly requestTicket: () => Promise<RealtimeTicketGrant | null>;
-  readonly openSocket: (address: string, listeners: LiveSocketListeners) => LiveSocket;
   readonly isPageVisible: () => boolean;
   readonly onPageVisibilityChange: (listener: () => void) => void;
   readonly isOnline: () => boolean;
@@ -47,7 +50,7 @@ export interface LiveInvalidationSettings {
 }
 
 export interface LiveInvalidation {
-  readonly refresh: () => void;
+  readonly keepLive: (openSocket: OpenSocket) => () => void;
 }
 
 // @FollowsBlueprint machine-singleton
@@ -56,6 +59,7 @@ export function createLiveInvalidation(settings: LiveInvalidationSettings): Live
   let state = INITIAL_LIVE_CONNECTION;
   let socket: LiveSocket | null = null;
   let cancelRetry: (() => void) | null = null;
+  let openSocket: OpenSocket | null = null;
 
   function stop(): void {
     cancelRetry?.();
@@ -65,7 +69,8 @@ export function createLiveInvalidation(settings: LiveInvalidationSettings): Live
   }
 
   function open(generation: number, address: string): void {
-    socket = settings.openSocket(address, {
+    if (openSocket === null) return;
+    socket = openSocket(address, {
       onOpen: () => {
         dispatch({ kind: 'socket-opened', generation });
       },
@@ -116,6 +121,7 @@ export function createLiveInvalidation(settings: LiveInvalidationSettings): Live
   function refresh(): void {
     dispatch({
       kind: 'conditions-changed',
+      isMemberScreenShown: openSocket !== null,
       isSignedIn: isSignedIn(client),
       isPageVisible: settings.isPageVisible(),
       isOnline: settings.isOnline(),
@@ -123,16 +129,29 @@ export function createLiveInvalidation(settings: LiveInvalidationSettings): Live
     });
   }
 
+  function keepLive(openSocketOfScreen: OpenSocket): () => void {
+    openSocket = openSocketOfScreen;
+    refresh();
+    return () => {
+      openSocket = null;
+      refresh();
+    };
+  }
+
   client.getQueryCache().subscribe(refresh);
   settings.onPageVisibilityChange(refresh);
   settings.onConnectivityChange(refresh);
   settings.onPresenceChange(refresh);
 
-  return { refresh };
+  return { keepLive };
 }
 
-function openBrowserSocket(address: string, listeners: LiveSocketListeners): LiveSocket {
-  const socket = new WebSocket(address);
+function openBrowserSocket(
+  connect: Connect,
+  address: string,
+  listeners: LiveSocketListeners,
+): LiveSocket {
+  const socket = connect(address);
   socket.addEventListener('open', listeners.onOpen);
   socket.addEventListener('message', (event: MessageEvent<unknown>) => {
     listeners.onMessage(event.data);
@@ -162,13 +181,12 @@ function waitInBrowser(milliseconds: number, callback: () => void): () => void {
   return () => clearTimeout(timer);
 }
 
-export function startLiveInvalidation(): void {
+function watchBandInBrowser(): LiveInvalidation {
   const presence = readMemberPresence();
-  createLiveInvalidation({
+  return createLiveInvalidation({
     queryClient,
     clientId: REALTIME_CLIENT_ID,
     requestTicket: requestRealtimeTicket,
-    openSocket: openBrowserSocket,
     isPageVisible: isDocumentVisible,
     onPageVisibilityChange: listenToVisibility,
     isOnline: isBrowserOnline,
@@ -177,5 +195,15 @@ export function startLiveInvalidation(): void {
     onPresenceChange: presence.onChange,
     onLiveConnectionLost: noteBandStillInSync,
     wait: waitInBrowser,
-  }).refresh();
+  });
+}
+
+const started: { live?: LiveInvalidation } = {};
+
+export function keepBandLive(): () => void {
+  const live = (started.live ??= watchBandInBrowser());
+  const read = { queryClient, updates: bandListKey('sessions') };
+  return connectWhileRead(read, (connect) =>
+    live.keepLive((address, listeners) => openBrowserSocket(connect, address, listeners)),
+  );
 }

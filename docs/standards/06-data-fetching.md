@@ -197,6 +197,29 @@ request goes to Amazon and not to our API, and the Hono client knows nothing
 about it. The presign call itself still goes through the client and through
 `useMutation`.
 
+## A connection is held by the read it updates
+
+A WebSocket stays open only while a mounted component reads the query its
+messages update. `connectWhileRead` of `@borso/shared/realtime/connect-while-read`
+is the one way to open one, and it takes no other condition.
+
+```ts
+// Don't, from main.tsx, a store or a component of App.tsx
+if (isSignedIn && document.visibilityState === 'visible') new WebSocket(address);
+
+// Do, from anywhere
+connectWhileRead({ queryClient, updates: gameKeys.detail(code) }, (connect) => {
+  const socket = connect(address);
+  return () => socket.close();
+});
+```
+
+The tabs of a browser share one session, so a public page looks signed in, and
+Firefox for Android calls a page it never displayed visible. Ask for the ticket
+of the connection inside the callback too, so that a page that needs no
+connection asks for none. In `updates`, name the data the messages change, never
+the account: an account is read on public pages.
+
 ## A background exchange no component renders
 
 borsouvertures pushes and pulls its review events in
@@ -461,6 +484,8 @@ one test serve every site.
   string, an import of an IndexedDB library, and `startOfflineExecutor` without a
   `storage`, because that library then opens IndexedDB itself.
 
+- `oxlint:no-restricted-globals` rejects `WebSocket` and `EventSource`, bare or read
+  off `window` or `globalThis`, anywhere under an app's `site/`.
 - `oxlint:borso/no-vendor-sdk-outside-adapter` rejects an import of a reporting
   SDK from anywhere under `site/` other than `observability/`.
 - `oxlint:borso/no-direct-api-fetch-in-site` rejects a `fetch` call whose URL

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -43,6 +43,7 @@ class FakeSocket {
   static readonly CLOSED = 3;
   static readonly OPEN = 1;
   static readonly opened: FakeSocket[] = [];
+  readonly CLOSED = FakeSocket.CLOSED;
   readonly url: string;
   readyState = FakeSocket.OPEN;
   closeCount = 0;
@@ -91,7 +92,12 @@ interface ProbeProps {
   readonly code: string;
 }
 
+function readNoGame(): Promise<GameCache> {
+  return new Promise(() => undefined);
+}
+
 function LiveProbe({ socketUrl, code }: ProbeProps) {
+  useQuery({ queryKey: gameKeys.detail(code), queryFn: readNoGame, staleTime: 'static' });
   useLiveGame(socketUrl, code, TOKEN);
   const reaction = useShownReaction();
   const shown = reaction === null ? 'none' : `shown ${reaction.reaction}`;
@@ -274,8 +280,9 @@ describe('useLiveGame', () => {
     const cache = makeFixtureCache();
     seedCache(cache);
     mountProbe(SOCKET_URL);
+    vi.mocked(playTableSounds).mockClear();
     seedCache({ ...cache, log: [recordAt(50)] });
-    expect(vi.mocked(playTableSounds)).toHaveBeenLastCalledWith(['dice']);
+    expect(vi.mocked(playTableSounds)).toHaveBeenCalledWith(['dice']);
   });
 
   it('loads the sounds only once the table has a game to show', () => {
