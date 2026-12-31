@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createMemoryTakeQueueStorage,
-  type DatabaseFactoryLike,
   openTakeQueueStorage,
   type QueuedTakeEntry,
   readBrowserTakeQueueStorage,
@@ -128,8 +127,8 @@ function createFakeDatabase(options: FakeDatabaseOptions = {}) {
     },
   };
 
-  const factory: DatabaseFactoryLike = {
-    open: (name, version) => {
+  const factory = {
+    open: (name: string, version: number) => {
       openCalls.push({ name, version });
       const request = new FakeRequest(database);
       later(() => {
@@ -144,11 +143,20 @@ function createFakeDatabase(options: FakeDatabaseOptions = {}) {
   return { factory, rows, createdStores, openCalls, transactions, closings };
 }
 
+function openOn({ factory }: Pick<ReturnType<typeof createFakeDatabase>, 'factory'>) {
+  vi.stubGlobal('indexedDB', factory);
+  return openTakeQueueStorage();
+}
+
 // @FollowsBlueprint test-pure-unit
 describe('openTakeQueueStorage', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('creates its store on first open and closes the database after each use', async () => {
     const fake = createFakeDatabase();
-    const storage = openTakeQueueStorage(fake.factory);
+    const storage = openOn(fake);
 
     await storage.save(ENTRY);
     await storage.list();
@@ -163,7 +171,7 @@ describe('openTakeQueueStorage', () => {
 
   it('stores the take with its audio and reads it back', async () => {
     const fake = createFakeDatabase();
-    const storage = openTakeQueueStorage(fake.factory);
+    const storage = openOn(fake);
 
     expect(await storage.save(ENTRY)).toEqual({ kind: 'queued' });
     const [read] = await storage.list();
@@ -176,7 +184,7 @@ describe('openTakeQueueStorage', () => {
     const fake = createFakeDatabase();
     const { isFromPracticeMode: _dropped, ...olderTake } = TAKE;
     fake.rows.set('take-1', { ...olderTake, audio: new Blob(['audio']) });
-    const storage = openTakeQueueStorage(fake.factory);
+    const storage = openOn(fake);
 
     const [read] = await storage.list();
 
@@ -186,7 +194,7 @@ describe('openTakeQueueStorage', () => {
   it('skips a stored record it cannot read rather than failing the whole queue', async () => {
     const fake = createFakeDatabase();
     fake.rows.set('broken', { id: 'broken' });
-    const storage = openTakeQueueStorage(fake.factory);
+    const storage = openOn(fake);
     await storage.save(ENTRY);
 
     expect((await storage.list()).map((entry) => entry.take.id)).toEqual(['take-1']);
@@ -194,7 +202,7 @@ describe('openTakeQueueStorage', () => {
 
   it('removes a take', async () => {
     const fake = createFakeDatabase();
-    const storage = openTakeQueueStorage(fake.factory);
+    const storage = openOn(fake);
     await storage.save(ENTRY);
     await storage.remove('take-1');
     expect(await storage.list()).toEqual([]);
@@ -207,7 +215,7 @@ describe('openTakeQueueStorage', () => {
 
   it('keeps a take whose write the phone interrupts', async () => {
     const fake = createFakeDatabase({ interruptedWrites: 1 });
-    const storage = openTakeQueueStorage(fake.factory);
+    const storage = openOn(fake);
     expect(await storage.save(ENTRY)).toEqual({ kind: 'queued' });
     expect(fake.transactions).toHaveLength(2);
   });
@@ -215,7 +223,7 @@ describe('openTakeQueueStorage', () => {
   it('answers quota-exceeded when the device is full', async () => {
     const full = new DOMException('full', 'QuotaExceededError');
     const fake = createFakeDatabase({ failWrite: 'abort', writeError: full });
-    expect(await openTakeQueueStorage(fake.factory).save(ENTRY)).toEqual({
+    expect(await openOn(fake).save(ENTRY)).toEqual({
       kind: 'quota-exceeded',
       error: full,
     });
@@ -224,7 +232,7 @@ describe('openTakeQueueStorage', () => {
   it('answers failed for any other refused write', async () => {
     const refusal = new DOMException('nope', 'InvalidStateError');
     const fake = createFakeDatabase({ failWrite: 'abort', writeError: refusal });
-    expect(await openTakeQueueStorage(fake.factory).save(ENTRY)).toEqual({
+    expect(await openOn(fake).save(ENTRY)).toEqual({
       kind: 'failed',
       error: refusal,
     });
@@ -232,38 +240,32 @@ describe('openTakeQueueStorage', () => {
 
   it('answers failed with a generic error when the browser names none', async () => {
     const fake = createFakeDatabase({ failWrite: 'abort' });
-    const outcome = await openTakeQueueStorage(fake.factory).save(ENTRY);
+    const outcome = await openOn(fake).save(ENTRY);
     expect(outcome).toEqual({ kind: 'failed', error: new Error('indexeddb-write-failed') });
   });
 
   it('answers failed when the database cannot be opened', async () => {
     const openRefusal = new DOMException('blocked', 'UnknownError');
     const fake = createFakeDatabase({ failOpen: true, openError: openRefusal });
-    expect(await openTakeQueueStorage(fake.factory).save(ENTRY)).toEqual({
+    expect(await openOn(fake).save(ENTRY)).toEqual({
       kind: 'failed',
       error: openRefusal,
     });
     const silent = createFakeDatabase({ failOpen: true });
-    await expect(openTakeQueueStorage(silent.factory).list()).rejects.toThrow(
-      'indexeddb-open-failed',
-    );
+    await expect(openOn(silent).list()).rejects.toThrow('indexeddb-open-failed');
   });
 
   it('rejects a read the browser refuses', async () => {
     const readRefusal = new DOMException('gone', 'NotFoundError');
     const named = createFakeDatabase({ failRead: true, readError: readRefusal });
-    await expect(openTakeQueueStorage(named.factory).list()).rejects.toBe(readRefusal);
+    await expect(openOn(named).list()).rejects.toBe(readRefusal);
     const silent = createFakeDatabase({ failRead: true });
-    await expect(openTakeQueueStorage(silent.factory).list()).rejects.toThrow(
-      'indexeddb-read-failed',
-    );
+    await expect(openOn(silent).list()).rejects.toThrow('indexeddb-read-failed');
   });
 
   it('rejects a removal the browser refuses', async () => {
     const fake = createFakeDatabase({ failWrite: 'abort' });
-    await expect(openTakeQueueStorage(fake.factory).remove('take-1')).rejects.toThrow(
-      'indexeddb-write-failed',
-    );
+    await expect(openOn(fake).remove('take-1')).rejects.toThrow('indexeddb-write-failed');
   });
 });
 

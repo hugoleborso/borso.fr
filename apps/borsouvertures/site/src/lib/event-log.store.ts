@@ -1,7 +1,3 @@
-import {
-  type DatabaseFactoryLike,
-  readBrowserDatabase,
-} from '@borso/shared/persistence/browser/record-store';
 import type { SyncedEvent } from '@domain/synced-event.core';
 import { reportTaggedError } from '@/observability/error-reporting.adapter';
 import { readErrorTags } from '@/observability/error-reporting.core';
@@ -14,11 +10,8 @@ export interface EventLog<Event> {
 }
 
 export interface EventLogSource<Event> {
-  readonly list: (factory: DatabaseFactoryLike | undefined) => Promise<Event[]>;
-  readonly put: (
-    factory: DatabaseFactoryLike | undefined,
-    events: readonly Event[],
-  ) => Promise<void>;
+  readonly list: () => Promise<Event[]>;
+  readonly put: (events: readonly Event[]) => Promise<void>;
   readonly merge: (local: readonly Event[], remote: readonly Event[]) => Event[];
 }
 
@@ -52,7 +45,7 @@ export function createEventLogStore<Event extends SyncedEvent>(
 
   async function load(): Promise<void> {
     try {
-      const stored = await source.list(readBrowserDatabase());
+      const stored = await source.list();
       replaceLog({
         events: source.merge(stored, store.log.events),
         isProgressKept: store.log.isProgressKept,
@@ -64,7 +57,7 @@ export function createEventLogStore<Event extends SyncedEvent>(
 
   async function persist(events: readonly Event[]): Promise<EventLogMerge> {
     try {
-      await source.put(readBrowserDatabase(), events);
+      await source.put(events);
       return 'stored';
     } catch (error) {
       keepProgressInMemoryOnly(error);

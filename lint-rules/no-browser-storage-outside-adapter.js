@@ -9,28 +9,27 @@ const VALUES_MESSAGE =
 
 const DATABASE_MESSAGE =
   '`{{name}}` belongs in `@borso/shared/persistence/browser/record-store`. Call ' +
-  '`openRecordStore(readBrowserDatabase(), settings)` from there: a phone aborts the write in ' +
-  'progress when it suspends the app, and that module writes it again at once, in order. See docs/standards/06-data-fetching.md.';
+  '`openRecordStore(settings)` from there: a phone aborts the write in progress when it ' +
+  'suspends the app, and that module writes it again at once, in order. No module hands out ' +
+  'the database. See docs/standards/06-data-fetching.md.';
 
 const MESSAGE_ID_BY_GLOBAL = new Map([
   ['localStorage', 'browserStorageOutsideAdapter'],
   ['sessionStorage', 'browserStorageOutsideAdapter'],
-  ['indexedDB', 'browserDatabaseOutsideAdapter'],
 ]);
+const DATABASE_NAMES = new Set(['indexedDB', 'IndexedDBAdapter']);
+const OPENS_ITS_OWN_DATABASE = new Set(['startOfflineExecutor', 'OfflineExecutor']);
 const DATABASE_LIBRARY_PATTERN = /^(idb|idb-keyval|dexie|localforage)(\/|$)/;
 const DATABASE_ADAPTER_PATTERN =
   /(^|\/)packages\/shared\/persistence\/browser\/record-store\.adapter\.ts$/;
-const SHARED_FILE_PATTERN = /(^|\/)packages\/shared\//;
 const GLOBAL_OBJECTS = new Set(['window', 'globalThis', 'self']);
 const TEST_FILE_PATTERN = /\.(test|test-utils)\.[jt]sx?$|(^|\/)test-setup\.ts$/;
 
 function isGuarded(filename, messageId) {
   if (TEST_FILE_PATTERN.test(filename)) return false;
-  if (isSiteFile(filename)) return true;
-  const isDatabase = messageId === 'browserDatabaseOutsideAdapter';
-  return (
-    isDatabase && SHARED_FILE_PATTERN.test(filename) && !DATABASE_ADAPTER_PATTERN.test(filename)
-  );
+  if (messageId === 'browserDatabaseOutsideAdapter')
+    return !DATABASE_ADAPTER_PATTERN.test(filename);
+  return isSiteFile(filename);
 }
 
 function isGlobalObject(node) {
@@ -54,6 +53,13 @@ function isStorageReference(node) {
   return !parent.type.startsWith('TS');
 }
 
+function isGivenStorage([settings]) {
+  return (
+    settings?.type === 'ObjectExpression' &&
+    settings.properties.some(({ key }) => key?.name === 'storage')
+  );
+}
+
 // @FollowsBlueprint lint-rule
 /** @type {import('eslint').Rule.RuleModule} */
 export default {
@@ -71,18 +77,37 @@ export default {
     const refuse = (node, name, messageId) => {
       if (isGuarded(filename, messageId)) context.report({ node, messageId, data: { name } });
     };
+    const refusedAt = new Set();
+    const refuseDatabase = (node, name) => {
+      if (refusedAt.has(node.range[0])) return;
+      refusedAt.add(node.range[0]);
+      refuse(node, name, 'browserDatabaseOutsideAdapter');
+    };
+    const refuseLibrary = (source, node) => {
+      if (DATABASE_LIBRARY_PATTERN.test(source)) refuseDatabase(node.source, source);
+    };
+    const refuseOwnDatabase = (node) => {
+      const { name } = node.callee;
+      const isOpening = OPENS_ITS_OWN_DATABASE.has(name) && !isGivenStorage(node.arguments);
+      if (isOpening) refuseDatabase(node.callee, name);
+    };
     return {
-      ...onEveryModuleSource((source, node) => {
-        const isDatabaseLibrary = DATABASE_LIBRARY_PATTERN.test(source);
-        if (isDatabaseLibrary) refuse(node.source, source, 'browserDatabaseOutsideAdapter');
-      }),
+      ...onEveryModuleSource(refuseLibrary),
+      ImportExpression: (node) => refuseLibrary(node.source.value, node),
+      CallExpression: refuseOwnDatabase,
+      NewExpression: refuseOwnDatabase,
+      TemplateElement(node) {
+        if (DATABASE_NAMES.has(node.value.cooked)) refuseDatabase(node, node.value.cooked);
+      },
       Identifier(node) {
+        if (DATABASE_NAMES.has(node.name)) refuseDatabase(node, node.name);
         const messageId = MESSAGE_ID_BY_GLOBAL.get(node.name);
         if (messageId !== undefined && isStorageReference(node)) {
           refuse(node, node.name, messageId);
         }
       },
       Literal(node) {
+        if (DATABASE_NAMES.has(node.value)) refuseDatabase(node, node.value);
         const { parent } = node;
         const isComputedRead =
           parent.type === 'MemberExpression' && parent.computed && parent.property === node;

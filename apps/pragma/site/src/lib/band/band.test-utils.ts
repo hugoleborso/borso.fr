@@ -1,4 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
+import { vi } from 'vitest';
 import { createFakeRecordDatabase } from '../fake-record-database.test-utils';
 import type { BandAlert } from './band-alert.core';
 import { startBandChanges } from './band-changes.setup';
@@ -29,6 +30,7 @@ export async function openPhone({
 }: PhoneSettings = {}) {
   const failures: StorageFailure[] = [];
   const alerts: BandAlert[] = [];
+  vi.stubGlobal('indexedDB', database);
   const opened = startBandCollections(queryClient);
   const refusals = openRefusedChanges();
   const changes = startBandChanges({
@@ -39,7 +41,6 @@ export async function openPhone({
     requests,
     refusals,
     alert: (alert) => alerts.push(alert),
-    factory: database,
     locks,
     report: (failure) => failures.push(failure),
   });

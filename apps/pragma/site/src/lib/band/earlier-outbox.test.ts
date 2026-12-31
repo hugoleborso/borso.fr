@@ -55,9 +55,12 @@ describe('the changes the earlier version left waiting', () => {
     phone = await openPhone({ queryClient, database });
   }
 
-  async function handOver(over: Partial<Parameters<typeof handOverEarlierOutbox>[0]> = {}) {
+  async function handOver(
+    over: Partial<Parameters<typeof handOverEarlierOutbox>[0]> = {},
+    database: FakeRecordDatabase | null = earlier,
+  ) {
+    vi.stubGlobal('indexedDB', database ?? undefined);
     await handOverEarlierOutbox({
-      factory: earlier,
       memberId: MEMBER_ID,
       changes: phone.changes,
       refusals: phone.refusals,
@@ -95,6 +98,7 @@ describe('the changes the earlier version left waiting', () => {
     await phone.close();
     network.restore();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     vi.useRealTimers();
   });
 
@@ -186,7 +190,7 @@ describe('the changes the earlier version left waiting', () => {
     await open();
     const { changes } = phone;
     await handOver({ changes: { ...changes, canWriteOnDisk: () => false } });
-    await handOver({ factory: undefined });
+    await handOver({}, null);
     expect(earlier.rows.size).toBe(2);
     await handOver();
     expect([...earlier.rows.keys()]).toEqual(['of-ben']);

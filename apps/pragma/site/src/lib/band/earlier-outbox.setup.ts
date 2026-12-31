@@ -2,7 +2,7 @@
 
 import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import { KEPT_API_ROOTS } from '@domain/kept-write.core';
-import type { DatabaseFactoryLike } from '@borso/shared/persistence/browser/record-store';
+import { hasBrowserDatabase } from '@borso/shared/persistence/browser/record-store';
 import type { BandChanges } from './band-changes.setup';
 import type { StorageFailure } from './change-storage.adapter';
 import {
@@ -31,7 +31,6 @@ function forgetNotes(): void {
 }
 
 export interface HandOver {
-  readonly factory: DatabaseFactoryLike | undefined;
   readonly memberId: string;
   readonly changes: Pick<
     BandChanges,
@@ -43,9 +42,10 @@ export interface HandOver {
 
 // @FollowsBlueprint machine-singleton
 export async function handOverEarlierOutbox(settings: HandOver): Promise<void> {
-  const { factory, memberId, changes, refusals, report } = settings;
-  if (factory === undefined || !changes.canWriteOnDisk()) return;
-  const disk = openKeptRecords(factory, RECORDS);
+  const { memberId, changes, refusals, report } = settings;
+  if (!hasBrowserDatabase()) return;
+  if (!changes.canWriteOnDisk()) return;
+  const disk = openKeptRecords(RECORDS);
   const stored = await disk.list();
   const isUnread = stored.kind === 'refused';
   if (isUnread) {

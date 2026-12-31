@@ -22,10 +22,10 @@ createRuleTester(storeFile, { jsx: false }).run('no-browser-storage-outside-adap
     'const options = { localStorage: true };',
     'const name = "localStorage";',
     'type Area = typeof window.localStorage;',
-    'const store = openRecordStore(readBrowserDatabase(), settings);',
-    'const { indexedDB: factory } = settings;',
-    'function open({ indexedDB: factory }) { return factory; }',
-    'const factory = settings["indexedDB"];',
+    'const store = openRecordStore(settings);',
+    'import { startOfflineExecutor } from "@tanstack/offline-transactions";',
+    'const executor = startOfflineExecutor({ collections, storage });',
+    'const module = import("./idb");',
     'import { idbKey } from "./idb";',
     'const word = window["name"];',
   ],
@@ -35,6 +35,33 @@ createRuleTester(storeFile, { jsx: false }).run('no-browser-storage-outside-adap
     { code: 'const factory = globalThis["indexedDB"];', errors: [DATABASE_REFUSAL] },
     { code: 'const { indexedDB: factory } = globalThis;', errors: [DATABASE_REFUSAL] },
     { code: 'const { indexedDB } = window;', errors: [DATABASE_REFUSAL] },
+    { code: 'const { indexedDB: factory } = settings;', errors: [DATABASE_REFUSAL] },
+    { code: 'const factory = (window as any).indexedDB;', errors: [DATABASE_REFUSAL] },
+    { code: 'const factory = window!.indexedDB;', errors: [DATABASE_REFUSAL] },
+    { code: 'const factory = window?.indexedDB;', errors: [DATABASE_REFUSAL] },
+    { code: 'const host = globalThis; host.indexedDB;', errors: [DATABASE_REFUSAL] },
+    { code: 'const factory = Reflect.get(globalThis, "indexedDB");', errors: [DATABASE_REFUSAL] },
+    { code: 'const factory = globalThis[`indexedDB`];', errors: [DATABASE_REFUSAL] },
+    {
+      code: 'import { IndexedDBAdapter } from "@tanstack/offline-transactions";',
+      errors: [refusal('IndexedDBAdapter', 'browserDatabaseOutsideAdapter')],
+    },
+    {
+      code: 'const storage = new library.IndexedDBAdapter();',
+      errors: [refusal('IndexedDBAdapter', 'browserDatabaseOutsideAdapter')],
+    },
+    ...['startOfflineExecutor({ collections })', 'startOfflineExecutor(settings)'].map((call) => ({
+      code: `const executor = ${call};`,
+      errors: [refusal('startOfflineExecutor', 'browserDatabaseOutsideAdapter')],
+    })),
+    {
+      code: 'const executor = new OfflineExecutor({ ...settings });',
+      errors: [refusal('OfflineExecutor', 'browserDatabaseOutsideAdapter')],
+    },
+    {
+      code: 'const library = await import("idb");',
+      errors: [refusal('idb', 'browserDatabaseOutsideAdapter')],
+    },
     ...['idb', 'idb-keyval', 'dexie', 'localforage'].map((library) => ({
       code: `import store from "${library}";`,
       errors: [refusal(library, 'browserDatabaseOutsideAdapter')],
@@ -96,7 +123,7 @@ createRuleTester(appAdapterFile, { jsx: false }).run(
 );
 
 createRuleTester(testFile, { jsx: false }).run('no-browser-storage-outside-adapter (test)', rule, {
-  valid: ['localStorage.clear();'],
+  valid: ['localStorage.clear();', 'vi.stubGlobal("indexedDB", undefined);'],
   invalid: [],
 });
 
@@ -104,3 +131,14 @@ createRuleTester(apiFile, { jsx: false }).run('no-browser-storage-outside-adapte
   valid: ['const raw = localStorage.getItem(key);'],
   invalid: [],
 });
+
+for (const file of [
+  'apps/skull-king/domain/scores.core.ts',
+  'apps/talos/site/public/sw.js',
+  'packages/shared/persistence/browser/kept-scores.adapter.ts',
+]) {
+  createRuleTester(file, { jsx: false }).run(`no-browser-storage-outside-adapter (${file})`, rule, {
+    valid: ['const store = openRecordStore(settings);'],
+    invalid: [{ code: 'indexedDB.open("a", 1);', errors: [DATABASE_REFUSAL] }],
+  });
+}

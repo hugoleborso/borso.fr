@@ -7,7 +7,8 @@ const DONE = { kind: 'done', records: [] } as const;
 
 function openRecords() {
   const database = createFakeRecordDatabase(SETTINGS.keyPath);
-  return { database, records: openKeptRecords(database, SETTINGS) };
+  vi.stubGlobal('indexedDB', database);
+  return { database, records: openKeptRecords(SETTINGS) };
 }
 
 // @FollowsBlueprint test-pure-unit
@@ -98,7 +99,7 @@ describe('openKeptRecords', () => {
   });
 
   it('refuses everything on a browser with no database', async () => {
-    const records = openKeptRecords(undefined, SETTINGS);
+    const records = openKeptRecords(SETTINGS);
     const refused = { kind: 'refused', records: [], error: new Error('indexeddb-absent') };
     expect(await records.list()).toEqual(refused);
     expect(await records.put({ key: 'a' })).toEqual(refused);

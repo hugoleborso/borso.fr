@@ -16,8 +16,8 @@ const WAITING_CHANGES = {
   keyPath: 'key',
 } as const;
 
-const waitingChanges = openRecordStore(indexedDB, WAITING_CHANGES);
-const earlierOutbox = openRecordStore(indexedDB, {
+const waitingChanges = openRecordStore(WAITING_CHANGES);
+const earlierOutbox = openRecordStore({
   ...WAITING_CHANGES,
   databaseName: 'pragma-outbox',
 });

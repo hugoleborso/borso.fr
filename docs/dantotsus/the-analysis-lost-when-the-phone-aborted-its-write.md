@@ -5,7 +5,7 @@ detected-at: production
 severity: medium
 related-pr: '#321'
 fix-commits: [self]
-eradication-kind: check
+eradication-kind: structure
 eradication-paths: [packages/shared/persistence/browser/record-store.adapter.ts, lint-rules/no-browser-storage-outside-adapter.js, apps/pragma/site/src/lib/indexed-records.adapter.ts]
 time-to-detect: days
 tags: [borsouvertures, pragma, frontend, mobile, indexeddb]
@@ -121,40 +121,55 @@ refusals.
 
 ## Eradication
 
-An author with the same belief has no transaction left to read.
-`openRecordStore` in `@borso/shared/persistence/browser/record-store` is the only
-code that names `indexedDB`, and only a third failure leaves it. The storage rule
-refuses `indexedDB` and the IndexedDB libraries in every site, and `indexedDB` in
-the rest of `packages/shared`. Borsouvertures and Pragma dropped their own code.
+An author with the same belief finds no transaction to read. `openRecordStore` in
+`@borso/shared/persistence/browser/record-store` takes a database name and answers
+with `list`, `put` and `remove`. It finds the database itself. The module exports no
+database, no connection and no transaction, and only a third failure leaves it.
+Borsouvertures and Pragma dropped their own code, and no function of theirs takes a
+database any more.
+
+A first version exported `readBrowserDatabase()`, and the lint message named it. An
+author who followed that message got a database to open and wrote the defect again
+with no error. That function and its type `DatabaseFactoryLike` left the exports.
+
+The storage rule now refuses the name `indexedDB` wherever it stands, instead of a
+list of ways to read it, in `site/`, `domain/` and `packages/shared`. It also refuses
+the IndexedDB libraries, and `startOfflineExecutor` without a `storage`:
+`@tanstack/offline-transactions`, installed in Pragma, then opens IndexedDB itself
+(read in `OfflineExecutor.js`, `createStorage`).
 
 A replay could land after a later removal. The order is therefore held for each
 database and no longer for each opening: `lastTurns` keeps one queue for a tab. A
 caller that stops waiting, as Pragma does after 2 s, aborts its signal, and its
 operation starts nothing more.
 
-**Reference:** the commit adding this file.
+**Reference:** the commit adding this file, then the one that closed the exports.
 
 ```diff
--  const database = await openDatabase(factory, definition);
--  try {
--    return await runTransaction(database, definition.storeName, mode, startRequest);
--  } catch (error) {
--    throw definition.buildError(operation, error);
-+  await openStore(factory, definition).put(events);
+-export function openRecordStore(
+-  factory: DatabaseFactoryLike | undefined,
+-  settings: RecordStoreSettings,
+-): RecordStore {
++export function openRecordStore(settings: RecordStoreSettings): RecordStore {
++  const factory = readBrowserDatabase();
 ```
 
-`grep -rnE "\bindexedDB\b" apps/*/site/src packages/shared --include=*.ts --include=*.tsx | grep -v test`
+`grep -rnE "\bindexedDB\b" apps/*/site apps/*/domain packages/shared --include=*.ts --include=*.tsx --include=*.js --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=stockfish | grep -v test`
 finds `record-store.adapter.ts` alone.
 
 | Way | Run | Result |
 | --- | --- | --- |
+| `readBrowserDatabase()?.open(...)` and its own transaction, in a new adapter of Skull King, then of Last Loop Lépin | `pnpm exec tsc --noEmit` in each app | refused |
+| `indexedDB`, `globalThis.indexedDB`, `(window as any).indexedDB`, `window!.indexedDB` and `host.indexedDB` after `const host = globalThis`, in the same adapter of both apps | `pnpm exec oxlint` | refused |
+| hands out no database, connection or transaction | `packages/shared/persistence/browser/record-store.adapter.test.ts` | refused |
+| `startOfflineExecutor` without a `storage`, in a new adapter of Pragma | `pnpm exec oxlint` | refused |
 | A write aborted with no reason, then one aborted with `UnknownError` | `pnpm --filter @borso/shared exec vitest run persistence/browser` | refused |
 | reads again when the browser aborts the read | `packages/shared/persistence/browser/record-store.adapter.test.ts` | refused |
 | keeps the order of the writes when one database is opened twice | `packages/shared/persistence/browser/record-store.adapter.test.ts` | refused |
 | keeps the last of two writes of one event when the first is interrupted | `apps/borsouvertures/site/src/lib/event-store.adapter.test.ts` | refused |
 | never brings back a removed record whose write was refused after two seconds | `apps/pragma/site/src/lib/band/kept-records.adapter.test.ts` | refused |
 | keeps a take whose write the phone interrupts | `apps/pragma/site/src/lib/take-queue.adapter.test.ts` | refused |
-| `indexedDB.open` written in a new adapter of Skull King | `pnpm exec oxlint` | refused |
 | `import { openDB } from 'idb'` written in a new adapter of Last Loop Lépin | `pnpm exec oxlint` | refused |
 | `const { indexedDB: factory } = globalThis` in another file of `packages/shared` | `pnpm exec oxlint` | refused |
+| A name built at run time, such as `globalThis['indexed' + 'DB']` | `pnpm exec oxlint` | passes |
 | Two tabs of one app, the first replaying a write after the second removed its row. No caller does it today (inferred from reading both apps) | `rg -n "openRecordStore" apps packages` | passes |

@@ -26,7 +26,7 @@ interface OpenRequestLike extends RequestLike<DatabaseLike> {
   addEventListener(type: 'success' | 'error' | 'upgradeneeded', listener: () => void): void;
 }
 
-export interface DatabaseFactoryLike {
+interface DatabaseFactoryLike {
   open(name: string, version: number): OpenRequestLike;
 }
 
@@ -49,6 +49,10 @@ const DATABASE_VERSION = 1;
 const MOST_ATTEMPTS = 3;
 
 const lastTurns = new WeakMap<DatabaseFactoryLike, Map<string, Promise<unknown>>>();
+
+function readBrowserDatabase(): DatabaseFactoryLike | undefined {
+  return typeof indexedDB === 'undefined' ? undefined : indexedDB;
+}
 
 function awaitAbandonment(abandonment: AbortSignal | undefined): Promise<void> {
   return new Promise((resolve) => {
@@ -120,14 +124,12 @@ async function replayInterrupted<Result>(
 /**
  * @Blueprint adapter-browser-database
  * @BlueprintName The One Browser Database Adapter
- * @BlueprintUsage Use as the only file that names `indexedDB`. Every site opens its records with `openRecordStore(readBrowserDatabase(), settings)` from `@borso/shared/persistence/browser/record-store`, and `borso/no-browser-storage-outside-adapter` refuses the global anywhere in an app's site.
- * @BlueprintDescription A phone that suspends the app aborts the transaction in progress, with or without a reason, and the page learns it once the storage runs again. That abort is one transaction rolled back, never a broken database, so each operation is replayed at once on a new connection, three attempts in all. The operations of one database run in their order in a tab, however many times it is opened, so a replayed write never lands after a later removal. A caller that stops waiting aborts the signal it gave: the operation starts nothing more and lets the next one run. Only the third failure reaches the caller, with the browser's reason, through `buildError` when the app names its own errors.
+ * @BlueprintUsage Use as the only file that names `indexedDB`. Every site opens its records with `openRecordStore(settings)` from `@borso/shared/persistence/browser/record-store`, and `borso/no-browser-storage-outside-adapter` refuses the name anywhere else in a site, in a `domain/` folder and in `packages/shared`.
+ * @BlueprintDescription The module finds the database itself and exports neither it, nor a connection, nor a transaction, so a caller has no abort to interpret. A phone that suspends the app aborts the transaction in progress, with or without a reason, and the page learns it once the storage runs again. That abort is one transaction rolled back, never a broken database, so each operation is replayed at once on a new connection, three attempts in all. The operations of one database run in their order in a tab, however many times it is opened, so a replayed write never lands after a later removal. A caller that stops waiting aborts the signal it gave: the operation starts nothing more and lets the next one run. Only the third failure reaches the caller, with the browser's reason, through `buildError` when the app names its own errors.
  * @DependsOnExternal browser-indexeddb
  */
-export function openRecordStore(
-  factory: DatabaseFactoryLike | undefined,
-  settings: RecordStoreSettings,
-): RecordStore {
+export function openRecordStore(settings: RecordStoreSettings): RecordStore {
+  const factory = readBrowserDatabase();
   const { databaseName, storeName, buildError = (_operation, cause) => cause } = settings;
 
   async function nameFailure<Result>(
@@ -189,6 +191,6 @@ export function openRecordStore(
   };
 }
 
-export function readBrowserDatabase(): DatabaseFactoryLike | undefined {
-  return typeof indexedDB === 'undefined' ? undefined : indexedDB;
+export function hasBrowserDatabase(): boolean {
+  return readBrowserDatabase() !== undefined;
 }

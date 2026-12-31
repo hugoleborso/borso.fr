@@ -355,8 +355,11 @@ so one outdated field keeps the rest of the record. Parsing a list as one
 block let one outdated regular empty Skull King's whole strip
 ([the dantotsu](../dantotsus/one-outdated-regular-emptied-the-whole-strip.md)).
 
-Records go through `@borso/shared/persistence/browser/record-store`, the only file
-that names `indexedDB`. A phone that suspends the app aborts the transaction in
+Records go through `openRecordStore(settings)` of
+`@borso/shared/persistence/browser/record-store`, the only file that names
+`indexedDB`. It exports no database, connection or transaction, so no caller has an
+abort to interpret, and `hasBrowserDatabase()` says whether the browser has one. A
+test replaces the database with `vi.stubGlobal('indexedDB', ...)`. A phone that suspends the app aborts the transaction in
 progress, and the page learns it once the storage runs again. That abort is one
 transaction rolled back, never a broken database, so `openRecordStore` replays the
 operation at once. The operations of one database keep their order in a tab, even
@@ -369,10 +372,12 @@ one test serve every site.
 
 ## Enforced by
 
-- `oxlint:borso/no-browser-storage-outside-adapter` rejects `localStorage`,
-  `sessionStorage` or `indexedDB`, bare or read off `window`, `globalThis` or `self`,
-  anywhere under an app's `site/` other than its tests. It also rejects an import of
-  an IndexedDB library there, and `indexedDB` in every other shared module.
+- `oxlint:borso/no-browser-storage-outside-adapter` rejects `localStorage` or
+  `sessionStorage`, bare or read off `window`, `globalThis` or `self`,
+  anywhere under an app's `site/` other than its tests. In `site/`, `domain/` and
+  `packages/shared/`, it rejects the name `indexedDB` however it is reached, even as a
+  string, an import of an IndexedDB library, and `startOfflineExecutor` without a
+  `storage`, because that library then opens IndexedDB itself.
 
 - `oxlint:borso/no-vendor-sdk-outside-adapter` rejects an import of a reporting
   SDK from anywhere under `site/` other than `observability/`.

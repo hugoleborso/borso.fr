@@ -1,6 +1,6 @@
 import type { DeckLineEvent } from '@domain/deck-line-event.core';
 import { IDBFactory } from 'fake-indexeddb';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   DeckLineEventStoreUnavailableError,
   listStoredDeckLineEvents,
@@ -38,16 +38,21 @@ function listStoreNames(factory: IDBFactory): Promise<string[]> {
 
 // @FollowsBlueprint test-pure-unit
 describe('the deck line event store', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('keeps the events in the store deck-line-event of its own database, and drops what is no event', async () => {
     const factory = new IDBFactory();
-    await putStoredDeckLineEvents(factory, [ADDED]);
-    await putStoredDeckLineEvents(factory, [{ ...ADDED, id: 'not-an-id' }]);
-    await expect(listStoredDeckLineEvents(factory)).resolves.toEqual([ADDED]);
+    vi.stubGlobal('indexedDB', factory);
+    await putStoredDeckLineEvents([ADDED]);
+    await putStoredDeckLineEvents([{ ...ADDED, id: 'not-an-id' }]);
+    await expect(listStoredDeckLineEvents()).resolves.toEqual([ADDED]);
     await expect(listStoreNames(factory)).resolves.toEqual(['deck-line-event']);
   });
 
   it('reports the failed operation with its own error', async () => {
-    const failure = await readFailure(listStoredDeckLineEvents(undefined));
+    const failure = await readFailure(listStoredDeckLineEvents());
     expect(failure).toBeInstanceOf(DeckLineEventStoreUnavailableError);
     expect(failure).toMatchObject({
       name: 'DeckLineEventStoreUnavailableError',

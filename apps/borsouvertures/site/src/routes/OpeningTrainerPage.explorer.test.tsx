@@ -127,7 +127,7 @@ describe('the open explorer and the personal deck', () => {
     expect(screen.getByText('Added to My lines, White')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Add' })).toHaveProperty('disabled', true);
     await vi.waitFor(async () => {
-      expect(await listStoredDeckLineEvents(factory)).toEqual([
+      expect(await listStoredDeckLineEvents()).toEqual([
         expect.objectContaining({
           kind: 'line-added',
           side: 'white',
@@ -158,7 +158,7 @@ describe('the open explorer and the personal deck', () => {
     expect(linePassMachine.getSnapshot().phase).toBe('idle');
     expect(screen.queryByRole('button', { name: /^My lines/ })).toBeNull();
     await vi.waitFor(async () => {
-      const storedKinds = (await listStoredDeckLineEvents(factory)).map((event) => event.kind);
+      const storedKinds = (await listStoredDeckLineEvents()).map((event) => event.kind);
       expect(storedKinds.toSorted()).toEqual(['line-added', 'line-removed']);
     });
   });
@@ -172,7 +172,7 @@ describe('the open explorer and the personal deck', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add' }));
     expect(screen.getByText('Added to My lines, Black')).toBeTruthy();
     await vi.waitFor(async () => {
-      expect(await listStoredDeckLineEvents(factory)).toContainEqual(
+      expect(await listStoredDeckLineEvents()).toContainEqual(
         expect.objectContaining({ kind: 'line-added', side: 'black' }),
       );
     });

@@ -587,9 +587,14 @@
     {
       "files": ["apps/*/site/**/*.{ts,tsx}", "packages/shared/**/*.{ts,tsx}"],
       "rules": {
-        "borso/no-browser-storage-outside-adapter": "error",
         "borso/fixed-is-pinned": "error",
         "borso/no-visual-viewport-in-layout": "error"
+      }
+    },
+    {
+      "files": ["apps/*/{site,domain}/**/*.{ts,tsx,js}", "packages/shared/**/*.{ts,tsx,js}"],
+      "rules": {
+        "borso/no-browser-storage-outside-adapter": "error"
       }
     },
     {

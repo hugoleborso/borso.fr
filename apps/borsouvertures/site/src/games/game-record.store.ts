@@ -1,14 +1,10 @@
-import {
-  type DatabaseFactoryLike,
-  readBrowserDatabase,
-} from '@borso/shared/persistence/browser/record-store';
 import type { EventLogMerge } from '@/lib/event-log.store';
 import { reportTaggedError } from '@/observability/error-reporting.adapter';
 import { readErrorTags } from '@/observability/error-reporting.core';
 
 interface GameRecordSource<Row extends { id: string }> {
-  readonly list: (factory: DatabaseFactoryLike | undefined) => Promise<Row[]>;
-  readonly put: (factory: DatabaseFactoryLike | undefined, rows: readonly Row[]) => Promise<void>;
+  readonly list: () => Promise<Row[]>;
+  readonly put: (rows: readonly Row[]) => Promise<void>;
 }
 
 export interface GameRecordStore<Row extends { id: string }> {
@@ -42,7 +38,7 @@ export function createGameRecordStore<Row extends { id: string }>(
 
   async function load(): Promise<void> {
     try {
-      const stored = await source.list(readBrowserDatabase());
+      const stored = await source.list();
       replaceRows(mergeById(stored, store.rows));
     } catch (error) {
       reportTaggedError(error, readErrorTags(error));
@@ -58,7 +54,7 @@ export function createGameRecordStore<Row extends { id: string }>(
       if (rows.length === 0) return 'stored';
       replaceRows(mergeById(store.rows, rows));
       try {
-        await source.put(readBrowserDatabase(), rows);
+        await source.put(rows);
         return 'stored';
       } catch (error) {
         reportTaggedError(error, readErrorTags(error));

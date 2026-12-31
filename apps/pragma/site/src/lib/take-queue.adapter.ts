@@ -6,13 +6,10 @@
 import { TAKE_CONTENT_TYPES, TAKE_SOURCES } from '@domain/take-upload.core';
 import { z } from 'zod';
 import {
-  type DatabaseFactoryLike,
+  hasBrowserDatabase,
   openRecordStore,
-  readBrowserDatabase,
 } from '@borso/shared/persistence/browser/record-store';
 import { isQuotaExceededError, type QueuedTake } from './take-queue.core';
-
-export type { DatabaseFactoryLike };
 
 export interface QueuedTakeEntry {
   readonly take: QueuedTake;
@@ -65,8 +62,8 @@ function toEntry(record: unknown): QueuedTakeEntry[] {
 }
 
 // @FollowsBlueprint adapter-outcome-instead-of-a-throw
-export function openTakeQueueStorage(factory: DatabaseFactoryLike): TakeQueueStorage {
-  const records = openRecordStore(factory, {
+export function openTakeQueueStorage(): TakeQueueStorage {
+  const records = openRecordStore({
     databaseName: DATABASE_NAME,
     storeName: STORE_NAME,
     keyPath: KEY_PATH,
@@ -103,6 +100,6 @@ export function createMemoryTakeQueueStorage(): TakeQueueStorage {
 }
 
 export function readBrowserTakeQueueStorage(): TakeQueueStorage {
-  const factory = readBrowserDatabase();
-  return factory === undefined ? createMemoryTakeQueueStorage() : openTakeQueueStorage(factory);
+  if (hasBrowserDatabase()) return openTakeQueueStorage();
+  return createMemoryTakeQueueStorage();
 }

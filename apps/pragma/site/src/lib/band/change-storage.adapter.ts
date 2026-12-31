@@ -1,7 +1,6 @@
 /** @DependsOnExternal browser-indexeddb */
 
 import type { StorageAdapter } from '@tanstack/offline-transactions';
-import type { DatabaseFactoryLike } from '@borso/shared/persistence/browser/record-store';
 import { openKeptRecords } from './kept-records.adapter';
 import { type ChangeRecord, readChangeRecords } from './kept-records.core';
 import { fillStoredChange } from './waiting-changes.core';
@@ -15,7 +14,6 @@ export interface StorageFailure {
 }
 
 export interface ChangeStorageSettings {
-  readonly factory: DatabaseFactoryLike | undefined;
   readonly memberId: string;
   readonly report: (failure: StorageFailure) => void;
   readonly onStored: (key: string, isOnDisk: boolean) => void;
@@ -25,14 +23,13 @@ export interface ChangeStorageSettings {
 
 // @FollowsBlueprint adapter-outcome-instead-of-a-throw
 export function openChangeStorage({
-  factory,
   memberId,
   report,
   onStored,
   onListed,
   onWritten,
 }: ChangeStorageSettings): StorageAdapter {
-  const disk = openKeptRecords(factory, RECORDS);
+  const disk = openKeptRecords(RECORDS);
   const known = new Map<string, ChangeRecord>();
   const onlyInMemory = new Set<string>();
 

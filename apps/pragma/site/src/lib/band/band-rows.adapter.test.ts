@@ -1,15 +1,23 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createFakeRecordDatabase } from '../fake-record-database.test-utils';
+import {
+  createFakeRecordDatabase,
+  type FakeRecordDatabase,
+} from '../fake-record-database.test-utils';
 import { askToKeepStorage, bandRowsStorage, openBandRowsStorage } from './band-rows.adapter';
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+function openOn(database: FakeRecordDatabase, onSaved?: () => void) {
+  vi.stubGlobal('indexedDB', database);
+  return openBandRowsStorage(onSaved);
+}
+
 // @FollowsBlueprint test-pure-unit
 describe('openBandRowsStorage', () => {
   it('gives back the copy it saved, until it is removed', async () => {
-    const storage = openBandRowsStorage(createFakeRecordDatabase('key'));
+    const storage = openOn(createFakeRecordDatabase('key'));
     expect(await storage.getItem('rows')).toBeNull();
     await storage.setItem('rows', 'the band');
     expect(await storage.getItem('rows')).toBe('the band');
@@ -19,7 +27,7 @@ describe('openBandRowsStorage', () => {
 
   it('never replaces a copy it could not read, since the screen then holds less than the disk', async () => {
     const database = createFakeRecordDatabase('key');
-    const storage = openBandRowsStorage(database);
+    const storage = openOn(database);
     await storage.setItem('rows', 'the band');
     database.fail({ read: new DOMException('broken', 'UnknownError') });
     expect(await storage.getItem('rows')).toBeNull();
@@ -31,7 +39,7 @@ describe('openBandRowsStorage', () => {
   it('says that a copy is saved once it is on the disk, and nothing when the disk refuses it', async () => {
     const database = createFakeRecordDatabase('key');
     const onSaved = vi.fn();
-    const storage = openBandRowsStorage(database, onSaved);
+    const storage = openOn(database, onSaved);
     await storage.setItem('rows', 'the band');
     expect(onSaved).toHaveBeenCalledTimes(1);
     database.fail({ write: new DOMException('full', 'QuotaExceededError') });
@@ -41,7 +49,7 @@ describe('openBandRowsStorage', () => {
 
   it('saves again after a sign-out removed the copy it could not read', async () => {
     const database = createFakeRecordDatabase('key');
-    const storage = openBandRowsStorage(database);
+    const storage = openOn(database);
     database.fail({ read: new DOMException('broken', 'UnknownError') });
     await storage.getItem('rows');
     database.fail({});

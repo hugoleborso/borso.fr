@@ -45,7 +45,7 @@ it('brings a game from the site to the store, then its blunder to a card', async
   await startGameImport('lichess');
   expect(fetch).toHaveBeenCalledTimes(1);
   expect(readPlayedGames().map((game) => game.id)).toEqual(['lichess-inVent01']);
-  await expect(listStoredGames(indexedDB)).resolves.toHaveLength(1);
+  await expect(listStoredGames()).resolves.toHaveLength(1);
   expect(readImportCursor('lichess', 'inventedreader')).toMatchObject({
     isComplete: true,
     newestCreatedAt: 1_796_925_000_000,

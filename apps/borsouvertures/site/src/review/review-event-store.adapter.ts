@@ -1,4 +1,3 @@
-import type { DatabaseFactoryLike } from '@borso/shared/persistence/browser/record-store';
 import { listValidReviewEvents, type ReviewEvent } from '@domain/review-event.core';
 import {
   type EventStoreDefinition,
@@ -27,15 +26,10 @@ const REVIEW_EVENT_STORE: EventStoreDefinition<ReviewEvent> = {
 };
 
 // @FollowsBlueprint adapter-storage-keyed-by-record
-export async function listStoredReviewEvents(
-  factory: DatabaseFactoryLike | undefined,
-): Promise<ReviewEvent[]> {
-  return await listStoredEvents(factory, REVIEW_EVENT_STORE);
+export async function listStoredReviewEvents(): Promise<ReviewEvent[]> {
+  return await listStoredEvents(REVIEW_EVENT_STORE);
 }
 
-export async function putStoredReviewEvents(
-  factory: DatabaseFactoryLike | undefined,
-  events: readonly ReviewEvent[],
-): Promise<void> {
-  await putStoredEvents(factory, REVIEW_EVENT_STORE, events);
+export async function putStoredReviewEvents(events: readonly ReviewEvent[]): Promise<void> {
+  await putStoredEvents(REVIEW_EVENT_STORE, events);
 }

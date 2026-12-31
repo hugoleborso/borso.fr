@@ -1,4 +1,3 @@
-import { readBrowserDatabase } from '@borso/shared/persistence/browser/record-store';
 import type { BandCollectionName } from '@domain/read-group.core';
 import type { QueryClient } from '@tanstack/react-query';
 import { onServerAnswer } from '../api.client';
@@ -97,7 +96,6 @@ function openBand(
     requests,
     refusals,
     alert: alerts.emit,
-    factory: readBrowserDatabase(),
     locks: readTabLocks(),
     report: storageFailures.emit,
   });
@@ -132,7 +130,6 @@ function openBand(
       await opened.rowsByName.get(collection)?.mergeAnswered(fields),
     handOver: async () =>
       await handOverEarlierOutbox({
-        factory: readBrowserDatabase(),
         memberId,
         changes,
         refusals,

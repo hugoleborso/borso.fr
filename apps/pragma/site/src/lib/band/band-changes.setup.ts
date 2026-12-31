@@ -4,7 +4,6 @@ import {
   createTransaction,
   localOnlyCollectionOptions,
 } from '@tanstack/react-db';
-import type { DatabaseFactoryLike } from '@borso/shared/persistence/browser/record-store';
 import type { OpenedCollections } from './band-collections.setup';
 import { createChangeLeader, type TabLocks } from './change-leader.adapter';
 import {
@@ -47,7 +46,6 @@ const STORED_KEY_PREFIX = 'tx:';
 
 export interface BandChangesSettings extends ChangeRunnerSettings {
   readonly opened: OpenedCollections;
-  readonly factory: DatabaseFactoryLike | undefined;
   readonly locks: TabLocks | undefined;
   readonly report: (failure: StorageFailure) => void;
 }
@@ -106,7 +104,6 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
   let isStopped = false;
 
   const storage = openChangeStorage({
-    factory: settings.factory,
     memberId,
     report: settings.report,
     onStored: (key, isOnDisk) => waiters.get(key.slice(STORED_KEY_PREFIX.length))?.keep(isOnDisk),

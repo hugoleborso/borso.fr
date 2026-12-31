@@ -1,7 +1,6 @@
 /** @DependsOnExternal browser-indexeddb */
 
 import {
-  type DatabaseFactoryLike,
   openRecordStore,
   type RecordStoreSettings,
 } from '@borso/shared/persistence/browser/record-store';
@@ -54,11 +53,8 @@ async function attempt(
 }
 
 // @FollowsBlueprint adapter-outcome-instead-of-a-throw
-export function openKeptRecords(
-  factory: DatabaseFactoryLike | undefined,
-  settings: RecordStoreSettings,
-): KeptRecords {
-  const store = openRecordStore(factory, settings);
+export function openKeptRecords(settings: RecordStoreSettings): KeptRecords {
+  const store = openRecordStore(settings);
 
   return {
     list: () => attempt((abandonment) => store.list(abandonment)),

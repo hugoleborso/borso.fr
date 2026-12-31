@@ -106,12 +106,11 @@ describe('a daily goal he picked, over a day that had reached 100 points', () =>
       this.open = false;
     };
     vi.useFakeTimers({ toFake: ['Date'], now: NOW });
-    const factory = new IDBFactory();
     window.localStorage.clear();
     stubDecksFetch(buildExampleDocument());
-    vi.stubGlobal('indexedDB', factory);
+    vi.stubGlobal('indexedDB', new IDBFactory());
     stubBoardGeometry();
-    await putStoredReviewEvents(factory, [
+    await putStoredReviewEvents([
       ...buildDayOfTactics('2026-12-20', 1),
       ...buildDayOfTactics('2026-12-21', 11),
     ]);

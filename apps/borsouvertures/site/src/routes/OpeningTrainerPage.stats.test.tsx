@@ -31,13 +31,12 @@ describe('the opening trainer, loaded over a card recalled when it came due', ()
   beforeAll(async () => {
     const [firstCard, secondCard] = buildExampleDeck().cards;
     if (firstCard === undefined || secondCard === undefined) throw new Error('two cards');
-    const factory = new IDBFactory();
-    await putStoredReviewEvents(factory, [buildReviewDaysAgo(1, firstCard.cardId, 4, 'recalled')]);
-    await putStoredReviewEvents(factory, [buildReviewDaysAgo(2, firstCard.cardId, 1, 'recalled')]);
-    await putStoredReviewEvents(factory, [buildReviewDaysAgo(3, secondCard.cardId, 1, 'missed')]);
+    vi.stubGlobal('indexedDB', new IDBFactory());
+    await putStoredReviewEvents([buildReviewDaysAgo(1, firstCard.cardId, 4, 'recalled')]);
+    await putStoredReviewEvents([buildReviewDaysAgo(2, firstCard.cardId, 1, 'recalled')]);
+    await putStoredReviewEvents([buildReviewDaysAgo(3, secondCard.cardId, 1, 'missed')]);
     window.localStorage.clear();
     stubDecksFetch(buildExampleDocument());
-    vi.stubGlobal('indexedDB', factory);
   });
 
   beforeEach(async () => {
