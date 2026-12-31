@@ -4,7 +4,7 @@ import {
   createTransaction,
   localOnlyCollectionOptions,
 } from '@tanstack/react-db';
-import type { DatabaseFactoryLike } from '../indexed-records.adapter';
+import type { DatabaseFactoryLike } from '@borso/shared/persistence/browser/record-store';
 import type { OpenedCollections } from './band-collections.setup';
 import { createChangeLeader, type TabLocks } from './change-leader.adapter';
 import {

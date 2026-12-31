@@ -30,7 +30,8 @@ interface FakeDatabaseOptions {
   readonly openError?: DOMException | null;
   readonly failOpen?: boolean;
   readonly writeError?: DOMException | null;
-  readonly failWrite?: 'error' | 'abort' | null;
+  readonly failWrite?: 'abort' | null;
+  readonly interruptedWrites?: number;
   readonly failRead?: boolean;
   readonly readError?: DOMException | null;
 }
@@ -79,6 +80,7 @@ function createFakeDatabase(options: FakeDatabaseOptions = {}) {
   const createdStores: string[] = [];
   const openCalls: { name: string; version: number }[] = [];
   const transactions: string[] = [];
+  const closings: string[] = [];
 
   const objectStore: FakeObjectStore = {
     put: (value) => {
@@ -104,6 +106,7 @@ function createFakeDatabase(options: FakeDatabaseOptions = {}) {
   };
 
   const database = {
+    close: () => closings.push('closed'),
     createObjectStore: (name: string, settings: { keyPath: string }) => {
       createdStores.push(`${name}:${settings.keyPath}`);
       return {};
@@ -112,7 +115,8 @@ function createFakeDatabase(options: FakeDatabaseOptions = {}) {
       transactions.push(`${name}:${mode}`);
       const transaction = new FakeTransaction(objectStore);
       later(() => {
-        const failure = options.failWrite ?? null;
+        const isInterrupted = transactions.length <= (options.interruptedWrites ?? 0);
+        const failure = isInterrupted ? 'abort' : (options.failWrite ?? null);
         if (failure === null) {
           transaction.dispatchEvent(new Event('complete'));
           return;
@@ -129,19 +133,20 @@ function createFakeDatabase(options: FakeDatabaseOptions = {}) {
       openCalls.push({ name, version });
       const request = new FakeRequest(database);
       later(() => {
-        if (options.failOpen !== true) request.dispatchEvent(new Event('upgradeneeded'));
+        if (options.failOpen !== true && openCalls.length === 1)
+          request.dispatchEvent(new Event('upgradeneeded'));
         request.settle({ isFailing: options.failOpen === true, error: options.openError ?? null });
       });
       return request;
     },
   };
 
-  return { factory, rows, createdStores, openCalls, transactions };
+  return { factory, rows, createdStores, openCalls, transactions, closings };
 }
 
 // @FollowsBlueprint test-pure-unit
 describe('openTakeQueueStorage', () => {
-  it('creates its store on first open and opens the database once', async () => {
+  it('creates its store on first open and closes the database after each use', async () => {
     const fake = createFakeDatabase();
     const storage = openTakeQueueStorage(fake.factory);
 
@@ -149,7 +154,11 @@ describe('openTakeQueueStorage', () => {
     await storage.list();
 
     expect(fake.createdStores).toEqual(['queued-takes:id']);
-    expect(fake.openCalls).toEqual([{ name: 'pragma-takes', version: 1 }]);
+    expect(fake.openCalls).toEqual([
+      { name: 'pragma-takes', version: 1 },
+      { name: 'pragma-takes', version: 1 },
+    ]);
+    expect(fake.closings).toHaveLength(2);
   });
 
   it('stores the take with its audio and reads it back', async () => {
@@ -196,6 +205,13 @@ describe('openTakeQueueStorage', () => {
     ]);
   });
 
+  it('keeps a take whose write the phone interrupts', async () => {
+    const fake = createFakeDatabase({ interruptedWrites: 1 });
+    const storage = openTakeQueueStorage(fake.factory);
+    expect(await storage.save(ENTRY)).toEqual({ kind: 'queued' });
+    expect(fake.transactions).toHaveLength(2);
+  });
+
   it('answers quota-exceeded when the device is full', async () => {
     const full = new DOMException('full', 'QuotaExceededError');
     const fake = createFakeDatabase({ failWrite: 'abort', writeError: full });
@@ -207,7 +223,7 @@ describe('openTakeQueueStorage', () => {
 
   it('answers failed for any other refused write', async () => {
     const refusal = new DOMException('nope', 'InvalidStateError');
-    const fake = createFakeDatabase({ failWrite: 'error', writeError: refusal });
+    const fake = createFakeDatabase({ failWrite: 'abort', writeError: refusal });
     expect(await openTakeQueueStorage(fake.factory).save(ENTRY)).toEqual({
       kind: 'failed',
       error: refusal,
@@ -215,7 +231,7 @@ describe('openTakeQueueStorage', () => {
   });
 
   it('answers failed with a generic error when the browser names none', async () => {
-    const fake = createFakeDatabase({ failWrite: 'error' });
+    const fake = createFakeDatabase({ failWrite: 'abort' });
     const outcome = await openTakeQueueStorage(fake.factory).save(ENTRY);
     expect(outcome).toEqual({ kind: 'failed', error: new Error('indexeddb-write-failed') });
   });

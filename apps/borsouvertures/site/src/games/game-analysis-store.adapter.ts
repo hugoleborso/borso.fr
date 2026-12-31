@@ -1,3 +1,4 @@
+import type { DatabaseFactoryLike } from '@borso/shared/persistence/browser/record-store';
 import {
   type EventStoreDefinition,
   type EventStoreOperation,
@@ -25,12 +26,14 @@ const GAME_ANALYSIS_STORE: EventStoreDefinition<GameAnalysis> = {
 };
 
 // @FollowsBlueprint adapter-storage-keyed-by-record
-export async function listStoredAnalyses(factory: IDBFactory | undefined): Promise<GameAnalysis[]> {
+export async function listStoredAnalyses(
+  factory: DatabaseFactoryLike | undefined,
+): Promise<GameAnalysis[]> {
   return await listStoredEvents(factory, GAME_ANALYSIS_STORE);
 }
 
 export async function putStoredAnalyses(
-  factory: IDBFactory | undefined,
+  factory: DatabaseFactoryLike | undefined,
   analyses: readonly GameAnalysis[],
 ): Promise<void> {
   await putStoredEvents(factory, GAME_ANALYSIS_STORE, analyses);

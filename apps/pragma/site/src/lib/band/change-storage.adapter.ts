@@ -1,7 +1,7 @@
 /** @DependsOnExternal browser-indexeddb */
 
 import type { StorageAdapter } from '@tanstack/offline-transactions';
-import type { DatabaseFactoryLike } from '../indexed-records.adapter';
+import type { DatabaseFactoryLike } from '@borso/shared/persistence/browser/record-store';
 import { openKeptRecords } from './kept-records.adapter';
 import { type ChangeRecord, readChangeRecords } from './kept-records.core';
 import { fillStoredChange } from './waiting-changes.core';

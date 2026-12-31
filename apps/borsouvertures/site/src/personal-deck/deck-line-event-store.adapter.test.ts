@@ -54,6 +54,6 @@ describe('the deck line event store', () => {
       message: 'The browser store of deck line events failed to open.',
       tags: { operation: 'open' },
     });
-    expect(failure).toHaveProperty('cause.message', 'This browser has no IndexedDB');
+    expect(failure).toHaveProperty('cause.message', 'indexeddb-absent');
   });
 });

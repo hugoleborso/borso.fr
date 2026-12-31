@@ -1,8 +1,11 @@
 /** @DependsOnExternal browser-indexeddb */
 
-import type { DatabaseFactoryLike } from '../indexed-records.adapter';
+import {
+  type DatabaseFactoryLike,
+  readBrowserDatabase,
+} from '@borso/shared/persistence/browser/record-store';
 import { createListeners } from '../listeners.utils';
-import { openKeptRecords, readBrowserDatabase } from './kept-records.adapter';
+import { openKeptRecords } from './kept-records.adapter';
 import { findSavedText } from './kept-records.core';
 
 const RECORDS = { databaseName: 'pragma-band-rows', storeName: 'rows', keyPath: 'key' } as const;

@@ -2,7 +2,6 @@ interface FakeFailures {
   readonly open?: DOMException | 'unnamed';
   readonly read?: DOMException | 'unnamed';
   readonly write?: DOMException | 'unnamed';
-  readonly writeEnds?: 'error' | 'abort';
 }
 
 export interface FakeRecordDatabase {
@@ -48,6 +47,7 @@ class FakeTransaction extends FailingTarget {
 interface FakeConnection {
   readonly createObjectStore: (name: string, options: { keyPath: string }) => void;
   readonly transaction: (name: string, mode: string) => FakeTransaction;
+  readonly close: () => void;
 }
 
 function readKey(record: unknown, keyPath: string): string {
@@ -94,6 +94,7 @@ export function createFakeRecordDatabase(keyPath: string): FakeRecordDatabase {
     },
   });
   const connection: FakeConnection = {
+    close: () => undefined,
     createObjectStore: (name, options) => {
       createdStores.push(`${name}:${options.keyPath}`);
     },
@@ -103,8 +104,7 @@ export function createFakeRecordDatabase(keyPath: string): FakeRecordDatabase {
       const commit = (): void => {
         for (const operate of operations) operate();
       };
-      if (mode === 'readwrite')
-        settle(transaction, 'complete', failures.write, failures.writeEnds ?? 'error', commit);
+      if (mode === 'readwrite') settle(transaction, 'complete', failures.write, 'abort', commit);
       return transaction;
     },
   };

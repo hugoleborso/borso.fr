@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeRecordDatabase } from '../fake-record-database.test-utils';
-import { openKeptRecords, readBrowserDatabase } from './kept-records.adapter';
+import { openKeptRecords } from './kept-records.adapter';
 
 const SETTINGS = { databaseName: 'records', storeName: 'rows', keyPath: 'key' } as const;
 const DONE = { kind: 'done', records: [] } as const;
@@ -54,8 +54,47 @@ describe('openKeptRecords', () => {
     database.goSilent();
     const reading = records.list();
     await vi.advanceTimersByTimeAsync(2_000);
-    expect(await reading).toMatchObject({ kind: 'refused', error: { name: 'DeadlineError' } });
+    expect(await reading).toMatchObject({
+      kind: 'refused',
+      error: { name: 'DeadlineError', message: 'no answer after 2000 ms' },
+    });
     expect(database.openings).toHaveLength(1);
+  });
+
+  it('never brings back a removed record whose write was refused after two seconds', async () => {
+    vi.useFakeTimers();
+    const { database, records } = openRecords();
+    database.fail({ open: new DOMException('late', 'UnknownError') });
+    database.goSilent();
+    const writing = records.put({ key: 'a' });
+    await vi.advanceTimersByTimeAsync(2_000);
+    database.fail({});
+    expect(await writing).toMatchObject({ kind: 'refused', error: { name: 'DeadlineError' } });
+    const removing = records.remove('a');
+    database.answerAgain();
+    expect(await removing).toEqual(DONE);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(await records.list()).toEqual(DONE);
+  });
+
+  it('counts none of the two seconds while the app is off screen', async () => {
+    vi.useFakeTimers();
+    const page = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+    vi.stubGlobal('document', page);
+    const turn = (visibilityState: string) => {
+      page.visibilityState = visibilityState;
+      page.dispatchEvent(new Event('visibilitychange'));
+    };
+    const { database, records } = openRecords();
+    database.goSilent();
+    const writing = records.put({ key: 'a' });
+    turn('hidden');
+    await vi.advanceTimersByTimeAsync(60_000);
+    database.answerAgain();
+    turn('visible');
+    expect(await writing).toEqual(DONE);
+    turn('visible');
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('refuses everything on a browser with no database', async () => {
@@ -64,12 +103,5 @@ describe('openKeptRecords', () => {
     expect(await records.list()).toEqual(refused);
     expect(await records.put({ key: 'a' })).toEqual(refused);
     expect(await records.remove('a')).toEqual(refused);
-  });
-
-  it('reads the database of the browser when it has one', () => {
-    expect(readBrowserDatabase()).toBeUndefined();
-    const database = createFakeRecordDatabase('key');
-    vi.stubGlobal('indexedDB', database);
-    expect(readBrowserDatabase()).toBe(database);
   });
 });

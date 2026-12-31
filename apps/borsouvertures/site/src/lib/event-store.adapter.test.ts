@@ -33,10 +33,12 @@ function abortWithoutReason(transaction: IDBTransaction): void {
   queueMicrotask(() => transaction.abort());
 }
 
-function abortForConflict(transaction: IDBTransaction): void {
-  const store = transaction.objectStore(NOTES.storeName);
-  store.add({ id: 'twice', note: '' });
-  store.add({ id: 'twice', note: '' });
+function abortForUnknownError(transaction: IDBTransaction): void {
+  const unknown = new DOMException('no in-progress transaction', 'UnknownError');
+  queueMicrotask(() => {
+    vi.spyOn(transaction, 'error', 'get').mockReturnValue(unknown);
+    transaction.abort();
+  });
 }
 
 function buildFactoryAbortingWrites(
@@ -85,25 +87,30 @@ describe('an event store', () => {
     expect(failure).toMatchObject({ message: 'notes failed to open' });
   });
 
-  it('writes once more when the browser aborts a write without a reason', async () => {
-    const factory = buildFactoryAbortingWrites(1);
+  it.each([
+    ['without a reason', abortWithoutReason],
+    ['with an unknown error', abortForUnknownError],
+  ])('writes again when the browser aborts a write %s', async (_reason, abort) => {
+    const factory = buildFactoryAbortingWrites(2, abort);
     await putStoredEvents(factory, NOTES, [{ id: 'a', note: 'kept' }]);
     await expect(listStoredEvents(factory, NOTES)).resolves.toEqual([{ id: 'a', note: 'kept' }]);
   });
 
-  it('gives up when the browser aborts the second try too', async () => {
-    const factory = buildFactoryAbortingWrites(2);
-    const failure = await readFailure(putStoredEvents(factory, NOTES, [{ id: 'a', note: 'lost' }]));
-    expect(failure).toMatchObject({ message: 'notes failed to write' });
+  it('keeps the last of two writes of one event when the first is interrupted', async () => {
+    const factory = buildFactoryAbortingWrites(1);
+    await Promise.all([
+      putStoredEvents(factory, NOTES, [{ id: 'a', note: 'old' }]),
+      putStoredEvents(factory, NOTES, [{ id: 'a', note: 'new' }]),
+    ]);
+    await expect(listStoredEvents(factory, NOTES)).resolves.toEqual([{ id: 'a', note: 'new' }]);
   });
 
-  it('tries once a write the browser refuses for a reason, and keeps the reason', async () => {
-    const factory = buildFactoryAbortingWrites(1, abortForConflict);
+  it('gives up at the third interruption and keeps its reason', async () => {
+    const factory = buildFactoryAbortingWrites(3, abortForUnknownError);
     const failure = await readFailure(putStoredEvents(factory, NOTES, [{ id: 'a', note: 'lost' }]));
     expect(failure).toMatchObject({
       message: 'notes failed to write',
-      cause: { cause: { name: 'ConstraintError' } },
+      cause: { name: 'UnknownError' },
     });
-    expect(vi.mocked(factory).open.mock.calls).toHaveLength(1);
   });
 });

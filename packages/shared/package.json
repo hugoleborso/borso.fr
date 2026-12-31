@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./persistence/browser/browser-storage": "./persistence/browser/browser-storage.adapter.ts",
+    "./persistence/browser/record-store": "./persistence/browser/record-store.adapter.ts",
     "./persistence/browser/stored-value": "./persistence/browser/stored-value.core.ts",
     "./persistence/database/change-conflict": "./persistence/database/change-conflict.core.ts",
     "./persistence/database/conflict-abort": "./persistence/database/conflict-abort.core.ts",
@@ -107,6 +108,7 @@
     "@types/react": "catalog:",
     "@types/web-push": "catalog:",
     "@vitest/coverage-v8": "catalog:",
+    "fake-indexeddb": "catalog:",
     "jsdom": "catalog:",
     "react-dom": "catalog:",
     "typescript": "catalog:",

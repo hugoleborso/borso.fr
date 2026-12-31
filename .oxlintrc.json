@@ -573,7 +573,6 @@
         "borso/no-query-hooks-outside-organisms": "error",
         "borso/no-component-css-imports": "error",
         "borso/no-vendor-sdk-outside-adapter": "error",
-        "borso/no-browser-storage-outside-adapter": "error",
         "borso/no-literal-jsx-text": "error",
         "borso/no-vertical-scroll-container": "error",
         "borso/no-dynamic-translation-keys": "error",
@@ -588,6 +587,7 @@
     {
       "files": ["apps/*/site/**/*.{ts,tsx}", "packages/shared/**/*.{ts,tsx}"],
       "rules": {
+        "borso/no-browser-storage-outside-adapter": "error",
         "borso/fixed-is-pinned": "error",
         "borso/no-visual-viewport-in-layout": "error"
       }

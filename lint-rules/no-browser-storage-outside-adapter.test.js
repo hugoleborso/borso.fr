@@ -4,12 +4,15 @@ import rule from './no-browser-storage-outside-adapter.js';
 const storeFile = 'apps/borsouvertures/site/src/state/appState.ts';
 const appAdapterFile = 'apps/borsouvertures/site/src/lib/browser-storage.adapter.ts';
 const sharedAdapterFile = 'packages/shared/persistence/browser/browser-storage.adapter.ts';
+const databaseAdapterFile = 'packages/shared/persistence/browser/record-store.adapter.ts';
 const testFile = 'apps/pragma/site/src/lib/session-marker.adapter.test.ts';
 const apiFile = 'apps/pragma/api/src/songs/songs.service.ts';
 
-function refusal(name) {
-  return { messageId: 'browserStorageOutsideAdapter', data: { name } };
+function refusal(name, messageId = 'browserStorageOutsideAdapter') {
+  return { messageId, data: { name } };
 }
+
+const DATABASE_REFUSAL = refusal('indexedDB', 'browserDatabaseOutsideAdapter');
 
 // @FollowsBlueprint test-lint-rule
 createRuleTester(storeFile, { jsx: false }).run('no-browser-storage-outside-adapter (site)', rule, {
@@ -19,8 +22,23 @@ createRuleTester(storeFile, { jsx: false }).run('no-browser-storage-outside-adap
     'const options = { localStorage: true };',
     'const name = "localStorage";',
     'type Area = typeof window.localStorage;',
+    'const store = openRecordStore(readBrowserDatabase(), settings);',
+    'const { indexedDB: factory } = settings;',
+    'function open({ indexedDB: factory }) { return factory; }',
+    'const factory = settings["indexedDB"];',
+    'import { idbKey } from "./idb";',
+    'const word = window["name"];',
   ],
   invalid: [
+    { code: 'const request = indexedDB.open("notes", 1);', errors: [DATABASE_REFUSAL] },
+    { code: 'const factory = globalThis.indexedDB;', errors: [DATABASE_REFUSAL] },
+    { code: 'const factory = globalThis["indexedDB"];', errors: [DATABASE_REFUSAL] },
+    { code: 'const { indexedDB: factory } = globalThis;', errors: [DATABASE_REFUSAL] },
+    { code: 'const { indexedDB } = window;', errors: [DATABASE_REFUSAL] },
+    ...['idb', 'idb-keyval', 'dexie', 'localforage'].map((library) => ({
+      code: `import store from "${library}";`,
+      errors: [refusal(library, 'browserDatabaseOutsideAdapter')],
+    })),
     {
       code: 'const raw = localStorage.getItem("borsouvertures.v1");',
       errors: [refusal('localStorage')],
@@ -53,8 +71,14 @@ createRuleTester(sharedAdapterFile, { jsx: false }).run(
   rule,
   {
     valid: ['const value = window.localStorage.getItem(key);', 'sessionStorage.clear();'],
-    invalid: [],
+    invalid: [{ code: 'indexedDB.open("a", 1);', errors: [DATABASE_REFUSAL] }],
   },
+);
+
+createRuleTester(databaseAdapterFile, { jsx: false }).run(
+  'no-browser-storage-outside-adapter (the database adapter)',
+  rule,
+  { valid: ['indexedDB.open("a", 1);'], invalid: [] },
 );
 
 createRuleTester(appAdapterFile, { jsx: false }).run(

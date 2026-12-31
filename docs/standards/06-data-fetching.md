@@ -355,14 +355,24 @@ so one outdated field keeps the rest of the record. Parsing a list as one
 block let one outdated regular empty Skull King's whole strip
 ([the dantotsu](../dantotsus/one-outdated-regular-emptied-the-whole-strip.md)).
 
-Both modules live in `packages/shared/persistence/browser/`, so one copy and
+Records go through `@borso/shared/persistence/browser/record-store`, the only file
+that names `indexedDB`. A phone that suspends the app aborts the transaction in
+progress, and the page learns it once the storage runs again. That abort is one
+transaction rolled back, never a broken database, so `openRecordStore` replays the
+operation at once. The operations of one database keep their order in a tab, even
+when two modules open it, so a replayed write never undoes a later removal. A
+caller that stops waiting aborts the signal it gave, and its operation starts
+nothing more.
+
+These modules live in `packages/shared/persistence/browser/`, so one copy and
 one test serve every site.
 
 ## Enforced by
 
-- `oxlint:borso/no-browser-storage-outside-adapter` rejects `localStorage` or
-  `sessionStorage`, bare or read off `window`, `globalThis` or `self`,
-  anywhere under an app's `site/` other than its tests.
+- `oxlint:borso/no-browser-storage-outside-adapter` rejects `localStorage`,
+  `sessionStorage` or `indexedDB`, bare or read off `window`, `globalThis` or `self`,
+  anywhere under an app's `site/` other than its tests. It also rejects an import of
+  an IndexedDB library there, and `indexedDB` in every other shared module.
 
 - `oxlint:borso/no-vendor-sdk-outside-adapter` rejects an import of a reporting
   SDK from anywhere under `site/` other than `observability/`.

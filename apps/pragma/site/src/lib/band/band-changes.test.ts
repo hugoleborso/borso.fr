@@ -171,6 +171,7 @@ describe('the changes of the band', () => {
     await reopen();
     expect(phone.listTitles()).toEqual(['Maniac', 'Two']);
     server.isCut = false;
+    await pass(100);
     globalThis.dispatchEvent(new Event('online'));
     await vi.waitFor(() => expect(phone.database.rows.size).toBe(0));
     expect(server.sent.map(({ id, body }) => [id, body])).toEqual([

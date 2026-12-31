@@ -26,7 +26,7 @@ describe('the store of played games', () => {
       name: 'PlayedGameStoreUnavailableError',
       message: 'The browser store of played games failed to open.',
       tags: { operation: 'open' },
-      cause: new Error('This browser has no IndexedDB'),
+      cause: new Error('indexeddb-absent'),
     });
   });
 });

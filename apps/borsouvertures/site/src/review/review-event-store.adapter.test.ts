@@ -105,7 +105,7 @@ describe('the review event store', () => {
       message: 'The browser store of review events failed to open.',
       tags: { operation: 'open' },
     });
-    expect(failure).toHaveProperty('cause.message', 'This browser has no IndexedDB');
+    expect(failure).toHaveProperty('cause.message', 'indexeddb-absent');
   });
 
   it('reports open when the browser refuses the database', async () => {
@@ -115,8 +115,7 @@ describe('the review event store', () => {
     });
     const failure = await readFailure(putStoredReviewEvents(factory, [FIRST]));
     expect(failure).toMatchObject({ tags: { operation: 'open' } });
-    expect(failure).toHaveProperty('cause.message', 'IndexedDB refused to open the database');
-    expect(failure).toHaveProperty('cause.cause.name', 'VersionError');
+    expect(failure).toHaveProperty('cause.name', 'VersionError');
   });
 
   it('reports read when the store cannot be read', async () => {
@@ -148,8 +147,7 @@ describe('the review event store', () => {
       message: 'The browser store of review events failed to write.',
       tags: { operation: 'write' },
     });
-    expect(failure).toHaveProperty('cause.message', 'The IndexedDB transaction was aborted');
-    expect(failure).toHaveProperty('cause.cause.name', 'ConstraintError');
+    expect(failure).toHaveProperty('cause.name', 'ConstraintError');
     await expect(listStoredReviewEvents(factory)).resolves.toEqual([FIRST]);
   });
   it('puts pulled events and push receipts in one write, replacing the copy kept by id', async () => {

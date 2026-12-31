@@ -24,7 +24,7 @@ describe('the store of game analyses', () => {
       name: 'GameAnalysisStoreUnavailableError',
       message: 'The browser store of game analyses failed to open.',
       tags: { operation: 'open' },
-      cause: new Error('This browser has no IndexedDB'),
+      cause: new Error('indexeddb-absent'),
     });
   });
 });

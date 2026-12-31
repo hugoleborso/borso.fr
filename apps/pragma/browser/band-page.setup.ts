@@ -1,4 +1,4 @@
-import { openRecordStore } from '@site/lib/indexed-records.adapter';
+import { openRecordStore } from '@borso/shared/persistence/browser/record-store';
 import { readBand, startBand } from '@site/lib/band/band.setup';
 import { type FakeSong, MEMBER_ID, TEST_CHANGES } from '@site/lib/band/fake-band-server.test-utils';
 import type { EarlierChange } from '@site/lib/band/earlier-change.core';
@@ -30,7 +30,7 @@ const keptChangeSchema = z.object({
 });
 
 async function leaveInEarlierOutbox(changes: readonly EarlierChange[]): Promise<void> {
-  for (const change of changes) await earlierOutbox.put(change);
+  for (const change of changes) await earlierOutbox.put([change]);
 }
 
 async function countKeptServerErrors(): Promise<number> {

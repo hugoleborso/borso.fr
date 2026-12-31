@@ -1,3 +1,4 @@
+import { readBrowserDatabase } from '@borso/shared/persistence/browser/record-store';
 import type { BandCollectionName } from '@domain/read-group.core';
 import type { QueryClient } from '@tanstack/react-query';
 import { onServerAnswer } from '../api.client';
@@ -15,7 +16,6 @@ import { askToKeepStorage } from './band-rows.adapter';
 import { readTabLocks } from './change-leader.adapter';
 import type { BandChangeRequests } from './change-runner.setup';
 import type { StorageFailure } from './change-storage.adapter';
-import { readBrowserDatabase } from './kept-records.adapter';
 import { handOverEarlierOutbox } from './earlier-outbox.setup';
 import { refuseChangeOfGoneRow } from './gone-row-change.setup';
 import { type BandAlert } from './band-alert.core';

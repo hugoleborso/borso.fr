@@ -2,7 +2,7 @@
 
 import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import { KEPT_API_ROOTS } from '@domain/kept-write.core';
-import type { DatabaseFactoryLike } from '../indexed-records.adapter';
+import type { DatabaseFactoryLike } from '@borso/shared/persistence/browser/record-store';
 import type { BandChanges } from './band-changes.setup';
 import type { StorageFailure } from './change-storage.adapter';
 import {

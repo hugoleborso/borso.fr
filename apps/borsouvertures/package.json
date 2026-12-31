@@ -73,7 +73,7 @@
     "concurrently": "catalog:",
     "constructs": "catalog:",
     "drizzle-kit": "catalog:",
-    "fake-indexeddb": "6.2.9",
+    "fake-indexeddb": "catalog:",
     "jsdom": "catalog:",
     "tsx": "catalog:",
     "typescript": "catalog:",
