@@ -205,30 +205,32 @@ describe('reopenKeptReads', () => {
     const client = new QueryClient();
     client.setQueryData(PASSKEYS, [{ id: 'iphone' }]);
     client.setQueryData(bandListKey('me'), { etag: null, rows: [] });
+    client.setQueryData(bandListKey('setlists'), { etag: null, rows: [] });
     client.setQueryData(['free-slots'], {});
     const unsigned = { timestamp: 7, buster: 'build-1', clientState: dehydrate(client) };
     const answersOfMe: Readonly<Record<string, string>> = { [ROUTE]: 'list' };
-    const signed = signKeptReads(unsigned, (root) => (root === 'me' ? answersOfMe : {}));
+    const sign = (): SignedClient =>
+      signKeptReads(unsigned, (root) => (root === 'me' ? answersOfMe : {}));
 
     it('is signed with the answers of its root, and the lists of the band are not', () => {
-      expect(signed).toEqual({
+      expect(sign()).toEqual({
         ...unsigned,
         answersByRoot: { me: { [ROUTE]: 'list' }, 'free-slots': {} },
       });
     });
 
     it('stays when no answer it reads changed, even beside a new route', () => {
-      expect(isPasskeyKept(signed, { [ROUTE]: 'list', 'GET /api/me/feeds': 'new' })).toBe(true);
+      expect(isPasskeyKept(sign(), { [ROUTE]: 'list', 'GET /api/me/feeds': 'new' })).toBe(true);
     });
 
     it('is read again once one of its answers changed or left', () => {
-      expect(isPasskeyKept(signed, { [ROUTE]: 'other list' })).toBe(false);
-      expect(isPasskeyKept(signed, {})).toBe(false);
+      expect(isPasskeyKept(sign(), { [ROUTE]: 'other list' })).toBe(false);
+      expect(isPasskeyKept(sign(), {})).toBe(false);
     });
 
     it('stays when the copy comes from a version that signed nothing, or not its root', () => {
       expect(isPasskeyKept(unsigned, { [ROUTE]: 'other list' })).toBe(true);
-      expect(isPasskeyKept({ ...signed, answersByRoot: {} }, { [ROUTE]: 'list' })).toBe(true);
+      expect(isPasskeyKept({ ...sign(), answersByRoot: {} }, { [ROUTE]: 'list' })).toBe(true);
     });
   });
 
