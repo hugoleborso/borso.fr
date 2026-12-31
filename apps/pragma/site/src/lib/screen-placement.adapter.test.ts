@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type BreachReporter, watchScreenPlacement } from './screen-placement.adapter';
-import { SETTLE_DELAY_MS } from './screen-placement.core';
+import { LASTING_BREACH_MS, SETTLE_DELAY_MS } from './screen-placement.core';
 
 const SCREEN_HEIGHT = 800;
 const KEYBOARD_TOP = 500;
@@ -59,6 +59,15 @@ function iphoneAreaOver(pageTop: number, height: number): MovableArea {
   return Object.assign(visibleArea(height), { offsetTop: pageTop, pageTop });
 }
 
+function placeFieldAt(top: number): void {
+  const box = DOMRect.fromRect({ x: 0, y: top, width: 300, height: FIELD_HEIGHT });
+  Object.assign(document.activeElement ?? {}, { getBoundingClientRect: () => box });
+}
+
+function settle(): void {
+  vi.advanceTimersByTime(SETTLE_DELAY_MS + LASTING_BREACH_MS);
+}
+
 describe('watchScreenPlacement', () => {
   let report: ReturnType<typeof vi.fn<BreachReporter>>;
 
@@ -79,13 +88,13 @@ describe('watchScreenPlacement', () => {
     ).not.toThrow();
   });
 
-  it('reports a tab bar off the layout bottom once the screen settles', () => {
+  it('reports a tab bar off the layout bottom once the screen settles and it is still off a second later', () => {
     const area = visibleArea(SCREEN_HEIGHT);
     mountTabBar(444, 500);
     watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
 
     area.dispatchEvent(new Event('resize'));
-    vi.advanceTimersByTime(SETTLE_DELAY_MS - 1);
+    vi.advanceTimersByTime(SETTLE_DELAY_MS + LASTING_BREACH_MS - 1);
     expect(report).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
 
@@ -109,7 +118,7 @@ describe('watchScreenPlacement', () => {
     watchScreenPlacement({ innerHeight, visualViewport: area, document }, report);
 
     area.dispatchEvent(new Event('scroll'));
-    vi.advanceTimersByTime(SETTLE_DELAY_MS);
+    settle();
 
     expect(report).toHaveBeenCalledExactlyOnceWith('tab-bar-off-layout-bottom', expect.anything());
   });
@@ -125,7 +134,7 @@ describe('watchScreenPlacement', () => {
 
     Object.assign(area, { offsetTop, height });
     area.dispatchEvent(new Event('scroll'));
-    vi.advanceTimersByTime(SETTLE_DELAY_MS);
+    settle();
 
     expect(report).not.toHaveBeenCalled();
   });
@@ -140,7 +149,7 @@ describe('watchScreenPlacement', () => {
     watchScreenPlacement({ innerHeight, visualViewport: area, document }, report);
 
     area.dispatchEvent(new Event('scroll'));
-    vi.advanceTimersByTime(SETTLE_DELAY_MS);
+    settle();
 
     expect(report).not.toHaveBeenCalled();
   });
@@ -170,13 +179,13 @@ describe('watchScreenPlacement', () => {
 
     mountTabBar(inPlace - 57, inPlace);
     area.dispatchEvent(new Event('resize'));
-    vi.advanceTimersByTime(SETTLE_DELAY_MS);
+    settle();
     expect(report).not.toHaveBeenCalled();
 
     document.body.replaceChildren();
     mountTabBar(inPlace - 117, inPlace - 60);
     area.dispatchEvent(new Event('resize'));
-    vi.advanceTimersByTime(SETTLE_DELAY_MS);
+    settle();
     expect(report).toHaveBeenCalledExactlyOnceWith('tab-bar-off-layout-bottom', expect.anything());
   });
 
@@ -186,7 +195,7 @@ describe('watchScreenPlacement', () => {
     watchScreenPlacement({ innerHeight: 357, visualViewport: area, document }, report);
 
     area.dispatchEvent(new Event('resize'));
-    vi.advanceTimersByTime(SETTLE_DELAY_MS);
+    settle();
 
     expect(report).toHaveBeenCalledExactlyOnceWith('tab-bar-off-layout-bottom', {
       element: { top: 600, bottom: 657 },
@@ -202,7 +211,7 @@ describe('watchScreenPlacement', () => {
     watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
 
     area.dispatchEvent(new Event('resize'));
-    vi.advanceTimersByTime(SETTLE_DELAY_MS);
+    settle();
 
     expect(report).not.toHaveBeenCalled();
   });
@@ -213,9 +222,9 @@ describe('watchScreenPlacement', () => {
     watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
 
     area.dispatchEvent(new Event('resize'));
-    vi.advanceTimersByTime(SETTLE_DELAY_MS);
+    settle();
     area.dispatchEvent(new Event('resize'));
-    vi.advanceTimersByTime(SETTLE_DELAY_MS);
+    settle();
 
     expect(report).toHaveBeenCalledOnce();
   });
@@ -225,7 +234,7 @@ describe('watchScreenPlacement', () => {
     watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
 
     focusFieldAt('textarea', 620);
-    vi.advanceTimersByTime(SETTLE_DELAY_MS);
+    settle();
 
     expect(report).toHaveBeenCalledExactlyOnceWith('focused-field-off-screen', {
       element: { top: 620, bottom: 664 },
@@ -240,7 +249,7 @@ describe('watchScreenPlacement', () => {
     watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
 
     focusFieldAt('input', 620);
-    vi.advanceTimersByTime(SETTLE_DELAY_MS);
+    settle();
 
     expect(report).toHaveBeenCalledWith('focused-field-off-screen', expect.anything());
   });
@@ -250,7 +259,7 @@ describe('watchScreenPlacement', () => {
     watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
 
     focusFieldAt('input', 300);
-    vi.advanceTimersByTime(SETTLE_DELAY_MS);
+    settle();
 
     expect(report).not.toHaveBeenCalled();
   });
@@ -265,7 +274,7 @@ describe('watchScreenPlacement', () => {
       watchScreenPlacement({ innerHeight, visualViewport: area, document }, report);
 
       focusFieldAt('input', fieldTop);
-      vi.advanceTimersByTime(SETTLE_DELAY_MS);
+      settle();
 
       expect(report).not.toHaveBeenCalled();
     },
@@ -276,7 +285,7 @@ describe('watchScreenPlacement', () => {
     watchScreenPlacement({ innerHeight: 714, visualViewport: area, document }, report);
 
     focusFieldAt('input', 442);
-    vi.advanceTimersByTime(SETTLE_DELAY_MS);
+    settle();
 
     expect(report).toHaveBeenCalledExactlyOnceWith('focused-field-off-screen', {
       element: { top: 654, bottom: 698 },
@@ -296,9 +305,239 @@ describe('watchScreenPlacement', () => {
     watchScreenPlacement({ innerHeight: 399, visualViewport: area, document }, report);
 
     focusFieldAt('input', fieldTop);
-    vi.advanceTimersByTime(SETTLE_DELAY_MS);
+    settle();
 
     expect(report).toHaveBeenCalledTimes(reports);
+  });
+
+  describe('once the field was in sight', () => {
+    let area: MovableArea;
+
+    function scrollPageTo(pageTop: number, slide: number): void {
+      placeDocumentAt(-pageTop);
+      Object.assign(area, { pageTop, offsetTop: slide });
+      placeFieldAt(242 - pageTop);
+    }
+
+    beforeEach(() => {
+      area = iphoneAreaOver(59, 384);
+      watchScreenPlacement({ innerHeight: 714, visualViewport: area, document }, report);
+      focusFieldAt('input', 183);
+      settle();
+    });
+
+    it.each(['touchmove', 'wheel'])('reports nothing when a %s scrolls it away', (move) => {
+      document.dispatchEvent(new Event(move));
+      scrollPageTo(417, 330);
+      area.dispatchEvent(new Event('scroll'));
+      settle();
+      area.dispatchEvent(new Event('resize'));
+      settle();
+
+      expect(report).not.toHaveBeenCalled();
+    });
+
+    it('reports nothing when the member scrolls it away on a zoomed page', () => {
+      Object.assign(area, { width: 201, height: 192 });
+      scrollPageTo(95, 95);
+      document.dispatchEvent(new Event('touchmove'));
+      scrollPageTo(417, 330);
+      settle();
+
+      expect(report).not.toHaveBeenCalled();
+    });
+
+    it('sees a move and a scroll inside a list that keeps them to itself', () => {
+      const list = document.createElement('div');
+      list.addEventListener('touchmove', (event) => event.stopPropagation());
+      document.body.append(list);
+      list.dispatchEvent(new Event('touchmove', { bubbles: true }));
+      vi.advanceTimersByTime(SETTLE_DELAY_MS - 1);
+      list.dispatchEvent(new Event('scroll'));
+      vi.advanceTimersByTime(1);
+      scrollPageTo(417, 330);
+      list.dispatchEvent(new Event('scroll'));
+      settle();
+      area.dispatchEvent(new Event('scroll'));
+      settle();
+
+      expect(report).not.toHaveBeenCalled();
+    });
+
+    it('waits for the page to stop gliding before it judges', () => {
+      document.dispatchEvent(new Event('touchmove'));
+      vi.advanceTimersByTime(SETTLE_DELAY_MS - 1);
+      document.dispatchEvent(new Event('scroll'));
+      vi.advanceTimersByTime(1);
+      scrollPageTo(417, 330);
+      document.dispatchEvent(new Event('scroll'));
+      settle();
+      area.dispatchEvent(new Event('scroll'));
+      settle();
+
+      expect(report).not.toHaveBeenCalled();
+    });
+
+    it('keeps the place the field had before the move, however long the finger drags', () => {
+      document.dispatchEvent(new Event('touchmove'));
+      scrollPageTo(200, 200);
+      document.dispatchEvent(new Event('touchmove'));
+      scrollPageTo(417, 330);
+      document.dispatchEvent(new Event('touchmove'));
+      settle();
+
+      expect(report).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['a script scrolls it away', () => scrollPageTo(417, 330)],
+      [
+        'a script scrolls it away once the finger has rested',
+        () => {
+          document.dispatchEvent(new Event('touchmove'));
+          settle();
+          scrollPageTo(417, 330);
+        },
+      ],
+      [
+        'the page is laid out again under the finger',
+        () => {
+          document.dispatchEvent(new Event('touchmove'));
+          placeFieldAt(500);
+        },
+      ],
+      [
+        'the keyboard grows over it after a move',
+        () => {
+          document.dispatchEvent(new Event('touchmove'));
+          area.height = 190;
+        },
+      ],
+      [
+        'the member had scrolled another field',
+        () => {
+          document.dispatchEvent(new Event('touchmove'));
+          focusFieldAt('input', 700);
+        },
+      ],
+    ])('reports it when %s', (_cause, hide) => {
+      hide();
+      area.dispatchEvent(new Event('scroll'));
+      settle();
+
+      expect(report).toHaveBeenCalledExactlyOnceWith('focused-field-off-screen', expect.anything());
+    });
+
+    it('reports it when the keyboard hides it again after the member brought it back', () => {
+      document.dispatchEvent(new Event('touchmove'));
+      scrollPageTo(417, 330);
+      settle();
+      scrollPageTo(59, 59);
+      document.dispatchEvent(new Event('touchmove'));
+      settle();
+      expect(report).not.toHaveBeenCalled();
+
+      scrollPageTo(417, 330);
+      area.dispatchEvent(new Event('scroll'));
+      settle();
+
+      expect(report).toHaveBeenCalledOnce();
+    });
+
+    it('forgets the move once the member leaves the field', () => {
+      const field = document.activeElement;
+      document.dispatchEvent(new Event('touchmove'));
+      scrollPageTo(417, 330);
+      settle();
+      if (field instanceof HTMLElement) field.blur();
+      area.dispatchEvent(new Event('scroll'));
+      settle();
+      expect(report).not.toHaveBeenCalled();
+
+      if (field instanceof HTMLElement) field.focus();
+      settle();
+
+      expect(report).toHaveBeenCalledOnce();
+    });
+  });
+
+  it('reports a field that was already hidden when the member moved the page', () => {
+    const area = iphoneAreaOver(59, 384);
+    watchScreenPlacement({ innerHeight: 714, visualViewport: area, document }, report);
+    focusFieldAt('input', 500);
+
+    document.dispatchEvent(new Event('touchmove'));
+    settle();
+
+    expect(report).toHaveBeenCalledOnce();
+  });
+
+  it('judges nothing more when the member moves a page with no field focused', () => {
+    const area = visibleArea(SCREEN_HEIGHT);
+    mountTabBar(444, 500);
+    watchScreenPlacement({ innerHeight: SCREEN_HEIGHT, visualViewport: area, document }, report);
+
+    document.dispatchEvent(new Event('touchmove'));
+    document.dispatchEvent(new Event('scroll'));
+    settle();
+
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['in place', 1130, 0],
+    ['60 px too high', 1070, 1],
+  ])(
+    'judges a tab bar %s on an iPhone page held smaller than its screen',
+    (_place, bottom, reports) => {
+      const area = iphoneAreaOver(-74, 1130);
+      Object.assign(area, { width: 461 });
+      mountTabBar(bottom - 57, bottom);
+      watchScreenPlacement({ innerHeight: 1130, visualViewport: area, document }, report);
+
+      area.dispatchEvent(new Event('resize'));
+      settle();
+
+      expect(report).toHaveBeenCalledTimes(reports);
+    },
+  );
+
+  describe('while the keyboard of an iPhone closes', () => {
+    const CLOSING_MS = 434;
+    let area: MovableArea;
+
+    beforeEach(() => {
+      area = iphoneAreaOver(62, 377);
+      mountTabBar(719, 776);
+      watchScreenPlacement({ innerHeight: 714, visualViewport: area, document }, report);
+      area.dispatchEvent(new Event('scroll'));
+      vi.advanceTimersByTime(SETTLE_DELAY_MS);
+    });
+
+    it('reports nothing for the bar iOS puts back within half a second', () => {
+      vi.advanceTimersByTime(CLOSING_MS);
+      placeDocumentAt(-62);
+      Object.assign(area, { offsetTop: 0, height: 714 });
+      document.body.replaceChildren();
+      mountTabBar(657, 714);
+      area.dispatchEvent(new Event('resize'));
+      settle();
+
+      expect(report).not.toHaveBeenCalled();
+    });
+
+    it('does not take a second look too early for a proof', () => {
+      area.dispatchEvent(new Event('scroll'));
+      vi.advanceTimersByTime(LASTING_BREACH_MS - 1);
+      expect(report).not.toHaveBeenCalled();
+    });
+
+    it('reports the bar that stays there, then stops looking', () => {
+      vi.advanceTimersByTime(LASTING_BREACH_MS);
+
+      expect(report).toHaveBeenCalledOnce();
+      expect(vi.getTimerCount()).toBe(0);
+    });
   });
 
   it('ignores a focused element that takes no typing', () => {
@@ -308,7 +547,7 @@ describe('watchScreenPlacement', () => {
     document.body.append(button);
 
     button.focus();
-    vi.advanceTimersByTime(SETTLE_DELAY_MS);
+    settle();
 
     expect(report).not.toHaveBeenCalled();
   });

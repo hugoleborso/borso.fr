@@ -1,13 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import {
   listScreenPlacementBreaches,
+  hasMemberMovedField,
+  innerScrollOf,
+  isFieldInSight,
+  isFieldLeftByMember,
   isFieldOffScreen,
   isTabBarOffLayoutBottom,
   layoutSpanOf,
   MINIMUM_VISIBLE_FIELD_PX,
   PINNED_EDGE_TOLERANCE_PX,
   placedBarSpanOf,
+  placeSeenOf,
+  readFieldPlace,
   readUnzoomedLayout,
+  sortBreachesByAge,
   visibleSpanOf,
 } from './screen-placement.core';
 
@@ -65,7 +72,10 @@ describe('readUnzoomedLayout', () => {
   ])(
     'gives the height a fixed element keeps on an iPhone %s',
     (_state, innerHeight, width, height) => {
-      const layout = readUnzoomedLayout({ ...iphone, innerHeight }, { width, height: innerHeight });
+      const layout = readUnzoomedLayout(
+        { ...iphone, innerHeight },
+        { width, height: innerHeight, offsetTop: 0 },
+      );
 
       expect(Math.abs(layout.height - height)).toBeLessThan(PINNED_EDGE_TOLERANCE_PX);
     },
@@ -74,14 +84,19 @@ describe('readUnzoomedLayout', () => {
   it('keeps the layout while a page pulled below its top shrinks innerHeight alone', () => {
     const pulled = { ...iphone, innerHeight: 637 };
 
-    expect(readUnzoomedLayout(pulled, { width: 402, height: 714 }).height).toBe(714);
+    expect(readUnzoomedLayout(pulled, { width: 402, height: 714, offsetTop: 0 }).height).toBe(714);
   });
 
   it('keeps the screen height when the page is laid out taller than the screen', () => {
     const page = { ...iphone, clientHeight: 900, innerHeight: 714 };
 
-    expect(readUnzoomedLayout(page, { width: 402, height: 714 })).toEqual({ height: 714, zoom: 1 });
-    expect(readUnzoomedLayout({ ...page, innerHeight: 357 }, { width: 201, height: 357 })).toEqual({
+    expect(readUnzoomedLayout(page, { width: 402, height: 714, offsetTop: 0 })).toEqual({
+      height: 714,
+      zoom: 1,
+    });
+    expect(
+      readUnzoomedLayout({ ...page, innerHeight: 357 }, { width: 201, height: 357, offsetTop: 0 }),
+    ).toEqual({
       height: 714,
       zoom: 2,
     });
@@ -89,7 +104,10 @@ describe('readUnzoomedLayout', () => {
 
   it('keeps the innerHeight a zoom does not shrink, as in Chromium', () => {
     expect(
-      readUnzoomedLayout({ ...iphone, innerHeight: 770 }, { width: 201, height: 385 }),
+      readUnzoomedLayout(
+        { ...iphone, innerHeight: 770 },
+        { width: 201, height: 385, offsetTop: 0 },
+      ),
     ).toEqual({
       height: 770,
       zoom: 2,
@@ -97,10 +115,24 @@ describe('readUnzoomedLayout', () => {
   });
 
   it.each([0, -5, 420])('reads no zoom from a visible width of %i', (width) => {
-    expect(readUnzoomedLayout({ ...iphone, innerHeight: 714 }, { width, height: 714 }).zoom).toBe(
-      1,
-    );
+    expect(
+      readUnzoomedLayout({ ...iphone, innerHeight: 714 }, { width, height: 714, offsetTop: 0 })
+        .zoom,
+    ).toBe(1);
   });
+
+  it.each([
+    ['at its top', 461, 1130, -74, 1056],
+    ['further down', 446, 1075, 0, 1075],
+    ['slid down', 446, 1075, 40, 1075],
+  ])(
+    'ends the layout with the page while two fingers hold it smaller than the screen, %s',
+    (_place, width, innerHeight, offsetTop, height) => {
+      const held = { width, height: innerHeight, offsetTop };
+
+      expect(readUnzoomedLayout({ ...iphone, innerHeight }, held)).toEqual({ height, zoom: 1 });
+    },
+  );
 });
 
 describe('placedBarSpanOf', () => {
@@ -205,6 +237,136 @@ describe('isFieldOffScreen', () => {
   });
 });
 
+describe('innerScrollOf', () => {
+  it('adds what each box around the field has scrolled, and leaves the page out', () => {
+    const page = { parentElement: null, scrollTop: 900 };
+    const body = { parentElement: page, scrollTop: 5 };
+    const list = { parentElement: body, scrollTop: 40 };
+
+    expect(innerScrollOf({ parentElement: list, scrollTop: 7 })).toBe(45);
+    expect(innerScrollOf({ parentElement: page, scrollTop: 7 })).toBe(0);
+    expect(innerScrollOf(page)).toBe(0);
+  });
+});
+
+describe('readFieldPlace', () => {
+  it('gives one field in the layout, on the screen without its zoom, and in the document', () => {
+    const origin = { offsetTop: 100, pageTop: 300, documentTop: -300 };
+    const layout = { height: 714, zoom: 2 };
+
+    expect(readFieldPlace({ top: 30, bottom: 74 }, 40, { origin, layout })).toEqual({
+      onLayout: { top: 130, bottom: 174 },
+      onScreen: { top: 60, bottom: 148 },
+      topInDocument: 370,
+      topInLayout: 170,
+    });
+  });
+});
+
+describe('readFieldPlace in Chromium', () => {
+  it('finds the same place on the screen from a box measured on the layout', () => {
+    const origin = { offsetTop: 100, pageTop: 300, documentTop: -200 };
+    const layout = { height: 714, zoom: 2 };
+
+    expect(readFieldPlace({ top: 130, bottom: 174 }, 40, { origin, layout })).toEqual({
+      onLayout: { top: 130, bottom: 174 },
+      onScreen: { top: 60, bottom: 148 },
+      topInDocument: 370,
+      topInLayout: 170,
+    });
+  });
+});
+
+describe('placeSeenOf', () => {
+  const place = {
+    onLayout: { top: 0, bottom: 44 },
+    onScreen: { top: 0, bottom: 44 },
+    topInDocument: 0,
+    topInLayout: 0,
+  };
+
+  it('gives the place of the field seen, and none for another field', () => {
+    expect(placeSeenOf('name', { field: 'name', place })).toBe(place);
+    expect(placeSeenOf('password', { field: 'name', place })).toBeNull();
+    expect(placeSeenOf('name', null)).toBeNull();
+  });
+});
+
+describe('isFieldInSight', () => {
+  const place = {
+    onLayout: { top: 300, bottom: 340 },
+    onScreen: { top: 900, bottom: 940 },
+    topInDocument: 0,
+    topInLayout: 0,
+  };
+
+  it('reads the field and the screen on the layout', () => {
+    expect(isFieldInSight(place, ABOVE_KEYBOARD)).toBe(true);
+    expect(isFieldInSight(place, { top: 340, bottom: 800 })).toBe(false);
+  });
+
+  it('sees no field when the browser gives no possible visible area', () => {
+    expect(isFieldInSight(place, null)).toBe(false);
+  });
+});
+
+describe('hasMemberMovedField', () => {
+  const before = {
+    onLayout: { top: 242, bottom: 286 },
+    onScreen: { top: 183, bottom: 227 },
+    topInDocument: 242,
+    topInLayout: 242,
+  };
+  const SHOWN_HEIGHT = 384;
+
+  it.each([
+    ['the page scrolled under the finger', 242, -400, true],
+    ['the screen slid over a field held in the layout', 600, 242, true],
+    ['a move of 2 px in the page, within the tolerance', 244, -400, true],
+    ['a move of 3 px in the page', 245, -400, false],
+    ['a move of 3 px up in the page', 239, -400, false],
+    ['a page laid out again', 700, 700, false],
+  ])('judges %s', (_move, topInDocument, topInLayout, isMoved) => {
+    const now = { ...before, topInDocument, topInLayout };
+
+    expect(hasMemberMovedField(before, now, SHOWN_HEIGHT)).toBe(isMoved);
+  });
+
+  it('blames the keyboard once it covers the place where the field was', () => {
+    expect(hasMemberMovedField(before, before, 199)).toBe(true);
+    expect(hasMemberMovedField(before, before, 198)).toBe(false);
+  });
+});
+
+describe('isFieldLeftByMember', () => {
+  const before = {
+    onLayout: { top: 242, bottom: 286 },
+    onScreen: { top: 183, bottom: 227 },
+    topInDocument: 242,
+    topInLayout: 242,
+  };
+  const now = { ...before, onLayout: { top: 190, bottom: 234 }, topInLayout: 190 };
+  const scrolled = { visible: { top: 330, bottom: 714 }, shownHeight: 384 };
+
+  it('says so of a field seen before the move and out of sight after it', () => {
+    expect(isFieldLeftByMember({ before, now }, scrolled)).toBe(true);
+  });
+
+  it('never says so of a field nobody saw before the move', () => {
+    expect(isFieldLeftByMember({ before: null, now }, scrolled)).toBe(false);
+  });
+
+  it('never says so once no field is typed in', () => {
+    expect(isFieldLeftByMember({ before, now: null }, scrolled)).toBe(false);
+  });
+
+  it('never says so of a field still in sight', () => {
+    const screen = { visible: { top: 59, bottom: 443 }, shownHeight: 384 };
+
+    expect(isFieldLeftByMember({ before, now }, screen)).toBe(false);
+  });
+});
+
 describe('listScreenPlacementBreaches', () => {
   const liftedBar = { top: 373, bottom: 430 };
   const placedBar = { top: 744, bottom: 800 };
@@ -236,5 +398,48 @@ describe('listScreenPlacementBreaches', () => {
     expect(listScreenPlacementBreaches(placed, { visible: null, layout: LAYOUT })).toEqual([
       { breach: 'tab-bar-off-layout-bottom', element: liftedBar },
     ]);
+  });
+});
+
+describe('sortBreachesByAge', () => {
+  const bar = {
+    breach: 'tab-bar-off-layout-bottom',
+    element: { top: 719, bottom: 776 },
+  } as const;
+  const field = {
+    breach: 'focused-field-off-screen',
+    element: { top: 900, bottom: 944 },
+  } as const;
+
+  it('dates a new breach and believes it a second later', () => {
+    const first = sortBreachesByAge([bar], new Map(), 5000);
+    expect(first).toEqual({
+      firstSeen: new Map([[bar.breach, 5000]]),
+      lasting: [],
+      isOneRecent: true,
+    });
+
+    expect(sortBreachesByAge([bar], first.firstSeen, 5999).lasting).toEqual([]);
+    expect(sortBreachesByAge([bar], first.firstSeen, 6000)).toEqual({
+      firstSeen: first.firstSeen,
+      lasting: [bar],
+      isOneRecent: false,
+    });
+  });
+
+  it('gives each breach its own age, and forgets the one that ended', () => {
+    const before = new Map([[bar.breach, 5000]]);
+
+    expect(sortBreachesByAge([bar, field], before, 6000)).toEqual({
+      firstSeen: new Map<string, number>([
+        [bar.breach, 5000],
+        [field.breach, 6000],
+      ]),
+      lasting: [bar],
+      isOneRecent: true,
+    });
+    expect(sortBreachesByAge([field], before, 6000).firstSeen).toEqual(
+      new Map([[field.breach, 6000]]),
+    );
   });
 });

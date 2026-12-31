@@ -3,6 +3,7 @@
 export const PINNED_EDGE_TOLERANCE_PX = 2;
 export const MINIMUM_VISIBLE_FIELD_PX = 16;
 export const SETTLE_DELAY_MS = 400;
+export const LASTING_BREACH_MS = 1000;
 
 export interface VerticalSpan {
   readonly top: number;
@@ -36,8 +37,11 @@ export interface UnzoomedLayout {
 
 export function readUnzoomedLayout(
   page: PageFigures,
-  visible: { readonly width: number; readonly height: number },
+  visible: { readonly width: number; readonly height: number; readonly offsetTop: number },
 ): UnzoomedLayout {
+  if (visible.width > page.clientWidth) {
+    return { height: page.innerHeight + Math.min(visible.offsetTop, 0), zoom: 1 };
+  }
   const zoom = visible.width > 0 ? Math.max(page.clientWidth / visible.width, 1) : 1;
   const shownHeight = Math.max(page.innerHeight, visible.height) * zoom;
   return {
@@ -93,6 +97,73 @@ export function isFieldOffScreen(field: VerticalSpan, visible: VerticalSpan): bo
   return isRendered(field) && shownHeight < expectedHeight;
 }
 
+export interface ScrolledNode {
+  readonly parentElement: ScrolledNode | null;
+  readonly scrollTop: number;
+}
+
+export function innerScrollOf({ parentElement: parent }: ScrolledNode): number {
+  if (!parent?.parentElement) return 0;
+  return parent.scrollTop + innerScrollOf(parent);
+}
+
+export interface FieldPlace {
+  readonly onLayout: VerticalSpan;
+  readonly onScreen: VerticalSpan;
+  readonly topInDocument: number;
+  readonly topInLayout: number;
+}
+
+export interface FocusedField {
+  readonly field: unknown;
+  readonly place: FieldPlace;
+}
+
+export function placeSeenOf(field: unknown, sighting: FocusedField | null): FieldPlace | null {
+  if (sighting === null || sighting.field !== field) return null;
+  return sighting.place;
+}
+
+export function readFieldPlace(
+  box: VerticalSpan,
+  innerScroll: number,
+  { origin, layout }: { readonly origin: BoxOrigin; readonly layout: UnzoomedLayout },
+): FieldPlace {
+  const onLayout = layoutSpanOf(box, origin);
+  return {
+    onLayout,
+    onScreen: {
+      top: (onLayout.top - origin.offsetTop) * layout.zoom,
+      bottom: (onLayout.bottom - origin.offsetTop) * layout.zoom,
+    },
+    topInDocument: box.top - origin.documentTop + innerScroll,
+    topInLayout: onLayout.top + innerScroll,
+  };
+}
+
+export function isFieldInSight(place: FieldPlace, visible: VerticalSpan | null): boolean {
+  return visible !== null && !isFieldOffScreen(place.onLayout, visible);
+}
+
+export function hasMemberMovedField(
+  before: FieldPlace,
+  now: FieldPlace,
+  shownHeight: number,
+): boolean {
+  const isShownWhereItWas = !isFieldOffScreen(before.onScreen, { top: 0, bottom: shownHeight });
+  const shifts = [now.topInDocument - before.topInDocument, now.topInLayout - before.topInLayout];
+  const hasKeptItsPlace = shifts.some((shift) => Math.abs(shift) <= PINNED_EDGE_TOLERANCE_PX);
+  return isShownWhereItWas && hasKeptItsPlace;
+}
+
+export function isFieldLeftByMember(
+  { before, now }: { readonly before: FieldPlace | null; readonly now: FieldPlace | null },
+  { visible, shownHeight }: { readonly visible: VerticalSpan | null; readonly shownHeight: number },
+): boolean {
+  if (before === null || now === null || isFieldInSight(now, visible)) return false;
+  return hasMemberMovedField(before, now, shownHeight);
+}
+
 export interface ScreenSpans {
   readonly visible: VerticalSpan | null;
   readonly layout: UnzoomedLayout;
@@ -121,4 +192,24 @@ export function listScreenPlacementBreaches(
     breaches.push({ breach: 'focused-field-off-screen', element: focusedField });
   }
   return breaches;
+}
+
+export type FirstSeen = ReadonlyMap<ScreenPlacementBreach, number>;
+
+export interface BreachesByAge {
+  readonly firstSeen: FirstSeen;
+  readonly lasting: readonly PlacementBreachFound[];
+  readonly isOneRecent: boolean;
+}
+
+export function sortBreachesByAge(
+  found: readonly PlacementBreachFound[],
+  before: FirstSeen,
+  now: number,
+): BreachesByAge {
+  const firstSeen = new Map(found.map(({ breach }) => [breach, before.get(breach) ?? now]));
+  const lasting = found.filter(
+    ({ breach }) => now - (firstSeen.get(breach) ?? now) >= LASTING_BREACH_MS,
+  );
+  return { firstSeen, lasting, isOneRecent: lasting.length < found.length };
 }
