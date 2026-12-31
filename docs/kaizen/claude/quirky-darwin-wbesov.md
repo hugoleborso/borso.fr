@@ -115,3 +115,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-30 18:16] `main` the operator refused a chain that ended on a test of the agents instead of on why the two documents were written (where: the kaizen page of 30 December, tab Cause)
 - [2026-12-30 18:29] `main` the model sentence of the rule on clear sentences, « BoardStage rend sa hauteur à chaque bandeau ajouté », was itself unclear to the operator (where: .claude/skills/humanizer/PROVENANCE.md:14)
 - [2026-12-31 07:19] `main` The operator refused a causal chain that told the events of a day: three of its six « parce que » were false. (where: .claude/skills/dantotsu/stations.md:16)
+- [2026-12-31 07:48] `main` The operator called a new rule of S4 overfit: it was written from one dantotsu read on Notion. (where: .claude/skills/dantotsu/stations.md S4)
