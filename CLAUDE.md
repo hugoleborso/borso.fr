@@ -83,7 +83,7 @@ They cover replies, documents, commits and PR bodies.
 
 ## Parallel agents
 
-- Every subagent that can write runs with `isolation: "worktree"`, so neither it nor the main session sees the other's half-written files. A read-only one (`Explore`, `Plan`, `web-fetch`, `claude-code-guide`) runs without, because a worktree starts on main and it would read main. Subagents never commit. The main session brings a worktree's changes back in one piece and stages explicit paths, never `git add -A`. A dependency added in one app rewrites the root `pnpm-lock.yaml` every agent shares, so commit the lockfile once, after the last agent that adds a dependency has finished.
+- Every subagent that can write runs with `isolation: "worktree"`, so neither it nor the main session sees the other's half-written files. It opens on the last commit of your branch, so commit what it must read. A read-only one (`Explore`, `Plan`, `web-fetch`, `claude-code-guide`) needs none. Subagents never commit. The main session brings a worktree's changes back in one piece and stages explicit paths, never `git add -A`. A dependency added in one app rewrites the root `pnpm-lock.yaml` every agent shares, so commit the lockfile once, after the last agent that adds a dependency has finished.
 - Run `scripts/reports.sh` once, after every agent has finished.
 - When your brief, the plan, the spec and the code disagree, stop on that point and report it. Never pick one in silence.
 - Each agent works in `<scratchpad>/<its-label>/` and logs friction with `scripts/kaizen.sh log --from <its-label> --where "<command, URL or file:line>" "<what it saw>"`. Put that line in every brief.

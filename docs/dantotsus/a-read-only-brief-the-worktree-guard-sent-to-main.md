@@ -55,3 +55,7 @@ The refusal names both remedies. A reader goes as `subagent_type: "Explore"` wit
 ```
 
 Level 2. The hook cannot tell a reader from a writer by its prompt, so it cannot pick the type itself. Making `Explore` the default type is a harness setting outside this repository. The test pins the new line, and `pnpm exec vitest run scripts/hooks/checks/agent-runs-in-worktree.core.test.ts` passes 12 of 12. Similar instances: `grep -rh "agent-runs-in-worktree" docs/features/meta/*/inventory.md` finds the three rows.
+
+| Way | Run | Result |
+| --- | --- | --- |
+| An isolated agent that can write, still opened on `main`, in [the entry on `worktree.baseRef`](./the-isolated-agent-read-main-instead-of-its-session-branch.md) | an `Agent` call with `isolation: "worktree"`, replayed on Claude Code 2.1.358 | passes |

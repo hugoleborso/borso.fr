@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { onActions } from './agent-actions.core.ts';
 import { type Check, PASS } from './check.core.ts';
 import {
+  describeWorktreeBase,
   HOOK_COMMAND,
   listSettingsHookCommands,
   listToolsNoMatcherReaches,
@@ -166,4 +167,19 @@ describe('listToolsNoMatcherReaches, so a check never sits behind a matcher that
     expect(listUnreachedBash('Skill|Bash')).toEqual([]);
     expect(listUnreachedBash('^Ba')).toEqual([]);
   });
+});
+
+describe('describeWorktreeBase', () => {
+  it('accepts the settings that open a worktree on the commit of its session', () => {
+    expect(describeWorktreeBase({ worktree: { baseRef: 'head' } })).toEqual([]);
+  });
+
+  it.each([[{}], [null], [{ worktree: {} }], [{ worktree: { baseRef: 'fresh' } }]])(
+    'refuses %j, which opens it on origin/main',
+    (settings) => {
+      expect(describeWorktreeBase(settings)).toEqual([
+        '  worktree.baseRef is not "head", so Claude Code opens the worktree of each agent on origin/main instead of the commit of its session',
+      ]);
+    },
+  );
 });

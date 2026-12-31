@@ -29,12 +29,11 @@ transcript and confirm the model.
 
 ## `isolation: "worktree"` for every dispatch that can write
 
-The `agent-runs-in-worktree` hook refuses a dispatch without it. It
-refuses the read-only types (`Explore`, `Plan`, `web-fetch`,
-`claude-code-guide`) *with* it. A worktree starts on main, and on PR
-#515's merge day an `Explore` probe declined the brief's `git reset` as a
-state change and read main's `ddc41e74d` instead of the branch (measured,
-the parent session's transcript at 2026-12-17 09:20).
+The `agent-runs-in-worktree` hook refuses a dispatch without it, the
+read-only types (`Explore`, `Plan`, `web-fetch`, `claude-code-guide`) aside.
+`worktree.baseRef` in `.claude/settings.json` opens each worktree on the last
+commit of the checkout the session stands in. A brief names a commit only when
+the agent works on another one.
 
 A subagent file can also set `isolation: worktree` in its frontmatter
 (<https://code.claude.com/docs/en/sub-agents.md>, read 2026-12-17). The

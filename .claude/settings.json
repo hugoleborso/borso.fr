@@ -1,6 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "outputStyle": "Concise",
+  "worktree": { "baseRef": "head" },
   "env": {
     "CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR": "1",
     "AGENT_BROWSER_ARGS": "--window-size=1280,863",
@@ -27,7 +28,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit|Skill|Agent|Task|Artifact|mcp__claude-artifacts__guide|mcp__claude-artifacts__publish_files|mcp__claude-artifacts__publish_version|mcp__claude-artifacts__edit_version|mcp__claude-artifacts__create_from_type|mcp__github__merge_pull_request|mcp__github__create_pull_request|mcp__github__update_pull_request|mcp__claude-code-remote__send_message|mcp__ccd_session_mgmt__send_message|SendMessage|mcp__ccd_turn__wrap_up|WrapUp|mcp__claude-code-remote__create_session|mcp__claude-code-remote__set_session_title|mcp__ccd_session__start_session",
+        "matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit|Skill|Agent|Task|Workflow|Artifact|mcp__claude-artifacts__guide|mcp__claude-artifacts__publish_files|mcp__claude-artifacts__publish_version|mcp__claude-artifacts__edit_version|mcp__claude-artifacts__create_from_type|mcp__github__merge_pull_request|mcp__github__create_pull_request|mcp__github__update_pull_request|mcp__claude-code-remote__send_message|mcp__ccd_session_mgmt__send_message|SendMessage|mcp__ccd_turn__wrap_up|WrapUp|mcp__claude-code-remote__create_session|mcp__claude-code-remote__set_session_title|mcp__ccd_session__start_session",
         "hooks": [
           {
             "type": "command",

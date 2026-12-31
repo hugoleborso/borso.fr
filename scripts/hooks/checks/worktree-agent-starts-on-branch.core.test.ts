@@ -1,199 +1,217 @@
 import { describe, expect, it } from 'vitest';
 import { type CommandResult, type HookInput, type HookWorld, PASS } from '../check.core.ts';
-import {
-  describeBase,
-  GUARD_RULE,
-  worktreeAgentStartsOnBranch,
-} from './worktree-agent-starts-on-branch.core.ts';
+import { worktreeAgentStartsOnBranch } from './worktree-agent-starts-on-branch.core.ts';
 
 const FAILED: CommandResult = { status: 1, stdout: '', stderr: '' };
-
 const TAG = '[worktree-agent-starts-on-branch]';
 
-const PREAMBLE = [
-  `${TAG} A worktree agent starts on origin/main, and Claude Code refuses an Agent call whose input a hook changed. So append each line below to the prompt verbatim, without this tag:`,
-];
+const LAST_COMMIT = 'fb37c15bb3701cf17b1356bcbf095ff8b620729a';
+const COMMITS = {
+  HEAD: LAST_COMMIT,
+  'claude/feature': LAST_COMMIT,
+  [LAST_COMMIT]: LAST_COMMIT,
+  fb37c15bb: LAST_COMMIT,
+  'claude/other': '58dec01fc0000000000000000000000000000000',
+};
 
-function worldOn(branch: CommandResult, status = ''): HookWorld {
-  const answers = new Map<string, CommandResult>([
-    ['git -C /repo symbolic-ref --short -q HEAD', branch],
-    ['git -C /repo status --porcelain', { status: 0, stdout: status, stderr: '' }],
+function worldWith(
+  status: string,
+  { directory = '/repo', files = {} }: { directory?: string; files?: Record<string, string> } = {},
+): HookWorld {
+  const answers = new Map([
+    [`git -C ${directory} status --porcelain`, status],
+    ...Object.entries(COMMITS).map(([name, commit]): [string, string] => [
+      `git -C ${directory} rev-parse --verify -q ${name}^{commit}`,
+      `${commit}\n`,
+    ]),
   ]);
   return {
     projectDirectory: '/repo',
     readEnvironment: () => undefined,
-    readText: () => null,
-    run: (command, args) => answers.get([command, ...args].join(' ')) ?? FAILED,
+    readText: (path) => files[path] ?? null,
+    run: (command, args) => {
+      const stdout = answers.get([command, ...args].join(' '));
+      return stdout === undefined ? FAILED : { status: 0, stdout, stderr: '' };
+    },
   };
 }
 
-const ON_FEATURE = worldOn({ status: 0, stdout: 'claude/feature\n', stderr: '' });
+function worldWithLocalBase(baseRef: string): HookWorld {
+  const settings = JSON.stringify({ worktree: { baseRef } });
+  return worldWith('', { files: { '/repo/.claude/settings.local.json': settings } });
+}
 
-function agentCall(toolInput: HookInput['tool_input']): HookInput {
+function agentCall(toolInput?: HookInput['tool_input']): HookInput {
   return { hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_input: toolInput };
 }
 
 // @FollowsBlueprint test-pure-unit
 describe('worktreeAgentStartsOnBranch', () => {
-  it('fires on the Agent and Task tools only', () => {
+  it('fires on the tools that send agents only', () => {
     expect(worktreeAgentStartsOnBranch.tools?.test('Agent')).toBe(true);
     expect(worktreeAgentStartsOnBranch.tools?.test('Task')).toBe(true);
+    expect(worktreeAgentStartsOnBranch.tools?.test('Workflow')).toBe(true);
     expect(worktreeAgentStartsOnBranch.tools?.test('TaskList')).toBe(false);
   });
 
-  it("refuses a worktree brief without the session's branch and the guard rule, giving both lines", () => {
-    const verdict = worktreeAgentStartsOnBranch.run(
-      agentCall({ prompt: 'Restore the rules.', isolation: 'worktree' }),
-      ON_FEATURE,
-    );
-
-    expect(verdict).toEqual({
-      kind: 'refuse',
-      rule: 'worktree-agent-starts-on-branch',
-      summary: 'a worktree brief lacks its base branch or the guard rule',
-      lines: [...PREAMBLE, `${TAG} ${describeBase('claude/feature')}`, `${TAG} ${GUARD_RULE}`],
-    });
-  });
-
-  it('passes a brief without worktree isolation, or with the branch and the rule already in it', () => {
-    expect(worktreeAgentStartsOnBranch.run(agentCall({ prompt: 'Read.' }), ON_FEATURE)).toBe(PASS);
-    expect(
-      worktreeAgentStartsOnBranch.run(
-        agentCall({ prompt: 'Read.', subagent_type: 'technical-validator', isolation: 'remote' }),
-        ON_FEATURE,
-      ),
-    ).toBe(PASS);
-    expect(
-      worktreeAgentStartsOnBranch.run(
-        agentCall({
-          prompt: `Read.\n${describeBase('claude/feature')}\n${GUARD_RULE}`,
-          isolation: 'worktree',
-        }),
-        ON_FEATURE,
-      ),
-    ).toBe(PASS);
-    expect(worktreeAgentStartsOnBranch.run(agentCall({ isolation: 'worktree' }), ON_FEATURE)).toBe(
+  it.each([
+    ['without isolation', { prompt: 'Read.' }],
+    ['isolated on another machine', { prompt: 'Read.', isolation: 'remote' }],
+    ['without a prompt', { isolation: 'worktree' }],
+    ['without an input', undefined],
+  ])('passes a call %s, whatever this checkout holds', (_shape, toolInput) => {
+    expect(worktreeAgentStartsOnBranch.run(agentCall(toolInput), worldWith(' M a.ts\n'))).toBe(
       PASS,
     );
   });
 
-  it('refuses a brief that names the branch without the reset line', () => {
-    const verdict = worktreeAgentStartsOnBranch.run(
-      agentCall({ prompt: `Compare with claude/feature.\n${GUARD_RULE}`, isolation: 'worktree' }),
-      ON_FEATURE,
-    );
+  it('passes an isolated call with nothing uncommitted', () => {
+    const call = agentCall({ prompt: 'Read.', isolation: 'worktree' });
 
-    expect(verdict).toMatchObject({
-      lines: [...PREAMBLE, `${TAG} ${describeBase('claude/feature')}`],
-    });
+    expect(worktreeAgentStartsOnBranch.run(call, worldWith(''))).toBe(PASS);
   });
 
-  it('tells the agent to reset onto the branch it names, which stays valid after a new commit', () => {
-    expect(describeBase('claude/feature')).toBe(
-      `Your worktree starts on main, not on this session's branch claude/feature. Before you read or change anything, run \`git reset --hard claude/feature\` in it. You then read the branch's files, and \`scripts/kaizen.sh log\` writes to that branch's log.`,
-    );
-  });
+  it.each(['visual-validator', 'general-purpose'])(
+    'refuses a %s while the checkout holds a change its worktree would not see',
+    (agentType) => {
+      const dirty = worldWith(
+        ' M docs/features/app/slug/spec/spec.md\n?? a.ts\n M docs/kaizen/claude/feature.md\n',
+      );
+      const call = agentCall({
+        prompt: 'Build.',
+        isolation: 'worktree',
+        subagent_type: agentType,
+      });
 
-  it('accepts a brief that gives the reset and the guard advice in other words', () => {
-    const prompt =
-      'First run `git reset --hard claude/feature`. Run each git command alone on its line.';
-
-    expect(
-      worktreeAgentStartsOnBranch.run(agentCall({ prompt, isolation: 'worktree' }), ON_FEATURE),
-    ).toBe(PASS);
-  });
-
-  it('passes a brief that resets onto another branch, whatever this checkout holds', () => {
-    const prompt = `Review.\n${describeBase('claude/other')}\n${GUARD_RULE}`;
-    const dirty = worldOn({ status: 0, stdout: 'claude/feature\n', stderr: '' }, ' M a.ts\n');
-
-    expect(
-      worktreeAgentStartsOnBranch.run(
-        agentCall({ prompt, isolation: 'worktree', subagent_type: 'visual-validator' }),
-        dirty,
-      ),
-    ).toBe(PASS);
-  });
-
-  it('refuses a reset that names no branch', () => {
-    const prompt = `Run \`git reset --hard \`.\n${GUARD_RULE}`;
-
-    expect(
-      worktreeAgentStartsOnBranch.run(agentCall({ prompt, isolation: 'worktree' }), ON_FEATURE),
-    ).toMatchObject({ lines: [...PREAMBLE, `${TAG} ${describeBase('claude/feature')}`] });
-  });
-
-  it('passes a call with no input', () => {
-    expect(
-      worktreeAgentStartsOnBranch.run(
-        { hook_event_name: 'PreToolUse', tool_name: 'Agent' },
-        ON_FEATURE,
-      ),
-    ).toBe(PASS);
-  });
-
-  it('asks only for the guard rule when the session is on main or on no branch', () => {
-    const onMain = worldOn({ status: 0, stdout: 'main\n', stderr: '' });
-    const detached = worldOn({ status: 1, stdout: '', stderr: '' });
-    const brief = agentCall({ prompt: 'Restore.', isolation: 'worktree' });
-    const guardOnly = [...PREAMBLE, `${TAG} ${GUARD_RULE}`];
-
-    expect(worktreeAgentStartsOnBranch.run(brief, onMain)).toMatchObject({ lines: guardOnly });
-    expect(worktreeAgentStartsOnBranch.run(brief, detached)).toMatchObject({ lines: guardOnly });
-  });
-
-  it('refuses while the checkout holds a change the reset worktree would not see', () => {
-    const dirty = worldOn(
-      { status: 0, stdout: 'claude/feature\n', stderr: '' },
-      ' M docs/features/app/slug/spec/spec.md\n M a.ts\n M b.ts\n M c.ts\n M docs/kaizen/claude/feature.md\n',
-    );
-
-    const verdict = worktreeAgentStartsOnBranch.run(
-      agentCall({ prompt: 'Validate.', isolation: 'worktree', subagent_type: 'visual-validator' }),
-      dirty,
-    );
-
-    expect(verdict).toEqual({
-      kind: 'refuse',
-      rule: 'worktree-agent-starts-on-branch',
-      summary: 'a worktree agent would start without uncommitted changes',
-      lines: [
-        `${TAG} The agent's worktree is reset onto claude/feature and cannot see these changes. Commit them first, since a validator reviews only what is committed:`,
-        `${TAG}  M docs/features/app/slug/spec/spec.md`,
-        `${TAG}  M a.ts`,
-        `${TAG}  M b.ts`,
-        `${TAG}  M c.ts`,
-      ],
-    });
-  });
+      expect(worktreeAgentStartsOnBranch.run(call, dirty)).toEqual({
+        kind: 'refuse',
+        rule: 'worktree-agent-starts-on-branch',
+        summary: 'a worktree agent would start without uncommitted changes',
+        lines: [
+          `${TAG} The agent's worktree opens on this session's last commit and cannot see these changes. Commit them first:`,
+          `${TAG}  M docs/features/app/slug/spec/spec.md`,
+          `${TAG} ?? a.ts`,
+        ],
+      });
+    },
+  );
 
   it('lets the friction log stay uncommitted, since agents append to it from their worktrees', () => {
-    const logOnly = worldOn(
-      { status: 0, stdout: 'claude/feature\n', stderr: '' },
-      ' M docs/kaizen/claude/feature.md\n',
-    );
-    const prompt = `Validate.\n${describeBase('claude/feature')}\n${GUARD_RULE}`;
+    const logOnly = worldWith(' M docs/kaizen/claude/feature.md\n');
+    const call = agentCall({ prompt: 'Read.', isolation: 'worktree' });
 
-    expect(
-      worktreeAgentStartsOnBranch.run(
-        agentCall({ prompt, isolation: 'worktree', subagent_type: 'technical-validator' }),
-        logOnly,
-      ),
-    ).toBe(PASS);
+    expect(worktreeAgentStartsOnBranch.run(call, logOnly)).toBe(PASS);
   });
 
-  it('leaves an agent that is not a validator free to start over uncommitted work', () => {
-    const dirty = worldOn(
-      { status: 0, stdout: 'claude/feature\n', stderr: '' },
-      ' M apps/app/site/src/main.tsx\n',
-    );
-    const prompt = `Build.\n${describeBase('claude/feature')}\n${GUARD_RULE}`;
+  it('passes a brief that names another commit, whatever this checkout holds', () => {
+    const prompt = 'Run `git reset --hard claude/other`.';
+    const call = agentCall({ prompt, isolation: 'worktree' });
+
+    expect(worktreeAgentStartsOnBranch.run(call, worldWith(' M a.ts\n'))).toBe(PASS);
+  });
+
+  it('refuses over a reset that names no commit', () => {
+    const prompt = 'Run `git reset --hard `.';
+    const call = agentCall({ prompt, isolation: 'worktree' });
+
+    expect(worktreeAgentStartsOnBranch.run(call, worldWith(' M a.ts\n')).kind).toBe('refuse');
+  });
+
+  it.each(['claude/feature', LAST_COMMIT, 'fb37c15bb', 'HEAD'])(
+    "refuses over a reset onto %s, the session's last commit, which lacks the change",
+    (target) => {
+      const prompt = `Run \`git reset --hard ${target}\`.`;
+      const call = agentCall({ prompt, isolation: 'worktree' });
+
+      expect(worktreeAgentStartsOnBranch.run(call, worldWith(' M a.ts\n')).kind).toBe('refuse');
+    },
+  );
+
+  it('passes a reset onto a commit this checkout does not hold', () => {
+    const prompt = 'Run `git reset --hard claude/unknown`.';
+    const call = agentCall({ prompt, isolation: 'worktree' });
+
+    expect(worktreeAgentStartsOnBranch.run(call, worldWith(' M a.ts\n'))).toBe(PASS);
+  });
+
+  it('refuses an uncommitted friction log the brief asks the agent to read', () => {
+    const prompt = 'Sweep docs/kaizen/claude/feature.md.';
+    const call = agentCall({ prompt, isolation: 'worktree' });
+    const logs = worldWith(' M docs/kaizen/claude/feature.md\n M docs/kaizen/claude/other.md\n');
+
+    expect(worktreeAgentStartsOnBranch.run(call, logs)).toMatchObject({
+      lines: [expect.any(String), `${TAG}  M docs/kaizen/claude/feature.md`],
+    });
+  });
+
+  it('reads the changes of the worktree the session entered', () => {
+    const call = { ...agentCall({ prompt: 'Read.', isolation: 'worktree' }), cwd: '/entered' };
 
     expect(
-      worktreeAgentStartsOnBranch.run(
-        agentCall({ prompt, isolation: 'worktree', subagent_type: 'general-purpose' }),
-        dirty,
-      ),
-    ).toBe(PASS);
+      worktreeAgentStartsOnBranch.run(call, worldWith(' M a.ts\n', { directory: '/entered' })).kind,
+    ).toBe('refuse');
+  });
+
+  const SENDS = `await agent('Build.', { isolation: 'worktree' });`;
+  const RESETS = `agent(\`Run \\\`git reset --hard \${commit}\\\`.\`, { isolation: "worktree" });`;
+  const FILES = {
+    '/repo/.claude/workflows/build.js': SENDS,
+    '/repo/.claude/workflows/loop.js': `await workflow('loop'); await workflow('read');`,
+    '/repo/.claude/workflows/read.js': `await agent('Read.');`,
+    '/repo/.claude/agents/restorer.md': '---\nname: restorer\nisolation: worktree\n---\nRestore.\n',
+    '/repo/.claude/agents/reader.md':
+      '---\nname: reader\n---\nUnder snapshot isolation: worktree.\n',
+    '/run/build.js': SENDS,
+  };
+
+  it.each([
+    ['typed in the call', { script: SENDS }],
+    ['saved under its name', { name: 'build' }],
+    ['saved at a path', { scriptPath: '/run/build.js' }],
+    ['that resets its agents onto a commit it computes', { script: RESETS }],
+    ['whose agent file asks for a worktree', { script: `agent('x', { agentType: 'restorer' })` }],
+    ['that calls another one', { script: `await workflow("build")` }],
+  ])('refuses a workflow %s over uncommitted changes', (_shape, toolInput) => {
+    const call = { ...agentCall(toolInput), tool_name: 'Workflow' };
+
+    expect(
+      worktreeAgentStartsOnBranch.run(call, worldWith(' M a.ts\n', { files: FILES })),
+    ).toMatchObject({ kind: 'refuse', lines: [expect.any(String), `${TAG}  M a.ts`] });
+    expect(worktreeAgentStartsOnBranch.run(call, worldWith('', { files: FILES }))).toBe(PASS);
+  });
+
+  it.each([
+    ['isolates no agent', { script: `await agent('Read.', { agentType: 'reader' });` }],
+    ['calls itself and one that only reads', { name: 'loop' }],
+    ['is not found', { name: 'gone' }],
+    ['has no input', undefined],
+  ])('passes a workflow that %s', (_shape, toolInput) => {
+    const call = { ...agentCall(toolInput), tool_name: 'Workflow' };
+
+    expect(worktreeAgentStartsOnBranch.run(call, worldWith(' M a.ts\n', { files: FILES }))).toBe(
+      PASS,
+    );
+  });
+
+  it('refuses an uncommitted friction log the arguments of a workflow name', () => {
+    const toolInput = { name: 'build', args: { source: 'docs/kaizen/claude/feature.md' } };
+    const call = { ...agentCall(toolInput), tool_name: 'Workflow' };
+    const logs = worldWith(' M docs/kaizen/claude/feature.md\n', { files: FILES });
+
+    expect(worktreeAgentStartsOnBranch.run(call, logs).kind).toBe('refuse');
+  });
+
+  it('refuses while the local settings open worktrees on main', () => {
+    const call = agentCall({ prompt: 'Read.', isolation: 'worktree' });
+
+    expect(worktreeAgentStartsOnBranch.run(call, worldWithLocalBase('fresh'))).toEqual({
+      kind: 'refuse',
+      rule: 'worktree-agent-starts-on-branch',
+      summary: 'local settings open worktrees on origin/main',
+      lines: [
+        `${TAG} .claude/settings.local.json sets worktree.baseRef to "fresh", which wins over .claude/settings.json and opens the agent's worktree on origin/main. Remove that key.`,
+      ],
+    });
+    expect(worktreeAgentStartsOnBranch.run(call, worldWithLocalBase('head'))).toBe(PASS);
   });
 });

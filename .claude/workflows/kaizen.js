@@ -131,12 +131,11 @@ const words = operatorWords.map((said) => `- « ${said} »`).join('\n') || '- no
 const COMMON = `What the operator said, his words win over everything else:
 ${words}
 
-Claude Code's worktree guard reads the text of each Bash call and refuses one that mentions git beside anything else, such as a pipe, a loop, a heredoc or a second command. Run each git command alone on its line, and put multi-step work in a script file you run with \`bash <file>\`.
 Keep each Bash call to one or two reads. Production is read only: SELECT, get, list and describe calls, never a write, a deploy or a load test against it.
 The branch may already hold a first repair of a friction, and an entry in docs/dantotsus/ that the operator refused. Analyse the defect where it was born, before that repair, and keep, change or remove the repair on what you find.
 These are the standards your work is held to. Read them whole, first: ${STATIONS}, .claude/skills/dantotsu/standard.md, .claude/skills/after-task-kaizen/page.md, and *How the skill applies here* in .claude/skills/humanizer/PROVENANCE.md, which says who reads the piece.`;
 const startFrom = (commit) =>
-  `Your worktree starts on main. Before you read or change anything, run \`git reset --hard ${commit}\` in it.`;
+  `Before you read or change anything, run \`git reset --hard ${commit}\` in your worktree.`;
 const ONLY_WORK_DIR = `Write every file you keep inside ${workDir}. Commit nothing.`;
 
 const GIVE_BACK = `Last of all, once every file you keep is in ${workDir}, stop each server and database you started, then give the disk back: run \`git clean -fd\` in your worktree, then \`git reset --hard <the commit it opened on>\`, which \`git reflog\` shows. Claude Code removes a worktree only when it stands where it opened, and thirty left behind fill the disk and stop every other agent.`;

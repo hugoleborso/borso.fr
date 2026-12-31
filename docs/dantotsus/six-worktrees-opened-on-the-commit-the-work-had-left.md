@@ -77,3 +77,7 @@ A reset keeps the worktree's own branch, so `scripts/kaizen.sh log` works there.
 **The other half:** two rounds of PR #478, 13 agents, wrote one shared checkout at the same time, without isolation. Six of the six first-round agents logged that another agent's deleted file broke their gate, and one agent's planted `BOGUS` test title showed in another's report. CLAUDE.md's *Parallel agents* asks for a worktree for "agents that write code". The session read `INVARIANTS.md` edits as not code. That sentence is the operator's file to change, so it is proposed in the sweep's report, not edited here.
 
 **Similar instances:** `grep -rn 'worktree' docs/dantotsus/*.md | grep -i 'main'` finds no earlier report of a worktree's base.
+
+| Way | Run | Result |
+| --- | --- | --- |
+| An agent sent without the reset, or that ignores it, in [the entry on `worktree.baseRef`](./the-isolated-agent-read-main-instead-of-its-session-branch.md) | an `Agent` call with `isolation: "worktree"`, replayed on Claude Code 2.1.358 | passes |

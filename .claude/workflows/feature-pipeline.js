@@ -230,8 +230,7 @@ function standing(previousReport) {
 
 function inWorktree() {
   return [
-    `You run in your own git worktree, which may start on main. Before you read or change anything, run \`git reset --hard ${work.head}\`.`,
-    'Run each git command alone in its Bash call, with no pipe, loop, heredoc or second command, and put multi-step git work in a script file you run with `bash <file>`.',
+    `You run in your own git worktree. Before you read or change anything, run \`git reset --hard ${work.head}\`.`,
     'Run `scripts/ensure-installed.sh worktree` before the first command that reads node_modules.',
     'Commit what you write in this worktree, with conventional commits. Never push. Return as sha the SHA of your last commit, or the one you started from when you committed nothing.',
   ].join('\n');

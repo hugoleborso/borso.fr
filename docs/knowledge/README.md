@@ -18,8 +18,8 @@ defect required.
 | Belongs in `dantotsus/` | Belongs in `knowledge/` |
 | --- | --- |
 | There was a defect (or near-miss) and we shipped an eradication | There's no defect — just something a reader would benefit from knowing |
-| The "fix" is a code commit + diff | The "output" is the doc itself; no code lever exists or is needed |
-| Future occurrences can be prevented at lint, type, or test time | The behaviour is just a fact (vendor, convention, design choice); we adapt |
+| The "fix" is a code commit + diff | The "output" is the doc itself |
+| A setting of the tool changes the behaviour, such as `worktree.baseRef` of Claude Code. Set it | The entry links the settings page of the tool, read whole, and that page holds no key for the behaviour |
 
 Two failure modes to watch for:
 
@@ -81,7 +81,3 @@ fails an entry without them in pre-commit and in CI. The body below the
 front matter has no fixed structure — write whatever helps the next
 reader. Keep it concrete and short (short enough to re-read every time you
 suspect it applies). Title should hint at the lesson, not the symptom.
-
-If the entry is the result of a `/after-task-kaizen` sweep that
-classified a subject as "vendor surprise" or "operator confusion",
-the skill writes it here automatically.

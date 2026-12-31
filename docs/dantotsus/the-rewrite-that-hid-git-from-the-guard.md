@@ -77,4 +77,4 @@ The level is 2, not 1. A TypeScript check can still return `kind: 'rewrite'` (de
 
 **Proof it can fail:** inferred, not replayed this session. Adding back the `rtk-rewrite.sh` group makes `node scripts/hooks/check-settings.ts` print `PreToolUse: .claude/hooks/rtk-rewrite.sh is not the one TypeScript entry` and exit 1.
 
-**Similar instances:** `grep -rn "kind: 'rewrite'" scripts/hooks` finds `noSwallowedPush` as the only rewrite left (measured). The guard's own reading of shell text remains: a heredoc or a loop whose text mentions git is still refused. That is Claude Code's, and [`../knowledge/the-worktree-guard-reads-shell-text.md`](../knowledge/the-worktree-guard-reads-shell-text.md) is printed when the refusal appears.
+**Similar instances:** `grep -rn "kind: 'rewrite'" scripts/hooks` finds `noSwallowedPush` as the only rewrite left (measured). The guard's own refusal of a heredoc or a loop whose text mentions git was Claude Code's, and it went with version 2.1.345 ([dantotsu](./the-isolated-agent-read-main-instead-of-its-session-branch.md)).

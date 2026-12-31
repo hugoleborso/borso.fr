@@ -32,7 +32,7 @@ describe('agentRunsInWorktree', () => {
       rule: 'agent-runs-in-worktree',
       summary: 'a subagent call has no worktree isolation',
       lines: [
-        '[agent-runs-in-worktree] A subagent that can write runs in its own worktree, or it sees and stages the half-written files of every other agent. Add `isolation: "worktree"`, or `"remote"` for a remote agent. An agent that only reads goes as `subagent_type: "Explore"` without isolation, because a worktree starts on main.',
+        '[agent-runs-in-worktree] A subagent that can write runs in its own worktree, or it sees and stages the half-written files of every other agent. Add `isolation: "worktree"`, or `"remote"` for a remote agent. An agent that only reads goes as `subagent_type: "Explore"` without isolation.',
       ],
     });
   });
@@ -42,22 +42,13 @@ describe('agentRunsInWorktree', () => {
   });
 
   it.each(['Explore', 'Plan', 'claude-code-guide', 'web-fetch'])(
-    'lets a read-only %s call through without isolation',
+    'lets a read-only %s call through, isolated or not',
     (subagentType) => {
-      const call = agentCall({ prompt: 'Find it.', subagent_type: subagentType });
-      expect(agentRunsInWorktree.run(call, WORLD)).toBe(PASS);
+      const call = { prompt: 'Find it.', subagent_type: subagentType };
+      expect(agentRunsInWorktree.run(agentCall(call), WORLD)).toBe(PASS);
+      expect(agentRunsInWorktree.run(agentCall({ ...call, isolation: 'worktree' }), WORLD)).toBe(
+        PASS,
+      );
     },
   );
-
-  it.each(['worktree', 'remote'])('refuses a read-only call with isolation %s', (isolation) => {
-    const call = agentCall({ prompt: 'Find it.', subagent_type: 'Explore', isolation });
-    expect(agentRunsInWorktree.run(call, WORLD)).toEqual({
-      kind: 'refuse',
-      rule: 'agent-runs-in-worktree',
-      summary: 'a read-only agent call asks for isolation',
-      lines: [
-        '[agent-runs-in-worktree] An isolated agent starts on main, which a read-only one reads instead of this branch. Drop `isolation`.',
-      ],
-    });
-  });
 });

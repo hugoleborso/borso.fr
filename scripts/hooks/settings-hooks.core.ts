@@ -71,3 +71,11 @@ export function listToolsNoMatcherReaches(
       ),
   );
 }
+
+export function describeWorktreeBase(settings: unknown): string[] {
+  const worktree = isRecord(settings) ? settings['worktree'] : undefined;
+  if (isRecord(worktree) && worktree['baseRef'] === 'head') return [];
+  return [
+    '  worktree.baseRef is not "head", so Claude Code opens the worktree of each agent on origin/main instead of the commit of its session',
+  ];
+}

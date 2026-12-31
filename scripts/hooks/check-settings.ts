@@ -3,7 +3,11 @@ import { globSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { listToolNamesTypedIn } from './agent-actions.core.ts';
 import { CHECKS_BY_EVENT } from './hook-events.ts';
-import { listToolsNoMatcherReaches, selectForeignHookCommands } from './settings-hooks.core.ts';
+import {
+  describeWorktreeBase,
+  listToolsNoMatcherReaches,
+  selectForeignHookCommands,
+} from './settings-hooks.core.ts';
 
 const SETTINGS_PATH = resolve(import.meta.dirname, '../../.claude/settings.json');
 const ACTION_LIST = 'agent-actions.core.ts';
@@ -22,7 +26,7 @@ const typed = globSync('**/*.core.ts', { cwd: import.meta.dirname })
         `  scripts/hooks/${file}: types the tool name ${name}. Put it under an action of ${ACTION_LIST}, and declare the action`,
     ),
   );
-const problems = [...foreign, ...unreached, ...typed];
+const problems = [...foreign, ...unreached, ...typed, ...describeWorktreeBase(settings)];
 if (problems.length > 0) {
   process.stderr.write(`[hooks-are-typescript] .claude/settings.json:\n${problems.join('\n')}\n`);
   process.exitCode = 1;
