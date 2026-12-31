@@ -7,7 +7,11 @@ export const meta = {
     { title: 'Group', detail: 'one agent groups the frictions, another challenges the groups' },
     {
       title: 'Analyse',
-      detail: 'per group, one agent for the causes and solutions, one challenge',
+      detail: 'one agent per group, for the causes and the solutions',
+    },
+    {
+      title: 'Challenge',
+      detail: 'one agent per group, and one more on a chain put right after it was refused',
     },
     { title: 'Implement', detail: 'one agent per group, which answers the challenge, then builds' },
     { title: 'Test', detail: 'one agent per group, and one repair when it refuses' },
@@ -109,11 +113,14 @@ function listBroken(checkpoints, ids) {
     .map((id) => ({ checkpoint: id, line: checkpoints[id].line, ask: checkpoints[id].ask }));
 }
 
-function listRefused({ chain, checkpoints }) {
-  const broken = listBroken(chain, CHAIN).filter(
+const listRefusedInChain = ({ chain }) =>
+  listBroken(chain, CHAIN).filter(
     ({ checkpoint }) => chain[checkpoint].solutionThatChanges.trim() !== '',
   );
-  return broken.length > 0 ? broken : listBroken(checkpoints, SOLUTION);
+
+function listRefused(review) {
+  const broken = listRefusedInChain(review);
+  return broken.length > 0 ? broken : listBroken(review.checkpoints, SOLUTION);
 }
 
 const listToPutRight = ({ chain, checkpoints }) => [
@@ -205,6 +212,21 @@ function readHandedOver(subject, handedOver) {
 
 const DIED = 'no answer';
 
+function challenge(subject, commit, label) {
+  return ask(
+    `${describe(subject, commit)}${ONLY_WORK_DIR} ${GIVE_BACK}\n\nYou did not write ${subject.piece}. Read it with its pictures and its diffs, and grade each checkpoint of *Causal chain*, *Facts* and *Correction and eradication*.
+Your work is the causal chain. Fill \`whys\` with every pair of points: ask « pourquoi ? » from the upper one, look in the code and the history for another cause that would explain it as well, and say what rules it out. Then ask why once more under the root, and write what you found in \`whyUnderTheRoot\`. A cause you found refuses the piece only when it asks for another solution: write that solution in \`solutionThatChanges\`. When the solution stays the same, leave it empty, and the point is put right on the way. When you grade a chain that no solution hangs on as broken, you send its author back into the archives for nothing. A detail of a figure, a time or a source is a fact: correct it, and spend no round on it. When a cause you found asks for another solution, grade the S ones not-judged. Otherwise judge the solutions as an experienced tech lead: look yourself for a better countermeasure, and check that the one chosen removes the root that was found.
+It answers these frictions: ${subject.frictions.join(', ')}. Write your review in ${workDir}/${subject.slug}, as review-<the first number not taken>.md.`,
+    {
+      label,
+      phase: 'Challenge',
+      schema: REVIEW,
+      isolation: 'worktree',
+      agentType: 'dantotsu-reviewer',
+    },
+  );
+}
+
 async function analyse(opened) {
   let subject = opened;
   const about = () => `${describe(subject, branch)}${ONLY_WORK_DIR} ${GIVE_BACK}\n\n`;
@@ -233,18 +255,7 @@ When some of these frictions turn out to have another cause, analyse one cause a
     studies = handed.others.map((other) => analyse(openFolder(other)));
   }
   if (subject.refused?.length > 0) return settle({ refused: subject.refused });
-  const review = await ask(
-    `${about()}You did not write ${subject.piece}. Read it with its pictures and its diffs, and grade each checkpoint of *Causal chain*, *Facts* and *Correction and eradication*.
-Your work is the causal chain. Fill \`whys\` with every pair of points: ask « pourquoi ? » from the upper one, look in the code and the history for another cause that would explain it as well, and say what rules it out. Then ask why once more under the root, and write what you found in \`whyUnderTheRoot\`. A cause you found refuses the piece only when it asks for another solution: write that solution in \`solutionThatChanges\`. When the solution stays the same, leave it empty, and the point is put right on the way. When you grade a chain that no solution hangs on as broken, you send its author back into the archives for nothing. A detail of a figure, a time or a source is a fact: correct it, and spend no round on it. When a cause you found asks for another solution, grade the S ones not-judged. Otherwise judge the solutions as an experienced tech lead: look yourself for a better countermeasure, and check that the one chosen removes the root that was found.
-It answers these frictions: ${subject.frictions.join(', ')}. Write your review in ${workDir}/${subject.slug}, as review-<the first number not taken>.md.`,
-    {
-      label: `Challenge ${subject.slug}`,
-      phase: 'Analyse',
-      schema: REVIEW,
-      isolation: 'worktree',
-      agentType: 'dantotsu-reviewer',
-    },
-  );
+  const review = await challenge(subject, branch, `Challenge ${subject.slug}`);
   if (review === null) return settle({ reason: DIED });
   const refused = listRefused(review);
   log(`${subject.slug}: ${refused.map((one) => one.checkpoint).join(' ') || 'accepted'}`);
@@ -253,13 +264,16 @@ It answers these frictions: ${subject.frictions.join(', ')}. Write your review i
 
 async function build({ subject, refused, facts }, head) {
   let start = head;
+  const wasChainRefused = [...refused, ...facts].some(({ checkpoint }) =>
+    CHAIN.includes(checkpoint),
+  );
   let broken = [];
   let disagreements = [];
   for (let round = 1; round <= BUILDS; round += 1) {
     const brief =
       round > 1
-        ? `The tester refused what stands on this commit. Repair the cause of each point:\n${show(broken)}`
-        : `Its challenger refused these checkpoints. Go and see again, then correct the piece, once:\n${show(refused)}\nPut these facts right in it too:\n${show(facts)}\nNobody challenges it a second time. When you went to see and still disagree, keep your version and write the remark and your answer in \`disagreements\`, in what you return and in the piece: the operator settles it on the page. Then implement its solution, correction and eradication, from the diff of its prototype.`;
+        ? `What stands on this commit was refused. Repair the cause of each point:\n${show(broken)}`
+        : `Its challenger refused these checkpoints. Go and see again, then correct the piece, once:\n${show(refused)}\nPut these facts right in it too:\n${show(facts)}${wasChainRefused ? '\nAnother agent challenges your causal chain again once you are done.' : ''}\nWhen you went to see and still disagree, keep your version and write the remark and your answer in \`disagreements\`, in what you return and in the piece: the operator settles it on the page. Then implement its solution, correction and eradication, from the diff of its prototype.`;
     const built = await ask(
       `${describe(subject, start)}The piece is ${subject.piece}. ${brief}
 Follow docs/standards/ and write the dantotsu it asks for, from docs/dantotsus/_template.md. Commit in your worktree, push nothing, and return your last commit in \`sha\`. Keep what the commits before yours do.`,
@@ -275,24 +289,32 @@ Follow docs/standards/ and write the dantotsu it asks for, from docs/dantotsus/_
     }
     start = built.sha;
     disagreements = [...disagreements, ...built.disagreements];
-    const verdict = await ask(
-      `${COMMON}\n${startFrom(start)} Commit nothing. ${GIVE_BACK}\n\nYou built none of this. Test and challenge the solution of ${subject.piece} on commit ${start}, against the checkpoints of *Test*. Replay its gestures on the version its chain shows failing and on ${start}, plant the defect again in another file and in another application, and look for the way through it. What the challenge refused before the code was written:\n${show(refused)}
+    const [verdict, secondReview] = await Promise.all([
+      ask(
+        `${COMMON}\n${startFrom(start)} Commit nothing. ${GIVE_BACK}\n\nYou built none of this. Test and challenge the solution of ${subject.piece} on commit ${start}, against the checkpoints of *Test*. Replay its gestures on the version its chain shows failing and on ${start}, plant the defect again in another file and in another application, and look for the way through it. What the challenge refused before the code was written:\n${show(refused)}
 Put the pictures and the final diffs beside the piece, name them in it, and check it with \`pnpm exec tsx scripts/kaizen/kaizen-page.ts check ${subject.piece}\`.`,
-      {
-        label: `Test ${subject.slug} ${round}`,
-        phase: 'Test',
-        schema: record({ checkpoints: grades(TEST) }),
-        isolation: 'worktree',
-      },
-    );
-    if (verdict === null) return { reason: DIED, broken, disagreements };
-    broken = listBroken(verdict.checkpoints, TEST);
+        {
+          label: `Test ${subject.slug} ${round}`,
+          phase: 'Test',
+          schema: record({ checkpoints: grades(TEST) }),
+          isolation: 'worktree',
+        },
+      ),
+      wasChainRefused
+        ? challenge(subject, start, `Challenge ${subject.slug} again ${round}`)
+        : undefined,
+    ]);
+    if (verdict === null || secondReview === null) return { reason: DIED, broken, disagreements };
+    broken = [
+      ...listBroken(verdict.checkpoints, TEST),
+      ...(secondReview ? listRefusedInChain(secondReview) : []),
+    ];
     log(
       `${subject.slug}, test ${round}: ${broken.map((one) => one.checkpoint).join(' ') || start}`,
     );
     if (broken.length === 0) return { sha: start, disagreements };
   }
-  return { reason: 'refused twice by the tester', broken, disagreements };
+  return { reason: 'refused twice', broken, disagreements };
 }
 
 const groups = earlier.length > 0 ? earlier : await group();

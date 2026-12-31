@@ -23,7 +23,10 @@ challenge grades.
   wrong fact goes with the piece to be put right.
 - One challenge and one correction. What the author still refuses to change is a
   disagreement, which the page shows the operator.
-- One repair after the tester refuses. A solution refused twice leaves no commit.
+- A chain with a broken point is challenged again once corrected, while its
+  solution is tested. A wrong cause would otherwise reach the operator built.
+- One repair after the tester or the second challenge refuses. A solution
+  refused twice leaves no commit.
 - An analyst who finds two causes keeps one and hands the other frictions to a
   new analyst.
 - `isBuiltApart` builds all the groups at once from the branch, when each gets its

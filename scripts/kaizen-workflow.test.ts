@@ -94,11 +94,15 @@ const DEFAULTS: readonly (readonly [string, unknown])[] = [
 ];
 
 async function replay(answers: Readonly<Record<string, unknown>> = {}, args: unknown = ARGS) {
-  const dispatches: { readonly label: string; readonly prompt: string }[] = [];
+  const dispatches: {
+    readonly label: string;
+    readonly prompt: string;
+    readonly phase: unknown;
+  }[] = [];
   const outcome = await workflow(
     async (prompt, options) => {
       const label = String(options['label']);
-      dispatches.push({ label, prompt });
+      dispatches.push({ label, prompt, phase: options['phase'] });
       if (label in answers) return answers[label];
       return DEFAULTS.find(([start]) => label.startsWith(start))?.[1];
     },
@@ -107,7 +111,8 @@ async function replay(answers: Readonly<Record<string, unknown>> = {}, args: unk
     args,
   );
   const readPrompt = (label: string) => dispatches.find((one) => one.label === label)?.prompt;
-  return { outcome, readPrompt, labels: dispatches.map(({ label }) => label) };
+  const phaseOf = (label: string) => dispatches.find((one) => one.label === label)?.phase;
+  return { outcome, readPrompt, phaseOf, labels: dispatches.map(({ label }) => label) };
 }
 
 // @FollowsBlueprint test-pure-unit
@@ -164,7 +169,7 @@ describe('the kaizen workflow', () => {
     expect(labels).toContain('Analyse friction-f2');
   });
 
-  it('hands what the challenge refused to the one who builds, with no second challenge', async () => {
+  it('hands what the challenge refused to the one who builds', async () => {
     const { labels, readPrompt, outcome } = await replay({
       'Challenge bar': review('C2', 'S1', 'F1'),
       'Implement bar 1': built('abc', 'C2: the log says otherwise'),
@@ -179,9 +184,43 @@ describe('the kaizen workflow', () => {
     });
   });
 
-  it('hands over a broken solution once the chain stands', async () => {
-    const { readPrompt } = await replay({ 'Challenge bar': review('S1') });
+  it('hands over a broken solution once the chain stands, with no second challenge', async () => {
+    const { labels, readPrompt } = await replay({ 'Challenge bar': review('S1') });
     expect(readPrompt('Implement bar 1')).toContain('why S1?');
+    expect(labels).not.toContain('Challenge bar again 1');
+  });
+
+  it('challenges a corrected chain again, on the commit its author built', async () => {
+    const { labels, readPrompt, outcome } = await replay({
+      'Challenge bar': review('C2'),
+      'Challenge bar again 1': review('C6'),
+      'Implement bar 2': built('dug'),
+    });
+    expect(readPrompt('Challenge bar again 1')).toContain('reset --hard abc');
+    expect(readPrompt('Implement bar 2')).toContain('why C6?');
+    expect(readPrompt('Challenge bar again 2')).toContain('reset --hard dug');
+    expect(labels).not.toContain('Challenge list again 1');
+    expect(outcome).toMatchObject({ pieces: [{ sha: 'dug' }, {}], stuck: [] });
+  });
+
+  it('leaves out a solution whose chain is refused again after its repair', async () => {
+    const { outcome } = await replay({
+      'Challenge bar': review('C2'),
+      'Challenge bar again 1': review('C2'),
+      'Challenge bar again 2': review('C2'),
+    });
+    expect(outcome).toMatchObject({
+      stuck: [
+        { subject: { slug: 'bar' }, reason: 'refused twice', broken: [{ checkpoint: 'C2' }] },
+      ],
+    });
+  });
+
+  it('shows each challenge in a phase of its own', async () => {
+    const { phaseOf } = await replay({ 'Challenge bar': review('C2') });
+    expect(phaseOf('Analyse bar')).toBe('Analyse');
+    expect(phaseOf('Challenge bar')).toBe('Challenge');
+    expect(phaseOf('Challenge bar again 1')).toBe('Challenge');
   });
 
   it('takes a chain whose deeper cause leaves the solution as it is for a fact', async () => {
@@ -297,7 +336,7 @@ describe('the kaizen workflow', () => {
     expect(readPrompt('Implement list 1')).toContain('reset --hard claude/topic');
     expect(outcome).toMatchObject({
       pieces: [{ piece: '/work/list/kaizen.json' }],
-      stuck: [{ subject: { slug: 'bar' }, reason: 'refused twice by the tester' }],
+      stuck: [{ subject: { slug: 'bar' }, reason: 'refused twice' }],
     });
   });
 

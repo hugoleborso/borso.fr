@@ -1,6 +1,6 @@
 # The checkpoints of a kaizen
 
-[`.claude/workflows/kaizen.js`](../../workflows/kaizen.js) runs the stations. Each review grades every checkpoint of its station by its number, with the line of the piece that holds it or breaks it. One broken checkpoint, a fact aside, sends the piece back once with a question, never with the answer. A remark that breaks no checkpoint is a note and sends nothing back. What its author still refuses to change goes on the page, for the operator to settle. A solution its tester refuses twice is set aside, and the others go on.
+[`.claude/workflows/kaizen.js`](../../workflows/kaizen.js) runs the stations. Each review grades every checkpoint of its station by its number, with the line of the piece that holds it or breaks it. One broken checkpoint, a fact aside, sends the piece back once with a question, never with the answer. A remark that breaks no checkpoint is a note and sends nothing back. What its author still refuses to change goes on the page, for the operator to settle. A chain with a broken point is challenged again once corrected. A solution refused twice after it is built is set aside, and the others go on.
 
 [The tab bar of Pragma](../../../docs/dantotsus/the-tab-bar-moved-by-the-script-that-placed-it.md) is the piece the operator validated. Read it for its depth: each cause with its code, from the bar down to one false idea, then an eradication on that idea.
 
