@@ -1,7 +1,15 @@
 // @vitest-environment jsdom
 import { digestTrack } from '@domain/track-digest.core';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -13,6 +21,7 @@ import { queryClient } from '../../lib/query-client.setup';
 import type { EditionSettingsDto, RaceEditionDto } from '../../lib/race.types';
 import type { AdminErrorMessage } from './admin-errors.core';
 import { RefusalText } from './RefusalText';
+import { useRegistrationSettingsForm } from './registration-settings-form.hook';
 import { RegistrationConfigPanel } from './RegistrationConfigPanel';
 import { SetupPanel } from './SetupPanel';
 
@@ -658,5 +667,36 @@ describe('two organisers who change one edition', () => {
     expect(screen.queryByText(config.saved)).toBeNull();
     await readAgain({ settings: { ...saved, soloSeats: 50 } });
     expect(readSoloSeats()).toBe('22');
+  });
+
+  it('says that a save runs until its answer, and that it was refused until the next is taken', async () => {
+    const { result } = renderHook(() => useRegistrationSettingsForm(SETTINGS, vi.fn()), {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      ),
+    });
+    const save = async () => {
+      await act(async () => {
+        await result.current.form.handleSubmit();
+      });
+    };
+    expect(result.current).toMatchObject({ isSaving: false, isRefused: false });
+
+    answerNext({ error: PART_CHANGED, changed: [], current: SETTINGS }, 409);
+    await save();
+    await waitFor(() => {
+      expect(result.current).toMatchObject({ isSaving: false, isRefused: true });
+    });
+
+    const release = answerNextOnceReleased({ settings: SETTINGS });
+    const saving = save();
+    await waitFor(() => {
+      expect(result.current.isSaving).toBe(true);
+    });
+    release();
+    await saving;
+    await waitFor(() => {
+      expect(result.current).toMatchObject({ isSaving: false, isRefused: false });
+    });
   });
 });

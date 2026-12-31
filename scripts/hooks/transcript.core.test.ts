@@ -44,6 +44,7 @@ describe('a session transcript', () => {
       row({ type: 'tool_use', id: 'a', name: 'A' }, { type: 'tool_use', id: 'b', name: 'B' }),
       row({ type: 'tool_result', tool_use_id: 'a', is_error: false, content: 'done' }),
       row({ type: 'tool_result', tool_use_id: 'b', is_error: true, content: [{ text: 'no' }] }),
+      row({ type: 'web_search_tool_result', tool_use_id: 'a', is_error: true, content: 'other' }),
     ];
 
     expect(listToolCalls(rows).map(({ answer, hasFailed }) => [answer, hasFailed])).toEqual([

@@ -25,6 +25,7 @@ describe('isAboutRow', () => {
       false,
     ],
     ['no row', { slug: 'alice' }, null, false],
+    ['an empty identifier asked of an object', { slug: 'alice' }, '', false],
   ])('answers for %s', (_case, variables, row, answer) => {
     expect(isAboutRow(variables, row)).toBe(answer);
   });

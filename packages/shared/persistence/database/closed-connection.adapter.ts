@@ -20,7 +20,7 @@ interface OpenTransaction {
 
 interface TransactionState {
   readonly end: AbortController;
-  readonly failures: Error[];
+  readonly failures: Set<Error>;
 }
 
 async function waitForConnectionEvents(): Promise<void> {
@@ -31,9 +31,9 @@ async function leaveUnanswered(): Promise<never> {
   return await new Promise<never>(() => undefined);
 }
 
-function noteFailureWithoutStarting(statement: Promise<unknown>, failures: Error[]): void {
+function noteFailureWithoutStarting(statement: Promise<unknown>, failures: Set<Error>): void {
   void Promise.prototype.then.call(statement, undefined, (error: Error) => {
-    failures.push(error);
+    failures.add(error);
   });
 }
 
@@ -62,8 +62,8 @@ function handingOnlyItsAnswer(
   });
 }
 
-function throwFirstRefusal(failures: readonly Error[]): void {
-  const refusal = failures.find(isConflictAbort);
+function throwFirstRefusal(failures: ReadonlySet<Error>): void {
+  const refusal = [...failures].find(isConflictAbort);
   if (refusal !== undefined) throw refusal;
 }
 
@@ -128,14 +128,14 @@ export function sendingNothingOnClosedConnections<
     get(target, property, receiver): unknown {
       if (property !== 'begin') return Reflect.get(target, property, receiver);
       return async (...transaction: Parameters<WorkRunner>) => {
-        const state = { end: new AbortController(), failures: [] };
+        const state = { end: new AbortController(), failures: new Set<Error>() };
         try {
           const answer: unknown = await Reflect.apply(
             target.begin,
             target,
             guardingItsWork(transaction, state),
           );
-          if (state.failures.some(isConflictAbort)) {
+          if ([...state.failures].some(isConflictAbort)) {
             throw new Error(
               'a statement nobody awaited was refused, so its transaction may have kept nothing',
             );

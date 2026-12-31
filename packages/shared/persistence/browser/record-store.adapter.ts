@@ -51,7 +51,7 @@ const MOST_ATTEMPTS = 3;
 const lastTurns = new WeakMap<DatabaseFactoryLike, Map<string, Promise<unknown>>>();
 
 function readBrowserDatabase(): DatabaseFactoryLike | undefined {
-  return typeof indexedDB === 'undefined' ? undefined : indexedDB;
+  return globalThis.indexedDB;
 }
 
 function awaitAbandonment(abandonment: AbortSignal | undefined): Promise<void> {
