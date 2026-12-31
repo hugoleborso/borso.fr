@@ -40,3 +40,7 @@
 2026-12-31	no-discarding-reset	refuse	1
 2026-12-31	no-discarding-reset	refuse	1
 2026-12-31	worktree-dependencies	context	1
+2026-12-31	knowledge-triggers	context	1
+2026-12-31	no-discarding-reset	refuse	1
+2026-12-31	session-start	context	1
+2026-12-31	worktree-dependencies	context	5

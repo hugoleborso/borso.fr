@@ -1,5 +1,5 @@
 /**
- * @DependsOnExternal postgres.js
+ * @DependsOnExternal aws-dsql
  */
 
 import { isConflictAbort, type TransactionStatement } from './conflict-abort.core';

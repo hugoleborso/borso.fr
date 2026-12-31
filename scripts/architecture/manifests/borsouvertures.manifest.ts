@@ -82,6 +82,16 @@ export const borsouverturesManifest: ArchitectureManifest = {
       access: 'open',
     },
     {
+      id: 'browser-indexeddb',
+      icon: '🗄️',
+      name: 'IndexedDB',
+      technology: 'Browser IndexedDB',
+      description:
+        'Holds the reviews and the game analyses on the device, so both are there without network. A write the phone interrupts is run again.',
+      boundary: 'browser-platform',
+      access: 'open',
+    },
+    {
       id: 'aws-dsql',
       icon: '🗄️',
       name: 'Aurora DSQL',
