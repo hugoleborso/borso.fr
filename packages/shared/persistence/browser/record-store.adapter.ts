@@ -68,8 +68,11 @@ function takeTurn<Result>(
 ): Promise<Result> {
   const turns = lastTurns.get(factory) ?? new Map<string, Promise<unknown>>();
   lastTurns.set(factory, turns);
-  const answer = (turns.get(databaseName) ?? Promise.resolve()).then(run);
-  const isOver = Promise.race([answer, awaitAbandonment(abandonment)]).catch(() => undefined);
+  const previousTurn = turns.get(databaseName) ?? Promise.resolve();
+  const answer = previousTurn.then(run);
+  const isOver = previousTurn
+    .then(() => Promise.race([answer, awaitAbandonment(abandonment)]))
+    .catch(() => undefined);
   turns.set(databaseName, isOver);
   return answer;
 }

@@ -129,6 +129,18 @@ describe('openRecordStore', () => {
     await expect(listing).resolves.toEqual([]);
   });
 
+  it('keeps the order when a caller stops waiting for its turn', async () => {
+    const store = openOn(buildFactoryAborting(1), SETTINGS);
+    const abandonment = new AbortController();
+    const writing = store.put([{ id: 'a' }]);
+    const listing = store.list(abandonment.signal);
+    const removing = store.remove('a');
+    abandonment.abort(new Error('waited too long'));
+    await expect(listing).rejects.toThrow('waited too long');
+    await Promise.all([writing, removing]);
+    await expect(store.list()).resolves.toEqual([]);
+  });
+
   it('closes its connection, so the browser can delete the database', async () => {
     const factory = new IDBFactory();
     await openOn(factory, SETTINGS).put([{ id: 'a' }]);
