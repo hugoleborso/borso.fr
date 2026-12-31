@@ -81,7 +81,7 @@ Capacité. The 36 characters stay silent, because that limit is in Zod.
   value. It never draws the button. A test of the figure 32 would write a second
   time the constant the form and the API already share.
 - **Standard 06:** its rule on greyed buttons dates from 17 December and asked a
-  reviewer to read each one. 28 buttons stayed grey and silent.
+  reviewer to read each one. The lint, then the walk, found more after it.
 - **`pnpm screens`:** it typed nothing, so `canSubmit` stayed true.
 
 ## Options
@@ -124,9 +124,10 @@ A button may stay grey when its `aria-describedby` points at a line that says
 why. The walk reads that line.
 
 The lint does not follow a condition computed in another file, nor one named like
-a send, such as `isPending`. The walk sees both, on the screens `apps/<app>/test/screens/screen-walk.ts` opens. It never
-presses a `type="button"`, which may delete, so a handler that returns in silence
-there is seen by nobody unless it goes through the shared form.
+a send, such as `isPending`. The walk sees both, on the screens
+`apps/<app>/test/screens/screen-walk.ts` opens. It never presses a
+`type="button"`, which may delete, so nothing sees a handler that returns in
+silence there, unless it goes through the shared form.
 
 **Reference:** the commit adding this file.
 
