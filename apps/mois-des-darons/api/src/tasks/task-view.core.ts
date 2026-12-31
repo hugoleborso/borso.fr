@@ -57,6 +57,7 @@ export type TaskView = OpenTaskView | ClosedTaskView;
 
 export function readVote(stored: Pick<StoredVote, 'kind' | 'points'>): Vote {
   if (stored.kind === 'refusal') return { kind: 'refusal' };
+  // eslint-disable-next-line borso/no-own-failure-on-caller-values -- votes.repository.ts reads this row, and votePointsSchema checked the request that wrote it
   if (stored.points === null) throw new Error('a points vote was stored without its points');
   return { kind: 'points', points: stored.points };
 }

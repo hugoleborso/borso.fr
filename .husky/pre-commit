@@ -276,6 +276,13 @@ queue_node_check repeated-modules '^A apps/.*\.(ts|tsx|js|jsx)$' \
 queue_node_check copy-length '^[AM] apps/[^/]+/site/src/i18n/(.+/)?[^/]+\.json$' \
   scripts/pr/check-copy-length.ts
 
+# Every request that carries two bounds, such as a start and an end, refuses them
+# the wrong way round. It loads each `.schema.ts` and tries it. See
+# docs/standards/04-backend-architecture.md, *Errors*.
+queue_node_check schema-bounds \
+  '^. (apps/[^/]+/(api/src/.*\.schema|domain/.*)\.ts|scripts/quality/(check-)?schema-bounds.*)$' \
+  scripts/quality/check-schema-bounds.ts
+
 # One version per dependency lives in pnpm-workspace.yaml.
 queue_node_check dependency-catalog '^. ((.*/)?package\.json|pnpm-workspace\.yaml)$' \
   scripts/dependencies/check-dependency-catalog.ts

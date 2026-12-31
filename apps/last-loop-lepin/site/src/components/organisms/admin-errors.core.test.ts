@@ -53,10 +53,13 @@ describe('selectEditionWriteError', () => {
     expect(selectEditionWriteError(new ApiError(400, null)).key).toBe('admin.setup.invalid-input');
   });
 
-  it('names an edition that would end before it starts', () => {
-    expect(
-      selectEditionWriteError(new ApiError(400, { error: 'x', reason: 'ends-before-start' })).key,
-    ).toBe('admin.setup.ends-before-start');
+  it.each([
+    { error: 'x', reason: 'ends-before-start' },
+    { error: { issues: [{ path: ['endsAt'], message: 'ends-before-start' }] } },
+  ])('names an edition that would end before it starts, from %o', (body) => {
+    expect(selectEditionWriteError(new ApiError(400, body)).key).toBe(
+      'admin.setup.ends-before-start',
+    );
   });
 
   it.each([null, { error: 'not-a-known-code' }, { error: { issues: [] } }])(

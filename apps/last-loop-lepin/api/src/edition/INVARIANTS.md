@@ -6,8 +6,10 @@ is relative to `apps/last-loop-lepin/`.
 
 ## Edition
 
-- An edition starts before it ends.
-Held by: `edition.service.test.ts` › rejects startsAt >= endsAt on create and on replace, and stores neither
+- A new edition starts before it ends.
+Held by: `edition.schema.test.ts` › refuses an edition that ends at or before its start, on the end field
+- A changed edition still starts before it ends, once merged with the saved one.
+Held by: `edition.service.test.ts` › rejects startsAt >= endsAt on replace, and stores nothing
 - An edition that would end before it starts is refused as a bad request that
   names the reason, never as a server error.
 Held by: `edition.controller.test.ts` › answers 400 ends-before-start, never 500, when an edition would end before it starts

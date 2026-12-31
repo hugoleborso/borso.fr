@@ -10,6 +10,7 @@ export function buildLocalPhotosRouter(store: LocalPhotoStore) {
     .put('/:objectKey{.+}', async (context) => {
       const outcome = await store.write({
         objectKey: context.req.param('objectKey'),
+        // eslint-disable-next-line borso/request-schema-in-schema-file -- isUploadAsSigned compares this one length with the bytes received
         signedLength: Number(context.req.query('length')),
         contentType: context.req.header('content-type'),
         bytes: new Uint8Array(await context.req.arrayBuffer()),

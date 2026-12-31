@@ -39,6 +39,7 @@ async function readWriteOwner(context: Context): Promise<WriteOwner | null> {
 
 async function fingerprintRequest(context: Context): Promise<string> {
   const { pathname, search } = new URL(context.req.url);
+  // eslint-disable-next-line borso/request-schema-in-schema-file -- the text is hashed and never read, and the route behind checks it
   const body = await context.req.text();
   return hashTokenHex(
     describeRequest({ method: context.req.method, target: `${pathname}${search}`, body }),

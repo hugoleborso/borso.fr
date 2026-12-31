@@ -114,6 +114,14 @@ describe('createEditionInputSchema', () => {
     );
   });
 
+  it('refuses an edition that ends at or before its start, on the end field', () => {
+    for (const end of [startsAt, '2026-09-19T05:00:00+02:00']) {
+      expect(createEditionInputSchema.safeParse(edition({ endsAt: end })).error?.issues).toEqual([
+        { code: 'custom', path: ['endsAt'], message: 'ends-before-start' },
+      ]);
+    }
+  });
+
   it('refuses an empty trace', () => {
     expect(createEditionInputSchema.safeParse(edition({ gpxXml: '' })).success).toBe(false);
   });

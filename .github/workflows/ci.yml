@@ -134,6 +134,9 @@ jobs:
       # No application holds a copy of another one's file, or of a module of
       # packages/shared. Mirrors the pre-commit hook.
       - run: pnpm exec tsx scripts/quality/check-repeated-modules.ts
+      # Every request that carries two bounds refuses them the wrong way round.
+      # Mirrors the pre-commit hook.
+      - run: pnpm exec tsx scripts/quality/check-schema-bounds.ts
       - run: pnpm exec tsx scripts/standards/convention-drift.ts --check
       # Every @DependsOnExternal tag names a system its app's architecture
       # manifest declares, and every declared system is tagged. The wiki run

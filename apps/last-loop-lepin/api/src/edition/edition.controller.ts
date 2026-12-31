@@ -8,7 +8,7 @@ import {
 } from './edition.schema';
 import { removeSetupEdition } from './edition-removal.service';
 import {
-  createEditionFromInput,
+  createEdition,
   EditionAlreadyExistsError,
   EditionNotFoundError,
   EditionNotInSetupError,
@@ -59,17 +59,12 @@ const adminEditionRouter = new Hono()
   .use('*', requireOrganiser)
   .post('/', zValidator('json', createEditionInputSchema, answerInvalidInput), async (context) => {
     try {
-      const edition = await createEditionFromInput(context.req.valid('json'));
+      const edition = await createEdition(context.req.valid('json'));
       const currentEdition = await getCurrentEditionOnceWritten(edition.slug, edition);
       return context.json({ edition, currentEdition }, 201);
     } catch (error) {
       if (error instanceof EditionAlreadyExistsError)
         return context.json({ error: 'edition-already-exists' }, 409);
-      if (error instanceof EditionScheduleInvertedError)
-        return context.json(
-          { error: error.message, reason: EDITION_ENDS_BEFORE_START_REASON },
-          400,
-        );
       if (error instanceof GpxParseError)
         return context.json({ error: 'gpx-unreadable', detail: error.message }, 400);
       if (error instanceof SunCalculationError)

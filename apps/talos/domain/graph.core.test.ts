@@ -4,6 +4,7 @@ import {
   computeLowerBound,
   computeUpperBound,
   hasRelationStartedBy,
+  isPeriodOrdered,
   isRelationClosedOn,
   type GraphRelation,
 } from './graph.core';
@@ -136,6 +137,25 @@ describe('hasRelationStartedBy', () => {
   it('counts the first day of a partial start as begun', () => {
     expect(hasRelationStartedBy(relation, '2026-01-01')).toBe(true);
     expect(hasRelationStartedBy(relation, '2025-12-31')).toBe(false);
+  });
+});
+
+describe('isPeriodOrdered', () => {
+  it.each([
+    ['2026-09-01', '2026-09-30', true],
+    ['2026-09-01', '2026-09-01', true],
+    ['2026-09', '2026', true],
+    ['2026', '2026-01', true],
+    ['2026-09', '2026-05', false],
+    ['~2026', '2025', false],
+    ['', '2025', true],
+    ['2026-09', '', true],
+    ['printemps 2026', '2025', true],
+    ['2026', 'avant 2025', true],
+    ['le 2026-09-01', '2025', true],
+    ['2026-09-01 environ', '2025', true],
+  ])('reads %s then %s as in order: %s', (since, until, isOrdered) => {
+    expect(isPeriodOrdered(since, until)).toBe(isOrdered);
   });
 });
 

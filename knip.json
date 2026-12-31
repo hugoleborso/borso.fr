@@ -3,7 +3,7 @@
   "ignoreExportsUsedInFile": true,
   "workspaces": {
     ".": {
-      "ignoreDependencies": ["@aws/dsql-lint", "@sentry/cli", "d3", "esbuild"],
+      "ignoreDependencies": ["@aws/dsql-lint", "@sentry/cli", "d3"],
       "entry": [
         "scripts/architecture/*.ts",
         "scripts/blueprints/*.ts",

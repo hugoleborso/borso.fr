@@ -1,5 +1,6 @@
 import { HIGHEST_CLOSENESS, LOWEST_CLOSENESS } from '@domain/closeness.core';
 import { MAXIMUM_FOCUS_ITEMS } from '@domain/focus.core';
+import { isPeriodOrdered } from '@domain/graph.core';
 import { MAXIMUM_DECISION_LINE_LENGTH } from '@domain/proposal.core';
 import { z } from 'zod';
 
@@ -52,6 +53,18 @@ const datedLineFields = {
   position: z.number().int().min(0).optional(),
 };
 
+interface DatedLine {
+  readonly since?: string | null | undefined;
+  readonly until?: string | null | undefined;
+}
+
+const LEARNED_ON_IS_FREE = {
+  datesInAnyOrder: { learnedOn: 'the day the line was learned says nothing about its period' },
+};
+const PERIOD_REFUSAL = { path: ['until'], message: 'until-before-since' };
+const isDatedLineOrdered = ({ since, until }: DatedLine) =>
+  isPeriodOrdered(since ?? '', until ?? '');
+
 const closingFields = { id: z.uuid(), until: dateTextSchema, note: shortTextSchema.optional() };
 const confirmingFields = {
   id: z.uuid(),
@@ -81,23 +94,29 @@ export const changeOperationSchema = z.discriminatedUnion('op', [
     kind: z.enum(ALIAS_KINDS),
     value: shortTextSchema.min(1),
   }),
-  z.object({
-    op: z.literal('fact.add'),
-    slug: slugSchema,
-    section: z.enum(FACT_SECTIONS).optional(),
-    key: shortTextSchema.nullish(),
-    value: longTextSchema,
-    ...datedLineFields,
-  }),
+  z
+    .object({
+      op: z.literal('fact.add'),
+      slug: slugSchema,
+      section: z.enum(FACT_SECTIONS).optional(),
+      key: shortTextSchema.nullish(),
+      value: longTextSchema,
+      ...datedLineFields,
+    })
+    .refine(isDatedLineOrdered, PERIOD_REFUSAL)
+    .meta(LEARNED_ON_IS_FREE),
   z.object({ op: z.literal('fact.close'), ...closingFields }),
   z.object({ op: z.literal('fact.confirm'), ...confirmingFields }),
-  z.object({
-    op: z.literal('relation.add'),
-    from: slugSchema,
-    verb: shortTextSchema.min(1),
-    to: slugSchema,
-    ...datedLineFields,
-  }),
+  z
+    .object({
+      op: z.literal('relation.add'),
+      from: slugSchema,
+      verb: shortTextSchema.min(1),
+      to: slugSchema,
+      ...datedLineFields,
+    })
+    .refine(isDatedLineOrdered, PERIOD_REFUSAL)
+    .meta(LEARNED_ON_IS_FREE),
   z.object({ op: z.literal('relation.close'), ...closingFields }),
   z.object({ op: z.literal('relation.confirm'), ...confirmingFields }),
   z.object({
@@ -135,31 +154,40 @@ export const changeOperationSchema = z.discriminatedUnion('op', [
     note: shortTextSchema.optional(),
   }),
   z.object({ op: z.literal('commitment.delete'), slug: slugSchema }),
-  z.object({
-    op: z.literal('todo.add'),
-    list: z.enum(TODO_LIST_NAMES),
-    text: shortTextSchema.min(1),
-    dueDate: dateTextSchema.nullish(),
-    commitmentSlug: slugSchema.nullish(),
-    sourceRef: shortTextSchema.nullish(),
-    addedOn: dateTextSchema.nullish(),
-    id: shortTextSchema.min(1).optional(),
-    position: z.number().int().min(0).optional(),
-    done: z.boolean().optional(),
-    doneOn: dateTextSchema.nullish(),
-    extra: z.array(todoExtraPairSchema).optional(),
-    isUniqueInList: z.boolean().optional(),
-  }),
-  z.object({
-    op: z.literal('todo.update'),
-    id: shortTextSchema.min(1),
-    text: shortTextSchema.min(1).optional(),
-    done: z.boolean().optional(),
-    dueDate: dateTextSchema.nullish(),
-    doneOn: dateTextSchema.nullish(),
-    extra: z.array(todoExtraPairSchema).optional(),
-    isUniqueInList: z.boolean().optional(),
-  }),
+  z
+    .object({
+      op: z.literal('todo.add'),
+      list: z.enum(TODO_LIST_NAMES),
+      text: shortTextSchema.min(1),
+      dueDate: dateTextSchema.nullish(),
+      commitmentSlug: slugSchema.nullish(),
+      sourceRef: shortTextSchema.nullish(),
+      addedOn: dateTextSchema.nullish(),
+      id: shortTextSchema.min(1).optional(),
+      position: z.number().int().min(0).optional(),
+      done: z.boolean().optional(),
+      doneOn: dateTextSchema.nullish(),
+      extra: z.array(todoExtraPairSchema).optional(),
+      isUniqueInList: z.boolean().optional(),
+    })
+    .meta({
+      datesInAnyOrder: {
+        dueDate: 'a todo can be late the day it is written',
+        doneOn: 'a todo can be written down after it was done',
+      },
+    }),
+  z
+    .object({
+      op: z.literal('todo.update'),
+      id: shortTextSchema.min(1),
+      text: shortTextSchema.min(1).optional(),
+      done: z.boolean().optional(),
+      dueDate: dateTextSchema.nullish(),
+      doneOn: dateTextSchema.nullish(),
+      extra: z.array(todoExtraPairSchema).optional(),
+      isUniqueInList: z.boolean().optional(),
+    })
+    .meta({ datesInAnyOrder: { dueDate: 'a todo is done early or late' } }),
   z.object({ op: z.literal('todo.remove'), id: shortTextSchema.min(1) }),
   z.object({
     op: z.literal('focus.replace'),
@@ -175,18 +203,23 @@ export const changeOperationSchema = z.discriminatedUnion('op', [
       .max(MAXIMUM_FOCUS_ITEMS),
     updatedOn: dateTextSchema.optional(),
   }),
-  z.object({
-    op: z.literal('proposal.upsert'),
-    slug: slugSchema,
-    category: shortTextSchema.min(1),
-    status: shortTextSchema.min(1),
-    title: shortTextSchema.min(1),
-    priority: shortTextSchema.min(1),
-    createdOn: dateTextSchema,
-    expiresOn: dateTextSchema.nullish(),
-    attributes: attributesSchema.optional(),
-    body: longTextSchema,
-  }),
+  z
+    .object({
+      op: z.literal('proposal.upsert'),
+      slug: slugSchema,
+      category: shortTextSchema.min(1),
+      status: shortTextSchema.min(1),
+      title: shortTextSchema.min(1),
+      priority: shortTextSchema.min(1),
+      createdOn: dateTextSchema,
+      expiresOn: dateTextSchema.nullish(),
+      attributes: attributesSchema.optional(),
+      body: longTextSchema,
+    })
+    .refine(({ createdOn, expiresOn }) => isPeriodOrdered(createdOn, expiresOn ?? ''), {
+      path: ['expiresOn'],
+      message: 'expires-before-created',
+    }),
   z.object({
     op: z.literal('proposal.status'),
     slug: slugSchema,
@@ -194,21 +227,23 @@ export const changeOperationSchema = z.discriminatedUnion('op', [
     decisionLine: decisionLineSchema.optional(),
     expectedStatus: shortTextSchema.min(1).optional(),
   }),
-  z.object({
-    op: z.literal('draft.upsert'),
-    slug: slugSchema,
-    channel: shortTextSchema.min(1),
-    recipients: shortTextSchema,
-    subject: shortTextSchema.nullish(),
-    link: shortTextSchema.nullish(),
-    status: shortTextSchema.min(1),
-    createdOn: dateTextSchema,
-    sentOn: dateTextSchema.nullish(),
-    sourceRef: shortTextSchema.nullish(),
-    proposalSlug: slugSchema.nullish(),
-    attributes: attributesSchema.optional(),
-    body: longTextSchema,
-  }),
+  z
+    .object({
+      op: z.literal('draft.upsert'),
+      slug: slugSchema,
+      channel: shortTextSchema.min(1),
+      recipients: shortTextSchema,
+      subject: shortTextSchema.nullish(),
+      link: shortTextSchema.nullish(),
+      status: shortTextSchema.min(1),
+      createdOn: dateTextSchema,
+      sentOn: dateTextSchema.nullish(),
+      sourceRef: shortTextSchema.nullish(),
+      proposalSlug: slugSchema.nullish(),
+      attributes: attributesSchema.optional(),
+      body: longTextSchema,
+    })
+    .meta({ datesInAnyOrder: { sentOn: 'a draft can be written down after it was sent' } }),
   z.object({
     op: z.literal('draft.status'),
     slug: slugSchema,

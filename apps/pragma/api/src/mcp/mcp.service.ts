@@ -58,6 +58,7 @@ export function defineDeletionTool<Kind extends string>(
       definition.deletions[firstKind].route,
       ...otherKinds.map((kind) => definition.deletions[kind].route),
     ],
+    // eslint-disable-next-line borso/request-schema-in-schema-file -- a kind and an id hold no bound, and the kinds come from the caller
     inputSchema: z.object({ kind: kindSchema, id: referenceSchema }),
     run: async ({ kind, id }, actor) => {
       const deletion = deletionByKind.get(kind);

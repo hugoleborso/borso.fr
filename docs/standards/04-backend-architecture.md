@@ -185,6 +185,20 @@ When two slices need the same rule, the rule moves to
 
 ## Errors
 
+A rule on what the request alone carries goes in the slice's `.schema.ts`. A Zod
+object checks each field alone, so a rule between two fields is a
+`.refine(rule, { path })`, and `zValidator` answers 400 with the field. The service
+takes the output type of that schema, marked with `.brand()`, so a caller that did not
+parse the request does not compile.
+
+`scripts/quality/check-schema-bounds.ts` loads every `.schema.ts` and sends each object
+its two bounds the wrong way round: two dates, or two numbers named as opposites, such as
+`min` and `max`. A schema that accepts them is refused. When either order is right, the
+schema says why: `.meta({ datesInAnyOrder: { sentOn: 'a draft can be written down after it was sent' } })`.
+
+A route or a tool reads its request with a schema imported from a `.schema.ts`, so none
+escapes that check.
+
 A service throws a named domain error, and the controllers translate errors to
 status codes in one place, which is a Hono `onError` handler, rather than in a
 `try` and `catch` block per route.
@@ -326,6 +340,11 @@ is checked, or the preview's stack withholds the secret the call needs.
   another slice's repository.
 - `oxlint:borso/no-database-client-outside-repository` allows the client import
   only in `*.repository.ts` and `database/client.ts`.
+- `oxlint:borso/no-own-failure-on-caller-values` rejects a plain `Error` or an
+  `assert` that checks only what the function was given.
+- `oxlint:borso/request-schema-in-schema-file` rejects a `zValidator` or an
+  `inputSchema` given anything but a schema imported from a `.schema.ts`, and a raw
+  read of the body or of the query.
 - `oxlint:borso/no-array-methods-in-controllers` rejects `map`, `filter`,
   `reduce`, `find`, `some`, and `every` in a `*.controller.ts` file.
 - `oxlint:borso/no-outbound-call-outside-adapter` keeps a call that leaves the

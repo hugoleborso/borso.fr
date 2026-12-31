@@ -33,6 +33,8 @@ async function postChanges(operations: unknown[], idempotencyKey = `cle-${String
   });
 }
 
+const exportedTablesSchema = z.object({ tables: z.record(z.string(), z.unknown()) });
+
 const changeAnswerSchema = z.looseObject({ replayed: z.boolean() });
 
 async function readChangeAnswer(answer: Response): Promise<z.infer<typeof changeAnswerSchema>> {
@@ -417,6 +419,41 @@ describe('/api/agent', () => {
       },
     });
   });
+
+  it.each([
+    ['until', { op: 'fact.add', slug: ALICE, value: 'Lyon', since: '2026-09', until: '2026-05' }],
+    [
+      'until',
+      { op: 'relation.add', from: ALICE, verb: 'client', to: ACME, since: '2026', until: '2025' },
+    ],
+    [
+      'expiresOn',
+      {
+        op: 'proposal.upsert',
+        slug: 'propositions/relire',
+        category: 'outil',
+        status: 'proposee',
+        title: 'Relire',
+        priority: 'P1',
+        createdOn: '2026-10-16',
+        expiresOn: '2026-10-01',
+        body: 'Relire',
+      },
+    ],
+  ])(
+    'refuses a period that ends before it starts, on %s, and stores nothing of %o',
+    async (field, operation) => {
+      await postChanges(SEED);
+      const { tables } = exportedTablesSchema.parse(await getJson('/api/agent/export'));
+      const refused = await postChanges([operation]);
+      expect(refused.status).toBe(400);
+      expect(await refused.json()).toMatchObject({
+        operationIndex: 0,
+        issues: [{ path: [field] }],
+      });
+      expect(await getJson('/api/agent/export')).toMatchObject({ tables });
+    },
+  );
 
   it('refuses a todo.add extra pair holding a separator and stores no todo', async () => {
     const refused = await postChanges([

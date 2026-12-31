@@ -10,6 +10,7 @@ import noArbitraryTailwindValue from './no-arbitrary-tailwind-value.js';
 import noApiDeclarationRepeatedInSite from './no-api-declaration-repeated-in-site.js';
 import noApiImportInSite from './no-api-import-in-site.js';
 import noArrayMethodsInControllers from './no-array-methods-in-controllers.js';
+import noOwnFailureOnCallerValues from './no-own-failure-on-caller-values.js';
 import noBareRowLookup from './no-bare-row-lookup.js';
 import noCircleInNonUniformSvg from './no-circle-in-non-uniform-svg.js';
 import noClientSuppliedAddressHeader from './no-client-supplied-address-header.js';
@@ -58,6 +59,7 @@ import verbPromisesMatchReturnType from './verb-promises-match-return-type.js';
 import apiSliceAddsWideEventFields from './api-slice-adds-wide-event-fields.js';
 import entrypointRunsInWideEvent from './entrypoint-runs-in-wide-event.js';
 import noHandKeptWait from './no-hand-kept-wait.js';
+import requestSchemaInSchemaFile from './request-schema-in-schema-file.js';
 import rowWaitsForItself from './row-waits-for-itself.js';
 import waitNamesAGivenRow from './wait-names-a-given-row.js';
 import siteTestListsSourcesAsModules from './site-test-lists-sources-as-modules.js';
@@ -79,6 +81,7 @@ export const borsoPlugin = {
     'no-api-declaration-repeated-in-site': noApiDeclarationRepeatedInSite,
     'no-api-import-in-site': noApiImportInSite,
     'no-array-methods-in-controllers': noArrayMethodsInControllers,
+    'no-own-failure-on-caller-values': noOwnFailureOnCallerValues,
     'no-bare-row-lookup': noBareRowLookup,
     'no-circle-in-non-uniform-svg': noCircleInNonUniformSvg,
     'no-client-supplied-address-header': noClientSuppliedAddressHeader,
@@ -124,6 +127,7 @@ export const borsoPlugin = {
     'no-vendor-sdk-outside-adapter': noVendorSdkOutsideAdapter,
     'no-vertical-scroll-container': noVerticalScrollContainer,
     'fixed-is-pinned': fixedIsPinned,
+    'request-schema-in-schema-file': requestSchemaInSchemaFile,
     'no-visual-viewport-in-layout': noVisualViewportInLayout,
     'pure-functions-live-in-core-files': pureFunctionsLiveInCoreFiles,
     'test-file-has-sibling-source': testFileHasSiblingSource,

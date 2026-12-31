@@ -34,8 +34,6 @@ const storedEditionSchema = z.object({
 
 const errorEnvelopeSchema = z.object({ error: z.string() });
 
-const reasonEnvelopeSchema = z.object({ error: z.string(), reason: z.string() });
-
 const MINIMAL_GPX = `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="test"><trk><trkseg>
   <trkpt lat="45.550" lon="5.780"><ele>400.0</ele></trkpt>
@@ -257,7 +255,10 @@ describe('admin edition controller', () => {
       cookie,
     );
     expect(created.status).toBe(400);
-    expect(reasonEnvelopeSchema.parse(await created.json()).reason).toBe('ends-before-start');
+    expect(await created.json()).toMatchObject({
+      error: { issues: [{ path: ['endsAt'], message: 'ends-before-start' }] },
+    });
+    expect((await app.request('/api/editions/lepin-2027')).status).toBe(404);
 
     await postEdition(
       {

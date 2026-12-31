@@ -543,6 +543,8 @@
     {
       "files": ["apps/*/api/src/**/*.ts"],
       "rules": {
+        "borso/no-own-failure-on-caller-values": "error",
+        "borso/request-schema-in-schema-file": "error",
         "borso/no-array-methods-in-controllers": "error",
         "borso/api-slice-adds-wide-event-fields": "error",
         "borso/no-horizontal-folders-in-api": "error",

@@ -159,7 +159,14 @@ function isBibTaken(error: unknown): boolean {
   return error instanceof ApiError && bibTakenBodySchema.safeParse(error.body).success;
 }
 
-const endsBeforeStartBodySchema = z.object({ reason: z.literal(EDITION_ENDS_BEFORE_START_REASON) });
+const endsBeforeStartBodySchema = z.union([
+  z.object({ reason: z.literal(EDITION_ENDS_BEFORE_START_REASON) }),
+  z.object({
+    error: z.object({
+      issues: z.tuple([z.object({ message: z.literal(EDITION_ENDS_BEFORE_START_REASON) })]),
+    }),
+  }),
+]);
 
 const editionPartChangedBodySchema = z.object({
   error: z.literal(EDITION_PART_CHANGED_ERROR),
