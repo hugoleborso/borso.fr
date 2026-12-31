@@ -59,3 +59,6 @@
 2026-12-31	worktree-dependencies	context	3
 2026-12-31	no-discarding-reset	refuse	3
 2026-12-31	worktree-dependencies	context	4
+2026-12-31	agent-work-folder	acted	2
+2026-12-31	no-discarding-reset	refuse	5
+2026-12-31	worktree-dependencies	context	3
