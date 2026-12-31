@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#261'
 fix-commits: [self]
 eradication-kind: check
-eradication-paths: [packages/shared/persistence/database/conflict-abort.core.ts, packages/shared/persistence/database/closed-connection.adapter.ts, packages/shared/persistence/database/database-reader.client.ts, scripts/gates/one-client-of-dsql.gate.ts]
+eradication-paths: [packages/shared/persistence/database/conflict-abort.core.ts, packages/shared/persistence/database/closed-connection.adapter.ts, packages/shared/persistence/database/database-reader.client.ts, packages/shared/account-handling/signing-secret.repository.ts, scripts/gates/one-client-of-dsql.gate.ts]
 time-to-detect: days
 tags: [dsql, pragma, last-loop-lepin, deploy, concurrency, sentry]
 zone: packages/shared/persistence/database/conflict-abort.core.ts
@@ -121,11 +121,36 @@ no request failed.
 
 ## Eradication
 
-An application cannot write a retry of its own, because it cannot open a client:
-`buildDatabaseReader` is the one way to the database, and its retry gives
-`OC001` a connection that has read the schema. The stand-in of the tests
-refuses once per connection, as Aurora DSQL does, and no test may write another.
-The narrower rule of `app-registration.gate.ts` on `drizzle(` is gone.
+A retry an application writes has no refused statement to send back through the
+pool, for two reasons.
+
+- It cannot open a client. `buildDatabaseReader` is the one way to the database,
+  and `one-client-of-dsql` refuses a file that loads the driver.
+- The client it receives holds four members: `unsafe` and `begin`, whose retry
+  gives `OC001` a connection that has read the schema, `options` and `end`, which
+  send no statement. Drizzle sends everything through the first two. The other
+  members of postgres.js are gone from the type and from the object, so `tsc`
+  refuses them, and a cast that silences `tsc` meets an error before a statement
+  leaves.
+
+A first version of this repair handed out every member of postgres.js, and
+covered two. Ten calls each, every connection outdated, on a local Postgres
+standing for Aurora DSQL:
+
+| Call | First version | Now |
+| --- | --- | --- |
+| `db.execute`, `db.transaction`, `$client.unsafe`, `$client.begin` | 10 of 10 answered | 10 of 10 answered |
+| `` $client`select …` ``, `$client.file`, `$client.reserve` | 10 of 10 refused by the database | refused by `tsc`, and nothing is sent |
+| Five attempts of the author around the template or `file` | 10 of 10 refused by the database | refused by `tsc`, and nothing is sent |
+| A transaction kept after its commit, then `savepoint` | no answer after 2 s | « this transaction has ended, so it sends nothing » |
+
+`retryingConflictAborts` is gone too. It ran a statement again without knowing
+its connection. Its one caller, the claim of the signing secret, reads and writes
+through the client that already runs each statement again.
+
+The stand-in of the tests refuses once per connection, as Aurora DSQL does, and
+no test may write another. The narrower rule of `app-registration.gate.ts` on
+`drizzle(` is gone.
 
 **Reference:** the commit rewriting this file.
 
@@ -134,6 +159,11 @@ The narrower rule of `app-registration.gate.ts` on `drizzle(` is gone.
 -  return await retryingConflictAborts(write, wait, attempt + 1);
 +  const connection = again.openConnection();
 +  return await runUntilAnswered(run, { ...next, client: connection.client }, again);
+
+-      return Reflect.get(target, property, receiver);
++      return MEMBERS_THAT_SEND_NO_STATEMENT.has(property)
++        ? Reflect.get(target, property, receiver)
++        : undefined;
 ```
 
 `git grep -nE "from 'postgres'|dsql-signer'|drizzle-orm/postgres-js'"` finds three
@@ -145,6 +175,9 @@ connection for one run, and `local-schema.setup.ts` never meets Aurora DSQL.
 | answers a read, its date as the text Drizzle reads on every connection | `apps/pragma/api/src/database/client.test.ts` | refused |
 | commits a transaction, run again whole | `apps/pragma/api/src/database/client.test.ts` | refused |
 | fails only the request whose connection the database closes, and answers the next ones | `apps/pragma/api/src/database/client.test.ts` | refused |
+| holds no other way postgres.js offers to send a statement | `packages/shared/persistence/database/database-reader.client.test.ts` | refused |
+| refuses the ways round its retry, in the types and when the types are silenced | `packages/shared/persistence/database/database-reader.client.test.ts` | refused |
+| refuses a statement and a nested part of a transaction kept after its commit | `packages/shared/persistence/database/closed-connection.adapter.test.ts` | refused |
 | a refusal that one retry on any connection clears | `scripts/gates/planted-defects.test.ts` | refused |
 | a client opened from the driver | `scripts/gates/planted-defects.test.ts` | refused |
 | a client Drizzle opens from an address | `scripts/gates/planted-defects.test.ts` | refused |

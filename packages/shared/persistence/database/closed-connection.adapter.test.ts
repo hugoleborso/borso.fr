@@ -8,7 +8,7 @@ type Work = (transaction: FakeTransaction) => unknown;
 interface FakeTransaction {
   readonly unsafe: (statement: string) => Promise<string>;
   readonly savepoint: (name: string, work: Work) => Promise<unknown>;
-  readonly name: string;
+  readonly file: (path: string) => Promise<string>;
 }
 
 async function letEverythingSettle(): Promise<void> {
@@ -29,7 +29,7 @@ function openFakeClient() {
     }
   };
   const transaction: FakeTransaction = {
-    name: 'a transaction',
+    file: vi.fn(),
     unsafe: async (statement) => {
       sent.push(statement);
       await letEverythingSettle();
@@ -58,14 +58,52 @@ function openFakeClient() {
 
 // @FollowsBlueprint test-pure-unit
 describe('sendingNothingOnClosedConnections', () => {
-  it('commits a transaction that answers, with its mode and its other members', async () => {
+  it('commits a transaction that answers, with its mode', async () => {
     const { client, sent } = openFakeClient();
 
-    const answer = client.begin('read only', async ({ unsafe, name }) => [name, await unsafe('a')]);
+    const answer = client.begin('read only', async ({ unsafe }) => await unsafe('a'));
 
-    await expect(answer).resolves.toStrictEqual(['a transaction', 'rows of a']);
+    await expect(answer).resolves.toBe('rows of a');
     expect(sent).toStrictEqual(['begin read only', 'a', 'commit']);
     expect(client.options).toBe('untouched');
+  });
+
+  it('hands the work nothing that would skip the end of the transaction', async () => {
+    const { client, sent } = openFakeClient();
+
+    await client.begin('read only', async (transaction) => {
+      expect(transaction.file).toBeUndefined();
+    });
+
+    expect(sent).toStrictEqual(['begin read only', 'commit']);
+  });
+
+  it('refuses a tagged template inside a transaction', async () => {
+    const send = vi.fn<(statement: TemplateStringsArray) => unknown>();
+    const transaction = Object.assign(send, { unsafe: vi.fn(), savepoint: vi.fn() });
+    const client = sendingNothingOnClosedConnections({
+      begin: async (work: (given: typeof transaction) => unknown) => await work(transaction),
+    });
+
+    await expect(client.begin(async (given) => given`select 1`)).rejects.toThrow(
+      'a tagged template skips the end of its transaction, so send it with unsafe',
+    );
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('refuses a statement and a nested part of a transaction kept after its commit', async () => {
+    const { client, sent } = openFakeClient();
+    const kept: FakeTransaction[] = [];
+    await client.begin('read write', async (transaction) => {
+      kept.push(transaction);
+    });
+
+    const ended = 'this transaction has ended, so it sends nothing';
+    expect(() => kept[0]?.unsafe('late')).toThrow(ended);
+    await expect(kept[0]?.savepoint('late', async () => await Promise.resolve())).rejects.toThrow(
+      ended,
+    );
+    expect(sent).toStrictEqual(['begin read write', 'commit']);
   });
 
   it('rolls back a transaction whose statement failed on an open connection', async () => {

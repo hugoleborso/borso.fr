@@ -32,7 +32,9 @@ See docs/dantotsus/the-read-every-deploy-could-break.md.
 opened for it, and `sendingNothingOnClosedConnections` keeps postgres.js from
 writing on a closed connection.** The new connection reads the schema when it
 opens, and every later attempt returns to it by construction. The transaction
-stays the library's.
+stays the library's. The client an application receives holds `unsafe`, `begin`,
+`options` and `end` alone, because every other way postgres.js sends a statement
+leaves through the pool without that retry.
 
 ## Consequences
 
@@ -43,6 +45,8 @@ stays the library's.
   on Aurora DSQL (inferred from the 716 ms of a first connection, less the
   313 ms of the array types the client no longer asks for).
 - `-` The guard repairs a defect of the library. It goes away with postgres.js 4.
+- `-` An application writes no tagged template of postgres.js. It writes its SQL
+  through Drizzle's `sql`, or `unsafe`.
 - `~` A write that lost to another write (`OC000`) keeps its waits and the pool.
 
 ## Alternatives considered

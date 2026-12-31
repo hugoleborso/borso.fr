@@ -57,21 +57,6 @@ export function isWorthRetrying(error: unknown, attempt: number): boolean {
   return attempt < CONFLICTED_WRITE_MAX_ATTEMPTS && isConflictAbort(error);
 }
 
-export async function retryingConflictAborts<Result>(
-  write: () => Promise<Result>,
-  wait: Wait,
-  attempt = 1,
-): Promise<Result> {
-  try {
-    return await write();
-  } catch (error) {
-    const isRetried = isWorthRetrying(error, attempt);
-    if (!isRetried) throw error;
-    await wait(conflictRetryDelayAfter(attempt));
-    return await retryingConflictAborts(write, wait, attempt + 1);
-  }
-}
-
 export interface RetriedStatement<Rows, Values> extends PromiseLike<Rows> {
   values(): Promise<Values>;
 }
@@ -103,6 +88,8 @@ interface Attempt<Client> {
   readonly number: number;
   readonly outdatedConnections: number;
 }
+
+const MEMBERS_THAT_SEND_NO_STATEMENT: ReadonlySet<string | symbol> = new Set(['options', 'end']);
 
 async function runUntilAnswered<Client, Result>(
   run: (client: Client) => PromiseLike<Result>,
@@ -154,7 +141,14 @@ export function retryingConflictAbortsOf<Client extends PooledClient>(
         return async (...transaction: Parameters<Client['begin']>) =>
           await answer(async (client) => await client.begin(...transaction));
       }
-      return Reflect.get(target, property, receiver);
+      return MEMBERS_THAT_SEND_NO_STATEMENT.has(property)
+        ? Reflect.get(target, property, receiver)
+        : undefined;
+    },
+    apply() {
+      throw new Error(
+        'a tagged template would leave through the pool, so send it through Drizzle, unsafe or begin',
+      );
     },
   });
 }

@@ -1,4 +1,4 @@
-import type { Sql } from 'postgres';
+import type { RetriedClient } from './database-reader.client';
 
 const REFRESHED_CONNECTIONS = 4242;
 
@@ -34,7 +34,7 @@ const STAND_IN = `
 export const CHANGE_SCHEMA_AS_DSQL = 'INSERT INTO stand_in_schema_change DEFAULT VALUES';
 export const READ_AS_DSQL = 'SELECT read_as_dsql() AS answer';
 
-export async function changeSchemaUnderEveryConnection(client: Sql): Promise<void> {
+export async function changeSchemaUnderEveryConnection(client: RetriedClient): Promise<void> {
   await client.unsafe(STAND_IN);
   const connections = Array.from({ length: client.options.max }, async () => {
     await client.unsafe('SELECT pg_sleep(0.05)');

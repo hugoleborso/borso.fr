@@ -7,15 +7,10 @@ import {
   isWorthRetrying,
   type MeasureCall,
   measuringCallsOf,
-  retryingConflictAborts,
   retryingConflictAbortsOf,
   retryOnConflictAbort,
   type Wait,
 } from './conflict-abort.core';
-
-async function noWait(): Promise<void> {
-  await Promise.resolve();
-}
 
 // @FollowsBlueprint test-pure-unit
 describe('isConflictAbort', () => {
@@ -98,42 +93,6 @@ describe('conflictRetryDelayAfter', () => {
 
     expect(waits).toStrictEqual([100, 200, 400, 800]);
     expect(waits.reduce((total, wait) => total + wait, 0)).toBe(1500);
-  });
-});
-
-describe('retryingConflictAborts', () => {
-  const conflict = { code: 'OC000' };
-
-  it('answers the first attempt that commits, after a conflict abort', async () => {
-    const write = vi
-      .fn<() => Promise<string>>()
-      .mockRejectedValueOnce(conflict)
-      .mockResolvedValueOnce('committed');
-    await expect(retryingConflictAborts(write, noWait)).resolves.toBe('committed');
-    expect(write).toHaveBeenCalledTimes(2);
-  });
-
-  it('runs the write once when it commits straight away', async () => {
-    const write = vi.fn<() => Promise<string>>().mockResolvedValue('committed');
-    await expect(retryingConflictAborts(write, noWait)).resolves.toBe('committed');
-    expect(write).toHaveBeenCalledTimes(1);
-  });
-
-  it('rethrows the conflict once every attempt has been aborted', async () => {
-    const write = vi.fn<() => Promise<string>>().mockRejectedValue(conflict);
-    const wait = vi.fn<Wait>().mockResolvedValue(undefined);
-    await expect(retryingConflictAborts(write, wait)).rejects.toBe(conflict);
-    expect(write).toHaveBeenCalledTimes(CONFLICTED_WRITE_MAX_ATTEMPTS);
-    expect(wait.mock.calls.map(([milliseconds]) => milliseconds)).toStrictEqual([
-      100, 200, 400, 800,
-    ]);
-  });
-
-  it('rethrows any other failure without trying again', async () => {
-    const failure = new Error('timeout');
-    const write = vi.fn<() => Promise<string>>().mockRejectedValue(failure);
-    await expect(retryingConflictAborts(write, noWait)).rejects.toBe(failure);
-    expect(write).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -256,8 +215,26 @@ describe('retryingConflictAbortsOf', () => {
     expect(pool.unsafe).toHaveBeenCalledTimes(1);
   });
 
-  it('hands every other member through untouched', () => {
-    expect(reading([]).client.options).toEqual({ parsers: {} });
+  it('hands out its options and its end, and no other member the pool offers', () => {
+    const end = vi.fn();
+    const pool = { ...clientAnswering([]), end, reserve: vi.fn(), file: vi.fn() };
+    const client = retryingConflictAbortsOf(pool, { openConnection: vi.fn(), wait: vi.fn() });
+
+    expect(client.options).toEqual({ parsers: {} });
+    expect(client.end).toBe(end);
+    expect(client.reserve).toBeUndefined();
+    expect(client.file).toBeUndefined();
+  });
+
+  it('refuses a tagged template, which would leave through the pool', () => {
+    const send = vi.fn<(statement: TemplateStringsArray) => unknown>();
+    const pool = Object.assign(send, clientAnswering([]));
+    const client = retryingConflictAbortsOf(pool, { openConnection: vi.fn(), wait: vi.fn() });
+
+    expect(() => client`select 1`).toThrow(
+      'a tagged template would leave through the pool, so send it through Drizzle, unsafe or begin',
+    );
+    expect(send).not.toHaveBeenCalled();
   });
 });
 
