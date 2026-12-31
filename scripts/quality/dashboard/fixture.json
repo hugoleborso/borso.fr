@@ -42,6 +42,22 @@
       }
     ]
   },
+  "live_issues": {
+    "results": [
+      {
+        "values": {
+          "app": "pragma",
+          "issue": "BORSOFR-1",
+          "title": "Error: an example title long enough to wrap on a phone, with_an_unbreakable_identifier_inside_it",
+          "count()": 5,
+          "last_seen()": "2026-12-17T19:45:09+00:00"
+        },
+        "links": {
+          "issueUrl": "https://example.com/issues/1"
+        }
+      }
+    ]
+  },
   "open_issues": [
     {
       "issue": "BORSOFR-1",

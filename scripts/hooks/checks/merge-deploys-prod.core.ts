@@ -232,7 +232,7 @@ automatically. The merge is the gate, and this call is the merge.
 
 Merge only on the operator's go for this feature: his dated answer under Go in
 its spec, or his own message in this session.
-A kaizen pull request needs only its label: .github/workflows/kaizen-merge.yml merges it.
+A kaizen pull request needs only its title, « docs: lessons from PR #<N> »: .github/workflows/kaizen-merge.yml merges it.
 After it lands, go on with /check-feature-success: an owed shared-deploy,
 the kaizen session, the success check, the title. Read the kaizen rules from ${BASE_BRANCH}, as this branch's
 copy can predate them:

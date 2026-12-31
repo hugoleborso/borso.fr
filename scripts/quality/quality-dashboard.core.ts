@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { requireAt } from './require-at.core';
-import { listForgottenIssues, type SentryIssueStatuses } from './sentry-issue-numbers.core';
+import { measureIssueRange, type SentryIssueStatuses } from './sentry-issue-numbers.core';
 import { startOfWeek, type DefectDot } from './weak-points.core';
 
 export type Pillar = 'security' | 'stability' | 'speed';
@@ -872,8 +872,10 @@ export function readSnapshot(raw: unknown): Snapshot {
     throw new Error(`the snapshot is malformed at ${faults.join(', ')}`);
   }
   const snapshot = parsed.data;
-  const forgotten =
-    snapshot.sentryIssues.kind === 'ok' ? listForgottenIssues(snapshot.sentryIssues.value) : [];
+  const issues = snapshot.sentryIssues;
+  const { forgotten } = measureIssueRange(
+    issues.kind === 'ok' ? [...issues.value.open, ...issues.value.closed] : [],
+  );
   if (forgotten.length > 0)
     throw new Error(`the snapshot gives no status for ${forgotten.join(', ')}`);
   return {

@@ -16,7 +16,7 @@ One starts after each merged pull request that changed an application, `packages
 
 The shipping session first commits `operator-messages.md` on `claude/lessons-from-pr-<N>`, the branch the `kaizen-sweep-is-seeded` hook checks. Its prompt names the merged pull request and this skill, and never opens with `/`.
 
-Stop if `gh api repos/hugoleborso/borso.fr/pulls/<N>` does not say `merged: true`.
+Stop unless `gh api repos/hugoleborso/borso.fr/pulls/<N>` says `merged: true`.
 
 ## 1. Inventory
 
@@ -26,22 +26,24 @@ Read whole: the friction log (`git diff <merge-sha>^ <merge-sha> -- docs/kaizen`
 
 A decision after the go is a row, caused in the spec. A cause in a log is a hypothesis.
 
-**Sentry issues.** Read the status of each, as `/quality-dashboard` says for `sentryIssues`. Give each a row under `## Sentry issues`, `| BORSOFR-15 | repaired | d4e5fea9c |`:
+**Sentry issues.** Read the status of each with `get_issue_activity`, up to the first number that answers 404. Give each a row under `## Sentry issues`, `| BORSOFR-15 | repaired | d4e5fea9c |`:
 
 - `repaired`: a commit deployed after its last event, in this merge or an earlier one, makes the failing call succeed for the person who made it, or tells them what to correct. The same failure would still reach Sentry. Close it with `update_issue`.
 - `open`: anything else: no such commit, a silenced report, or a repair the next kaizen has to observe. Say for whom it fails.
 - `closed`: by what.
 
+**Pragma reports.** Give each open request the same row, `| 882deba5 | repaired | 9bc2d78d6 |`, by the start of its id, from `scripts/db-read.sh "SELECT * FROM improvement WHERE status NOT IN ('shipped', 'declined')"`. `repaired`: a merged commit does what the member asked. Mark it `shipped` with `save_improvement`.
+
 ## 2. Run the workflow
 
-Each row becomes a friction, `{ id, what, source }`: what was seen and where, never its cause. Run the saved workflow `kaizen` on all of them at once, with the operator's own words in `operatorWords`. It groups them, analyses each group to its root, builds the solutions and tests them, and a challenger who did not write the piece stands after each station. [`stations.md`](../dantotsu/stations.md) holds what each one refuses.
+Each row becomes a friction, `{ id, what, source }`: what was seen and where, never its cause. Run the saved workflow `kaizen` on all at once, with the operator's words in `operatorWords`. It analyses each group to its root, builds and tests the solutions, and challenges each station against [`stations.md`](../dantotsu/stations.md).
 
-It ends in one of two ways:
+It ends in two ways:
 
-- `ready-for-the-operator`, with the last commit, one `kaizen.json` per group with its own commit, and the groups set aside in `stuck`. Bring the commit onto the branch with `git merge --ff-only`.
-- `stopped`, when no group is left or an agent gave no answer. Run it again with `resumeFromRunId`, which keeps the work done. When the script changed since, pass the `groups` of its journal instead, with `isWritten` where a piece stands in `workDir`, and `refused` where its challenge is known. Pass one group at a time when the operator watches the tokens: a group costs four agents, six when the tester refuses once.
+- `ready-for-the-operator`, with the last commit, one `kaizen.json` and commit per group, and the groups set aside in `stuck`. Bring it onto the branch with `git merge --ff-only`.
+- `stopped`, when no group is left or an agent gave no answer. Run it again with `resumeFromRunId`. When the script changed since, pass the `groups` of its journal instead, with `isWritten` and `refused`. Pass one group at a time when he watches the tokens.
 
-A group is set aside when the tester refuses it twice, and never holds the others back. Once they are shown, rename the session « [Bloqué] <reason> », and tell him which checkpoint broke and what each build answered. It is a friction of the next kaizen.
+A group is set aside when the tester refuses it twice, and never holds the others back. Once shown, rename the session « [Bloqué] <reason> », and tell him which checkpoint broke. It is a friction of the next kaizen.
 
 A solution as large as a feature goes through `/route`, for every application.
 
@@ -57,7 +59,7 @@ Fill [`template.md`](./template.md) as the body, titled `docs: lessons from PR #
 
 ## 4. Show him the strategic ones only
 
-The others ship, then archive this session with no message. A kaizen is strategic when it changes a screen, how several applications are organised, or a rule he set, can lose production data, treats a root that came back, or adds a question, a wait or a CI run. Publish each subject as a private artifact of its own, once ready, per [`page.md`](./page.md).
+The others ship, then archive this session with no message. A kaizen is strategic when it changes a screen, how several applications are organised, or a rule he set, can lose production data, treats a root that came back, or adds a question, a wait or a CI run. Publish each subject as its own private artifact, per [`page.md`](./page.md).
 
 The message is the link, with no question.
 

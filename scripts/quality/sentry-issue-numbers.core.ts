@@ -19,10 +19,24 @@ function writeIssueNumber(rank: number): string {
   return left === 0 ? digit : `${writeIssueNumber(left)}${digit}`;
 }
 
-export function listForgottenIssues({ open, closed }: SentryIssueStatuses): readonly string[] {
-  const read = new Set([...open, ...closed].map(readIssueRank));
-  const latest = Math.max(0, ...read);
-  return Array.from({ length: latest }, (_, index) => index + 1)
-    .filter((rank) => !read.has(rank))
-    .map((rank) => `BORSOFR-${writeIssueNumber(rank)}`);
+function nameIssue(rank: number): string {
+  return `BORSOFR-${writeIssueNumber(rank)}`;
+}
+
+export interface IssueRange {
+  readonly forgotten: readonly string[];
+  readonly last: string;
+  readonly next: string;
+}
+
+export function measureIssueRange(issues: readonly string[]): IssueRange {
+  const read = new Set(issues.map(readIssueRank));
+  const last = Math.max(0, ...read);
+  return {
+    forgotten: Array.from({ length: last }, (_, index) => index + 1)
+      .filter((rank) => !read.has(rank))
+      .map(nameIssue),
+    last: nameIssue(last),
+    next: nameIssue(last + 1),
+  };
 }

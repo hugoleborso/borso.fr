@@ -34,19 +34,22 @@ describe('a session transcript', () => {
     ];
 
     expect(listToolCalls(rows)).toEqual([
-      { name: 'Bash', input: { a: 1 }, hasFailed: false },
-      { name: 'Read', input: {}, hasFailed: false },
+      { name: 'Bash', input: { a: 1 }, answer: '""', hasFailed: false },
+      { name: 'Read', input: {}, answer: '""', hasFailed: false },
     ]);
   });
 
-  it('marks the call whose result is an error', () => {
+  it('gives each call its answer, and marks the one that failed', () => {
     const rows = [
       row({ type: 'tool_use', id: 'a', name: 'A' }, { type: 'tool_use', id: 'b', name: 'B' }),
-      row({ type: 'tool_result', tool_use_id: 'a', is_error: false }),
-      row({ type: 'tool_result', tool_use_id: 'b', is_error: true }),
+      row({ type: 'tool_result', tool_use_id: 'a', is_error: false, content: 'done' }),
+      row({ type: 'tool_result', tool_use_id: 'b', is_error: true, content: [{ text: 'no' }] }),
     ];
 
-    expect(listToolCalls(rows).map(({ hasFailed }) => hasFailed)).toEqual([false, true]);
+    expect(listToolCalls(rows).map(({ answer, hasFailed }) => [answer, hasFailed])).toEqual([
+      ['"done"', false],
+      ['[{"text":"no"}]', true],
+    ]);
   });
 });
 

@@ -23,6 +23,24 @@
       }
     }
   },
+  "live_issues": {
+    "title": "Unresolved Sentry issues, live",
+    "description": "Events of each unresolved production issue over thirty days.",
+    "source": {
+      "kind": "call",
+      "connector": "Sentry",
+      "tool": "search_errors",
+      "args": {
+        "organizationSlug": "borsofr",
+        "regionUrl": "https://de.sentry.io",
+        "period": "30d",
+        "query": "is:unresolved environment:prod",
+        "fields": ["app", "issue", "title", "count()", "last_seen()"],
+        "sort": "-count()",
+        "limit": 100
+      }
+    }
+  },
   "live_errors": {
     "title": "Sentry errors per app, live",
     "description": "Every production error over seven days, resolved issues included.",

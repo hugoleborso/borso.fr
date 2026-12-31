@@ -260,6 +260,17 @@
   .s3-live th {
     font-weight: var(--cds-font-weight-medium);
   }
+  .s3-live .s3-text {
+    text-align: left;
+  }
+  .s3-live .s3-issue {
+    width: 100%;
+    max-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: left;
+  }
+  .s3-live a,
   .s3-note a {
     color: inherit;
   }
@@ -316,7 +327,7 @@
 
   <article class="s3-card s3-live" id="live">
     <div class="s3-card-head">
-      <h2>Live, 7 days</h2>
+      <h2>Live, 7 days, issues 30</h2>
     </div>
     <div class="s3-scroll">
       <table data-source="live_apps" data-row-key="app">
@@ -333,6 +344,17 @@
         <tbody class="s3-live-apps"></tbody>
       </table>
     </div>
+    <table data-source="live_issues" data-row-key="issue">
+      <thead>
+        <tr>
+          <th data-field="issue">Issue</th>
+          <th class="s3-text" data-field="app">App</th>
+          <th class="s3-issue" data-field="title">Error</th>
+          <th data-field="events">Events</th>
+        </tr>
+      </thead>
+      <tbody class="s3-live-issues"></tbody>
+    </table>
     <p class="s3-note">
       Open user bugs: <b class="s3-live-bugs" data-source="live_open_bugs">—</b>
     </p>
@@ -340,11 +362,8 @@
 
   <p class="s3-note">
     Collected
-    <span class="s3-built" data-source="snapshot" data-field="builtAt" data-row="0">—</span>
-  </p>
-  <p class="s3-note">
-    Open Sentry issues:
-    <span class="s3-open-issues" data-source="open_issues">—</span>
+    <span class="s3-built" data-source="snapshot" data-field="builtAt" data-row="0">—</span>. Every
+    Sentry issue open then: <span class="s3-open-issues" data-source="open_issues">—</span>
   </p>
 
   <div class="s3-controls">
@@ -874,6 +893,18 @@
     fn: ({ answer }) =>
       answer.results.map(({ values }) => ({ app: values.app, errors: values['count()'] })),
   });
+  dash.loader('live_issues', {
+    description: 'One row per unresolved issue.',
+    fn: ({ answer }) =>
+      answer.results.map(({ values, links }) => ({
+        issue: values.issue,
+        app: values.app,
+        title: values.title,
+        events: values['count()'],
+        lastSeen: values['last_seen()'],
+        url: links.issueUrl,
+      })),
+  });
   dash.loader('live_improvements', {
     description: 'One row per improvement or bug report.',
     fn: ({ answer }) =>
@@ -922,10 +953,10 @@
     body.replaceChildren(...rows.map(liveRow));
   }
 
-  function issueLink(row) {
+  function issueLink(row, text) {
     const link = document.createElement('a');
     link.href = row.url;
-    link.textContent = row.issue.replace('BORSOFR-', '');
+    link.textContent = text;
     return link;
   }
 
@@ -946,7 +977,20 @@
       ],
       6,
     );
-    const openIssues = window.s3.rowsOf('open_issues').flatMap((row) => [issueLink(row), ' ']);
+    fillLive(
+      '.s3-live-issues',
+      dash.data('live_issues'),
+      (row) => [
+        { content: issueLink(row, row.issue) },
+        { content: row.app, className: 's3-text' },
+        { content: row.title, className: 's3-issue' },
+        figure(row.events),
+      ],
+      4,
+    );
+    const openIssues = window.s3
+      .rowsOf('open_issues')
+      .flatMap((row) => [issueLink(row, row.issue.replace('BORSOFR-', '')), ' ']);
     document
       .querySelector('.s3-open-issues')
       .replaceChildren(...(openIssues.length === 0 ? ['—'] : openIssues));

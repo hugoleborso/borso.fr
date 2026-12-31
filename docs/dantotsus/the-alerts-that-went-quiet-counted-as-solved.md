@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#261'
 fix-commits: [self]
 eradication-kind: check
-eradication-paths: [scripts/hooks/checks/kaizen-judges-open-issues.core.ts, scripts/quality/quality-dashboard.core.ts, scripts/quality/sentry-issue-numbers.core.ts, scripts/quality/dashboard/live-datasets.json]
+eradication-paths: [scripts/hooks/checks/kaizen-judges-open-issues.core.ts, scripts/quality/quality-dashboard.core.ts, scripts/quality/sentry-issue-numbers.core.ts, scripts/pr/merge-kaizen.sh, .github/workflows/kaizen-merge.yml]
 time-to-detect: 54 days
 tags: [sentry, monitoring, quality, process]
 zone: .claude/skills/after-task-kaizen/SKILL.md
@@ -44,6 +44,18 @@ of Last Loop met one or two database refusals, and all 8,580 succeeded
 (CloudWatch, measured on 31 December). That these refusals are `OC001` is
 inferred.
 
+Pragma holds the same defect in another record. Of the nine requests of its
+members that production lists as open (`scripts/db-read.sh`, 31 December), five
+are delivered. The members still read them under « idea ».
+
+| Request | Delivered by |
+| --- | --- |
+| Going back does not lead to the parent page | #354 on 15 November, then `9bc2d78d6` of #582 |
+| Photos and videos with Drive | #354 |
+| Tabs in scene mode | #354 |
+| Change the order of the songs of a rehearsal | #354 |
+| Flames count the presence on the site | #354 |
+
 ## Causal chain
 
 - 9 alerts are repaired and open.
@@ -54,7 +66,8 @@ inferred.
     ```
 
     The inventories of #261, #278, #505, #532 and #582 hold 227 rows and name no
-    alert.
+    alert. The friction log of #582, one of its sources, cites BORSOFR-15. The
+    inventory of #354 names none of the five requests it delivered.
 
     - because its instruction lists where a row comes from, and each source is
       written by the session or by GitHub. This is the line of defect, in
@@ -84,9 +97,11 @@ The author was replayed with and without that fact, five times each
 
 | Author | Without the fact | With it |
 | --- | --- | --- |
-| of the list of sources | 0 of 5 lists read the open issues | 5 of 5 |
+| of the list of sources | 0 of 5 lists read the open issues. 4 of them read Sentry, for the errors new since the deploy | 5 of 5 |
 | of #505, who repairs a 500 from a screenshot | 0 of 5 look for the alert | 5 of 5 find it and close it |
 | of #261 and #582, who know the number | 10 of 10 put the closing after the deploy | 10 of 10 |
+
+The first row shows the belief of today. An alert that goes quiet looks finished.
 
 The last row says why the kaizen is the place. The authors who knew the number
 leave the closing for after the deploy, and the kaizen is what runs then.
@@ -128,31 +143,61 @@ repaired (24 runs, 31 December). All 24 name exactly the repaired alerts, and
 none closes a silenced one. Sentry reopens an alert closed too early at its next event. BORSOFR-16 waits at #582 for the next schema change, and the
 kaizen of #597 closes it on the production figures above, three times of three.
 
+The kaizen gives the open requests of Pragma the same rows, and marks a delivered
+one `shipped`. Replayed three times on #354 and on #582 (31 December), it calls no
+undelivered request repaired. At #582 it finds the five, three times of three. At
+#354 it leaves the one on going back `open` two times of three, because scene mode
+still broke it that day.
+
 ## Eradication
 
-A kaizen that leaves one alert without a row cannot open its pull request, in
-any application. The same hook refuses a `repaired` row whose alert was not
-closed in Sentry. Sentry numbers its alerts one after the other, so a skipped
-one shows as a gap, whatever the date of its last event.
+A kaizen that forgets an issue, or writes `closed` one that Sentry or Pragma holds
+open, cannot open its pull request, in any application. `kaizen-judges-open-issues`
+checks three facts, and takes none of them from the author.
 
-The board no longer has a window on open alerts. It counts the status, and its
-builder refuses a snapshot that skips a number.
+- **The last issue.** Sentry numbers its issues one after the other. It must answer 404 for the number after the last row, so a search narrowed to one application or to seven days proves nothing.
+- **What `closed` and `repaired` say.** Sentry must have answered that the issue is resolved, in its activity or to `update_issue`. The hook reads the open requests of Pragma in production itself.
+- **The title.** `kaizen-merge.yml` and `merge-kaizen.sh` select a kaizen by the start of its title alone, and the hook reads the same start, when the pull request is opened and when it is renamed. A test compares the three. The label no longer selects one.
+
+`open` is the one status it takes on the author's word. A repaired issue written
+`open` stays in the count of the board, whose ceiling is 0, and comes back to the
+next kaizen.
+
+`merge-kaizen.sh` also refuses an inventory without a Sentry row, for a pull
+request opened by a way no hook sees, such as the button of claude.ai.
+
+The board no longer has a window on its count of open alerts. It counts the
+status, and its builder refuses a snapshot that skips a number. The live list of
+the last 30 days stays, with the application and the error of each issue. The
+complete list stands under it, with the date it was collected.
+
+**Property dropped.** A pull request that carries the `kaizen` label under
+another title is no longer merged by GitHub, and waits for the operator. #566,
+#498, #409, #394 and #387 carried it so.
 
 **Reference:** the commit rewriting this file.
 
 ```diff
--      "title": "Unresolved Sentry issues, live",
--        "period": "30d",
+-            --jq '[.[] | select((.title | startswith("docs: lessons from PR")) or any(.labels[]; .name == "kaizen"))][0].number // empty')"
++            --jq '[.[] | select(.title | startswith("docs: lessons from PR"))][0].number // empty')"
 ```
 
-`git grep -n '"period"\|period:' scripts/quality .claude/skills/quality-dashboard`
-finds the windows left. They count errors, which are a rate.
+Other records were searched with
+`git grep -nE "text\('status'|status: z.enum" -- 'apps/*/api/src/**/*.schema.ts'`.
+Only the improvements of Pragma describe the software. The others are games,
+tasks, songs, registrations or proposals, which no merge finishes. A request table created in
+another application is not read until it is added to the hook.
 
 | Way | Run | Result |
 | --- | --- | --- |
+| refuses a quiet issue written closed while Sentry says it is open | `scripts/hooks/checks/kaizen-judges-open-issues.core.test.ts` | refused |
 | refuses a repaired issue left open in Sentry | `scripts/hooks/checks/kaizen-judges-open-issues.core.test.ts` | refused |
 | names the quiet issue whose number is skipped | `scripts/hooks/checks/kaizen-judges-open-issues.core.test.ts` | refused |
-| refuses a kaizen that never read Sentry | `scripts/hooks/checks/kaizen-judges-open-issues.core.test.ts` | refused |
+| refuses rows that may stop before the newest issue | `scripts/hooks/checks/kaizen-judges-open-issues.core.test.ts` | refused |
+| refuses a kaizen that judged no Sentry issue | `scripts/hooks/checks/kaizen-judges-open-issues.core.test.ts` | refused |
+| reads the kaizen of several pull requests, and one renamed after it was opened | `scripts/hooks/checks/kaizen-judges-open-issues.core.test.ts` | refused |
+| refuses a title it cannot read, which can hide a kaizen | `scripts/hooks/checks/kaizen-judges-open-issues.core.test.ts` | refused |
+| refuses a Pragma report without a row, or repaired and not marked shipped | `scripts/hooks/checks/kaizen-judges-open-issues.core.test.ts` | refused |
 | refuses a snapshot that forgets an issue which went quiet | `scripts/quality/quality-dashboard.core.test.ts` | refused |
+| A repaired issue written `open` | `scripts/hooks/checks/kaizen-judges-open-issues.core.ts`, read | passes |
 | A new alert after the last merge, before the next one | `docs/operator-backlog/sentry-tells-of-each-new-or-returned-issue.md` holds the rule to create | passes |
-| A kaizen whose title is not « docs: lessons from PR » | `scripts/hooks/checks/kaizen-judges-open-issues.core.ts`, read | passes |
