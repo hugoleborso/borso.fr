@@ -86,6 +86,7 @@ export function SongChartCard(props: SongChartCardProps): JSX.Element {
   };
 
   const storePdf = async (file: File): Promise<void> => {
+    // eslint-disable-next-line borso/no-hand-kept-wait -- the phone reads one picked file, and nothing is sent
     setIsReadingPdf(true);
     const text = await readPdfTextItems(file)
       .then(layOutPdfText)

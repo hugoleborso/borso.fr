@@ -1,14 +1,7 @@
-import {
-  type Mutation,
-  type MutationKey,
-  useMutation,
-  useMutationState,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useSendsInFlight } from '@borso/shared/query-cache/row-mutation';
 import type { InferResponseType } from 'hono/client';
 import { api, isResponseSuccessful, readApiError } from '../api';
-import type { RowSend } from '../row-send.types';
 
 const PUNCHES_WRITE_SCOPE = { id: 'punches-writes' } as const;
 
@@ -45,6 +38,8 @@ export interface VoidPunchVariables {
   readonly runnerSlug: string;
 }
 
+type StandingRow = Pick<RecordDidNotFinishVariables, 'editionSlug' | 'runnerSlug'>;
+
 type CachedPunchList = InferResponseType<
   (typeof api.api.editions)[':editionSlug']['runners'][':runnerSlug']['punches']['$get']
 >;
@@ -64,7 +59,7 @@ export function useRunnerPunches(editionSlug: string, runnerSlug: string, isEnab
 }
 
 // @FollowsBlueprint query-uncached-mutation
-export function useRegisterPunch(): RowSend<RegisterPunchVariables> {
+export function useRegisterPunch() {
   return useMutation({
     mutationKey: punchKeys.registration(),
     mutationFn: async (variables: RegisterPunchVariables) => {
@@ -75,33 +70,20 @@ export function useRegisterPunch(): RowSend<RegisterPunchVariables> {
   });
 }
 
-function useRunnersOf(sends: MutationKey): ReadonlySet<string | undefined> {
-  const runnerSlugs = useMutationState({
-    filters: { mutationKey: sends, status: 'pending' },
-    select: ({ state }: Mutation<unknown, Error, { readonly runnerSlug: string }>) =>
-      state.variables?.runnerSlug,
-  });
-  return new Set(runnerSlugs);
+export function useSendsOfPunches() {
+  return useSendsInFlight<RegisterPunchVariables>(punchKeys.registration());
 }
 
-export function useRunnersBeingPunched() {
-  return useRunnersOf(punchKeys.registration());
+export function useSendsOfStandings() {
+  return useSendsInFlight<StandingRow>(punchKeys.standingChange());
 }
 
-export function useRunnersChangingStanding() {
-  return useRunnersOf(punchKeys.standingChange());
-}
-
-export function usePunchesBeingCancelled(): ReadonlySet<string | undefined> {
-  const punchIds = useMutationState({
-    filters: { mutationKey: punchKeys.cancellation(), status: 'pending' },
-    select: ({ state }: Mutation<unknown, Error, VoidPunchVariables>) => state.variables?.punchId,
-  });
-  return new Set(punchIds);
+export function useSendsOfCancellations() {
+  return useSendsInFlight<VoidPunchVariables>(punchKeys.cancellation());
 }
 
 // @FollowsBlueprint query-pessimistic-mutation
-export function useVoidPunch(): RowSend<VoidPunchVariables> {
+export function useVoidPunch() {
   const queryClient = useQueryClient();
   return useMutation({
     scope: PUNCHES_WRITE_SCOPE,
@@ -147,7 +129,7 @@ export function useCorrectPunch() {
 }
 
 // @FollowsBlueprint query-pessimistic-mutation
-export function useCatchupPunch(): RowSend<CatchupPunchVariables> {
+export function useCatchupPunch() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: punchKeys.standingChange(),
@@ -165,7 +147,7 @@ export function useCatchupPunch(): RowSend<CatchupPunchVariables> {
 }
 
 // @FollowsBlueprint query-uncached-mutation
-export function useRecordDidNotFinish(): RowSend<RecordDidNotFinishVariables> {
+export function useRecordDidNotFinish() {
   return useMutation({
     mutationKey: punchKeys.standingChange(),
     mutationFn: async (variables: RecordDidNotFinishVariables) => {
@@ -184,7 +166,7 @@ export function useRecordDidNotFinish(): RowSend<RecordDidNotFinishVariables> {
  * @BlueprintUsage Use for a write whose result no cached query holds, so there is nothing to predict and nothing to invalidate.
  * @BlueprintDescription Carries a `mutationFn` and nothing else. The two other mutation shapes both exist to keep a cache honest, and writing an empty `onSuccess` here to look like them would claim a cache relationship that does not exist. What makes this correct rather than forgetful is the module header naming the query that does surface the write, which for a punch is the standings poll rather than a refetch this mutation could trigger.
  */
-export function useSelfPunch(): RowSend<SelfPunchVariables> {
+export function useSelfPunch() {
   return useMutation({
     mutationFn: async (variables: SelfPunchVariables) => {
       const response = await api.api['self-punches'].$post({ json: variables });

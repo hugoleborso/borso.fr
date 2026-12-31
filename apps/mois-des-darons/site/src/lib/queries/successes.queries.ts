@@ -1,6 +1,7 @@
 /** @Feature successes */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import type { InferResponseType } from 'hono/client';
 import { api, refuseUnlessAccepted } from '../api.client';
 import { uploadPhoto } from './photos.queries';

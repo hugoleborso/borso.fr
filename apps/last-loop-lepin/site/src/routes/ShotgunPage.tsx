@@ -139,7 +139,7 @@ export function ShotgunPage() {
             unclaimedRequests={unclaimedRequests}
             nowMs={nowMs}
             footer={view.claimFooter}
-            isClaiming={claim.isPending}
+            isClaiming={claim.isPendingFor({ editionSlug })}
             onClaim={claimEveryRequest}
             onSignIn={askToSignIn}
           />

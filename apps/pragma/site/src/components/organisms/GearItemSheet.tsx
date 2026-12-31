@@ -123,6 +123,7 @@ export function GearItemSheet({
     },
   });
   const deleteItem = async (remove: () => Promise<void>): Promise<void> => {
+    // eslint-disable-next-line borso/no-hand-kept-wait -- the sheet opens on one item, and its answer closes it
     setIsDeleting(true);
     try {
       await remove();

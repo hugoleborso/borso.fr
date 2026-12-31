@@ -69,6 +69,7 @@ export function CreateEditionForm({
     },
   });
   const values = useSelector(form.store, (state) => state.values);
+  const isCreating = createEdition.isPendingFor({ slug: values.slug });
 
   return (
     <Card label={t(titleKey)}>
@@ -141,14 +142,8 @@ export function CreateEditionForm({
           gpxErrorKey={gpx.errorKey}
         />
         <div className="flex flex-wrap items-center gap-2 short:items-end short:**:[button]:px-2 short:**:[button]:py-1 short:**:[button]:leading-tight">
-          <Button type="submit" variant="primary" disabled={createEdition.isPending}>
-            {t(
-              selectLabel(
-                createEdition.isPending,
-                'admin.setup.creating',
-                'admin.setup.create-action',
-              ),
-            )}
+          <Button type="submit" variant="primary" disabled={isCreating}>
+            {t(selectLabel(isCreating, 'admin.setup.creating', 'admin.setup.create-action'))}
           </Button>
         </div>
       </form>

@@ -115,7 +115,7 @@ export function SpectatorPage() {
   const ownRunnerSlug = myRegistration.data?.registration?.runnerSlug ?? null;
   const follow: FollowControls = {
     followedSlugs,
-    runnersBeingSaved: followStars.runnersBeingSaved,
+    isBeingSaved: followStars.isBeingSaved,
     onToggle: (runner, isFollowing) => {
       setLatestAction('follow');
       followStars.toggle(runner, isFollowing);

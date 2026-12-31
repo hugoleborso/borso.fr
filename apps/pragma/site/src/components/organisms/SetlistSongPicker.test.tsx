@@ -17,7 +17,7 @@ const batch = vi.hoisted(() => ({
 }));
 
 vi.mock('../../lib/queries/setlist-entries.queries', () => ({
-  useAddSetlistEntries: () => ({ mutateAsync: batch.mutateAsync, isPending: false }),
+  useAddSetlistEntries: () => ({ mutateAsync: batch.mutateAsync, isPendingFor: () => false }),
 }));
 
 const songSearch = vi.hoisted(() => ({
@@ -32,7 +32,7 @@ const songCreation = vi.hoisted(() => ({
 }));
 
 vi.mock('../../lib/queries/songs.queries', () => ({
-  useCreateSong: () => ({ mutateAsync: songCreation.mutateAsync, isPending: false }),
+  useCreateSong: () => ({ mutateAsync: songCreation.mutateAsync, isPendingFor: () => false }),
   useSongSearch: songSearch.useSongSearch,
 }));
 

@@ -60,7 +60,7 @@ export function DeclareSuccessForm({
     },
   });
   const values = useSelector(form.store, (state) => state.values);
-  const { isPending } = declareSuccess;
+  const isPending = picked !== null && declareSuccess.isPendingFor({ taskId: picked.id });
   const submitLook = SUBMIT_LOOKS[selectSubmitLook(isPending, declareSuccess.error)];
 
   const pick = (pickedId: string | null) => {

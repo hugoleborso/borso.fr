@@ -108,7 +108,7 @@ export function DraftView({ slug }: DraftViewProps): JSX.Element {
         {isReady ? (
           <>
             <Button
-              disabled={actions.isWriting}
+              disabled={actions.isWriting(slug)}
               onClick={() => {
                 actions.markSent(slug);
                 void navigate(DRAFTS_PATH);
@@ -119,7 +119,7 @@ export function DraftView({ slug }: DraftViewProps): JSX.Element {
             </Button>
             <Button
               variant="quiet"
-              disabled={actions.isWriting}
+              disabled={actions.isWriting(slug)}
               onClick={() => {
                 actions.abandon(slug);
                 void navigate(DRAFTS_PATH);

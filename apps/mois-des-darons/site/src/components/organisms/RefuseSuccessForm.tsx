@@ -55,7 +55,7 @@ export function RefuseSuccessForm({ successId, onRefused }: RefuseSuccessFormPro
         error={isReasonMissing ? t('feed.reason-missing') : undefined}
       />
       <FailureNote failure={refuseSuccess.error} />
-      <Button type="submit" size="lg" disabled={refuseSuccess.isPending}>
+      <Button type="submit" size="lg" disabled={refuseSuccess.isPendingFor({ successId })}>
         <Icon name="refuse" />
         {t('feed.refuse')}
       </Button>

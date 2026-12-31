@@ -226,6 +226,20 @@ describe('a send in flight on the race screens', () => {
     await vi.waitFor(() => expect(listRunnersSent()).toEqual(['Alice', 'Bruno']));
   });
 
+  it('keeps every tile at its place, so a second tap at the same place punches nobody else', async () => {
+    const user = openPunchPanel();
+    const listTiles = () =>
+      screen.getAllByRole('button', { name: /^Punch ./ }).map((tile) => tile.textContent);
+    const before = listTiles();
+    await user.dblClick(findTile('Alice'));
+    await vi.waitFor(() => expect(heldSends).toHaveLength(1));
+    await answerSend('Alice', Response.json({ punch: { id: 'alice-1' } }));
+    expect(await screen.findByRole('button', { name: 'Undo' })).toBeDefined();
+    expect(listTiles()).toEqual(before);
+    expect([findTile('Alice').disabled, findTile('Bruno').disabled]).toEqual([true, false]);
+    expect(listRunnersSent()).toEqual(['Alice']);
+  });
+
   it('punches a second bib typed on the keypad while the first is being punched', async () => {
     await punchBothOnKeypad();
     expect(listRunnersSent()).toEqual(['Alice', 'Bruno']);

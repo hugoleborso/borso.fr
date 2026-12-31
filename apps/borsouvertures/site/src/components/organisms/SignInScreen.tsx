@@ -40,7 +40,7 @@ export function SignInScreen({ onClose }: SignInScreenProps) {
     onSubmit: async ({ value }) => {
       setFailure(null);
       await signIn
-        .mutateAsync(value.password)
+        .mutateAsync({ password: value.password })
         .then(onClose)
         .catch((error: unknown) => {
           setFailure(selectSignInFailure(error));

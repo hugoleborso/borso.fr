@@ -220,7 +220,7 @@ export function ConcertRegistrationsCard({
           {drawErrorKey === null ? null : t(drawErrorKey)}
         </FailureSentence>
         <FailureSentence error={remove.error}>
-          {remove.isError ? t('sessions.registrationRemoveFailed') : null}
+          {remove.error === null ? null : t('sessions.registrationRemoveFailed')}
         </FailureSentence>
       </PinnedControls>
       {isOutOfReach ? <OfflineStandIn /> : null}

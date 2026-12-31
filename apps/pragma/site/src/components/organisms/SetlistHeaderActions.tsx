@@ -74,7 +74,7 @@ export function SetlistHeaderActions({
   const spotifyEntry = selectSetlistSpotifyEntry({
     connection: connection.data,
     playlist: spotifyPlaylist,
-    isExporting: exportToSpotify.isPending,
+    isExporting: exportToSpotify.isPendingFor({ setlistId }),
   });
   const exportPlaylist = (): void =>
     exportToSpotify.mutate(

@@ -27,7 +27,6 @@ export interface CalendarFeedFormProps {
   readonly feeds: readonly CalendarFeedSummary[];
   readonly message: string | null;
   readonly refusal: ReactNode;
-  readonly isRemoving: boolean;
   readonly onSave: (address: string) => Promise<CalendarFeedSaveOutcome>;
   readonly onRemove: (feedId: string) => void;
 }
@@ -35,16 +34,10 @@ export interface CalendarFeedFormProps {
 interface CalendarFeedListProps {
   readonly feeds: readonly CalendarFeedSummary[];
   readonly labelOf: (feed: CalendarFeedSummary) => string;
-  readonly isRemoving: boolean;
   readonly onRemove: (feed: CalendarFeedSummary) => void;
 }
 
-function CalendarFeedList({
-  feeds,
-  labelOf,
-  isRemoving,
-  onRemove,
-}: CalendarFeedListProps): JSX.Element {
+function CalendarFeedList({ feeds, labelOf, onRemove }: CalendarFeedListProps): JSX.Element {
   const { t } = useTranslation();
   return (
     <ul className="list-none p-0 m-0 flex flex-col gap-2" aria-label={t('account.calendarFeeds')}>
@@ -60,7 +53,6 @@ function CalendarFeedList({
             needsNetwork
             variant="quiet"
             onClick={() => onRemove(feed)}
-            disabled={isRemoving}
           >
             {t('account.calendarFeedRemove')}
           </Button>
@@ -202,12 +194,7 @@ export function CalendarFeedForm(props: CalendarFeedFormProps): JSX.Element {
   return (
     <div className="flex flex-col gap-3">
       {props.feeds.length === 0 ? null : (
-        <CalendarFeedList
-          feeds={props.feeds}
-          labelOf={labelOf}
-          isRemoving={props.isRemoving}
-          onRemove={setFeedToRemove}
-        />
+        <CalendarFeedList feeds={props.feeds} labelOf={labelOf} onRemove={setFeedToRemove} />
       )}
       {fieldByMode[mode]}
       {isAddressSheetOpen ? (

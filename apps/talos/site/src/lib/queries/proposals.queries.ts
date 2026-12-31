@@ -1,12 +1,10 @@
 import {
-  type Mutation,
   type MutationKey,
   type QueryClient,
-  useMutation,
-  useMutationState,
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import { useMutation, useSendsInFlight } from '@borso/shared/query-cache/row-mutation';
 import type { InferResponseType } from 'hono/client';
 import { PENDING_PROPOSAL_STATUS } from '@domain/proposal.core';
 import { ApiError, api, readApiError } from '../api.client';
@@ -72,16 +70,12 @@ function storeSavedProposal(queryClient: QueryClient, saved: ProposalsResponse[n
   });
 }
 
-type ProposalWrite = Mutation<unknown, Error, { readonly slug: string }>;
+interface ProposalRow {
+  readonly slug: string;
+}
 
-export function useProposalsBeingWritten(
-  writes: MutationKey = proposalKeys.writes(),
-): ReadonlySet<string | undefined> {
-  const slugs = useMutationState({
-    filters: { mutationKey: writes, status: 'pending' },
-    select: ({ state }: ProposalWrite) => state.variables?.slug,
-  });
-  return new Set(slugs);
+export function useSendsOfProposals(writes: MutationKey = proposalKeys.writes()) {
+  return useSendsInFlight<ProposalRow>(writes);
 }
 
 // @FollowsBlueprint query-optimistic-mutation

@@ -54,6 +54,7 @@ export function ProposalDecisionForm({
             <Button
               variant="primary"
               className="w-full px-2 py-1 text-center leading-tight wrap-anywhere"
+              // eslint-disable-next-line borso/row-waits-for-itself -- the options answer one proposal, and it takes one answer
               disabled={isPending}
               onClick={() => decide({ decision: 'acceptee', option })}
             >

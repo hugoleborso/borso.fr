@@ -41,7 +41,7 @@ export function TeamMemberSheet({ member, onClose }: TeamMemberSheetProps) {
         <FailureNote failure={givePassword.error} />
         <Button
           size="lg"
-          disabled={givePassword.isPending}
+          disabled={givePassword.isPendingFor(id)}
           onClick={() => {
             givePassword.mutate(id);
           }}
@@ -55,7 +55,7 @@ export function TeamMemberSheet({ member, onClose }: TeamMemberSheetProps) {
     <Sheet title={pseudo} onClose={onClose}>
       <Button
         variant="strong"
-        disabled={changeAdmin.isPending}
+        disabled={changeAdmin.isPendingFor({ memberId: id })}
         onClick={() => {
           changeAdmin.mutate({ memberId: id, isAdmin: !isAdmin });
         }}

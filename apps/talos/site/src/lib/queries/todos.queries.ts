@@ -1,5 +1,6 @@
 import type { TodoListName } from '@domain/todo-list.core';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, readApiError, isResponseSuccessful } from '../api.client';
 import { toIsoDay } from '../calendar-day.utils';

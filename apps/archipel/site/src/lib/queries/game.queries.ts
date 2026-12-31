@@ -3,7 +3,8 @@
 import type { Action, Refusal } from '@domain/action.types';
 import type { PlayerColour } from '@domain/game-settings.types';
 import type { Reaction } from '@domain/views/live-message.types';
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import {
   api,
   type CreateGameBody,

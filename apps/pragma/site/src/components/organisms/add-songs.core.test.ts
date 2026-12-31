@@ -155,7 +155,7 @@ describe('describeSongPicker', () => {
     filter: 'not-in-setlist',
     isSearchingService: false,
     searchError: null,
-    isCreatingSong: false,
+    songsBeingCreated: [],
     isAddingEntries: false,
   } as const;
 
@@ -164,7 +164,7 @@ describe('describeSongPicker', () => {
       rows: [{ song: SONG, pickNumber: 1, positionInSetlist: null }],
       emptyMessageKey: null,
       hasPicks: true,
-      isBusy: false,
+      isAddingPicks: false,
       isAddDisabled: false,
       isServiceUnavailable: false,
     });
@@ -177,15 +177,19 @@ describe('describeSongPicker', () => {
     });
   });
 
-  it.each([{ isCreatingSong: true }, { isAddingEntries: true }])(
-    'waits while a change is on its way: %j',
-    (change) => {
-      expect(describeSongPicker({ ...PICKING, ...change })).toMatchObject({
-        isBusy: true,
-        isAddDisabled: true,
-      });
-    },
-  );
+  it('leaves the picks free while a song is being created, and adds them only after it', () => {
+    expect(describeSongPicker({ ...PICKING, songsBeingCreated: ['3135556'] })).toMatchObject({
+      isAddingPicks: false,
+      isAddDisabled: true,
+    });
+  });
+
+  it('holds the picks while they are being added', () => {
+    expect(describeSongPicker({ ...PICKING, isAddingEntries: true })).toMatchObject({
+      isAddingPicks: true,
+      isAddDisabled: true,
+    });
+  });
 
   it('explains an empty list only once the songs are read', () => {
     const empty = { ...PICKING, songs: [], pickedSongIds: [] };

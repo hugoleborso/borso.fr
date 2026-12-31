@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import { getCurrentTime } from '../../clock-store';
 import { selectScheduleRefetchIntervalMs } from '../../components/organisms/shotgun-card.core';
 import { api, readApiError } from '../api';

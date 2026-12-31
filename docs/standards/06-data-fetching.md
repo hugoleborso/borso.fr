@@ -233,17 +233,31 @@ predates the suffix and has not been renamed.
 
 ## A screen reads the send of what it shows
 
-`isPending`, `error` and `variables` of a mutation speak of its last send,
-whatever it was about. A row, a card or a question that shows one subject
-among several reads the sends of that subject from the library's cache.
+One tab sends for several subjects at once, and the API takes them in parallel.
+The library's `isPending`, `error` and `variables` speak of the last send alone,
+whatever it was about.
 
-- The mutation declares a `mutationKey`. A hook beside it calls
-  `useMutationState` with that key and answers for one subject, as
-  `useRunnersBeingPunched` does for a list and `useSendOf` for a question.
-- In Last Loop Lepin the mutation of a list returns a `RowSend`, which leaves
-  out `isPending` and `error`, so a read with no subject does not compile. It
-  leaves through `sendAbout`, which asks for the name of the subject and writes
-  the refusal under it (`scripts/blueprint.sh show utils-named-send`).
+- Every site imports `useMutation` from `@borso/shared/query-cache/row-mutation`,
+  and the linter refuses the one of the library. When the variables name a row,
+  by a bare string, an `id`, a `slug`, a `path` or a field that ends in `Id` or
+  `Slug`, the type has no `isPending`. The row asks for its own wait with
+  `isPendingFor({ slug: row.slug })`, and it reads every send of that hook in flight.
+- `isPendingFor` takes every field that names the row, so what several rows share
+  does not compile alone: a punch asks for `editionSlug` and `runnerSlug`. A field
+  that may be empty names no row, and is left out.
+- A component that shows the sends of another asks `useSendsInFlight` with their
+  `mutationKey`, as `useSendsOfPunches` does.
+- `borso/row-waits-for-itself` refuses, inside a `.map`, a `disabled` that reads
+  nothing of the row, alone or on one side of a `||`. It refuses the same of any
+  attribute whose value comes from `isPending` or `isPendingFor`. It covers what
+  the types cannot name, such as a row known by its number alone, or a wait handed
+  down by a parent. The fields of one form that leaves whole say so on the line.
+- A form that creates its record asks its own `isSubmitting`, or the identifier it sent.
+- `borso/no-hand-kept-wait` refuses a state filled when a send leaves and emptied
+  by its answer. It holds one send, as `isPending` does.
+- In Last Loop Lepin a send leaves through `sendAbout`, which asks for the name
+  of the subject and writes the refusal under it
+  (`scripts/blueprint.sh show utils-named-send`).
 - An answer that carries a whole list changes its own subject in the cached
   one, as `useToggleFollow` does. Two answers can arrive in the other order.
 - A failure is matched on the object that was sent, never on its text. The
@@ -253,6 +267,8 @@ among several reads the sends of that subject from the library's cache.
   `TeamPanel` keys its sheet, and reads its mutation directly.
 - A form shows a failure while its fields still hold what was sent, as
   `isProposalTyped` tells.
+- A list that loses the row just pressed moves another one under the finger.
+  `PunchPanel` keeps the row at its place, held, until another filter is chosen.
 - `keepPreviousData` shows the answer to the question before, so a list of
   results goes without it.
 

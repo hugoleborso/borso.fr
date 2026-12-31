@@ -2,7 +2,8 @@
 
 import { NOTIFICATION_CATEGORIES } from '@domain/notification-category.core';
 import { useLiveQuery } from '@tanstack/react-db';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import { useMemo } from 'react';
 import { ApiError, api } from '../api.client';
 import { useBandChange } from '../band/band-change.hook';

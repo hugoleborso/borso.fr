@@ -1,4 +1,3 @@
-import type { RowSend } from '../../lib/row-send.types';
 import type { AdminErrorMessage, Refusal, SendSubject } from './admin-errors.core';
 import {
   buildRefusal,
@@ -15,8 +14,12 @@ export type ReportFailure = (
     | ((shown: AdminErrorMessage | null) => AdminErrorMessage | null),
 ) => void;
 
+export interface SendOf<Variables> {
+  readonly mutateAsync: (variables: Variables) => Promise<unknown>;
+}
+
 export interface SendAbout<Variables> {
-  readonly send: RowSend<Variables>;
+  readonly send: SendOf<Variables>;
   readonly variables: Variables;
   readonly about: SendSubject;
   readonly selectReason?: SelectReason;
@@ -28,7 +31,7 @@ export interface SendAbout<Variables> {
  * @Blueprint utils-named-send
  * @BlueprintName Named Send
  * @BlueprintUsage Use for every write a screen can send for several rows, so its refusal says which row it is about.
- * @BlueprintDescription Takes the `RowSend`, its variables and its subject, and is the one place that turns a refusal into a message. The subject is a required field, so a send without one does not compile. It holds the name the screen says and the fact the send writes, because two rows can share a name and one runner has several facts. A new send takes off the refusal of its own fact and every final one. A refusal that asks to try again stays until its fact is sent again.
+ * @BlueprintDescription Takes the mutation, its variables and its subject, and is the one place that turns a refusal into a message. The subject is a required field, so a send without one does not compile. It holds the name the screen says and the fact the send writes, because two rows can share a name and one runner has several facts. A new send takes off the refusal of its own fact and every final one. A refusal that asks to try again stays until its fact is sent again.
  */
 export function sendAbout<Variables>(
   reportFailure: ReportFailure,

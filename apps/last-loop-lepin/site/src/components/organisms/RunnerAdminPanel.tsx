@@ -5,7 +5,7 @@ import {
   PHOTO_CONTENT_TYPES,
 } from '@domain/runner-limits.core';
 import { buildRunnerSlug } from '@domain/runner-slug.core';
-import { useForm } from '@tanstack/react-form';
+import { useForm, useSelector } from '@tanstack/react-form';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatBibLabel } from '../../lib/formatters.utils';
@@ -83,12 +83,12 @@ export function RunnerAdminPanel({ edition, onFailureChange }: RunnerAdminPanelP
     },
   });
 
+  const isSending = useSelector(form.store, (state) => state.isSubmitting);
   const runners = roster.data?.runners ?? [];
   const panel = describeRunnerPanel({
     tab,
     runnerCount: roster.data?.runners.length ?? null,
-    isCreating: createRunner.isPending,
-    isUploading: photoUpload.isPending,
+    isSending,
   });
   const bodyByState: Readonly<Record<RunnerPanelBody, ReactNode>> = {
     add: (

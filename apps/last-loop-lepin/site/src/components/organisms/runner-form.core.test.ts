@@ -93,7 +93,7 @@ describe('readPhotoContentType', () => {
 });
 
 describe('describeRunnerPanel', () => {
-  const FACTS = { tab: 'list', runnerCount: 2, isCreating: false, isUploading: false } as const;
+  const FACTS = { tab: 'list', runnerCount: 2, isSending: false } as const;
 
   it.each([
     { tab: 'add', runnerCount: null, body: 'add' },
@@ -104,13 +104,12 @@ describe('describeRunnerPanel', () => {
     expect(describeRunnerPanel({ ...FACTS, ...facts }).body).toBe(body);
   });
 
-  it('holds the button while the photo or the runner is leaving', () => {
+  it('holds the button while the form is being sent', () => {
     const sending = { isSending: true, submitKey: 'admin.runners.sending' };
     expect(describeRunnerPanel(FACTS)).toMatchObject({
       isSending: false,
       submitKey: 'admin.runners.add',
     });
-    expect(describeRunnerPanel({ ...FACTS, isCreating: true })).toMatchObject(sending);
-    expect(describeRunnerPanel({ ...FACTS, isUploading: true })).toMatchObject(sending);
+    expect(describeRunnerPanel({ ...FACTS, isSending: true })).toMatchObject(sending);
   });
 });

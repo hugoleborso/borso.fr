@@ -188,6 +188,7 @@ export function TakeSheet({ take, songTitle, onClose }: TakeSheetProps): JSX.Ele
                     {/* eslint-disable-next-line borso/no-raw-interactive-element -- an invisible tap area laid over the waveform at the comment's moment; the waveform draws the mark, and a Button's icon and fill would hide it */}
                     <button
                       type="button"
+                      // eslint-disable-next-line borso/row-waits-for-itself -- no send is read here, and every mark plays the same recording
                       disabled={!isPlayable}
                       className="absolute top-0 h-11 w-11 -ml-5.5 p-0 bg-transparent border-0 cursor-pointer pointer-events-auto disabled:cursor-not-allowed"
                       style={{ left: `${mark.offsetInReachPercent}%` }}

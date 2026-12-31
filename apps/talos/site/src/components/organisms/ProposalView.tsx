@@ -14,7 +14,7 @@ import {
   useCancelProposalDecision,
   useDecideProposal,
   useProposals,
-  useProposalsBeingWritten,
+  useSendsOfProposals,
 } from '../../lib/queries/proposals.queries';
 import { PendingProposal } from './PendingProposal';
 import {
@@ -38,7 +38,7 @@ export function ProposalView({ slug }: ProposalViewProps): JSX.Element {
   const [today] = useState(() => toIsoDay(new Date()));
   const [wasTouchedHere, setWasTouchedHere] = useState(false);
   const proposal = findProposal(proposals.data ?? [], slug);
-  const isWriting = useProposalsBeingWritten().has(slug);
+  const isWriting = useSendsOfProposals().isPendingFor({ slug });
   if (proposals.data === undefined) {
     return (
       <>

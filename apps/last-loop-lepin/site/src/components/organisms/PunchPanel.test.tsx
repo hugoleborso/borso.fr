@@ -187,6 +187,8 @@ describe('PunchPanel', () => {
     );
     await user.click(screen.getByRole('button', { name: /Alice/ }));
     expect(registerPunch).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: /Alice/ }).dataset.tone).toBe('punched');
+    await user.click(screen.getByRole('button', { name: 'To punch · 0' }));
     expect(screen.queryByRole('button', { name: /Alice/ })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Punched · 1' }));
     expect(screen.getByRole('button', { name: /Alice/ }).dataset.tone).toBe('punched');

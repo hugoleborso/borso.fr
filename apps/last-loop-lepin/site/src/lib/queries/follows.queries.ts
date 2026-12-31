@@ -1,16 +1,10 @@
 import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
-import {
-  type Mutation,
-  useMutation,
-  useMutationState,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useSendsInFlight } from '@borso/shared/query-cache/row-mutation';
 import { api, readApiError } from '../api';
 import { readStoredDeviceId } from '../device-id.utils';
 import { applyFollowChange, type FollowChange } from './followed-runners.core';
 import { readDeviceId } from './push.queries';
-import type { RowSend } from '../row-send.types';
 
 const NO_FOLLOWED_RUNNERS: { readonly runnerSlugs: readonly string[] } = { runnerSlugs: [] };
 
@@ -52,16 +46,12 @@ export function useFollowedRunners(editionSlug: string) {
   });
 }
 
-export function useRunnersBeingFollowed(editionSlug: string): ReadonlySet<string | undefined> {
-  const runnerSlugs = useMutationState({
-    filters: { mutationKey: followKeys.change(editionSlug), status: 'pending' },
-    select: ({ state }: Mutation<unknown, Error, FollowChange>) => state.variables?.runnerSlug,
-  });
-  return new Set(runnerSlugs);
+export function useSendsOfFollows(editionSlug: string) {
+  return useSendsInFlight<FollowChange>(followKeys.change(editionSlug));
 }
 
 // @FollowsBlueprint query-pessimistic-mutation
-export function useToggleFollow(editionSlug: string): RowSend<FollowChange> {
+export function useToggleFollow(editionSlug: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: followKeys.change(editionSlug),

@@ -28,7 +28,7 @@ export interface GearChecklistSectionsProps {
   readonly checklist: GearChecklist;
   readonly members: readonly ListedMember[];
   readonly signedInMemberId: string | null;
-  readonly isCopying: boolean;
+  readonly isCopying: (fromSessionId: string) => boolean;
   readonly onCopy: (fromSessionId: string) => void;
   readonly onHoldingChange: (itemId: string, holding: GearHolding) => void;
   readonly onOpenSheet: (item: GearItemRecord) => void;
@@ -107,7 +107,7 @@ export function GearChecklistSections({
               <Button
                 variant="secondary"
                 icon="copy"
-                disabled={isCopying}
+                disabled={isCopying(copySource.sessionId)}
                 onClick={() => onCopy(copySource.sessionId)}
               >
                 {t('gear.copy', {
@@ -140,6 +140,7 @@ export function GearChecklistSections({
                       <ListRow
                         isChevronShown={false}
                         aria-label={t('gear.cycle', { label: item.label })}
+                        // eslint-disable-next-line borso/row-waits-for-itself -- no send is read here, and nobody holds an item before signing in
                         disabled={signedInMemberId === null}
                         onClick={() => {
                           if (signedInMemberId !== null)

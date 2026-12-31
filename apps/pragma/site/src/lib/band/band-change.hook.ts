@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import type { BandChange } from './change-waiter.utils';
 
 // @FollowsBlueprint hook-stateless-callback

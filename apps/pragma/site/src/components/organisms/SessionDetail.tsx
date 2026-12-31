@@ -94,6 +94,7 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
   const updateSession = useUpdateSession();
   const createSetlist = useCreateSetlist();
   const identifyCreation = useIdentifyCreation();
+  const [newSetlistId, setNewSetlistId] = useState('');
   const songsQuery = useSongsList();
   const nowEpochMs = useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime);
   const [editedSession, setEditedSession] = useState<SessionRecord | null>(null);
@@ -180,6 +181,7 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
   const sessionLabel = labelOf(session);
   const addSongsToNewSetlist = (): void => {
     const setlist = identifyCreation({ name: sessionLabel, sessionId: session.id });
+    setNewSetlistId(setlist.id);
     followSaving(createSetlist.mutateAsync(setlist), {
       onSaved: () => setPickingInto({ id: setlist.id, name: setlist.name }),
       onError: () => undefined,
@@ -306,7 +308,7 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
       ) : null}
       <SessionPrimaryActions
         pills={pills}
-        isAddingSetlist={createSetlist.isPending}
+        isAddingSetlist={createSetlist.isPendingFor({ id: newSetlistId })}
         onAddSetlist={addSongsToNewSetlist}
         onAddAnotherSetlist={() => setSetlistChooser('add')}
         onChooseSongs={() => setIsChoosingSongs(true)}

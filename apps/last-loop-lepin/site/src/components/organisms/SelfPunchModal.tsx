@@ -5,7 +5,6 @@ import { useSignedInAccount } from '../../lib/queries/auth';
 import type { SelfPunchVariables } from '../../lib/queries/punches';
 import { useMyRegistration } from '../../lib/queries/registration.queries';
 import type { RankedRunnerDto, TeamMemberDto } from '../../lib/race.types';
-import type { RowSend } from '../../lib/row-send.types';
 import type { LiveAction } from './live-failure.core';
 import {
   initialSelfPunchState,
@@ -15,7 +14,7 @@ import {
   selectPunchFailureKey,
   type SelfPunchState,
 } from './self-punch.core';
-import { type ReportFailure, sendAbout } from './send-about.utils';
+import { type ReportFailure, sendAbout, type SendOf } from './send-about.utils';
 import { SelfPunchBody } from './SelfPunchBodies';
 
 const NO_RELAY_MEMBERS: readonly TeamMemberDto[] = [];
@@ -27,7 +26,7 @@ interface SelfPunchModalProps {
   readonly runner: RankedRunnerDto;
   readonly editionSlug: string;
   readonly loopIndex: number;
-  readonly punch: RowSend<SelfPunchVariables>;
+  readonly punch: SendOf<SelfPunchVariables>;
   readonly onAttempt: (action: LiveAction) => void;
   readonly onRefusalChange: ReportFailure;
   readonly onClose: () => void;

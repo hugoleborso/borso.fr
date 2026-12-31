@@ -12,6 +12,7 @@ import { readStoredRegistration } from '../../lib/registration-token.adapter';
 import {
   buildSignUpPayload,
   EMPTY_SIGN_UP,
+  selectSignUpStatus,
   type SignUpFormValues,
 } from '../../routes/concerts/concert-sign-up.core';
 import { formatTicketDate } from '../../routes/concerts/concert-ticket.core';
@@ -52,7 +53,11 @@ export function ConcertSignUpCard({ concert }: ConcertSignUpCardProps): JSX.Elem
   const [hasLeft, setHasLeft] = useState(false);
   const [isFollowUpOpen, setIsFollowUpOpen] = useState(false);
   const view = describeSignUpCard({
-    status: signUp.status,
+    status: selectSignUpStatus({
+      isLeaving: signUp.isPendingFor({ sessionId: concert.sessionId }),
+      error: signUp.error,
+      data: signUp.data,
+    }),
     error: signUp.error,
     hasOpened,
     hasLeft,
@@ -161,7 +166,7 @@ export function ConcertSignUpCard({ concert }: ConcertSignUpCardProps): JSX.Elem
           }
         />
       )}
-      {view.isFollowUpShown && signUp.data !== undefined ? (
+      {view.isFollowUpShown && signUp.data !== undefined && signUp.variables !== undefined ? (
         <RegistrationFollowUpSheet
           registration={signUp.data}
           firstName={signUp.variables.firstName}

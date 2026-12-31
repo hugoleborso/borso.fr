@@ -6,7 +6,7 @@ import { selectLabel } from '../../lib/label.utils';
 import { listPresent } from '../../lib/optional.utils';
 import {
   useCorrectPunch,
-  usePunchesBeingCancelled,
+  useSendsOfCancellations,
   useRunnerPunches,
   useVoidPunch,
 } from '../../lib/queries/punches';
@@ -23,6 +23,7 @@ import { TimeOfDayField } from '../molecules/TimeOfDayField';
 import {
   buildCorrectedFinishedAt,
   countRunnerLoopFinishes,
+  isCorrectionHeldBack,
   selectPunchTone,
   selectToggledRunner,
 } from './correction-panel.core';
@@ -69,12 +70,13 @@ function PunchTimeField({
   const correctPunch = useCorrectPunch();
   const [timeOfDay, setTimeOfDay] = useState(() => formatHourMinute(new Date(finishedAt)));
   const correctedFinishedAt = buildCorrectedFinishedAt(finishedAt, timeOfDay);
+  const target = { punchId, editionSlug, runnerSlug: runner.slug };
 
   function saveCorrection(): void {
     for (const corrected of listPresent(correctedFinishedAt)) {
       sendAbout(onFailureChange, {
         send: correctPunch,
-        variables: { punchId, editionSlug, runnerSlug: runner.slug, finishedAt: corrected },
+        variables: { ...target, finishedAt: corrected },
         about: { fact: `punch:${punchId}`, name: runner.displayName },
         onSent: () => {
           recordAnalyticsEvent('correction_applied', { editionSlug, punchId });
@@ -93,7 +95,7 @@ function PunchTimeField({
       <Button
         size="small"
         onClick={saveCorrection}
-        disabled={correctPunch.isPending || correctedFinishedAt === null}
+        disabled={isCorrectionHeldBack(correctPunch.isPendingFor(target), correctedFinishedAt)}
       >
         {t('admin.corrections.correct-action')}
       </Button>
@@ -112,8 +114,10 @@ function RunnerPunches({
   const { t } = useTranslation();
   const punches = useRunnerPunches(editionSlug, runner.slug, isOpen);
   const voidPunch = useVoidPunch();
-  const punchesBeingCancelled = usePunchesBeingCancelled();
-  const rows = (punches.data?.punches ?? []).filter(({ id }) => !punchesBeingCancelled.has(id));
+  const cancellations = useSendsOfCancellations();
+  const rows = (punches.data?.punches ?? []).filter(
+    ({ id }) => !cancellations.isPendingFor({ punchId: id, editionSlug, runnerSlug: runner.slug }),
+  );
 
   function cancelPunch(punchId: string): void {
     sendAbout(onFailureChange, {

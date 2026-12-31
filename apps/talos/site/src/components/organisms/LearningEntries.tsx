@@ -9,7 +9,7 @@ import { DISPLAY_LOCALE, formatShortDay } from '../../lib/calendar-day.utils';
 import {
   useCancelProposalDecision,
   useDecideProposal,
-  useProposalsBeingWritten,
+  useSendsOfProposals,
 } from '../../lib/queries/proposals.queries';
 import {
   LEARNING_SHEET_ACTIONS,
@@ -40,7 +40,7 @@ export function LearningEntries({
   const [openSlug, setOpenSlug] = useState<string | null>(null);
   const decideProposal = useDecideProposal();
   const cancelDecision = useCancelProposalDecision();
-  const slugsBeingWritten = useProposalsBeingWritten();
+  const writes = useSendsOfProposals();
   const opened = openSlug === null ? null : findProposal(learnings, openSlug);
   const closeSheet = (): void => setOpenSlug(null);
   const decide = (slug: string, decision: ProposalDecision): void => {
@@ -87,7 +87,7 @@ export function LearningEntries({
         <LearningSheet
           learning={opened}
           isUndecided={isProposalPending(opened, today)}
-          isWriting={slugsBeingWritten.has(opened.slug)}
+          isWriting={writes.isPendingFor({ slug: opened.slug })}
           onDecide={(payload) => {
             decideProposal.mutate({ slug: opened.slug, ...payload });
             closeSheet();

@@ -1,6 +1,7 @@
 /** @Feature setlists */
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, readErrorBody } from '../api.client';
 import { bandListKey } from '../band/band-lists.core';

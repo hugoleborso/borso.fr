@@ -82,6 +82,7 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
   const sessionsQuery = useSessionsList();
   const saveSongs = useSavePracticeSongs();
   const { id } = useNewRecordId();
+  const isSaving = saveSongs.isPendingFor({ id, practiceId: props.practice.id });
   const [step, setStep] = useState<PracticeSongsStep>('sources');
   const [query, setQuery] = useState('');
   const { songIds: practiceSongIds, songsById, entriesBySetlistId } = props.practiceSongs;
@@ -257,7 +258,7 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
           variant="primary"
           icon="check"
           size="lg"
-          disabled={isSubmitDisabled(songsOutcome === 'read', saveSongs.isPending)}
+          disabled={isSubmitDisabled(songsOutcome === 'read', isSaving)}
           onClick={save}
         >
           {t('sessions.practiceSongs.save')}
@@ -282,7 +283,8 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
                   />
                 }
                 isChecked={tickedSongIds.includes(songId)}
-                isDisabled={saveSongs.isPending}
+                // eslint-disable-next-line borso/row-waits-for-itself -- the ticks are the fields of one form, and the whole form is leaving
+                isDisabled={isSaving}
                 onToggle={() => setTicks((current) => toggleTick(practiceSongIds, current, songId))}
               />
             </li>

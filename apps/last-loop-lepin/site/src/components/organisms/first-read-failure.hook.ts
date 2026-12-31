@@ -39,6 +39,7 @@ export function useFirstReadFailure(route: PageFacts['route']): FirstReadFailure
   const sentenceKey = useSyncExternalStore(subscribe, readSentenceKey, readSentenceKey);
 
   async function readUnreadAgain(): Promise<void> {
+    // eslint-disable-next-line borso/no-hand-kept-wait -- one button reads the whole page again, and no row sends it
     setIsReadingAgain(true);
     await queryClient.refetchQueries({ type: 'active', predicate: ({ state }) => !hasRead(state) });
     setIsReadingAgain(false);

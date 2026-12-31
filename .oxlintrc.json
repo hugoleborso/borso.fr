@@ -578,6 +578,8 @@
         "borso/no-dynamic-translation-keys": "error",
         "borso/no-discarded-await-before-navigation": "error",
         "borso/no-default-on-unread-data": "error",
+        "borso/no-hand-kept-wait": "error",
+        "borso/row-waits-for-itself": "error",
         "borso/no-refetch-of-optimistically-written-query": "error",
         "borso/no-request-fan-out-in-site": "error",
         "borso/optimistic-mutation-declares-scope": "error",
@@ -688,6 +690,18 @@
         "no-restricted-imports": [
           "error",
           {
+            "paths": [
+              {
+                "name": "@tanstack/react-query",
+                "importNames": [
+                  "useMutation",
+                  "useMutationState",
+                  "useIsMutating",
+                  "MutationObserver"
+                ],
+                "message": "One screen sends for several rows at once, and this answers for the last send or for all of them. Import useMutation or useSendsInFlight from @borso/shared/query-cache/row-mutation, and ask isPendingFor the row. See docs/standards/06-data-fetching.md."
+              }
+            ],
             "patterns": [
               {
                 "group": ["pg", "postgres", "drizzle-orm/*", "@aws-sdk/client-dsql"],
@@ -704,6 +718,18 @@
         "no-restricted-imports": [
           "error",
           {
+            "paths": [
+              {
+                "name": "@tanstack/react-query",
+                "importNames": [
+                  "useMutation",
+                  "useMutationState",
+                  "useIsMutating",
+                  "MutationObserver"
+                ],
+                "message": "One screen sends for several rows at once, and this answers for the last send or for all of them. Import useMutation or useSendsInFlight from @borso/shared/query-cache/row-mutation, and ask isPendingFor the row. See docs/standards/06-data-fetching.md."
+              }
+            ],
             "patterns": [
               {
                 "group": ["pg", "postgres", "drizzle-orm/*", "@aws-sdk/client-dsql"],
@@ -725,6 +751,18 @@
         "no-restricted-imports": [
           "error",
           {
+            "paths": [
+              {
+                "name": "@tanstack/react-query",
+                "importNames": [
+                  "useMutation",
+                  "useMutationState",
+                  "useIsMutating",
+                  "MutationObserver"
+                ],
+                "message": "One screen sends for several rows at once, and this answers for the last send or for all of them. Import useMutation or useSendsInFlight from @borso/shared/query-cache/row-mutation, and ask isPendingFor the row. See docs/standards/06-data-fetching.md."
+              }
+            ],
             "patterns": [
               {
                 "group": ["pg", "postgres", "drizzle-orm/*", "@aws-sdk/client-dsql"],

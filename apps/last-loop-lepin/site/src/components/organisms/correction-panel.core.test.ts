@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildCorrectedFinishedAt,
   countRunnerLoopFinishes,
+  isCorrectionHeldBack,
   selectPunchTone,
   selectToggledRunner,
 } from './correction-panel.core';
@@ -56,5 +57,15 @@ describe('countRunnerLoopFinishes', () => {
     const loopFinishes = [{ runnerSlug: 'alice' }, { runnerSlug: 'bob' }, { runnerSlug: 'alice' }];
     expect(countRunnerLoopFinishes(loopFinishes, 'alice')).toBe(2);
     expect(countRunnerLoopFinishes(loopFinishes, 'carol')).toBe(0);
+  });
+});
+
+describe('isCorrectionHeldBack', () => {
+  it.each([
+    [false, '2026-06-13T05:10:00.000Z', false],
+    [true, '2026-06-13T05:10:00.000Z', true],
+    [false, null, true],
+  ])('with a send leaving %s and the time %s, answers %s', (isSending, corrected, answer) => {
+    expect(isCorrectionHeldBack(isSending, corrected)).toBe(answer);
   });
 });

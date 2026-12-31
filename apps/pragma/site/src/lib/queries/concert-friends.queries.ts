@@ -2,7 +2,9 @@
 
 import { PRAGMA_REQUEST_HEADERS } from '@domain/request-headers.core';
 import { useLiveQuery } from '@tanstack/react-db';
-import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+// eslint-disable-next-line no-restricted-imports -- a removal that fails puts the whole list back
+import { useIsMutating, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import { useMemo } from 'react';
 import { z } from 'zod';
 import { ApiError, api, readErrorBody } from '../api.client';

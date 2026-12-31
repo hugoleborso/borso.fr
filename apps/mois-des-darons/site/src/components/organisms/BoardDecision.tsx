@@ -25,7 +25,7 @@ export function BoardDecision({ boardId, versionId, onFailure, onDecided }: Boar
     <ActionBar>
       <Button
         variant="quiet"
-        disabled={decision.isPending}
+        disabled={decision.isPendingFor({ versionId })}
         onClick={() => {
           decide(false);
         }}
@@ -34,7 +34,7 @@ export function BoardDecision({ boardId, versionId, onFailure, onDecided }: Boar
         {t('boards.refuse')}
       </Button>
       <Button
-        disabled={decision.isPending}
+        disabled={decision.isPendingFor({ versionId })}
         onClick={() => {
           decide(true);
         }}

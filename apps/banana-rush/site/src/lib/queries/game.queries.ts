@@ -1,11 +1,7 @@
 /** @Feature game */
 
-import {
-  useMutation,
-  type UseMutationOptions,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { type UseMutationOptions, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import { api } from '../api.client';
 import { ApiError, readFailureCode } from '@borso/shared/http/api-failure';
 import type { BroadcastGame } from '../game-broadcast.core';

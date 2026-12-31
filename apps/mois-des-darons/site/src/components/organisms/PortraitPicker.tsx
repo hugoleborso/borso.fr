@@ -28,7 +28,7 @@ export function PortraitPicker({ member, isFrozen }: PortraitPickerProps) {
       { file, purpose: 'portrait' },
       {
         onSuccess: ({ objectKey }) => {
-          changePortrait.mutate(objectKey);
+          changePortrait.mutate({ objectKey });
         },
       },
     );

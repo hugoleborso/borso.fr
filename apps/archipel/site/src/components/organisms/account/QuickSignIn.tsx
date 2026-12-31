@@ -37,7 +37,7 @@ export function QuickSignIn({ isLatestTried, onTry, onSignedIn }: QuickSignInPro
           onCredential={(idToken) => {
             onTry();
             passkey.reset();
-            google.mutate(idToken, { onSuccess: onSignedIn });
+            google.mutate({ idToken }, { onSuccess: onSignedIn });
           }}
         />
       )}

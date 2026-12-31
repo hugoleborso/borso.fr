@@ -1,13 +1,9 @@
 /** @Feature tasks */
 
 import type { TaskLimit, Vote } from '@domain/competition.types';
-import {
-  type Mutation,
-  useMutation,
-  useMutationState,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+// eslint-disable-next-line no-restricted-imports -- useSendOf finds the one proposal it is handed, by its object, and reads its failure
+import { type Mutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import type { InferRequestType, InferResponseType } from 'hono/client';
 import { api, refuseUnlessAccepted } from '../api.client';
 import { closeMissing } from '../navigation.store';

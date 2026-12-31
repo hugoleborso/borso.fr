@@ -21,7 +21,7 @@ export interface DraftActions {
   readonly copy: (body: string) => void;
   readonly markSent: (slug: string) => void;
   readonly abandon: (slug: string) => void;
-  readonly isWriting: boolean;
+  readonly isWriting: (slug: string) => boolean;
   readonly selectSheetActions: (draft: DraftActionTarget) => ActionSheetAction[];
 }
 
@@ -55,5 +55,11 @@ export function useDraftActions(): DraftActions {
       onSelect: intents[intent],
     }));
   };
-  return { copy, markSent, abandon, isWriting: changeStatus.isPending, selectSheetActions };
+  return {
+    copy,
+    markSent,
+    abandon,
+    isWriting: (slug) => changeStatus.isPendingFor({ slug }),
+    selectSheetActions,
+  };
 }

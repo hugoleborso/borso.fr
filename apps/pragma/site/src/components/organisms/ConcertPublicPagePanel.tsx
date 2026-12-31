@@ -171,7 +171,7 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
     posterUrl,
     fileRefusal,
     sendError: sendPoster.error,
-    isSending: sendPoster.isPending,
+    isSending: sendPoster.isPendingFor({ sessionId }),
     isOnline,
   });
 
@@ -247,7 +247,7 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
                     icon="trash"
                     variant="quiet"
                     className="w-full border border-rule text-danger"
-                    disabled={sendPoster.isPending}
+                    disabled={sendPoster.isPendingFor({ sessionId })}
                     onClick={() => setIsConfirmingPosterRemoval(true)}
                   >
                     {t('sessions.posterRemove')}

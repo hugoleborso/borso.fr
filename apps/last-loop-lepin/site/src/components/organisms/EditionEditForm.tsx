@@ -111,9 +111,9 @@ export function EditionEditForm({ edition, onFailureChange }: EditionEditFormPro
 
   const actions = describeEditionActions({
     isAnyBeingWritten: useIsEditionBeingWritten(),
-    isSaving: replaceEdition.isPending,
-    isStarting: transition.isPending,
-    isDeleting: deleteEdition.isPending,
+    isSaving: replaceEdition.isPendingFor({ slug: edition.slug }),
+    isStarting: transition.isPendingFor({ slug: edition.slug }),
+    isDeleting: deleteEdition.isPendingFor({ slug: edition.slug }),
   });
 
   return (

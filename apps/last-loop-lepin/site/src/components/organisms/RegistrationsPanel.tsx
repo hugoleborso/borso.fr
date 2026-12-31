@@ -9,7 +9,7 @@ import {
   type AdminRegistrationAction,
   useAdminRegistrationAction,
   useAdminRegistrations,
-  useRequestsBeingActedOn,
+  useSendsOfAdminActions,
 } from '../../lib/queries/registration.queries';
 import type { AdminRegistrationRowDto, RaceEditionDto } from '../../lib/race.types';
 import { Button } from '../atoms/Button';
@@ -67,7 +67,7 @@ export function RegistrationsPanel({
   const markWithdrawn = useAdminRegistrationAction(edition.slug, 'withdrawn');
   const [view, setView] = useState<'list' | 'password'>('list');
   const [resettingRequestId, setResettingRequestId] = useState<string | null>(null);
-  const requestsBeingActedOn = useRequestsBeingActedOn();
+  const sentActions = useSendsOfAdminActions();
   const mutationByAction = { paid: markPaid, refunded: markRefunded, withdrawn: markWithdrawn };
   const rows = registrations.data?.registrations ?? EMPTY_ROWS;
   const counts = countRegistrations(rows);
@@ -230,7 +230,7 @@ export function RegistrationsPanel({
                           key={action}
                           size="small"
                           variant={selectActionVariant(action)}
-                          disabled={requestsBeingActedOn.has(row.requestId)}
+                          disabled={sentActions.isPendingFor({ requestId: row.requestId })}
                           onClick={() => {
                             runAction(action, row);
                           }}

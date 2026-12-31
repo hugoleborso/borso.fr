@@ -1,7 +1,8 @@
 /** @Feature auth */
 
 import { useLiveQuery } from '@tanstack/react-db';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import type { InferRequestType } from 'hono/client';
 import { ApiError, api } from '../api.client';
 import { useBandChange } from '../band/band-change.hook';

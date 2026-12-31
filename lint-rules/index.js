@@ -57,6 +57,8 @@ import testFileHasSiblingSource from './test-file-has-sibling-source.js';
 import verbPromisesMatchReturnType from './verb-promises-match-return-type.js';
 import apiSliceAddsWideEventFields from './api-slice-adds-wide-event-fields.js';
 import entrypointRunsInWideEvent from './entrypoint-runs-in-wide-event.js';
+import noHandKeptWait from './no-hand-kept-wait.js';
+import rowWaitsForItself from './row-waits-for-itself.js';
 import siteTestListsSourcesAsModules from './site-test-lists-sources-as-modules.js';
 
 export const borsoPlugin = {
@@ -95,6 +97,8 @@ export const borsoPlugin = {
     'no-scroll-container-on-main': noScrollContainerOnMain,
     'no-french-identifiers': noFrenchIdentifiers,
     'no-hidden-role-query': noHiddenRoleQuery,
+    'no-hand-kept-wait': noHandKeptWait,
+    'row-waits-for-itself': rowWaitsForItself,
     'site-test-lists-sources-as-modules': siteTestListsSourcesAsModules,
     'no-horizontal-folders-in-api': noHorizontalFoldersInApi,
     'no-impure-calls-in-core-files': noImpureCallsInCoreFiles,

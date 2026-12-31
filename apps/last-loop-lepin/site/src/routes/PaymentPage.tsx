@@ -97,7 +97,7 @@ export function PaymentPage() {
             locale={i18n.language}
             transferDeclaredAt={current.transferDeclaredAt}
             canDeclare={canDeclareTransfer(current)}
-            isDeclaring={declareTransfer.isPending}
+            isDeclaring={declareTransfer.isPendingFor(editionSlug)}
             onDeclare={() => {
               setLatestAction('declare');
               declareTransfer.mutate(editionSlug);
@@ -126,7 +126,7 @@ export function PaymentPage() {
       <PaymentWaiverPanel
         isTicked={hasTickedWaiver}
         onTickedChange={setHasTickedWaiver}
-        isSigning={acceptWaiver.isPending}
+        isSigning={acceptWaiver.isPendingFor({ editionSlug })}
         failure={refusalPlace === 'waiver' ? failure : null}
         onSign={() => {
           setLatestAction('sign');
@@ -194,7 +194,7 @@ export function PaymentPage() {
         <PaymentActions
           hasTeam={current.team !== null}
           canWithdraw={canWithdraw(current)}
-          isWithdrawing={withdraw.isPending}
+          isWithdrawing={withdraw.isPendingFor(editionSlug)}
           onWithdraw={withdrawAfterConfirmation}
         />
       </div>

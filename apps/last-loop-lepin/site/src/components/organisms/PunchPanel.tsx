@@ -10,11 +10,10 @@ import {
   useDeletePassage,
   useEditionPassages,
   useRecordPassage,
-  useRunnersPassing,
+  useSendsOfPassages,
 } from '../../lib/queries/passages.queries';
-import { useRegisterPunch, useRunnersBeingPunched, useVoidPunch } from '../../lib/queries/punches';
+import { useRegisterPunch, useSendsOfPunches, useVoidPunch } from '../../lib/queries/punches';
 import type { RaceEditionDto, RankedRunnerDto, RunnerDto, StationDto } from '../../lib/race.types';
-import type { RowSend } from '../../lib/row-send.types';
 import { recordAnalyticsEvent } from '../../observability/sentry';
 import { type FilterChip, FilterChips } from '../atoms/FilterChips';
 import { HeadlineTicket } from '../atoms/HeadlineTicket';
@@ -44,10 +43,11 @@ import {
 } from './punch-panel.core';
 import { PunchModeSwitch } from './PunchModeSwitch';
 import { RaceOverBanner } from './RaceOverBanner';
-import { type ReportFailure, sendAbout } from './send-about.utils';
+import { type ReportFailure, sendAbout, type SendOf } from './send-about.utils';
 import { hasEditionEnded } from './spectator.core';
 
 const EMPTY_STATIONS: readonly StationDto[] = [];
+const NO_SLUG: ReadonlySet<string> = new Set();
 const TILE_CLASS =
   'flex min-h-16 w-full min-w-0 flex-col items-center justify-center gap-0.5 border-2 border-ink px-[3px] py-1 transition-transform duration-150 active:scale-[0.97] disabled:cursor-progress disabled:opacity-60';
 
@@ -70,7 +70,7 @@ interface PunchPanelProps {
  * @Blueprint organism-mutation-panel
  * @BlueprintName Organism Mutation Panel
  * @BlueprintUsage Use for a panel whose controls each fire a mutation and have to look applied before the server answers. Read everything, then let one pure function return the finished view, and only draw it here.
- * @BlueprintDescription Each tile's click handler writes an immutable overlay through `withPendingPunch` and then sends the write through `sendAbout`, whose refusal names the runner, puts the overlay back with `withoutPendingPunch` and reaches the page even once the panel is gone, so the optimistic state is a value rather than an effect watching the request. A tile waits for its own write alone, read from the library's cache with `useMutationState`, because `isPending` of a mutation speaks of its last send whatever runner it was about. The overlay carries the loop it belongs to, so the next loop simply stops matching it and nothing has to clear it. Every fact the panel reads goes to `describePunchPanel`, one pure function that answers the finished view: which tiles show, in which tone, which are held and what the counts say. The markup reads that view and decides nothing.
+ * @BlueprintDescription Each tile's click handler writes an immutable overlay through `withPendingPunch` and then sends the write through `sendAbout`, whose refusal names the runner, puts the overlay back with `withoutPendingPunch` and reaches the page even once the panel is gone, so the optimistic state is a value rather than an effect watching the request. A tile waits for its own write alone, asked with `isPendingFor` and the race and runner it names, because several writes leave together. The tile stays at its place until another filter or place is chosen, so no other runner slides under a second tap. The overlay carries the loop it belongs to, so the next loop simply stops matching it and nothing has to clear it. Every fact the panel reads goes to `describePunchPanel`, one pure function that answers the finished view: which tiles show, in which tone, which are held and what the counts say. The markup reads that view and decides nothing.
  */
 export function PunchPanel({
   edition,
@@ -84,14 +84,15 @@ export function PunchPanel({
   const [overlay, setOverlay] = useState<PunchOverlay>(EMPTY_PUNCH_OVERLAY);
   const [mode, setMode] = useState<PunchMode>('grid');
   const [tileFilter, setTileFilter] = useState<PunchTileFilter>('to-punch');
+  const [slugsKeptInPlace, setSlugsKeptInPlace] = useState<ReadonlySet<string>>(NO_SLUG);
   const [punchPlace, setPunchPlace] = useState<string>(FINISH_PLACE);
   const [lastMark, setLastMark] = useState<LastMark | null>(null);
   const registerPunch = useRegisterPunch();
   const recordPassage = useRecordPassage();
   const voidPunch = useVoidPunch();
   const deletePassage = useDeletePassage();
-  const runnersBeingPunched = useRunnersBeingPunched();
-  const runnersPassing = useRunnersPassing(punchPlace);
+  const punches = useSendsOfPunches();
+  const passagesSent = useSendsOfPassages();
   const settings = usePublicRegistrationSettings(edition.slug);
   const passages = useEditionPassages(edition.slug);
   // eslint-disable-next-line borso/no-default-on-unread-data -- a place not read is not offered, and no sentence says there is none
@@ -102,15 +103,22 @@ export function PunchPanel({
   const clock = projectPunchLoopClock(edition.startsAt, edition.intervalMinutes, now.getTime());
   const loopIndex = clock.currentLoopIndex;
   const station = stations.find((candidate) => candidate.id === punchPlace) ?? null;
+  function isBeingMarked(runnerSlug: string): boolean {
+    const target = { editionSlug: edition.slug, runnerSlug };
+    return station === null
+      ? punches.isPendingFor(target)
+      : passagesSent.isPendingFor({ ...target, stationId: station.id });
+  }
+
   const { tiles, shownTiles, counts, isTicketTight, isNobodyNoteShown } = describePunchPanel({
     ranked,
     clock,
     overlay,
     stationId: station?.id ?? null,
     passages: passages.data?.passages,
-    runnersBeingPunched,
-    runnersPassing,
+    isBeingMarked,
     filter: tileFilter,
+    slugsKeptInPlace,
     isFinishPrompted,
     isFailureShown,
   });
@@ -133,7 +141,7 @@ export function PunchPanel({
   function sendMark<Variables>(
     runner: RunnerDto,
     fact: SendSubject['fact'],
-    send: RowSend<Variables>,
+    send: SendOf<Variables>,
     variables: Variables,
     onSent: (answer: unknown) => void,
   ): void {
@@ -197,7 +205,13 @@ export function PunchPanel({
     }
   }
 
+  function selectTileFilter(next: PunchTileFilter): void {
+    setTileFilter(next);
+    setSlugsKeptInPlace(NO_SLUG);
+  }
+
   function selectPunchPlace(next: string): void {
+    setSlugsKeptInPlace(NO_SLUG);
     setPunchPlace(next);
     setOverlay(EMPTY_PUNCH_OVERLAY);
     setLastMark(null);
@@ -250,7 +264,7 @@ export function PunchPanel({
         <div className="text-ink-3">{t('admin.punch.nobody')}</div>
       </Show>
       <Show when={mode === 'grid'}>
-        <FilterChips chips={tileFilterChips} selected={tileFilter} onSelect={setTileFilter} />
+        <FilterChips chips={tileFilterChips} selected={tileFilter} onSelect={selectTileFilter} />
         <ul
           // eslint-disable-next-line borso/no-vertical-scroll-container -- The bibs are the one list of this screen.
           className="m-0 grid min-h-0 list-none grid-cols-4 content-start gap-1 overflow-y-auto p-0 sm:grid-cols-8 sm:gap-1.5 lg:grid-cols-10"
@@ -267,6 +281,7 @@ export function PunchPanel({
                     runner: describeRunnerForPunch(runner),
                   })}
                   onClick={() => {
+                    setSlugsKeptInPlace((current) => new Set([...current, runner.slug]));
                     markRunner(runner);
                   }}
                   disabled={tile.isHeld}

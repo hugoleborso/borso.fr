@@ -1,14 +1,14 @@
 ---
-date: 2026-12-29
+date: 2026-12-31
 introduced-at: implementation
 detected-at: review
 severity: medium
-related-pr: '#493'
+related-pr: none (the lock came with the first screens of Last Loop in a387b4985, 2026-05-12)
 fix-commits: [self]
-eradication-kind: detection
-eradication-paths: [apps/last-loop-lepin/site/src/lib/row-send.types.ts, apps/last-loop-lepin/site/src/lib/queries/follows.queries.ts, apps/last-loop-lepin/site/src/components/organisms/follow-stars.hook.ts, apps/last-loop-lepin/site/src/routes/follow-stars.test.tsx, apps/last-loop-lepin/site/src/lib/queries/punches.ts, apps/last-loop-lepin/site/src/components/organisms/PunchPanel.tsx, apps/last-loop-lepin/site/src/components/organisms/sends-in-flight.test.tsx, apps/mois-des-darons/site/src/components/organisms/TeamPanel.tsx, apps/mois-des-darons/site/src/lib/queries/tasks.queries.ts, apps/mois-des-darons/site/src/routes/TasksPage.test.tsx, apps/talos/site/src/lib/queries/proposals.queries.ts, apps/talos/site/src/components/organisms/ProposalBoard.test.tsx, apps/talos/site/src/components/organisms/LearningList.test.tsx]
-time-to-detect: 14 days
-tags: [tanstack-query, mutations, react, last-loop-lepin, mois-des-darons, talos, blueprints]
+eradication-kind: check
+eradication-paths: [packages/shared/query-cache/row-mutation.hook.ts, packages/shared/query-cache/row-mutation.core.ts, lint-rules/row-waits-for-itself.js, lint-rules/no-hand-kept-wait.js, .oxlintrc.json]
+time-to-detect: 231 days
+tags: [tanstack-query, mutations, react, last-loop-lepin, mois-des-darons, pragma, talos, blueprints]
 zone: apps/last-loop-lepin/site/src/components/organisms/PunchPanel.tsx
 recurs: none (the-late-answer-that-closed-someone-elses-sheet is about a callback that outlives its form, and here nothing outlives anything)
 ---
@@ -17,11 +17,15 @@ recurs: none (the-late-answer-that-closed-someone-elses-sheet is about a callbac
 
 ## User impact
 
-Every row was measured in a test that holds the answer of the first send. No user reported one.
+The first row was replayed in Chrome at 375 px on the code of `main`, with the
+answer of the server held for 3 seconds. The others were measured in tests that
+hold the answer of the first send. No user reported one: the 173 punches of the
+race of 16 May 2026 came from the runners' own phones.
 
 | | Seen | Expected |
 | --- | --- | --- |
-| A volunteer taps Bruno while Alice is being punched | One punch is sent, and Bruno's tile does nothing | Two punches |
+| A volunteer taps Alice, then Bruno 0.5 seconds later | The five tiles left are grey, one punch is sent, and Bruno is not punched | Two punches, and the other tiles stay free |
+| A member of Pragma attaches a second setlist to a session while the first leaves | Every setlist is greyed | The first alone is |
 | A spectator follows Bruno while Alice's star is being saved | Every star is greyed, and Bruno is not followed | Both are followed |
 | An organiser cancels a punch, or records a runner out | The buttons of every other row are greyed | Only his own row is |
 | The operator opens a learning in Talos while another is being decided | « Accepter » is greyed | It is free |
@@ -34,41 +38,69 @@ Every row was measured in a test that holds the answer of the first send. No use
 ## Causal chain
 
 - Bruno's punch was not sent.
-  - His tile was disabled.
-    - Every tile read one value, `registerPunch.isPending`, true because Alice's punch was on its way.
+  - because his tile was disabled. The six tiles read one value, `isPending`, which does not say which runner is leaving
+
+    ```tsx
+    disabled={isPending}
+    ```
+
+    - because `registerPunch` is one `useMutation` for the six runners, and its `isPending` speaks of its last send alone
 
       ```tsx
       const isPending = registerPunch.isPending || recordPassage.isPending;
       ```
 
-      - `useMutation` answers for its last send. Which runner it was about sits in another field, `variables`, and no type asks to read it.
-        - `PunchPanel` is the blueprint `organism-mutation-panel`, so the next panels were written from a model that reads the wait with no subject.
-- The question of Mois des darons opened with an alert.
-  - It read `proposeTask.error`, which held the refusal of the proposal before.
-    - The line was correct in the form it came from, where the proposal sent is the one on screen. `ba8b07485` reused it for a question about another proposal, inside the same component. The hook is older than the question it now answered for.
+      - because the move to React Query of `fcc8e1c30` carried over the lock the panel already had, `disabled={busy !== null}`, and that lock closes every tile as soon as one runner leaves
+        - because `busy` has room for one runner. Compared to the runner, it frees Bruno, then his tap erases Alice, and her answer frees him while his own send is on its way
 
-- The shotgun form disappeared, and the account page lost its tabs.
-  - They read `isSuccess` as « has been read ». It is false once a refresh fails, while the data is still there.
+          ```tsx
+          const [busy, setBusy] = useState<string | null>(null);
+          ```
+
+          - because its author thought a screen has one send in flight at a time
+
+**Trigger.** Two runners cross the line together. The volunteer taps the first,
+then the second before the answer for the first. The test « punches a second
+runner tapped while the first is being punched » replays it.
+
+The API and React Query were suspected first, and both are cleared. Two punches
+posted together answer 201 and 201, because the claim is a key on the edition,
+the runner and the loop. React Query runs every mutation in parallel unless it
+declares a `scope`, and `useRegisterPunch` declares none.
+
+Two lines beside this one read a state of the library without its subject. The
+question of Mois des darons read `proposeTask.error`, which held the refusal of
+the proposal before. The shotgun form read `isSuccess`, which is false once a
+refresh fails while the data is still there. Both are repaired, and held by the
+tests of the table below.
 
 ## Root cause of occurrence
 
-*Thought the state React Query gives speaks of what is on the screen, actually
-it speaks of the last attempt, a send or a read, whatever it was about.* (Machine)
+*Thought the screen has one send in flight at a time, so one variable holds it
+and can close the whole list, actually a send belongs to its runner, and the
+screen has as many in flight as runners tapped before the first answer.* (Man)
 
-`mutationObserver.ts` of the installed `@tanstack/query-core` 5.108.7 drops the send before when a new one starts:
+The belief is inferred from the code its author wrote, because his session can
+no longer be read. `string | null` and a `setBusy(null)` that checks nobody are
+right with one send alone. Two days later `1d50c4933` keeps
+`disabled={busySlug !== null}` and compares the runner three lines below for the
+label, so he could name the row and still closed the list.
+
+React Query keeps the same single place. `mutationObserver.ts` of the installed
+`@tanstack/query-core` 5.108.7 drops the send before when a new one starts:
 
 ```ts
 this.#currentMutation?.removeObserver(this)
 this.#currentMutation = this.#client.getMutationCache().build(this.#client, this.options)
 ```
 
-In the author's case the last send is the one on screen, so both readings agree.
-
 ## Detection failure causes
 
-- **Typing:** `boolean` and `Error | null` are correct for both readings.
+- **Typing:** `isPending` is a boolean, and `disabled` takes any boolean.
 - **Tests:** they held one send at a time. Those of `PunchPanel` replaced the hook with a constant `isPending: false`, so no test could see the wait.
+- **Visual review of May:** its test race had one runner in race, so no second tile was there to tap.
 - **Review:** it found the shape four times in the findings of December (measured by one reader on 120 rows), and each repair stayed on its own line.
+- **First eradication of this entry:** the type `RowSend` covered the mutations that declared it, in Last Loop Lepin alone.
 
 ## Options
 
@@ -76,47 +108,71 @@ Each reader was run on the real library, with the same sends.
 
 | Option | Seen at | Result |
 | --- | --- | --- |
-| Read the send from the library's cache | [`useMutationState`](https://tanstack.com/query/latest/docs/framework/react/reference/useMutationState) | Right on every case once a failure is matched on the object sent. Matched on its text, it shows the refusal of a form closed before |
-| A shared reader of ours over the last send, with its subject | ours | Wrong with two sends in flight. The first is said to be free while it runs, and its refusal is lost |
-| One component per subject, each with its own mutation | ours, `PunchTimeField` | Right by construction, read and not replayed here. It does not fit the punch keypad, where one button serves every runner |
-| A lint rule refusing a bare `.isPending` or `.error` | ours | Not built. Most reads have one subject, so it would refuse correct code |
-| A row's mutation returns `mutateAsync` alone, through one shared type | ours, `RowSend` | Shipped for the row mutations of Last Loop Lepin. The type has one member and no cast. A bare read no longer compiles, on the line of the defect and on each one below |
+| Ask the library for every send in flight, through one shared hook that wants the whole name of the row | [`useMutationState`](https://tanstack.com/query/latest/docs/framework/react/reference/useMutationState) | Kept. Alice then Bruno sends two punches, a double tap on Alice sends one, and the shared name of a race does not compile |
+| Keep `busy`, and compare the runner | ours, first shape of `PendingProposalList` in Talos | Bruno is sent, then freed by the answer for Alice. A third tap sends him twice |
+| One `useMutation` per tile | ours | The tile of Alice leaves with its list and forgets its send. It does not fit the keypad, where one button serves every runner |
+| No wait, the tile is held once shown as punched | ours, the bib keypad | A punch cancelled on the phone beside leaves Alice held for good |
+| A shared type each mutation declares by hand, `RowSend` | ours | A new mutation that does not declare it passes every gate |
 | Leave as is | | The volunteer's second tap is lost, and the review pays a round for each new case |
 
 ## Countermeasure
 
-Each mutation concerned declares a `mutationKey`, and a hook beside it says which subjects are being written. The rows ask it about themselves. A panel opened on one member after another is keyed by the member. The question of Mois des darons asks about the proposal it holds, so the `reset()` that hid the earlier failure is gone. So is `busySlug`, the copy `DidNotFinishPanel` kept by hand.
+`PunchPanel` asks for each runner whether his own punch is leaving, with the race
+and the runner. The tapped tile stays green at its place until another filter is
+chosen, so no other runner slides under a second tap. Replayed in Chrome on this
+code, the same two taps send two punches, answered 201 and 201, and a double tap
+on Alice sends one.
 
-Each answer to a follow carries the whole list of followed runners. Two answers in the other order would put back the older list, so an answer now changes its own runner alone, and stops a reading of the list that left before it.
+Each answer to a follow carries the whole list of followed runners. Two answers in
+the other order would put back the older list, so an answer changes its own runner
+alone, and stops a reading of the list that left before it.
 
 ## Eradication
 
-Each behaviour has a test that holds two sends, or changes the subject after one. The blueprint shows the reading, and the section « A screen reads the send of what it shows » of `docs/standards/06-data-fetching.md` gives it to the reviewer. In Last Loop Lepin a row mutation returns a `RowSend`, which has no `isPending` and no `error`, so the reading of the defect does not compile. A new mutation that does not declare the type, and the other apps, still pass every gate.
+A site can no longer ask « is something leaving ». Three gates refuse it, in every
+application, at the commit and in CI.
+
+- **The type.** The sites import `useMutation` from `@borso/shared/query-cache/row-mutation`. When the variables name a row, the result has no `isPending` and no `status`. `isPendingFor` wants every field that names the row.
+- **The import.** `useMutation`, `useMutationState`, `useIsMutating` and `MutationObserver` of the library are refused in a site.
+- **The list.** `borso/row-waits-for-itself` refuses a row held by a value that reads nothing of the row. `borso/no-hand-kept-wait` refuses a state filled by a send and emptied by its answer.
+
+A list that waits whole, such as the ticks of one form, says so on its line with a
+reason. `grep -rn "eslint-disable.*row-waits-for-itself" apps/*/site/src` prints them.
 
 **Reference:** the commit adding this file.
 
 ```diff
 -  const isPending = registerPunch.isPending || recordPassage.isPending;
-+  const runnersBeingMarked = station === null ? runnersBeingPunched : runnersPassing;
++  function isBeingMarked(runnerSlug: string): boolean {
++    const target = { editionSlug: edition.slug, runnerSlug };
++    return station === null
++      ? punches.isPendingFor(target)
++      : passagesSent.isPendingFor({ ...target, stationId: station.id });
++  }
 -                  disabled={isPending}
-+                  disabled={runnersBeingMarked.has(runner.slug)}
++                  disabled={tile.isHeld}
 ```
 
-The old line planted back in `PunchPanel.tsx`:
+The line of the defect in a new screen, then the same with the race alone, at `tsc --noEmit`:
 
 ```
-FAIL punches a second runner tapped while the first is being punched
-AssertionError: expected [ 'Alice' ] to deeply equal [ 'Alice', 'Bruno' ]
-```
-
-The same line under `RowSend`, at `tsc --noEmit`:
-
-```
-error TS2339: Property 'isPending' does not exist on type 'RowSend<...>'
+error TS2551: Property 'isPending' does not exist on type 'RowMutation<...>'. Did you mean 'isPendingFor'?
+error TS2741: Property 'runnerSlug' is missing in type '{ editionSlug: string; }'
 ```
 
 | Way | Run | Result |
 | --- | --- | --- |
+| has no shared wait to read when the variables name a row | `packages/shared/query-cache/row-mutation.hook.test.ts`. The line of the defect, `registerPunch.isPending`, in a new screen of any site. `tsc` answers TS2551 | refused |
+| asks for every field that names the row, and for none that may be empty | `packages/shared/query-cache/row-mutation.hook.test.ts`. `registerPunch.isPendingFor({ editionSlug })` on each runner, which passed the types and the linter before. `tsc` answers TS2741, `runnerSlug` is missing | refused |
+| holds each row until its own answer, whichever comes first | `packages/shared/query-cache/row-mutation.hook.test.ts`. Before, the second send makes the first one forgotten | refused |
+| the send of what the rows share | `lint-rules/row-waits-for-itself.test.js`. The same line, planted in a list whose variables name the page alone | refused |
+| a wait handed down by the parent | `lint-rules/row-waits-for-itself.test.js`. `disabled={isBusy}` in a row, with `isBusy` in the props | refused |
+| a wait of any row | `lint-rules/row-waits-for-itself.test.js`. `rows.some((row) => send.isPendingFor(row))` on each row | refused |
+| a shared wait beside a fact of the row | `lint-rules/row-waits-for-itself.test.js`. `disabled={row.isPunched \|\| isBusy}` | refused |
+| a shared wait named again inside the row | `lint-rules/row-waits-for-itself.test.js`. `const isHeld = bids.length > 0` inside the `.map` | refused |
+| the last send under another attribute | `lint-rules/row-waits-for-itself.test.js`. `isLocked={send.isPending}`, for a row known by a bare number | refused |
+| the lock of the punch panel | `lint-rules/no-hand-kept-wait.test.js`. `busy` of 12 May, filled at the tap and emptied by the answer. The other spellings of the same state have their case there | refused |
+| `useMutationState({ filters: { status: 'pending' } }).length > 0` on each row | `oxlint apps/talos/site/src`, planted in a new organism. `no-restricted-imports` and `row-waits-for-itself` refuse it | refused |
 | punches a second runner tapped while the first is being punched | `apps/last-loop-lepin/site/src/components/organisms/sends-in-flight.test.tsx`, planted in `apps/last-loop-lepin/site/src/components/organisms/PunchPanel.tsx`. Before, any punch holds every tile | refused |
 | holds the first runner until his own answer, even once the second is answered | `apps/last-loop-lepin/site/src/components/organisms/sends-in-flight.test.tsx`, planted in `apps/last-loop-lepin/site/src/components/organisms/PunchPanel.tsx`. Before, only the last punch is known, so the first tile is freed early | refused |
 | punches a second bib typed on the keypad while the first is being punched | `apps/last-loop-lepin/site/src/components/organisms/sends-in-flight.test.tsx`, planted in `apps/last-loop-lepin/site/src/components/organisms/BibKeypad.tsx`. Before, any punch holds every bib of the keypad | refused |
@@ -142,7 +198,4 @@ error TS2339: Property 'isPending' does not exist on type 'RowSend<...>'
 | keeps a follow answered before a reading of the list that left first | `apps/last-loop-lepin/site/src/routes/follow-stars.test.tsx`, planted in `apps/last-loop-lepin/site/src/lib/queries/follows.queries.ts`. Before, the older reading takes the follow off the list | refused |
 | says that a follow failed even when another one left after it, until the next try | `apps/last-loop-lepin/site/src/routes/follow-stars.test.tsx`, planted in `apps/last-loop-lepin/site/src/components/organisms/follow-stars.hook.ts`. Before, only the last follow can say that it failed | refused |
 | names every runner whose follow failed | `apps/last-loop-lepin/site/src/routes/follow-stars.test.tsx`. Before, the message named nobody | refused |
-| `registerPunch.isPending \|\| recordPassage.isPending`, the line of the defect, for every tile | `tsc --noEmit` in `apps/last-loop-lepin`, planted in `apps/last-loop-lepin/site/src/components/organisms/PunchPanel.tsx`. TS2339 | refused |
-| A bare `isPending` or `error` of a punch cancelled, a passage deleted, a runner recorded out or caught up, an entry marked paid, a follow | `tsc --noEmit` in `apps/last-loop-lepin`, planted in each panel. TS2339 each time | refused |
 | keeps what a runner has typed in the shotgun form | `apps/last-loop-lepin/site/src/routes/failed-refresh.test.tsx`, planted in `apps/last-loop-lepin/site/src/routes/ShotgunPage.tsx`. Before, a failed refresh emptied the page | refused |
-| A new screen reads `isPending` for a list, from a mutation that does not declare `RowSend` | `oxlint --type-aware apps/last-loop-lepin/site/src/components/organisms/CorrectionPanel.tsx`, on the file before this change | passes |

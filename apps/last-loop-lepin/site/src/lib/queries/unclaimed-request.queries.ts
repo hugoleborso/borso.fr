@@ -1,6 +1,7 @@
 import { MAXIMUM_CLICKS_PER_LOOKUP } from '@domain/registration-limits.core';
 import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import { pickThrottledRetryDelay, shouldRetryThrottledClick } from '../throttled-click.utils';
 import {
   forgetUnclaimedRequest,

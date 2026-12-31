@@ -133,7 +133,7 @@ export function RelayRanking({
                     key="follow"
                     runnerName={team.runner.displayName}
                     isFollowing={isFollowing}
-                    isPending={controls.runnersBeingSaved.has(team.runner.slug)}
+                    isPending={controls.isBeingSaved(team.runner.slug)}
                     onToggle={() => {
                       controls.onToggle(team.runner, isFollowing);
                     }}

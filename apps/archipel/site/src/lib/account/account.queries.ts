@@ -1,6 +1,7 @@
 /** @Feature account */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import { type InferRequestType, type InferResponseType } from 'hono/client';
 import { api, refuseUnlessAccepted } from '../api.client';
 import { saveProfile } from '../device-profile.store';
@@ -91,7 +92,7 @@ export function usePasswordSignIn() {
 export function useGoogleSignIn() {
   const writePlayer = useWritePlayer();
   return useMutation({
-    mutationFn: async (idToken: string) => {
+    mutationFn: async ({ idToken }: { readonly idToken: string }) => {
       const response = await api.api.accounts['sign-in'].google.$post({ json: { idToken } });
       await refuseUnlessAccepted(response);
       return (await response.json()).player;
@@ -136,7 +137,7 @@ export function useAddPasskey() {
 
 export function usePasswordResetRequest() {
   return useMutation({
-    mutationFn: async (email: string) => {
+    mutationFn: async ({ email }: { readonly email: string }) => {
       const response = await api.api.accounts['password-reset'].request.$post({
         json: { email },
       });

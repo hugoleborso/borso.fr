@@ -64,8 +64,7 @@ export type RunnerPanelBody = 'add' | 'unread' | 'empty' | 'list';
 export interface RunnerPanelFacts {
   readonly tab: RunnerPanelTab;
   readonly runnerCount: number | null;
-  readonly isCreating: boolean;
-  readonly isUploading: boolean;
+  readonly isSending: boolean;
 }
 
 export interface RunnerPanelView {
@@ -82,7 +81,7 @@ function selectRunnerPanelBody(tab: RunnerPanelTab, runnerCount: number | null):
 
 // @FollowsBlueprint core-view-projection
 export function describeRunnerPanel(facts: RunnerPanelFacts): RunnerPanelView {
-  const isSending = facts.isCreating || facts.isUploading;
+  const { isSending } = facts;
   return {
     body: selectRunnerPanelBody(facts.tab, facts.runnerCount),
     isSending,

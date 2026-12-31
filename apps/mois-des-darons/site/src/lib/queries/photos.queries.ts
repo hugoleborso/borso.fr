@@ -1,6 +1,6 @@
 /** @Feature photos */
 
-import { useMutation } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import type { InferRequestType } from 'hono/client';
 import { api, refuseUnlessAccepted } from '../api.client';
 import { hasSentPhotoToSignedAddress } from '../object-upload.adapter';

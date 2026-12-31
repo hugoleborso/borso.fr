@@ -71,7 +71,7 @@ export function VotingRoundPanel({
     round,
     pastRoundCount: pastRounds.length,
     outcome,
-    isOpening: openRound.isPending,
+    isOpening: openRound.isPendingFor({ sessionId }),
   });
 
   const parts: readonly SectionTab<VotePart>[] = [

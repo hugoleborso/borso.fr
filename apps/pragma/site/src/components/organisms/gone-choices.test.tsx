@@ -25,7 +25,7 @@ vi.mock('../../lib/queries/audience.queries', () => ({
   useSuggestionSearch: () => ({ data: undefined, error: null, isFetching: false }),
 }));
 vi.mock('../../lib/queries/concert-registrations.queries', () => ({
-  useAmendRegistration: () => ({ mutate: writes.amend, isPending: false, error: null }),
+  useAmendRegistration: () => ({ mutate: writes.amend, isPendingFor: () => false, error: null }),
   useConcertMemberNames: lists.concertMembers,
 }));
 vi.mock('../../lib/queries/sessions.queries', () => ({
@@ -35,7 +35,10 @@ vi.mock('../../lib/queries/sessions.queries', () => ({
 vi.mock('../../lib/queries/setlists.queries', () => ({ useSetlistsList: lists.setlists }));
 vi.mock('../../lib/queries/songs.queries', () => ({ useSongsList: lists.songs }));
 vi.mock('../../lib/queries/practice-songs.queries', () => ({
-  useSavePracticeSongs: () => ({ mutateAsync: writes.savePracticeSongs, isPending: false }),
+  useSavePracticeSongs: () => ({
+    mutateAsync: writes.savePracticeSongs,
+    isPendingFor: () => false,
+  }),
 }));
 
 const ADA = { id: 'member-1', firstName: 'Ada', color: '#c0392b' };

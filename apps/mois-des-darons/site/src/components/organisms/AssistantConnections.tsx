@@ -77,7 +77,7 @@ export function AssistantConnections() {
           <FailureNote failure={disconnect.error} />
           <Button
             size="lg"
-            disabled={disconnect.isPending}
+            disabled={disconnect.isPendingFor(leaving.id)}
             onClick={() => {
               disconnect.mutate(leaving.id);
             }}

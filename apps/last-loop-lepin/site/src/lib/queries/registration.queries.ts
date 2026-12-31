@@ -1,17 +1,11 @@
 import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
-import {
-  type Mutation,
-  useMutation,
-  useMutationState,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useSendsInFlight } from '@borso/shared/query-cache/row-mutation';
 import { pickThrottledRetryDelay, shouldRetryThrottledClick } from '../throttled-click.utils';
 import { keepUnclaimedRequest, type UnclaimedRequestDto } from '../unclaimed-request.utils';
 import { api, readApiError } from '../api';
 import { readAgainAfterRefusal } from '../change-conflict.utils';
 import { editionSettingsKeys } from './edition-settings.queries';
-import type { RowSend } from '../row-send.types';
 
 // @FollowsBlueprint query-module
 export const registrationKeys = {
@@ -229,20 +223,12 @@ const ADMIN_ACTION_BY_NAME = {
 
 export type AdminRegistrationAction = keyof typeof ADMIN_ACTION_BY_NAME;
 
-export function useRequestsBeingActedOn(): ReadonlySet<string | undefined> {
-  const requestIds = useMutationState({
-    filters: { mutationKey: registrationKeys.adminAction(), status: 'pending' },
-    select: ({ state }: Mutation<unknown, Error, AdminRegistrationActionVariables>) =>
-      state.variables?.requestId,
-  });
-  return new Set(requestIds);
+export function useSendsOfAdminActions() {
+  return useSendsInFlight<AdminRegistrationActionVariables>(registrationKeys.adminAction());
 }
 
 // @FollowsBlueprint query-pessimistic-mutation
-export function useAdminRegistrationAction(
-  editionSlug: string,
-  action: AdminRegistrationAction,
-): RowSend<AdminRegistrationActionVariables> {
+export function useAdminRegistrationAction(editionSlug: string, action: AdminRegistrationAction) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: registrationKeys.adminAction(),

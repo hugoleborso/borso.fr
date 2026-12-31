@@ -1,6 +1,6 @@
 /** @Feature sessions */
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { findKnown, indexRows, type RowsById } from '../../lib/found-row.utils';
 import type { ReadOutcome } from '../../lib/read-outcome.utils';
 import { followSaving } from '../../lib/saving-follow-up.setup';
@@ -65,6 +65,7 @@ export function useOrderPracticeSongs(
   const labelOf = useSessionLabel();
   const saveSongs = useSavePracticeSongs();
   const identifyCreation = useIdentifyCreation();
+  const [sentId, setSentId] = useState('');
   const order = (): void => {
     const variables = identifyCreation({
       practiceId: practice.id,
@@ -78,6 +79,7 @@ export function useOrderPracticeSongs(
         tickedSongIds: practiceSongs.songIds,
       }),
     });
+    setSentId(variables.id);
     followSaving(saveSongs.mutateAsync(variables), {
       onSaved: () => {
         const ownSetlistId = selectOwnSetlistId(variables);
@@ -88,5 +90,5 @@ export function useOrderPracticeSongs(
       onError: () => undefined,
     });
   };
-  return { order, isPending: saveSongs.isPending };
+  return { order, isPending: saveSongs.isPendingFor({ id: sentId, practiceId: practice.id }) };
 }

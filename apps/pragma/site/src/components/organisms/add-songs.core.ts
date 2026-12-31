@@ -139,7 +139,7 @@ export interface SongPickerFacts<Song extends CandidateSong> extends AddSongsRow
   readonly areSongsRead: boolean;
   readonly isSearchingService: boolean;
   readonly searchError: unknown;
-  readonly isCreatingSong: boolean;
+  readonly songsBeingCreated: readonly string[];
   readonly isAddingEntries: boolean;
 }
 
@@ -147,7 +147,7 @@ export interface SongPickerView<Song extends CandidateSong> {
   readonly rows: readonly AddSongsRow<Song>[];
   readonly emptyMessageKey: AddSongsEmptyMessageKey | null;
   readonly hasPicks: boolean;
-  readonly isBusy: boolean;
+  readonly isAddingPicks: boolean;
   readonly isAddDisabled: boolean;
   readonly isServiceUnavailable: boolean;
 }
@@ -159,15 +159,16 @@ export function describeSongPicker<Song extends CandidateSong>(
   const { filter, query, isSearchingService } = facts;
   const rows = buildAddSongsRows(facts);
   const hasPicks = facts.pickedSongIds.length > 0;
-  const isBusy = facts.isCreatingSong || facts.isAddingEntries;
+  const isAddingPicks = facts.isAddingEntries;
+  const isAnyLeaving = isAddingPicks || facts.songsBeingCreated.length > 0;
   return {
     rows,
     emptyMessageKey: facts.areSongsRead
       ? selectAddSongsEmptyMessageKey({ filter, query, rowCount: rows.length, isSearchingService })
       : null,
     hasPicks,
-    isBusy,
-    isAddDisabled: isSubmitDisabled(hasPicks, isBusy),
+    isAddingPicks,
+    isAddDisabled: isSubmitDisabled(hasPicks, isAnyLeaving),
     isServiceUnavailable: isSearchingService && facts.searchError !== null,
   };
 }

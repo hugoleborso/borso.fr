@@ -6,7 +6,7 @@ import { AlbumCover } from '../atoms/AlbumCover';
 import { Icon } from '../atoms/Icon';
 import { OfflineGlyph } from '../atoms/OfflineGlyph';
 import { SongActionRow } from './PickableSongRow';
-import { isServiceTitleShown } from './song-search-hits.utils';
+import { isHitHeld, isServiceTitleShown } from './song-search-hits.utils';
 
 export interface SongSearchHit {
   readonly deezerTrackId: string;
@@ -19,6 +19,7 @@ export interface SongSearchHitsProps<Hit extends SongSearchHit> {
   readonly typedTitle: string;
   readonly hits: readonly Hit[];
   readonly isDisabled: boolean;
+  readonly songsBeingCreated: readonly string[];
   readonly isCutOff: boolean;
   readonly onCreateIdea: () => void;
   readonly onPickHit: (hit: Hit) => void;
@@ -42,7 +43,7 @@ export function SongSearchHits<Hit extends SongSearchHit>(
                 <Icon name="bulb" />
               </span>
             }
-            isDisabled={props.isDisabled}
+            isDisabled={isHitHeld(props, props.typedTitle)}
             onSelect={props.onCreateIdea}
           />
         </li>
@@ -60,7 +61,7 @@ export function SongSearchHits<Hit extends SongSearchHit>(
               title={hit.title}
               detail={hit.artist}
               leading={<AlbumCover title={hit.title} deezerAlbumId={hit.deezerAlbumId} />}
-              isDisabled={props.isDisabled}
+              isDisabled={isHitHeld(props, hit.deezerTrackId)}
               onSelect={() => props.onPickHit(hit)}
             />
           </li>

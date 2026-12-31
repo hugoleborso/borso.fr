@@ -66,5 +66,10 @@ export function useChartUpload(songId: string | undefined): ChartUploadControlle
     }
   };
 
-  return { isBusy: sign.isPending, failure, upload, clearFailure: () => setFailure(null) };
+  return {
+    isBusy: sign.isPendingFor({ songId }),
+    failure,
+    upload,
+    clearFailure: () => setFailure(null),
+  };
 }

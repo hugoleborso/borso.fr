@@ -55,7 +55,7 @@ export function FollowSheet({
   entries,
   progressBySlug,
   loopDistanceMetres,
-  follow: { followedSlugs, runnersBeingSaved, onToggle },
+  follow: { followedSlugs, isBeingSaved, onToggle },
   followRefusal,
   sheetBell,
   latestAction,
@@ -191,7 +191,7 @@ export function FollowSheet({
                   <FollowStar
                     runnerName={entry.runner.displayName}
                     isFollowing={isFollowing}
-                    isPending={runnersBeingSaved.has(entry.runner.slug)}
+                    isPending={isBeingSaved(entry.runner.slug)}
                     onToggle={() => {
                       onToggle(entry.runner, isFollowing);
                     }}

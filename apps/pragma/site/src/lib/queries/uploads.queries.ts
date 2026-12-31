@@ -1,6 +1,7 @@
 /** @Feature uploads */
 
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import { ApiError, api } from '../api.client';
 
 const SECONDS_PER_MINUTE = 60;

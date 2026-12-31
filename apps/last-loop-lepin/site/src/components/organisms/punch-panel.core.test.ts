@@ -236,15 +236,15 @@ describe('filterPunchTiles', () => {
   );
 
   it('keeps the runners still to punch on the to-punch filter', () => {
-    expect(filterPunchTiles(tiles, 'to-punch').map((tile) => tile.entry.runner.slug)).toEqual([
-      'bob',
-    ]);
+    expect(
+      filterPunchTiles(tiles, 'to-punch', new Set()).map((tile) => tile.entry.runner.slug),
+    ).toEqual(['bob']);
   });
 
   it('keeps the runners already punched on the punched filter', () => {
-    expect(filterPunchTiles(tiles, 'punched').map((tile) => tile.entry.runner.slug)).toEqual([
-      'alice',
-    ]);
+    expect(
+      filterPunchTiles(tiles, 'punched', new Set()).map((tile) => tile.entry.runner.slug),
+    ).toEqual(['alice']);
   });
 });
 
@@ -346,9 +346,9 @@ describe('describePunchPanel', () => {
     overlay: EMPTY_PUNCH_OVERLAY,
     stationId: null,
     passages: undefined,
-    runnersBeingPunched: new Set(),
-    runnersPassing: new Set(),
+    isBeingMarked: () => false,
     filter: 'to-punch',
+    slugsKeptInPlace: new Set(),
     isFinishPrompted: false,
     isFailureShown: false,
   };
@@ -372,12 +372,24 @@ describe('describePunchPanel', () => {
   }
 
   it('holds the runner whose punch is leaving, and leaves the others free', () => {
-    expect(listHeld({ runnersBeingPunched: new Set(['bob']) })).toEqual(['bob']);
+    expect(listHeld({ isBeingMarked: (slug) => slug === 'bob' })).toEqual(['bob']);
   });
 
-  it('reads the sends of the place being punched alone', () => {
-    const sends = { runnersBeingPunched: new Set(['bob']), runnersPassing: new Set(['carol']) };
-    expect(listHeld({ ...sends, stationId: 'bridge' })).toEqual(['carol']);
+  it('leaves a runner just punched at his place, held, until his place is given up', () => {
+    const kept = { ...FACTS, slugsKeptInPlace: new Set(['alice']) };
+    const [first] = describePunchPanel(kept).shownTiles;
+    expect([first?.entry.runner.slug, first?.isPunched, first?.isHeld]).toEqual([
+      'alice',
+      true,
+      true,
+    ]);
+    const shown = describePunchPanel(FACTS).shownTiles;
+    expect(shown.map((tile) => tile.entry.runner.slug)).toEqual(['bob', 'carol']);
+  });
+
+  it('frees a runner kept at his place once his punch is refused or undone', () => {
+    const view = describePunchPanel({ ...FACTS, slugsKeptInPlace: new Set(['bob']) });
+    expect(view.shownTiles.map((tile) => tile.isHeld)).toEqual([false, false]);
   });
 
   it('counts the finish, and shows the tiles of the filter in their tone', () => {

@@ -78,7 +78,7 @@ export function RegistrationFollowUpSheet({
     onSubmit: ({ value }) => {
       amend.mutate(
         {
-          registration,
+          ...registration,
           comingForMemberId: keepIfStillThere(membersById, value.comingForMemberId),
           wishedTrackId: value.wishedTrack?.id ?? null,
         },
@@ -159,7 +159,10 @@ export function RegistrationFollowUpSheet({
                 variant="primary"
                 size="lg"
                 className="min-h-13 flex-[1.4]"
-                disabled={isSubmitDisabled(hasAnswer, amend.isPending)}
+                disabled={isSubmitDisabled(
+                  hasAnswer,
+                  amend.isPendingFor({ registrationId: registration.registrationId }),
+                )}
                 onClick={send}
               >
                 {t('concerts.send')}

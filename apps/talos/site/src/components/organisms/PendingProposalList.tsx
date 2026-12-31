@@ -12,7 +12,7 @@ import {
   proposalKeys,
   useDecideProposal,
   useProposals,
-  useProposalsBeingWritten,
+  useSendsOfProposals,
 } from '../../lib/queries/proposals.queries';
 import {
   partitionProposals,
@@ -31,7 +31,7 @@ export function PendingProposalList(): JSX.Element {
   const navigate = useNavigate();
   const proposals = useProposals();
   const decideProposal = useDecideProposal();
-  const slugsBeingDecided = useProposalsBeingWritten(proposalKeys.decision());
+  const decisions = useSendsOfProposals(proposalKeys.decision());
   const [today] = useState(() => toIsoDay(new Date()));
   if (proposals.data === undefined) {
     return <QueryState isPending={proposals.isPending} onRetry={() => void proposals.refetch()} />;
@@ -69,7 +69,7 @@ export function PendingProposalList(): JSX.Element {
                   hasChoices={hasChoices}
                   accessibleName={t(nameKey, { title: proposal.title })}
                   refuseLabel={t('proposals.refuse')}
-                  isWriting={slugsBeingDecided.has(proposal.slug)}
+                  isWriting={decisions.isPendingFor({ slug: proposal.slug })}
                   onTap={() => {
                     if (hasChoices) openProposal(proposal.slug);
                     else decide(proposal.slug, 'acceptee');

@@ -240,7 +240,6 @@ const DISABLED_CASES: readonly GreyedCase[] = [
         feeds={[]}
         message={null}
         refusal={null}
-        isRemoving={false}
         onSave={answerSaved}
         onRemove={ignorePress}
       />
@@ -254,7 +253,6 @@ const DISABLED_CASES: readonly GreyedCase[] = [
         feeds={[{ id: 'feed-1', name: 'Work' }]}
         message={null}
         refusal={null}
-        isRemoving={false}
         onSave={answerSaved}
         onRemove={ignorePress}
       />

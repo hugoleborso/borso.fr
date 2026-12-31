@@ -1,5 +1,6 @@
 import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import type { PushBellAction, PushLocale } from '../../components/organisms/push-permission.core';
 import { api, readApiError } from '../api';
 import { readOrCreateDeviceId, readStoredDeviceId } from '../device-id.utils';

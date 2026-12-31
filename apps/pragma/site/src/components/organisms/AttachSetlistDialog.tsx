@@ -82,7 +82,7 @@ export function AttachSetlistDialog({
             <li key={setlist.id}>
               <ListRow
                 onClick={() => attach(setlist)}
-                disabled={linkSetlist.isPending}
+                disabled={linkSetlist.isPendingFor({ setlistId: setlist.id, sessionId })}
                 leading={<Icon name="setlist" className="text-ink-soft" />}
                 className="rounded-md px-3 py-2.5 hover:bg-hover disabled:opacity-60"
               >

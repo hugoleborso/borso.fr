@@ -73,7 +73,7 @@ export function SketchPage(): JSX.Element {
         actions={
           <SketchHeaderActions
             songId={composition.songId}
-            isCataloguing={catalogue.isPending}
+            isCataloguing={catalogue.isPendingFor({ id: composition.id })}
             onRename={() => setIsRenaming(true)}
             onCatalogue={() => catalogue.mutate({ id: composition.id })}
           />

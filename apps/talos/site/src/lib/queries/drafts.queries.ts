@@ -1,5 +1,6 @@
 import { type DraftStatusChange, isDraftReady } from '@domain/draft-status.core';
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, readApiError } from '../api.client';
 import { useMutationToasts } from '../toast.hook';

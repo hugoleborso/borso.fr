@@ -1,6 +1,6 @@
-import { type Mutation, useMutation, useMutationState, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
+import { useMutation, useSendsInFlight } from '@borso/shared/query-cache/row-mutation';
 import { api, readApiError } from '../api';
-import type { RowSend } from '../row-send.types';
 
 const POLL_INTERVAL_MS = 2_000;
 
@@ -42,7 +42,7 @@ export function useArchivedEditionPassages(editionSlug: string) {
 }
 
 // @FollowsBlueprint query-uncached-mutation
-export function useRecordPassage(): RowSend<RecordPassageVariables> {
+export function useRecordPassage() {
   return useMutation({
     mutationKey: passageKeys.recording(),
     mutationFn: async (variables: RecordPassageVariables) => {
@@ -53,17 +53,12 @@ export function useRecordPassage(): RowSend<RecordPassageVariables> {
   });
 }
 
-export function useRunnersPassing(stationId: string): ReadonlySet<string | undefined> {
-  const passages = useMutationState({
-    filters: { mutationKey: passageKeys.recording(), status: 'pending' },
-    select: ({ state }: Mutation<unknown, Error, RecordPassageVariables>) => state.variables,
-  });
-  const here = passages.filter((passage) => passage?.stationId === stationId);
-  return new Set(here.map((passage) => passage?.runnerSlug));
+export function useSendsOfPassages() {
+  return useSendsInFlight<RecordPassageVariables>(passageKeys.recording());
 }
 
 // @FollowsBlueprint query-uncached-mutation
-export function useDeletePassage(): RowSend<DeletePassageVariables> {
+export function useDeletePassage() {
   return useMutation({
     mutationFn: async (variables: DeletePassageVariables) => {
       const response = await api.api.admin.passages.$delete({ json: variables });

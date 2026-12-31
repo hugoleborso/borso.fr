@@ -168,8 +168,10 @@ export type PunchTileFilter = 'to-punch' | 'punched';
 export function filterPunchTiles<Tile extends PunchTile>(
   tiles: readonly Tile[],
   filter: PunchTileFilter,
+  slugsKeptInPlace: ReadonlySet<string>,
 ): readonly Tile[] {
-  return tiles.filter((tile) => tile.isPunched === (filter === 'punched'));
+  if (filter === 'punched') return tiles.filter((tile) => tile.isPunched);
+  return tiles.filter((tile) => !tile.isPunched || slugsKeptInPlace.has(tile.entry.runner.slug));
 }
 
 export interface PunchPanelFacts {
@@ -178,9 +180,9 @@ export interface PunchPanelFacts {
   readonly overlay: PunchOverlay;
   readonly stationId: string | null;
   readonly passages: readonly StationPassageView[] | undefined;
-  readonly runnersBeingPunched: ReadonlySet<string | undefined>;
-  readonly runnersPassing: ReadonlySet<string | undefined>;
+  readonly isBeingMarked: (runnerSlug: string) => boolean;
   readonly filter: PunchTileFilter;
+  readonly slugsKeptInPlace: ReadonlySet<string>;
   readonly isFinishPrompted: boolean;
   readonly isFailureShown: boolean;
 }
@@ -209,16 +211,17 @@ export function describePunchPanel(facts: PunchPanelFacts): PunchPanelView {
   const marked = isAtFinish
     ? listPunchTiles(ranked, clock, overlay)
     : listStationTiles(ranked, clock, overlay, passers);
-  const runnersBeingMarked = isAtFinish ? facts.runnersBeingPunched : facts.runnersPassing;
   const tiles = marked.map((tile) => ({
     ...tile,
     tone: selectPunchTileTone(tile.isPunched, tile.isLate),
-    isHeld: runnersBeingMarked.has(tile.entry.runner.slug),
+    isHeld:
+      facts.isBeingMarked(tile.entry.runner.slug) ||
+      (tile.isPunched && facts.slugsKeptInPlace.has(tile.entry.runner.slug)),
   }));
   const punched = countPunchedTiles(tiles);
   return {
     tiles,
-    shownTiles: filterPunchTiles(tiles, facts.filter),
+    shownTiles: filterPunchTiles(tiles, facts.filter, facts.slugsKeptInPlace),
     counts:
       isAtFinish || passages !== undefined ? { punched, toPunch: tiles.length - punched } : null,
     isTicketTight: facts.isFinishPrompted || facts.isFailureShown,

@@ -1,12 +1,7 @@
 /** @Feature auth */
 
-import {
-  type QueryClient,
-  queryOptions,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { type QueryClient, queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import { isBandDataQuery } from '../../components/organisms/session-gate.core';
 import { ApiError, api } from '../api.client';
 import { startSessionBand } from '../band/band.setup';

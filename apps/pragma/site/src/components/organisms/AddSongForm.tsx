@@ -142,7 +142,8 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
                   title={hit.title}
                   detail={hit.artist}
                   leading={<AlbumCover title={hit.title} deezerAlbumId={hit.deezerAlbumId} />}
-                  isDisabled={createSong.isPending}
+                  // eslint-disable-next-line borso/row-waits-for-itself -- the tracks fill one form, and the whole form is leaving
+                  isDisabled={createSong.isPendingFor({ id: newSongId })}
                   onSelect={() => writeDraft(applyPickedTrack(draft, hit))}
                 />
               </li>
@@ -181,7 +182,7 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
           variant="primary"
           size="lg"
           icon="plus"
-          disabled={isSubmitDisabled(isAddable, createSong.isPending)}
+          disabled={isSubmitDisabled(isAddable, createSong.isPendingFor({ id: newSongId }))}
           onClick={() => void form.handleSubmit()}
         >
           {t('catalog.addSong')}

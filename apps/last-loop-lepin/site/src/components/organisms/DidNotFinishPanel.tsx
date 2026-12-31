@@ -4,7 +4,7 @@ import { listWhen } from '../../lib/optional.utils';
 import {
   useCatchupPunch,
   useRecordDidNotFinish,
-  useRunnersChangingStanding,
+  useSendsOfStandings,
 } from '../../lib/queries/punches';
 import type { RaceEditionDto, RankedRunnerDto } from '../../lib/race.types';
 import { recordAnalyticsEvent } from '../../observability/sentry';
@@ -53,12 +53,16 @@ export function DidNotFinishPanel({
   const [view, setView] = useState<DidNotFinishView>('pending');
   const recordDidNotFinish = useRecordDidNotFinish();
   const catchupPunch = useCatchupPunch();
-  const runnersChangingStanding = useRunnersChangingStanding();
+  const standings = useSendsOfStandings();
   const { totals, shown, isEmptyNoteShown } = describeDidNotFinishPanel(
     ranked,
     view,
     isFinishPrompted,
   );
+
+  function isChangingStanding(entry: RankedRunnerDto): boolean {
+    return standings.isPendingFor({ editionSlug: edition.slug, runnerSlug: entry.runner.slug });
+  }
 
   function confirmOut(entry: RankedRunnerDto): void {
     const target = { editionSlug: edition.slug, runnerSlug: entry.runner.slug };
@@ -111,7 +115,7 @@ export function DidNotFinishPanel({
       onClick={() => {
         reinstate(entry);
       }}
-      disabled={runnersChangingStanding.has(entry.runner.slug)}
+      disabled={isChangingStanding(entry)}
     >
       {t('admin.did-not-finish.catch-up')}
     </Button>
@@ -132,7 +136,7 @@ export function DidNotFinishPanel({
               onClick={() => {
                 confirmOut(entry);
               }}
-              disabled={runnersChangingStanding.has(entry.runner.slug)}
+              disabled={isChangingStanding(entry)}
             >
               {t('admin.did-not-finish.confirm-action')}
             </Button>
@@ -165,7 +169,7 @@ export function DidNotFinishPanel({
             onClick={() => {
               withdraw(entry);
             }}
-            disabled={runnersChangingStanding.has(entry.runner.slug)}
+            disabled={isChangingStanding(entry)}
           >
             {t('admin.did-not-finish.withdraw-action')}
           </Button>

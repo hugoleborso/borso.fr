@@ -107,6 +107,7 @@ export function BidPad({ onBid, submitting }: BidPadProps) {
             key={amount}
             tone="cream"
             size="small"
+            // eslint-disable-next-line borso/row-waits-for-itself -- the amounts are one bid, and a round takes one bid per player
             disabled={submitting}
             onClick={() => {
               onBid(amount);

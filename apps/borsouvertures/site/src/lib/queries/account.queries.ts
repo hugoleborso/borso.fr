@@ -1,4 +1,5 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import {
   type AccountSession,
   isSignedOutAnswer,
@@ -33,7 +34,7 @@ export function useAccountSession() {
   return useQuery(accountSessionQuery);
 }
 
-async function postSignIn(password: string): Promise<AccountSession> {
+async function postSignIn({ password }: { readonly password: string }): Promise<AccountSession> {
   const response = await api.api.auth['sign-in'].$post({ json: { password } });
   const body: unknown = await response.json().catch(() => null);
   const session = readAccountSession(body);
