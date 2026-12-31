@@ -75,7 +75,7 @@ catalog:
   tailwind-merge: '3.7.3'
   tailwindcss: '^4'
   tsx: '^4.23.16'
-  typescript: '7.0.2'
+  typescript: '7.1.2'
   vite: '^6.4.6'
   vitest: '^4.1.12'
   web-push: '3.6.7'

@@ -219,14 +219,15 @@ scripts/ensure-installed.sh pre-push
 
 # The type checker, per changed app, started before anything else because it is
 # the slowest gate. Vitest strips types without checking them. See
-# docs/dantotsus/the-test-only-ci-typechecked.md.
+# docs/dantotsus/the-test-only-ci-typechecked.md. In full, with no state of an
+# earlier check: see scripts/typecheck-workspace.sh.
 changed_app_slugs=$(printf '%s\n' "$changed" | scripts/pre-push-apps.sh)
 if echo "$changed" | grep -q '^packages/shared/'; then
-  start_gate typecheck-shared pnpm --filter @borso/shared run typecheck
+  start_gate typecheck-shared env TYPECHECK_FROM_NOTHING=1 pnpm --filter @borso/shared run typecheck
   start_gate tests-shared pnpm --filter @borso/shared exec vitest run --changed "$push_base" --coverage
 fi
 for app in $changed_app_slugs; do
-  start_gate "typecheck-$app" pnpm --filter "@borso-app/$app" run typecheck
+  start_gate "typecheck-$app" env TYPECHECK_FROM_NOTHING=1 pnpm --filter "@borso-app/$app" run typecheck
 done
 
 # Dead-code detection across the workspace. Push time rather than commit time,

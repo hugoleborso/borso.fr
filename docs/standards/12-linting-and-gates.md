@@ -431,7 +431,9 @@ review.
 - `gate:oxfmt` runs over the staged files on commit and over the repository
   in CI.
 - `gate:typecheck` runs `tsc --noEmit` in every workspace, and again over the
-  tooling that belongs to none. `scripts/`, `.claude/skills/` and
+  tooling that belongs to none. Run it as `pnpm run typecheck`, never `tsc` by
+  hand: `scripts/typecheck-workspace.sh` keeps what an edit did not touch, and
+  a push and CI check in full. `scripts/`, `.claude/skills/` and
   `lint-rules/` are not workspaces, so `pnpm -r typecheck` never reached them
   and the root `tsconfig.json` is what does: every generator and every gate this
   repository runs on itself is checked by the same compiler as the applications.

@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "../../scripts/lint-workspace.sh",
-    "typecheck": "tsc -p tsconfig.cdk.json --noEmit && tsc --noEmit",
+    "typecheck": "../../scripts/typecheck-workspace.sh tsconfig.cdk.json tsconfig.json",
     "test": "vitest run",
     "test:core": "vitest run",
     "test:full-suite": "vitest run",

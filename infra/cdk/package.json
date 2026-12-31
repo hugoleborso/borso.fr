@@ -7,7 +7,7 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "../../scripts/typecheck-workspace.sh",
     "lint": "../../scripts/lint-workspace.sh",
     "test": "vitest run",
     "test:watch": "vitest",

@@ -227,7 +227,7 @@ run_with_files oxlint '\.(js|jsx|ts|tsx|mjs|cjs)$' run_oxlint
 # it. See
 # docs/dantotsus/the-tooling-that-gates-everything-was-checked-by-nothing.md.
 if is_in_scope '^. ((scripts|\.claude/skills)/.*\.(ts|mts|js|mjs)|lint-rules/.*\.js|tsconfig\.json)$'; then
-  launch typecheck-tooling node_modules/.bin/tsc -p tsconfig.json --noEmit --singleThreaded
+  launch typecheck-tooling scripts/typecheck-workspace.sh tsconfig.json -- --singleThreaded
 fi
 
 # Blueprint annotations and the convention baseline, whenever source changed.
