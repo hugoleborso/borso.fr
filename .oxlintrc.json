@@ -197,7 +197,7 @@
         "paths": [
           {
             "name": "playwright",
-            "importNames": ["chromium", "webkit", "firefox"],
+            "allowTypeImports": true,
             "message": "Launch a browser with scripts/browser/chromium.setup.ts, so its page stays on this machine and a text has the same width here and on the CI runner. See docs/standards/10-testing.md."
           }
         ]

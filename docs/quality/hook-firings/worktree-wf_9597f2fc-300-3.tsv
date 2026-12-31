@@ -1,3 +1,7 @@
 2026-12-31	agent-work-folder	acted	3
 2026-12-31	no-discarding-reset	refuse	6
 2026-12-31	worktree-dependencies	context	11
+2026-12-31	agent-work-folder	acted	1
+2026-12-31	no-discarding-reset	refuse	2
+2026-12-31	npx-runs-pnpm-exec	refuse	1
+2026-12-31	worktree-dependencies	context	4
