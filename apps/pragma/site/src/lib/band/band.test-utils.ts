@@ -13,6 +13,8 @@ export function createBandClient(): QueryClient {
   return new QueryClient({ defaultOptions: { queries: { retry: false, networkMode: 'always' } } });
 }
 
+export const ignoreStreaksUnread = (): void => undefined;
+
 export interface PhoneSettings {
   readonly queryClient?: QueryClient;
   readonly database?: ReturnType<typeof createFakeRecordDatabase>;
@@ -31,7 +33,7 @@ export async function openPhone({
   const failures: StorageFailure[] = [];
   const alerts: BandAlert[] = [];
   vi.stubGlobal('indexedDB', database);
-  const opened = startBandCollections(queryClient);
+  const opened = startBandCollections(queryClient, ignoreStreaksUnread);
   const refusals = openRefusedChanges();
   const changes = startBandChanges({
     queryClient,

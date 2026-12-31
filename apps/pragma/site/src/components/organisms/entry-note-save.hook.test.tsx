@@ -17,7 +17,6 @@ import { type EntryNoteSave, useEntryNoteSave } from './entry-note-save.hook';
 
 vi.mock('../../observability/error-reporting.adapter', () => ({
   reportEntryNoteSaveFailed: vi.fn(),
-  reportStreaksReadFailed: vi.fn(),
 }));
 
 const ENTRY = { id: 'entry-1', setlistId: 'setlist-1', songId: 'song-1', position: 0, notes: '' };

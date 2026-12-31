@@ -3,6 +3,7 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reportStreaksReadFailed } from '../../observability/error-reporting.adapter';
+import '../../observability/error-reporting.setup';
 import { ApiError } from '../api.client';
 import { bandListKey, type KeptList } from '../band/band-lists.core';
 import { BandProvider } from '../band/band-provider.test-utils';
@@ -24,6 +25,10 @@ import { useStreaks } from './streaks.queries';
 import { useStudiesOverview } from './studies.queries';
 
 vi.mock('../../observability/error-reporting.adapter', () => ({
+  startErrorReporting: vi.fn(),
+  reportBandAlert: vi.fn(),
+  reportChangeStorageFailed: vi.fn(),
+  reportReadBatchFailed: vi.fn(),
   reportStreaksReadFailed: vi.fn(),
 }));
 

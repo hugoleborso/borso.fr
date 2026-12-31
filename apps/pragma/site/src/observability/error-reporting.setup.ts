@@ -1,9 +1,10 @@
 import { onReadBatchFailed } from '../lib/api.client';
-import { onBandAlert, onStorageFailure } from '../lib/band/band.setup';
+import { reportBandFailures } from '../lib/band/band.setup';
 import {
   reportBandAlert,
   reportChangeStorageFailed,
   reportReadBatchFailed,
+  reportStreaksReadFailed,
   startErrorReporting,
 } from './error-reporting.adapter';
 import { selectBrowserReportingSettings } from '@borso/shared/observability/browser-reporting-settings';
@@ -17,5 +18,8 @@ startErrorReporting(
   }),
 );
 onReadBatchFailed(reportReadBatchFailed);
-onStorageFailure(reportChangeStorageFailed);
-onBandAlert(reportBandAlert);
+reportBandFailures({
+  storageFailed: reportChangeStorageFailed,
+  alerted: reportBandAlert,
+  streaksUnread: reportStreaksReadFailed,
+});

@@ -69,6 +69,7 @@ const news = createListeners<BandStatus>();
 const waitingNews = createListeners<null>();
 const alerts = createListeners<BandAlert>();
 const storageFailures = createListeners<StorageFailure>();
+const streaksUnread = createListeners<Error>();
 const phone: { running: Running | null; whenClosed: Promise<void> } = {
   running: null,
   whenClosed: Promise.resolve(),
@@ -76,9 +77,20 @@ const phone: { running: Running | null; whenClosed: Promise<void> } = {
 
 export const onBandStatusChange = news.add;
 export const onStorageFailure = storageFailures.add;
-export const onBandAlert = alerts.add;
 export const raiseBandAlert = alerts.emit;
 export const onWaitingCountChange = waitingNews.add;
+
+export interface BandReports {
+  readonly storageFailed: (failure: StorageFailure) => void;
+  readonly alerted: (alert: BandAlert) => void;
+  readonly streaksUnread: (error: Error) => void;
+}
+
+export function reportBandFailures(reports: BandReports): void {
+  storageFailures.add(reports.storageFailed);
+  alerts.add(reports.alerted);
+  streaksUnread.add(reports.streaksUnread);
+}
 
 function openBand(
   queryClient: QueryClient,
@@ -86,7 +98,7 @@ function openBand(
   requests: BandChangeRequests,
 ): OpenedBand {
   const stopWatchingLists = watchHeldLists(queryClient, alerts.emit);
-  const opened = startBandCollections(queryClient);
+  const opened = startBandCollections(queryClient, streaksUnread.emit);
   const refusals = openRefusedChanges();
   const changes = startBandChanges({
     queryClient,

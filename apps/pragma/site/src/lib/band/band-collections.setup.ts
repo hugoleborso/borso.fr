@@ -10,7 +10,6 @@ import { PRAGMA_REQUEST_HEADERS } from '@domain/request-headers.core';
 import { queryCollectionOptions, type QueryCollectionUtils } from '@tanstack/query-db-collection';
 import { type Collection, createCollection } from '@tanstack/react-db';
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
-import { reportStreaksReadFailed } from '../../observability/error-reporting.adapter';
 import { ApiError } from '../api.client';
 import { BAND_LISTS, type BandList } from './band-lists.setup';
 import {
@@ -83,6 +82,7 @@ interface Opening {
   readonly queryClient: QueryClient;
   readonly closings: (() => void)[];
   readonly rowsByName: Map<BandCollectionName, BandRows>;
+  readonly tellStreaksUnread: (error: Error) => void;
 }
 
 function describeRows<Row extends object>(
@@ -203,7 +203,7 @@ function openCollection<Row extends object>(
 }
 
 function openBandCollections(opening: Opening) {
-  const { queryClient } = opening;
+  const { queryClient, tellStreaksUnread } = opening;
   const open = <Row extends object>(
     name: BandCollectionName,
     list: BandList<Row>,
@@ -255,7 +255,7 @@ function openBandCollections(opening: Opening) {
     fanWishes: open('fanWishes', BAND_LISTS.fanWishes),
     outreachTemplate: open('outreachTemplate', BAND_LISTS.outreachTemplate),
     me: open('me', BAND_LISTS.me),
-    streaks: open('streaks', BAND_LISTS.streaks, reportStreaksReadFailed),
+    streaks: open('streaks', BAND_LISTS.streaks, tellStreaksUnread),
     studies: open('studies', BAND_LISTS.studies),
     notificationPreferences: open('notificationPreferences', BAND_LISTS.notificationPreferences),
     assistantGrants: open('assistantGrants', BAND_LISTS.assistantGrants),
@@ -284,11 +284,14 @@ export interface OpenedCollections {
 }
 
 // @FollowsBlueprint machine-singleton
-export function startBandCollections(queryClient: QueryClient): OpenedCollections {
+export function startBandCollections(
+  queryClient: QueryClient,
+  tellStreaksUnread: (error: Error) => void,
+): OpenedCollections {
   forgetRegistrationsOfPastConcert(queryClient, new Date());
   const closings: (() => void)[] = [];
   const rowsByName = new Map<BandCollectionName, BandRows>();
-  const collections = openBandCollections({ queryClient, closings, rowsByName });
+  const collections = openBandCollections({ queryClient, closings, rowsByName, tellStreaksUnread });
   const following = collections.sessions.subscribeChanges(
     () => readAgainForAnotherConcert(queryClient),
     WITH_ROWS_HELD_BEFORE,

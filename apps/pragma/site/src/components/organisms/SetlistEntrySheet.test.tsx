@@ -19,7 +19,6 @@ import { SetlistEntrySheet, type SetlistEntrySheetProps } from './SetlistEntrySh
 
 vi.mock('../../observability/error-reporting.adapter', () => ({
   reportEntryNoteSaveFailed: vi.fn(),
-  reportStreaksReadFailed: vi.fn(),
 }));
 
 vi.mock('../../observability/product-event.adapter', () => ({
