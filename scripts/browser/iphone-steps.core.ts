@@ -1,6 +1,12 @@
+import type { ScreenPoint } from './iphone-gestures.core.ts';
+
 const ORIENTATIONS = ['portrait', 'landscape'] as const;
 const TEXT_VERBS = ['open', 'install', 'tap', 'press', 'type', 'eval'] as const;
 const SHOT_NAME = /^[\w-]+$/u;
+const POINT = String.raw`(\d{1,2}),(\d{1,2})`;
+const DRAG = new RegExp(String.raw`^${POINT} ${POINT}(?: ([\w-]+))?$`, 'u');
+const PINCH = new RegExp(String.raw`^(\d+(?:\.\d+)?)(?: ${POINT})?$`, 'u');
+const ABOVE_THE_KEYBOARD = { x: 50, y: 35 } as const;
 
 export const BRING_IN_SIGHT_SCRIPT = `((element) => {
   const isInSight = () => {
@@ -21,7 +27,37 @@ export type IphoneStep =
       readonly argument: string;
     }
   | { readonly verb: 'rotate'; readonly orientation: Orientation }
-  | { readonly verb: 'pause'; readonly milliseconds: number };
+  | { readonly verb: 'pause' | 'leave'; readonly milliseconds: number }
+  | { readonly verb: 'pinch'; readonly scale: number; readonly center: ScreenPoint }
+  | {
+      readonly verb: 'drag';
+      readonly from: ScreenPoint;
+      readonly to: ScreenPoint;
+      readonly heldShot: string | undefined;
+    };
+
+function readPoint(match: RegExpExecArray, position: number): ScreenPoint {
+  return { x: Number(match[position]), y: Number(match[position + 1]) };
+}
+
+function parseDrag(argument: string): IphoneStep | undefined {
+  const match = DRAG.exec(argument);
+  if (match === null) return undefined;
+  return { verb: 'drag', from: readPoint(match, 1), to: readPoint(match, 3), heldShot: match[5] };
+}
+
+function parsePinch(argument: string): IphoneStep | undefined {
+  const match = PINCH.exec(argument);
+  if (match === null) return undefined;
+  const scale = Number(match[1]);
+  const center = match[2] === undefined ? ABOVE_THE_KEYBOARD : readPoint(match, 2);
+  return scale > 0 ? { verb: 'pinch', scale, center } : undefined;
+}
+
+const GESTURES: Readonly<Record<string, (argument: string) => IphoneStep | undefined>> = {
+  drag: parseDrag,
+  pinch: parsePinch,
+};
 
 function parseStep(line: string): IphoneStep {
   const verb = line.replace(/\s.*/u, '');
@@ -31,7 +67,10 @@ function parseStep(line: string): IphoneStep {
   if (verb === 'shot' && SHOT_NAME.test(argument)) return { verb, argument };
   const orientation = ORIENTATIONS.find((known) => known === argument);
   if (verb === 'rotate' && orientation !== undefined) return { verb, orientation };
-  if (verb === 'pause' && /^\d+$/u.test(argument)) return { verb, milliseconds: Number(argument) };
+  const gesture = GESTURES[verb]?.(argument);
+  if (gesture !== undefined) return gesture;
+  if ((verb === 'pause' || verb === 'leave') && /^\d+$/u.test(argument))
+    return { verb, milliseconds: Number(argument) };
   throw new Error(`cannot read the step: ${line}`);
 }
 

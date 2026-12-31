@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { FIRST_VISIBLE_SCRIPT } from './first-visible.ts';
+import { buildDrag, buildPinch, type Finger, type ScreenSize } from './iphone-gestures.core.ts';
 import {
   BRING_IN_SIGHT_SCRIPT,
   type IphoneStep,
@@ -22,6 +23,7 @@ const LONGEST_IOS_WAIT_MILLISECONDS = 120_000;
 const LONGEST_CALL_MILLISECONDS = 300_000;
 const SETTLE_MILLISECONDS = 1000;
 const CALIBRATION_ATTEMPTS = 5;
+const HELD_SHOT_DELAY_MILLISECONDS = 1800;
 const SAFARI_TIP = "label BEGINSWITH 'View Bookmarks'";
 const TIP_CLOSE_BUTTON = "type == 'XCUIElementTypeButton' AND label CONTAINS[c] 'close'";
 const SAFARI = 'com.apple.mobilesafari';
@@ -307,6 +309,37 @@ async function typeText(text: string): Promise<void> {
   );
 }
 
+async function gesture(
+  build: (screen: ScreenSize) => readonly Finger[],
+  watch: () => Promise<unknown> = () => Promise.resolve(),
+): Promise<void> {
+  await inNativeContext(async () => {
+    const window = await call('GET', `${session}/window/rect`);
+    const screen = {
+      width: Number(readField(window, 'width')),
+      height: Number(readField(window, 'height')),
+    };
+    await Promise.all([call('POST', `${session}/actions`, { actions: build(screen) }), watch()]);
+  });
+}
+
+async function drag({ from, to, heldShot }: Extract<IphoneStep, { verb: 'drag' }>): Promise<void> {
+  if (heldShot === undefined)
+    return gesture((screen) => buildDrag(screen, { from, to, isHeld: false }));
+  return gesture(
+    (screen) => buildDrag(screen, { from, to, isHeld: true }),
+    async () => {
+      await pause(HELD_SHOT_DELAY_MILLISECONDS);
+      await shoot(heldShot);
+    },
+  );
+}
+
+async function leave(milliseconds: number): Promise<void> {
+  await runMobile('backgroundApp', { seconds: milliseconds / 1000 });
+  await returnToPage();
+}
+
 async function run(step: IphoneStep): Promise<unknown> {
   switch (step.verb) {
     case 'open':
@@ -325,6 +358,12 @@ async function run(step: IphoneStep): Promise<unknown> {
       return call('POST', `${session}/orientation`, {
         orientation: step.orientation.toUpperCase(),
       });
+    case 'pinch':
+      return gesture((screen) => buildPinch(screen, step));
+    case 'drag':
+      return drag(step);
+    case 'leave':
+      return leave(step.milliseconds);
     case 'pause':
       return pause(step.milliseconds);
     case 'shot':

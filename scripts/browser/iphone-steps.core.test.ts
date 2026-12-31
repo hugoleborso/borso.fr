@@ -49,6 +49,11 @@ describe('parseSteps', () => {
       'install My App',
       'rotate landscape',
       'pause 500',
+      'leave 3000',
+      'pinch 2.5',
+      'pinch 0.5 75,20',
+      'drag 50,30 40,85',
+      'drag 5,3 4,8 02-held',
       'shot 01-start',
     ].join('\n');
     expect(parseSteps(script)).toEqual([
@@ -60,6 +65,11 @@ describe('parseSteps', () => {
       { verb: 'install', argument: 'My App' },
       { verb: 'rotate', orientation: 'landscape' },
       { verb: 'pause', milliseconds: 500 },
+      { verb: 'leave', milliseconds: 3000 },
+      { verb: 'pinch', scale: 2.5, center: { x: 50, y: 35 } },
+      { verb: 'pinch', scale: 0.5, center: { x: 75, y: 20 } },
+      { verb: 'drag', from: { x: 50, y: 30 }, to: { x: 40, y: 85 }, heldShot: undefined },
+      { verb: 'drag', from: { x: 5, y: 3 }, to: { x: 4, y: 8 }, heldShot: '02-held' },
       { verb: 'shot', argument: '01-start' },
     ]);
   });
@@ -78,6 +88,17 @@ describe('parseSteps', () => {
     'pause soon',
     'pause 5s',
     'pause a5',
+    'leave soon',
+    'pinch',
+    'pinch 0',
+    'pinch wide',
+    'pinch a2',
+    'pinch 2 50',
+    'pinch 2 50,35 9',
+    'drag 50,30',
+    'drag 50,30 50,120',
+    'drag a50,30 50,80',
+    'drag 50,30 50,80 ../out',
   ])('refuses the step "%s", with its line', (line) => {
     expect(() => parseSteps(line)).toThrow(`cannot read the step: ${line}`);
   });

@@ -19,6 +19,13 @@
 #   type <text>                  into the focused field, with the real keyboard up
 #   press <label>                a button of iOS itself, such as Not Now on its Save Password prompt
 #   rotate landscape|portrait
+#   pinch <scale> [<x>,<y>]      two fingers, apart above 1 and together below, around a point given in
+#                                percent of the screen. 50,35 by default, which no keyboard covers.
+#                                Read visualViewport.scale for the zoom it gave.
+#   drag <x>,<y> <x>,<y> [<shot>]  one finger, from a point to another in percent of the screen. It
+#                                lifts while moving, so the page glides on, and bounces past its edge.
+#                                With a name, the finger stays down 3 s and the picture is taken then.
+#   leave <ms>                   sends the app to the background, then comes back to it
 #   pause <ms>
 #   eval <js expression>         its value is written in run.log
 #   shot <name>                  the whole screen, Safari's bars included
