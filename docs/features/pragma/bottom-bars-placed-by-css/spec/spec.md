@@ -18,8 +18,10 @@ A musician using Pragma on a phone, who changes page from the tab bar. They alwa
 2. The strip of page actions stays directly above the tab bar in the same states.
 3. While a member types in a field on a phone, both bars are hidden. They come back at the same place once the field loses the focus. This is what CSS already does.
 4. A sheet pads its content above the keyboard only while a field is typed in, by the height React Aria keeps on its overlay. A false figure with no field typed in leaves no blank at its foot, where the figures of `01d35a63` left 173 px (measured in Chromium).
-5. The alarm reports a tab bar whose bottom is more than 2 px from the bottom of the layout viewport. It decides from the bar's rectangle and `innerHeight` alone, so a bounce or an impossible visible height neither starts nor hides a report. It judges no bar, misplaced or not, while `visualViewport.scale` is not 1, because a zoom shrinks `innerHeight` and not the layout viewport, so the two no longer compare. On a zoomed page of the [iPhone simulator](https://github.com/hugoleborso/borso.fr/actions/runs/52916681686) a bar at `bottom: 0` ended at 439 px for an `innerHeight` of 491.
-6. The alarm reports a focused field the keyboard hides, and never one in sight, on a page iOS has slid as on one it has not. iOS counts the field's rectangle from the top of the visible screen ([iPhone simulator](https://github.com/hugoleborso/borso.fr/actions/runs/52917878422)), and Chromium from the top of the layout viewport. The alarm converts the rectangle to the layout viewport before it compares. With `offsetTop` at 212 and 404 px visible, a field at 30 to 74 is in sight and one at 442 to 486 is hidden. It judges no field while `visualViewport.scale` is not 1, for the reason of behaviour 5. With the figures of that zoomed page, a field at 230 to 274 px of 277.6 px visible was reported although it was in sight, and one false report hides the true ones. The cost is that a field really hidden while the page is zoomed is not reported.
+5. The alarm reports a tab bar whose bottom is more than 2 px from the place CSS gives it, on a page at rest as on a zoomed one. That place is the bottom of the layout, where a `pinned` bar has given back the slide of the page. A bounce, a page pulled by a finger or an impossible visible height neither starts nor hides a report.
+   - Zoomed, the 2 px are multiplied by the zoom, because iOS rounds the figures to a whole px of the zoomed page.
+   - Each report carries the zoom.
+6. The alarm reports a focused field that shows less than 16 px of its height, under the keyboard or above the screen, and never one in sight. This holds on a page iOS has slid and on a zoomed one. It judges the height alone, so a zoomed field moved out by the left or the right is not reported.
 7. In every site, an element held on the screen is `pinned` and takes the slide of the page back. A full-width bar at the bottom is hidden while a field is typed in, except the quick add bar of Talos, which holds the field, and its toasts, which tell the result of the gesture. A dialog follows the glass too, unless its field is typed in.
    - While a field is typed in on a phone, no `pinned` element takes the slide back, whatever edge holds it. iOS slides the page then to show the field, and a member who scrolls takes the header away as on any page.
    - `les-filles.html` keeps two `fixed` decorations, on a page with no text field.
@@ -27,7 +29,7 @@ A musician using Pragma on a phone, who changes page from the tab bar. They alwa
 
 ## The alarm, tried on the recorded events
 
-The rule of behaviour 5, computed over the 18 tab-bar events:
+The bar compared with `innerHeight`, computed over the 18 tab-bar events. The events record no visible width, so no zoom is known:
 
 | Events | What they are | Reported |
 | --- | --- | --- |
@@ -36,9 +38,30 @@ The rule of behaviour 5, computed over the 18 tab-bar events:
 | `a00ed6f7`, `dd4a0688`, `a6ec09b3` | undecidable, bar moved by exactly the page shift | the first two |
 | `e95ccd2b` | real loss, layout height not recorded | cannot be computed |
 
-The visible area is still recorded in the event, never used to decide. It lets a reader recognise the page shift.
+A script held the bar of these events, and it took a bounce back. A `pinned` bar moves with the bounce, so the rule now adds `offsetTop` back past the edge of the page, as the last row of the next table asks. The five losses are reported by that rule too, and tests hold them.
 
 What it cannot see: iOS moving a fixed bar on the glass while its rectangle still says the layout bottom. Only a person, or a picture from the simulator, shows that.
+
+## What the alarm reads on an iPhone
+
+Measured on `/recover` of the preview, with a bar added in the classes of the tab bar, the iPhone 17 simulator and its two-finger and one-finger gestures. iOS 27.2 where no version is named, and 26.2 gave the same figures within a few px. `innerHeight` is 714 and `clientHeight` 714 at rest.
+
+| State | `innerHeight` | Visible width of 402 | `offsetTop` | Visible height | Bottom of the bar in place |
+| --- | --- | --- | --- | --- | --- |
+| Safari's own bars folded | 754 | 402 | 0 | 754 | 754 |
+| Pinched | 408 | 230 | 105 | 408 | 609 |
+| Pinched, then scrolled | 431 | 230 | 283 | 431 | 431 |
+| Pinched a little | 603 | 321 | 37.9 | 603 | 676.1 |
+| Barely pinched, iOS 26.2 | 710 | 400 | 1.3 | 710 | 712.7 |
+| Pinched back out | 754 | 402 | 0 | 754 | 754 |
+| Pulled below its top, iOS 26.2 | 637 | 402 | 0 | 714 | 714 |
+| Pushed above its bottom, iOS 26.2 | 714 | 402 | 188 | 714 | 526 |
+
+Runs [27.2 pinched](https://github.com/hugoleborso/borso.fr/actions/runs/52958684678), [27.2 with the keyboard](https://github.com/hugoleborso/borso.fr/actions/runs/52958691666), [26.2 pinched](https://github.com/hugoleborso/borso.fr/actions/runs/52958714101), [26.2 left and returned to](https://github.com/hugoleborso/borso.fr/actions/runs/52958736934), [26.2 bounced](https://github.com/hugoleborso/borso.fr/actions/runs/52962322875).
+
+- **One frame.** iOS counts a rectangle from the top of the visible screen, and Chromium from the top of the layout. The top of the document, `pageTop` and `offsetTop` give the difference. In every zoomed row, the bottom of the bar plus `offsetTop` is 714.
+- **The height of the layout.** A zoom shrinks `innerHeight` and leaves `clientHeight`. The layout is the taller of the two, and never taller than the screen without its zoom. A page laid out taller than the screen would hide its bar, so the alarm reports it.
+- **The zoom.** It is `clientWidth` over the visible width. `visualViewport.scale` stays at an older value after the fingers are up. It read 1 on a page 400 px wide of 402, where the alarm of that day reported a bar in place, and 1.004 on a page pinched back to 402.
 
 ## Success
 

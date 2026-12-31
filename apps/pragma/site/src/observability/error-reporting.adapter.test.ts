@@ -271,6 +271,7 @@ describe('screen placement', () => {
       element: { top: 744, bottom: 800 },
       visible: { top: 0, bottom: 500 },
       layoutHeight: 800,
+      zoom: 1.75,
     };
     reportScreenPlacementBreach('tab-bar-off-layout-bottom', measurement);
     expect(sentry.captureMessage).toHaveBeenCalledWith('ScreenPlacementBreach', {

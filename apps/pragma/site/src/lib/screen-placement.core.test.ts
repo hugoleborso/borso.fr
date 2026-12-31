@@ -6,10 +6,13 @@ import {
   layoutSpanOf,
   MINIMUM_VISIBLE_FIELD_PX,
   PINNED_EDGE_TOLERANCE_PX,
+  placedBarSpanOf,
+  readUnzoomedLayout,
   visibleSpanOf,
 } from './screen-placement.core';
 
 const LAYOUT_HEIGHT = 800;
+const LAYOUT = { height: LAYOUT_HEIGHT, zoom: 1 };
 const ABOVE_KEYBOARD = { top: 0, bottom: 500 };
 const TAB_BAR_HEIGHT = 56;
 
@@ -50,9 +53,83 @@ describe('layoutSpanOf', () => {
   });
 });
 
+describe('readUnzoomedLayout', () => {
+  const iphone = { clientWidth: 402, clientHeight: 714 };
+
+  it.each([
+    ['at rest', 714, 402, 714],
+    ['at rest with the bars of Safari folded', 754, 402, 754],
+    ['zoomed 1.75 times', 408, 230, 714],
+    ['zoomed 1.75 times with the bars of Safari folded', 431, 230, 714],
+    ['zoomed so little that more than the page is shown', 739, 394, 739],
+  ])(
+    'gives the height a fixed element keeps on an iPhone %s',
+    (_state, innerHeight, width, height) => {
+      const layout = readUnzoomedLayout({ ...iphone, innerHeight }, { width, height: innerHeight });
+
+      expect(Math.abs(layout.height - height)).toBeLessThan(PINNED_EDGE_TOLERANCE_PX);
+    },
+  );
+
+  it('keeps the layout while a page pulled below its top shrinks innerHeight alone', () => {
+    const pulled = { ...iphone, innerHeight: 637 };
+
+    expect(readUnzoomedLayout(pulled, { width: 402, height: 714 }).height).toBe(714);
+  });
+
+  it('keeps the screen height when the page is laid out taller than the screen', () => {
+    const page = { ...iphone, clientHeight: 900, innerHeight: 714 };
+
+    expect(readUnzoomedLayout(page, { width: 402, height: 714 })).toEqual({ height: 714, zoom: 1 });
+    expect(readUnzoomedLayout({ ...page, innerHeight: 357 }, { width: 201, height: 357 })).toEqual({
+      height: 714,
+      zoom: 2,
+    });
+  });
+
+  it('keeps the innerHeight a zoom does not shrink, as in Chromium', () => {
+    expect(
+      readUnzoomedLayout({ ...iphone, innerHeight: 770 }, { width: 201, height: 385 }),
+    ).toEqual({
+      height: 770,
+      zoom: 2,
+    });
+  });
+
+  it.each([0, -5, 420])('reads no zoom from a visible width of %i', (width) => {
+    expect(readUnzoomedLayout({ ...iphone, innerHeight: 714 }, { width, height: 714 }).zoom).toBe(
+      1,
+    );
+  });
+});
+
+describe('placedBarSpanOf', () => {
+  const box = { top: 374, bottom: 431 };
+  const slid = { offsetTop: 283, height: 431, pageTop: 401, documentTop: -401 };
+
+  it('reads the bar on the screen when iOS slides the page, since the bar takes the slide back', () => {
+    expect(placedBarSpanOf(box, slid, { height: 714, zoom: 1 })).toEqual(box);
+  });
+
+  it('reads the bar on the layout once a zoom moves the screen over it', () => {
+    const zoomed = { height: 714, zoom: 1.01 };
+
+    expect(placedBarSpanOf(box, slid, zoomed)).toEqual({ top: 657, bottom: 714 });
+  });
+
+  it('reads the bar on the layout while the page bounces past its bottom', () => {
+    const bouncing = { offsetTop: 188, height: 714, pageTop: 1688, documentTop: -1688 };
+
+    expect(placedBarSpanOf({ top: 469, bottom: 526 }, bouncing, { height: 714, zoom: 1 })).toEqual({
+      top: 657,
+      bottom: 714,
+    });
+  });
+});
+
 describe('isTabBarOffLayoutBottom', () => {
   it('accepts a tab bar resting on the bottom of the layout viewport', () => {
-    expect(isTabBarOffLayoutBottom({ top: 744, bottom: 800 }, LAYOUT_HEIGHT)).toBe(false);
+    expect(isTabBarOffLayoutBottom({ top: 744, bottom: 800 }, LAYOUT)).toBe(false);
   });
 
   it.each([-PINNED_EDGE_TOLERANCE_PX, PINNED_EDGE_TOLERANCE_PX])(
@@ -60,9 +137,7 @@ describe('isTabBarOffLayoutBottom', () => {
     (shift) => {
       const bottom = LAYOUT_HEIGHT + shift;
 
-      expect(isTabBarOffLayoutBottom({ top: bottom - TAB_BAR_HEIGHT, bottom }, LAYOUT_HEIGHT)).toBe(
-        false,
-      );
+      expect(isTabBarOffLayoutBottom({ top: bottom - TAB_BAR_HEIGHT, bottom }, LAYOUT)).toBe(false);
     },
   );
 
@@ -71,15 +146,25 @@ describe('isTabBarOffLayoutBottom', () => {
     (shift) => {
       const bottom = LAYOUT_HEIGHT + shift;
 
-      expect(isTabBarOffLayoutBottom({ top: bottom - TAB_BAR_HEIGHT, bottom }, LAYOUT_HEIGHT)).toBe(
-        true,
-      );
+      expect(isTabBarOffLayoutBottom({ top: bottom - TAB_BAR_HEIGHT, bottom }, LAYOUT)).toBe(true);
     },
   );
 
   it('ignores a tab bar that is hidden', () => {
-    expect(isTabBarOffLayoutBottom({ top: 0, bottom: 0 }, LAYOUT_HEIGHT)).toBe(false);
+    expect(isTabBarOffLayoutBottom({ top: 0, bottom: 0 }, LAYOUT)).toBe(false);
   });
+
+  it.each([
+    [3.5, false],
+    [4.5, true],
+  ])(
+    'judges a tab bar %d px off on a page zoomed twice, whose figures are twice as coarse',
+    (shift, isOff) => {
+      const bar = { top: 744, bottom: LAYOUT_HEIGHT + shift };
+
+      expect(isTabBarOffLayoutBottom(bar, { height: LAYOUT_HEIGHT, zoom: 2 })).toBe(isOff);
+    },
+  );
 });
 
 describe('isFieldOffScreen', () => {
@@ -124,7 +209,7 @@ describe('listScreenPlacementBreaches', () => {
   const liftedBar = { top: 373, bottom: 430 };
   const placedBar = { top: 744, bottom: 800 };
   const hiddenField = { top: 620, bottom: 660 };
-  const screen = { visible: ABOVE_KEYBOARD, layoutHeight: LAYOUT_HEIGHT };
+  const screen = { visible: ABOVE_KEYBOARD, layout: LAYOUT };
 
   it('finds nothing when neither element is on the page', () => {
     expect(listScreenPlacementBreaches({ tabBar: null, focusedField: null }, screen)).toEqual([]);
@@ -148,8 +233,8 @@ describe('listScreenPlacementBreaches', () => {
   it('judges the tab bar alone when the browser gives no possible visible area', () => {
     const placed = { tabBar: liftedBar, focusedField: hiddenField };
 
-    expect(
-      listScreenPlacementBreaches(placed, { visible: null, layoutHeight: LAYOUT_HEIGHT }),
-    ).toEqual([{ breach: 'tab-bar-off-layout-bottom', element: liftedBar }]);
+    expect(listScreenPlacementBreaches(placed, { visible: null, layout: LAYOUT })).toEqual([
+      { breach: 'tab-bar-off-layout-bottom', element: liftedBar },
+    ]);
   });
 });

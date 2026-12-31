@@ -20,13 +20,40 @@ export interface ScreenPlacementMeasurement {
   readonly element: VerticalSpan;
   readonly visible: VerticalSpan;
   readonly layoutHeight: number;
+  readonly zoom: number;
+}
+
+export interface PageFigures {
+  readonly innerHeight: number;
+  readonly clientWidth: number;
+  readonly clientHeight: number;
+}
+
+export interface UnzoomedLayout {
+  readonly height: number;
+  readonly zoom: number;
+}
+
+export function readUnzoomedLayout(
+  page: PageFigures,
+  visible: { readonly width: number; readonly height: number },
+): UnzoomedLayout {
+  const zoom = visible.width > 0 ? Math.max(page.clientWidth / visible.width, 1) : 1;
+  const shownHeight = Math.max(page.innerHeight, visible.height) * zoom;
+  return {
+    height: Math.max(page.innerHeight, Math.min(page.clientHeight, shownHeight)),
+    zoom,
+  };
+}
+
+function pageSlideOf(area: VisibleArea, layoutHeight: number): number {
+  return Math.min(Math.max(area.offsetTop, 0), Math.max(layoutHeight - area.height, 0));
 }
 
 // @FollowsBlueprint core-decision
 export function visibleSpanOf(area: VisibleArea, layoutHeight: number): VerticalSpan | null {
   if (area.height <= 0) return null;
-  const furthestOffset = Math.max(layoutHeight - area.height, 0);
-  const top = Math.min(Math.max(area.offsetTop, 0), furthestOffset);
+  const top = pageSlideOf(area, layoutHeight);
   return { top, bottom: top + area.height };
 }
 
@@ -41,12 +68,23 @@ export function layoutSpanOf(box: VerticalSpan, origin: BoxOrigin): VerticalSpan
   return { top: box.top - layoutTop, bottom: box.bottom - layoutTop };
 }
 
+export function placedBarSpanOf(
+  bar: VerticalSpan,
+  area: BoxOrigin & VisibleArea,
+  layout: UnzoomedLayout,
+): VerticalSpan {
+  const { top, bottom } = layoutSpanOf(bar, area);
+  const slideTakenBack = layout.zoom > 1 ? 0 : pageSlideOf(area, layout.height);
+  return { top: top - slideTakenBack, bottom: bottom - slideTakenBack };
+}
+
 function isRendered(span: VerticalSpan): boolean {
   return span.bottom > span.top;
 }
 
-export function isTabBarOffLayoutBottom(bar: VerticalSpan, layoutHeight: number): boolean {
-  return isRendered(bar) && Math.abs(bar.bottom - layoutHeight) > PINNED_EDGE_TOLERANCE_PX;
+export function isTabBarOffLayoutBottom(bar: VerticalSpan, layout: UnzoomedLayout): boolean {
+  const tolerance = PINNED_EDGE_TOLERANCE_PX * layout.zoom;
+  return isRendered(bar) && Math.abs(bar.bottom - layout.height) > tolerance;
 }
 
 export function isFieldOffScreen(field: VerticalSpan, visible: VerticalSpan): boolean {
@@ -57,7 +95,7 @@ export function isFieldOffScreen(field: VerticalSpan, visible: VerticalSpan): bo
 
 export interface ScreenSpans {
   readonly visible: VerticalSpan | null;
-  readonly layoutHeight: number;
+  readonly layout: UnzoomedLayout;
 }
 
 export interface PlacedElements {
@@ -72,11 +110,11 @@ export interface PlacementBreachFound {
 
 export function listScreenPlacementBreaches(
   placed: PlacedElements,
-  { visible, layoutHeight }: ScreenSpans,
+  { visible, layout }: ScreenSpans,
 ): PlacementBreachFound[] {
   const { tabBar, focusedField } = placed;
   const breaches: PlacementBreachFound[] = [];
-  if (tabBar !== null && isTabBarOffLayoutBottom(tabBar, layoutHeight)) {
+  if (tabBar !== null && isTabBarOffLayoutBottom(tabBar, layout)) {
     breaches.push({ breach: 'tab-bar-off-layout-bottom', element: tabBar });
   }
   if (focusedField !== null && visible !== null && isFieldOffScreen(focusedField, visible)) {

@@ -197,6 +197,7 @@ export function reportScreenPlacementBreach(
       element: measurement.element,
       visible: measurement.visible,
       layoutHeight: measurement.layoutHeight,
+      zoom: measurement.zoom,
     },
   });
 }

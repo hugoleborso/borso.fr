@@ -6,16 +6,23 @@ import { SETTLE_DELAY_MS } from './screen-placement.core';
 const SCREEN_HEIGHT = 800;
 const KEYBOARD_TOP = 500;
 const FIELD_HEIGHT = 44;
+const IPHONE_WIDTH = 402;
+const IPHONE_CLIENT_HEIGHT = 714;
 
 interface MovableArea extends EventTarget {
   offsetTop: number;
   pageTop: number;
-  scale: number;
+  width: number;
   height: number;
 }
 
 function visibleArea(height: number): MovableArea {
-  return Object.assign(new EventTarget(), { offsetTop: 0, pageTop: 0, scale: 1, height });
+  return Object.assign(new EventTarget(), {
+    offsetTop: 0,
+    pageTop: 0,
+    width: IPHONE_WIDTH,
+    height,
+  });
 }
 
 function placedElement<Tag extends keyof HTMLElementTagNameMap>(
@@ -43,6 +50,8 @@ function focusFieldAt(tag: 'input' | 'textarea', top: number): void {
 function placeDocumentAt(top: number): void {
   const box = DOMRect.fromRect({ x: 0, y: top, width: 375, height: 2000 });
   vi.spyOn(document.documentElement, 'getBoundingClientRect').mockReturnValue(box);
+  vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(IPHONE_WIDTH);
+  vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(IPHONE_CLIENT_HEIGHT);
 }
 
 function iphoneAreaOver(pageTop: number, height: number): MovableArea {
@@ -84,6 +93,7 @@ describe('watchScreenPlacement', () => {
       element: { top: 444, bottom: 500 },
       visible: { top: 0, bottom: SCREEN_HEIGHT },
       layoutHeight: SCREEN_HEIGHT,
+      zoom: 1,
     });
   });
 
@@ -105,8 +115,6 @@ describe('watchScreenPlacement', () => {
   });
 
   it.each([
-    ['a page bouncing past its bottom', 38, SCREEN_HEIGHT],
-    ['a page bouncing past its top', -64, SCREEN_HEIGHT],
     ['a negative visible height', 186, -136],
     ['a visible area shorter than the layout', 0, KEYBOARD_TOP],
     ['a visible area taller than the layout', 0, SCREEN_HEIGHT + 191],
@@ -122,15 +130,70 @@ describe('watchScreenPlacement', () => {
     expect(report).not.toHaveBeenCalled();
   });
 
-  it('reports no tab bar while the member has pinch zoomed', () => {
-    const area = Object.assign(visibleArea(277.6), { offsetTop: 275.3, scale: 1.455 });
-    mountTabBar(382, 439);
-    watchScreenPlacement({ innerHeight: 491, visualViewport: area, document }, report);
+  it.each([
+    ['pulled below its top', { innerHeight: 637, offsetTop: 0, pageTop: 0 }, 714],
+    ['pushed above its bottom', { innerHeight: 714, offsetTop: 188, pageTop: 1688 }, 526],
+  ])('reports nothing for the bar of an iPhone page %s by a finger', (_state, shown, bottom) => {
+    const { innerHeight, offsetTop, pageTop } = shown;
+    const area = Object.assign(iphoneAreaOver(pageTop, 714), { offsetTop });
+    mountTabBar(bottom - 57, bottom);
+    watchScreenPlacement({ innerHeight, visualViewport: area, document }, report);
+
+    area.dispatchEvent(new Event('scroll'));
+    vi.advanceTimersByTime(SETTLE_DELAY_MS);
+
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['pinched', { innerHeight: 408, width: 230, height: 408, offsetTop: 105, pageTop: 105 }, 609],
+    ['scrolled', { innerHeight: 431, width: 230, height: 431, offsetTop: 283, pageTop: 401 }, 431],
+    [
+      'zoomed a little',
+      { innerHeight: 603, width: 321, height: 603, offsetTop: 37.9, pageTop: 631 },
+      676.1,
+    ],
+    [
+      'barely zoomed',
+      { innerHeight: 710, width: 400, height: 710, offsetTop: 1.3, pageTop: 77 },
+      712.7,
+    ],
+    [
+      'barely zoomed, bars of Safari folded',
+      { innerHeight: 739, width: 394, height: 739, offsetTop: 0, pageTop: 577 },
+      738.7,
+    ],
+  ])('tells a tab bar in place from a lost one on an iPhone %s', (_state, shown, inPlace) => {
+    const { innerHeight, pageTop, ...figures } = shown;
+    const area = Object.assign(iphoneAreaOver(pageTop, figures.height), figures);
+    watchScreenPlacement({ innerHeight, visualViewport: area, document }, report);
+
+    mountTabBar(inPlace - 57, inPlace);
+    area.dispatchEvent(new Event('resize'));
+    vi.advanceTimersByTime(SETTLE_DELAY_MS);
+    expect(report).not.toHaveBeenCalled();
+
+    document.body.replaceChildren();
+    mountTabBar(inPlace - 117, inPlace - 60);
+    area.dispatchEvent(new Event('resize'));
+    vi.advanceTimersByTime(SETTLE_DELAY_MS);
+    expect(report).toHaveBeenCalledExactlyOnceWith('tab-bar-off-layout-bottom', expect.anything());
+  });
+
+  it('says how far the page was zoomed, and gives the bar and the layout in one frame', () => {
+    const area = Object.assign(iphoneAreaOver(100, 357), { width: 201 });
+    mountTabBar(500, 557);
+    watchScreenPlacement({ innerHeight: 357, visualViewport: area, document }, report);
 
     area.dispatchEvent(new Event('resize'));
     vi.advanceTimersByTime(SETTLE_DELAY_MS);
 
-    expect(report).not.toHaveBeenCalled();
+    expect(report).toHaveBeenCalledExactlyOnceWith('tab-bar-off-layout-bottom', {
+      element: { top: 600, bottom: 657 },
+      visible: { top: 100, bottom: 457 },
+      layoutHeight: 714,
+      zoom: 2,
+    });
   });
 
   it('reports nothing while the tab bar rests on the layout bottom', () => {
@@ -168,6 +231,7 @@ describe('watchScreenPlacement', () => {
       element: { top: 620, bottom: 664 },
       visible: { top: 0, bottom: KEYBOARD_TOP },
       layoutHeight: SCREEN_HEIGHT,
+      zoom: 1,
     });
   });
 
@@ -218,17 +282,23 @@ describe('watchScreenPlacement', () => {
       element: { top: 654, bottom: 698 },
       visible: { top: 212, bottom: 616 },
       layoutHeight: 714,
+      zoom: 1,
     });
   });
 
-  it('reports no focused field while the member has pinch zoomed', () => {
-    const area = Object.assign(iphoneAreaOver(275.3, 277.6), { scale: 1.455 });
-    watchScreenPlacement({ innerHeight: 491, visualViewport: area, document }, report);
+  it.each([
+    ['in sight at the top', 0, 0],
+    ['in sight just above the keyboard', 170, 0],
+    ['under the keyboard', 205, 1],
+    ['scrolled above the screen', -188, 1],
+  ])('judges a field %s on an iPhone zoomed over its keyboard', (_state, fieldTop, reports) => {
+    const area = Object.assign(iphoneAreaOver(343.4, 214.7), { width: 224.7 });
+    watchScreenPlacement({ innerHeight: 399, visualViewport: area, document }, report);
 
-    focusFieldAt('input', 230);
+    focusFieldAt('input', fieldTop);
     vi.advanceTimersByTime(SETTLE_DELAY_MS);
 
-    expect(report).not.toHaveBeenCalled();
+    expect(report).toHaveBeenCalledTimes(reports);
   });
 
   it('ignores a focused element that takes no typing', () => {
