@@ -138,6 +138,20 @@ describe('the kaizen workflow', () => {
     });
   });
 
+  it('builds every group from the branch when each has a pull request of its own', async () => {
+    const { outcome, readPrompt } = await replay(
+      { 'Implement list 1': built('def') },
+      { ...ARGS, isBuiltApart: true },
+    );
+    expect(readPrompt('Implement bar 1')).toContain('reset --hard claude/topic');
+    expect(readPrompt('Implement list 1')).toContain('reset --hard claude/topic');
+    expect(outcome).toMatchObject({
+      sha: '',
+      pieces: [{ sha: 'abc' }, { sha: 'def' }],
+      stuck: [],
+    });
+  });
+
   it('analyses the groups as the challenger leaves them', async () => {
     const { labels } = await replay({
       'Challenge groups': { groups: [BOTH], changes: ['one height'] },

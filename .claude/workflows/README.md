@@ -26,6 +26,8 @@ challenge grades.
 - One repair after the tester refuses. A solution refused twice leaves no commit.
 - An analyst who finds two causes keeps one and hands the other frictions to a
   new analyst.
+- `isBuiltApart` builds all the groups at once from the branch, when each gets its
+  own pull request. `sha` is then empty, and each piece carries its commit.
 - A group set aside goes in `stuck` with its reason. The others go on to the end.
 
 `scripts/kaizen-workflow.test.ts` replays its order.

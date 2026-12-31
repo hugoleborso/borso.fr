@@ -2,7 +2,7 @@ export const meta = {
   name: 'kaizen',
   description: 'Take frictions to tested solutions, with a challenge after each station',
   whenToUse:
-    "Frictions, defects or the operator's comments to analyse and solve. Pass { frictions: [{ id, what, source }], operatorWords, branch, workDir } as args, and { groups: [{ slug, title, shared, frictions, isWritten, refused }] } to go on from an earlier run: a written piece in workDir is challenged, or taken back on what refused it. It ends on the pieces of the page he challenges, before any merge.",
+    "Frictions, defects or the operator's comments to analyse and solve. Pass { frictions: [{ id, what, source }], operatorWords, branch, workDir } as args, and { groups: [{ slug, title, shared, frictions, isWritten, refused }] } to go on from an earlier run: a written piece in workDir is challenged, or taken back on what refused it. Pass isBuiltApart to build every group at once from the branch, each for a pull request of its own. It ends on the pieces of the page he challenges, before any merge.",
   phases: [
     { title: 'Group', detail: 'one agent groups the frictions, another challenges the groups' },
     {
@@ -21,6 +21,7 @@ const {
   branch = '',
   workDir = '',
   groups: earlier = [],
+  isBuiltApart = false,
 } = input;
 if (frictions.length === 0 || branch === '' || workDir === '') {
   return { outcome: 'not-ready', reason: 'Pass frictions, branch and workDir.' };
@@ -302,17 +303,22 @@ const line = { head: branch, lastBuild: Promise.resolve() };
 const ready = [];
 const stuck = [];
 
-function buildAfterTheOthers(study) {
+async function buildFrom(study, head) {
+  const { subject } = study;
+  const result = study.reason === undefined ? await build(study, head) : study;
+  if (result.sha === undefined) {
+    stuck.push({ ...result, subject });
+    log(`${subject.slug} set aside: ${result.reason}`);
+    return head;
+  }
+  ready.push({ piece: subject.piece, sha: result.sha, disagreements: result.disagreements });
+  return result.sha;
+}
+
+function buildInTurn(study) {
+  if (isBuiltApart) return buildFrom(study, branch);
   line.lastBuild = line.lastBuild.then(async () => {
-    const { subject } = study;
-    const result = study.reason === undefined ? await build(study, line.head) : study;
-    if (result.sha === undefined) {
-      stuck.push({ ...result, subject });
-      log(`${subject.slug} set aside: ${result.reason}`);
-      return;
-    }
-    line.head = result.sha;
-    ready.push({ piece: subject.piece, sha: result.sha, disagreements: result.disagreements });
+    line.head = await buildFrom(study, line.head);
   });
   return line.lastBuild;
 }
@@ -320,11 +326,16 @@ function buildAfterTheOthers(study) {
 await Promise.all(
   groups.map(async (subject) => {
     const studies = await analyse(openFolder(subject));
-    await Promise.all(studies.map(buildAfterTheOthers));
+    await Promise.all(studies.map(buildInTurn));
   }),
 );
 
 if (ready.length === 0) {
   return { outcome: 'stopped', station: 'Every group', reason: 'no solution is left', stuck };
 }
-return { outcome: 'ready-for-the-operator', sha: line.head, pieces: ready, stuck };
+return {
+  outcome: 'ready-for-the-operator',
+  sha: isBuiltApart ? '' : line.head,
+  pieces: ready,
+  stuck,
+};
