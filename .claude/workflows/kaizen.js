@@ -113,14 +113,11 @@ function listBroken(checkpoints, ids) {
     .map((id) => ({ checkpoint: id, line: checkpoints[id].line, ask: checkpoints[id].ask }));
 }
 
-const listRefusedInChain = ({ chain }) =>
-  listBroken(chain, CHAIN).filter(
+function listRefused({ chain, checkpoints }) {
+  const broken = listBroken(chain, CHAIN).filter(
     ({ checkpoint }) => chain[checkpoint].solutionThatChanges.trim() !== '',
   );
-
-function listRefused(review) {
-  const broken = listRefusedInChain(review);
-  return broken.length > 0 ? broken : listBroken(review.checkpoints, SOLUTION);
+  return broken.length > 0 ? broken : listBroken(checkpoints, SOLUTION);
 }
 
 const listToPutRight = ({ chain, checkpoints }) => [
@@ -307,7 +304,7 @@ Put the pictures and the final diffs beside the piece, name them in it, and chec
     if (verdict === null || secondReview === null) return { reason: DIED, broken, disagreements };
     broken = [
       ...listBroken(verdict.checkpoints, TEST),
-      ...(secondReview ? listRefusedInChain(secondReview) : []),
+      ...(secondReview ? listRefused(secondReview) : []),
     ];
     log(
       `${subject.slug}, test ${round}: ${broken.map((one) => one.checkpoint).join(' ') || start}`,

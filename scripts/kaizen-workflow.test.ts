@@ -203,6 +203,14 @@ describe('the kaizen workflow', () => {
     expect(outcome).toMatchObject({ pieces: [{ sha: 'dug' }, {}], stuck: [] });
   });
 
+  it('repairs a solution that does not treat the corrected chain', async () => {
+    const { readPrompt } = await replay({
+      'Challenge bar': review('C2'),
+      'Challenge bar again 1': review('S4'),
+    });
+    expect(readPrompt('Implement bar 2')).toContain('why S4?');
+  });
+
   it('leaves out a solution whose chain is refused again after its repair', async () => {
     const { outcome } = await replay({
       'Challenge bar': review('C2'),
