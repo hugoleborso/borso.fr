@@ -66,37 +66,35 @@ archipel's tests, and no threshold needs them ».
 
 ## Countermeasure
 
-`scripts/app-core-tests.sh` runs the two projects one after the other, with
-coverage on `core` alone. The second starts even when the first fails.
+`test:core` of Pragma and Archipel calls `scripts/app-core-tests.sh`, which runs
+the two projects one after the other and gives `--coverage` to `core` alone. The
+second starts even when the first fails.
 
 ## Eradication
 
-One script makes the choice. The push, the suite of `main`, `/route`, the
-technical validator and the feature pipeline call it, so no author writes the
-flag for an application. `ci.yml` keeps its own lines, because it splits the
-tests over several machines, and it already counted right.
+`test:core --coverage` was the line every author wrote, and it was wrong in two
+applications. It is now right in all of them, wherever it is written, because the
+application's own script makes the choice. The push, the suite of `main`,
+`/route`, the technical validator and the feature pipeline call that line.
+`ci.yml` keeps one exception, Pragma, whose second project runs on several
+machines.
 
-The split happens only when `test:core` names these two projects exactly. A
-third project added there runs whole under coverage, so none is left out in
-silence. Planted: a failing test in `core-ungated` of Pragma, and a gated file
-without a test in Talos. The script failed each time.
+A test reads each application: one that declares `core-ungated` calls the
+script, and no other does. An application that splits its tests without it fails
+that test.
 
 **Reference:** the commit that adds `scripts/app-core-tests.sh`.
 
 ```diff
-- pnpm --filter "@borso-app/$app" run test:core --changed "$push_base" --coverage
-+ scripts/app-core-tests.sh "$app" --changed "$push_base"
+- "test:core": "vitest run --project core --project core-ungated",
++ "test:core": "../../scripts/app-core-tests.sh",
 ```
 
-**Success check.** On 2027-01-14,
-`git grep -nE "test:core.*--coverage" -- .claude .husky .github` prints nothing.
-It prints nothing today, and found the push, `full-suite.yml` and three
-instructions before.
+**Success check.** On 2027-01-14, the log of the last push that changes Pragma
+shows coverage on the run of `core` and none on the run of `core-ungated`.
 
 | Way | Run | Result |
 | --- | --- | --- |
-| counts coverage on the gated project alone, where an application splits the others off | `scripts/app-core-tests.test.ts` | refused |
-| counts coverage on the whole suite of any other application | `scripts/app-core-tests.test.ts` | refused |
-| `main` counts it on `core-ungated` after a merge | `scripts/app-core-tests.sh`, called by `full-suite.yml` | refused |
-| An agent copies the old line from its instructions | `git grep -nE "test:core.*--coverage" -- .claude` finds none | refused |
-| An author writes the old line again in a workflow | nothing refuses it, `git grep -nE "test:core.*--coverage"` finds it | passes |
+| counts coverage on the gated project alone | `scripts/app-core-tests.test.ts` | refused |
+| splits its tests, and only then | `scripts/app-core-tests.test.ts` | refused |
+| `main` counts it on `core-ungated` after a merge | `full-suite.yml` calls `test:core --coverage` | refused |

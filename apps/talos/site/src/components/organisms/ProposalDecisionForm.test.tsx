@@ -3,7 +3,7 @@ import { MAXIMUM_DECISION_COMMENT_LENGTH } from '@domain/proposal.core';
 import userEvent from '@testing-library/user-event';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import type { DecisionPayload } from './proposal-board.core';
 import { ProposalDecisionForm } from './ProposalDecisionForm';
@@ -133,7 +133,9 @@ describe('ProposalDecisionForm', () => {
     await userEvent.click(comment ?? container);
     await userEvent.paste('x'.repeat(MAXIMUM_DECISION_COMMENT_LENGTH + 1));
     await clickButton('Refuser');
-    await expect.poll(() => comment?.validationMessage).toMatch(/^At most 2.000 characters$/u);
+    await vi.waitFor(() =>
+      expect(comment?.validationMessage).toMatch(/^At most 2.000 characters$/u),
+    );
     expect(decided).toEqual([]);
   });
 });

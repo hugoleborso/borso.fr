@@ -83,6 +83,13 @@ describe('a wait counted in turns', () => {
   );
 
   it.each([
+    ['`expect.poll`', () => expect.poll(() => true)],
+    ['`vi.waitUntil`', () => vi.waitUntil(() => true)],
+  ])('refuses %s, which reads the clock', (_name, wait) => {
+    expect(wait).toThrow('Use vi.waitFor');
+  });
+
+  it.each([
     ['the text is wrong', AskingForEver, 'aksing'],
     ['the request never answers', AskingForEver, 'answered'],
     ['a timer repeats for ever', TickingForEver, 'done'],

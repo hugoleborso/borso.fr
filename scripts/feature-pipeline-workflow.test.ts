@@ -377,7 +377,7 @@ describe('the feature-pipeline workflow script', () => {
       'at docs/features/pragma/sign-up/validation/technical-validation-2026-12-13-1700.md',
     );
     expect(find(run, 'implementation-02').prompt).toContain(
-      'scripts/app-core-tests.sh pragma --changed implementation-01-sha',
+      'pnpm --filter @borso-app/pragma run test:core --coverage --changed implementation-01-sha',
     );
     expect(find(run, 'implementation-02').prompt).toContain('run test:browser <that file>');
   });

@@ -108,9 +108,9 @@ test runs it once. No limit moved.
 ## Eradication
 
 `packages/shared/build/waits-counted-in-turns.setup.ts` gives `findBy` and both
-`waitFor`, of Testing Library and of Vitest, a limit counted in turns. Tests
-import the same names as before. So the author who thinks a wait does not depend
-on the machine is right. Every site loads it, and a test refuses a site that
+`waitFor` a limit counted in turns. It refuses `expect.poll` and `vi.waitUntil`,
+which read the clock, and names `vi.waitFor` in their place. Tests import the same names as before. So an author
+who waits for work of the test's own program no longer depends on the machine. Every site loads it, and a test refuses a site that
 does not.
 
 It covers 199 files that wait, in nine workspaces. 13 files keep the clock. 9 of
@@ -129,10 +129,15 @@ API or its database.
 
 What it does not do: a module that never finishes loading stops the count, and
 the test then ends at its own time limit, without the message of Testing Library.
-A test limit, 60 s in Pragma, still reads the clock.
+A test limit, 60 s in Pragma, still reads the clock. A text the product shows
+after a timer of 3 s fails on a quiet machine and passes held back, so CI is the
+one that refuses it.
 
-**Success check.** On 2027-01-08, hold the seven files back with a program that
-stops them 1.2 s out of 1.3 s. 0 file of 7 may fail. The seven failed before.
+The replay stops every process together. A real load slows each one on its own,
+and no push under such a load was replayed.
+
+**Success check.** On 2027-01-08, count the pushes of the week refused for a
+component test that then passes alone. 1 on 2026-12-31, with 7 files. 0 expected.
 
 | Way | Run | Result |
 | --- | --- | --- |
@@ -145,3 +150,6 @@ stops them 1.2 s out of 1.3 s. 0 file of 7 may fail. The seven failed before.
 | gives up on a check that never answers | `packages/shared/build/waits-counted-in-turns.setup.test.ts` | refused |
 | not by the clock of a busy machine | `scripts/vitest-coverage-gate.test.ts` | refused |
 | all that it shows with the network | `apps/pragma/site/src/routes/band-without-network.test.tsx` | refused |
+| which reads the clock | `packages/shared/build/waits-counted-in-turns.setup.test.ts` | refused |
+| A module never finishes loading | `findByText` beside an `import()` that never settles, under a limit of 3 s: « Test timed out in 3000ms » | passes |
+| A test takes `expect` from its context and calls `poll` | `it('…', ({ expect }) => expect.poll(() => 1).toBe(1))` passes, because the setup file refuses the imported one alone | passes |

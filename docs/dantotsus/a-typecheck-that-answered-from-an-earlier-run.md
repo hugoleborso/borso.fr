@@ -45,8 +45,9 @@ PR #363's sweep had the first sighting and closed it as « one occurrence, not r
 - **CI:** it starts with no cache, so it is right, and it is the last to speak.
 - **Earlier sweep:** it asked whether the fault could be reproduced, not what the cache was worth.
 
-Whether the three sightings of the table were global types is not known. Their
-edits were not kept.
+Whether the three sightings of the table were global types is not known, and one
+does not fit: an export removed from a file, which 7.0.2 sees when it is
+replayed. Their edits were not kept.
 
 ## Countermeasure
 

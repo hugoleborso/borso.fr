@@ -34,7 +34,7 @@ Tiers 0 and 1 have no spec walk, so ask what is open, then the go of `/specifica
 1. Write `docs/features/<app>/<slug>/spec/spec.md` by hand, before the code: who it is for, each behaviour with its evidence, the *Success* table of `/specification`'s template, what is out of scope. A spec written after the code describes the code.
 2. Read `docs/standards/README.md`, then the standards of the layers you touch.
 3. Implement by walking the spec's *Behaviours* in place of a plan, with one test per behaviour that fails when the behaviour is false. A brief that hands this step to an agent names the spec path and restates no behaviour (`scripts/hooks/checks/spec-brief-runs-a-skill.core.ts`).
-4. Run the affected tests with `scripts/app-core-tests.sh <app> --changed <base>`. The whole suites are CI's. `/technical-validation` runs the mutation of what changed.
+4. Run the affected tests with `pnpm --filter <pkg> run test:core --coverage --changed <base>`. The whole suites are CI's. `/technical-validation` runs the mutation of what changed.
 5. Validate and open the pull request as this tier's chain says.
 
 **Tier 2, specified.** New user-visible behaviour, a change crossing back end and front end, or any open decision. The spec walk is the stage that needs the human, so never skip to the plan. Write an ADR with `scripts/adr.sh new <slug>`, once the go ratified it, for each decision matching a trigger: a new third-party dependency, a new secret, a schema column driven by an external service, a cross-cutting structural choice.

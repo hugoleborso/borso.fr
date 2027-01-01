@@ -16,8 +16,11 @@
 #     error already repaired is never repeated;
 #   - each run works on its own copy and renames it, so two checks at once in one
 #     checkout never share a half-written file.
-# CI and the push, which sets TYPECHECK_FROM_NOTHING=1, keep no state, so the
-# code that leaves this checkout is always checked in full.
+# CI and the push, which sets TYPECHECK_FROM_NOTHING=1, use no state, so the
+# code that leaves this checkout is always checked in full. When such a check
+# finds an error that the state kept here hides, the state, the commit and the
+# edits are saved, because the two earlier removals lost what would have shown
+# their cause.
 #
 # Usage: scripts/typecheck-workspace.sh [tsconfig…] [-- tsc options]
 set -euo pipefail
@@ -34,11 +37,6 @@ done
 [ "$#" -eq 0 ] || shift
 [ "${#configurations[@]}" -gt 0 ] || configurations=(tsconfig.json)
 
-if [ -n "${CI:-}${TYPECHECK_FROM_NOTHING:-}" ]; then
-  for configuration in "${configurations[@]}"; do "$tsc" -p "$configuration" --noEmit "$@"; done
-  exit 0
-fi
-
 mkdir -p "$states"
 key="$(cat "$root/node_modules/typescript/package.json" "$root/node_modules/.pnpm/lock.yaml" \
   tsconfig*.json "${BASH_SOURCE[0]}" | sha256sum | cut -c1-16)"
@@ -47,11 +45,32 @@ trap 'rm -f "$own"' EXIT
 
 check() { "$tsc" -p "$configuration" --noEmit --incremental --tsBuildInfoFile "$own" "$@"; }
 
+keep_a_state_that_hid_this_error() {
+  [ -s "$kept" ] || return 0
+  cp "$kept" "$own"
+  check "$@" >/dev/null || return 0
+  local witness
+  witness="$PWD/node_modules/.cache/typecheck-hidden-errors/$name-$(date +%Y%m%dT%H%M%S)"
+  mkdir -p "$witness"
+  cp "$kept" "$witness/state.tsbuildinfo"
+  git rev-parse HEAD >"$witness/commit" 2>/dev/null || true
+  git diff --binary HEAD >"$witness/edits.patch" 2>/dev/null || true
+  echo "[typecheck] The state kept here hides this error. What shows it is in $witness" >&2
+  [ ! -x "$root/scripts/kaizen.sh" ] || "$root/scripts/kaizen.sh" log --from typecheck \
+    --where "$witness" "the kept state of tsc answers clean where a check from nothing finds an error" >&2 || true
+}
+
 for configuration in "${configurations[@]}"; do
   name="$(basename "$configuration" .json)"
   kept="$states/$name-$key.tsbuildinfo"
-  cp "$kept" "$own" 2>/dev/null || : >"$own"
   status=0
+  if [ -n "${CI:-}${TYPECHECK_FROM_NOTHING:-}" ]; then
+    "$tsc" -p "$configuration" --noEmit "$@" || status=$?
+    [ "$status" -eq 0 ] || keep_a_state_that_hid_this_error "$@"
+    [ "$status" -eq 0 ] || exit "$status"
+    continue
+  fi
+  cp "$kept" "$own" 2>/dev/null || : >"$own"
   if [ ! -s "$own" ]; then
     check "$@" || status=$?
   elif ! check "$@" >/dev/null; then

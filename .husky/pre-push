@@ -274,7 +274,7 @@ fi
 # the coverage include names. See
 # docs/dantotsus/the-coverage-gap-its-own-entry-had-named.md.
 for app in $changed_app_slugs; do
-  start_gate "tests-$app" scripts/app-core-tests.sh "$app" --changed "$push_base"
+  start_gate "tests-$app" pnpm --filter "@borso-app/$app" run test:core --coverage --changed "$push_base"
 done
 
 # CI lints every commit of the branch, and the scopes are the folders of apps/,

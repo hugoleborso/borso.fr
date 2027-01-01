@@ -132,8 +132,9 @@ statement, branch, function, and line coverage. Every `vitest.config.ts` takes
 its coverage block from `coverageGate()` in `scripts/vitest-coverage-gate.ts`,
 whose `GATED_FILE_SUFFIXES` is also the list `borso/test-file-has-sibling-source`
 reads. Pre-push and CI pass `--coverage` to every Vitest run that holds a gated
-file; no package script carries it. `scripts/app-core-tests.sh <app>` makes that
-choice for an application, so call it rather than `test:core --coverage`.
+file; no package script carries it. `test:core --coverage` is right for every
+application, because one that splits its tests calls `scripts/app-core-tests.sh`,
+which gives the flag to `core` alone.
 
 The first two are pure. The third is not, and it is on the list anyway: an
 adapter is the one file in a bounded context that leaves the process

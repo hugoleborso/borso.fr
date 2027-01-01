@@ -1,4 +1,4 @@
-import { vi } from 'vitest';
+import { expect, vi } from 'vitest';
 
 const DEFAULT_TURNS_BEFORE_GIVING_UP = 1_000;
 const DEFAULT_MS_BETWEEN_LOOKS = 50;
@@ -86,6 +86,13 @@ vi.waitFor = async (check, options = {}) => {
   }
   throw failure;
 };
+
+function refuseWaitByTheClock(): never {
+  throw new Error('This wait gives up by the clock. Use vi.waitFor, which counts turns.');
+}
+
+expect.poll = refuseWaitByTheClock;
+vi.waitUntil = refuseWaitByTheClock;
 
 if (typeof document !== 'undefined') {
   const { configure, getConfig } = await import('@testing-library/react');
