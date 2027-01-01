@@ -3,7 +3,12 @@ import {
   createFakeRecordDatabase,
   type FakeRecordDatabase,
 } from '../fake-record-database.test-utils';
-import { askToKeepStorage, bandRowsStorage, openBandRowsStorage } from './band-rows.adapter';
+import {
+  askToKeepStorage,
+  bandRowsStorage,
+  onBandRowsSaved,
+  openBandRowsStorage,
+} from './band-rows.adapter';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -58,10 +63,14 @@ describe('openBandRowsStorage', () => {
     expect(await storage.getItem('rows')).toBe('the next member');
   });
 
-  it('opens the database of the phone at its first use', async () => {
+  it('opens the database of the phone at its first use, and tells who listens of each save', async () => {
     const database = createFakeRecordDatabase('key');
     vi.stubGlobal('indexedDB', database);
+    const onSaved = vi.fn();
+    const stopListening = onBandRowsSaved(onSaved);
     await bandRowsStorage.setItem('rows', 'the band');
+    stopListening();
+    expect(onSaved).toHaveBeenCalledTimes(1);
     expect(await bandRowsStorage.getItem('rows')).toBe('the band');
     await bandRowsStorage.removeItem('rows');
     expect(database.rows.size).toBe(0);

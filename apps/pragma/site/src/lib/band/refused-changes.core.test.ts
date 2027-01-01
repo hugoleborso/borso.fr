@@ -121,13 +121,12 @@ describe('listThings', () => {
     ]);
   });
 
-  it('names a thing it no longer finds by its key alone', () => {
+  it('names a thing it no longer finds by its key alone, and follows no link from it', () => {
     const row = { takeId: 'gone' };
-    expect(listThings({ collection: 'takeComments', key: 'c', row }, BAND)[1]).toEqual({
-      collection: 'takes',
-      key: 'gone',
-      name: null,
-    });
+    expect(listThings({ collection: 'takeComments', key: 'c', row }, BAND)).toEqual([
+      { collection: 'takeComments', key: 'c', name: null },
+      { collection: 'takes', key: 'gone', name: null },
+    ]);
   });
 
   it('names a thing after the one link that names it, whatever else it links to', () => {

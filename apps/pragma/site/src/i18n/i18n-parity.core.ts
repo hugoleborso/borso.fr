@@ -17,10 +17,7 @@ export function diffCatalogs(english: CatalogTree, french: CatalogTree): ParityD
   for (const key of englishKeys) {
     if (!frenchKeys.has(key)) missingInFr.push(key);
   }
-  return {
-    missingInEn: [...missingInEn].sort(),
-    missingInFr: [...missingInFr].sort(),
-  };
+  return { missingInEn, missingInFr };
 }
 
 export function isInParity(diff: ParityDiff): boolean {

@@ -112,6 +112,16 @@ describe('setlist-tally.core', () => {
     expect(proposeClosing(tallies, null)).toHaveLength(1);
   });
 
+  it('ranks the tallies it is given before it cuts', () => {
+    const [first, second, third] = tally([
+      vote(ADA, 'song-a', 3),
+      vote(ADA, 'song-b', 2),
+      vote(ADA, 'song-c', 1),
+    ]);
+    const proposed = proposeClosing([third!, second!, first!], 2);
+    expect(proposed.map((entry) => entry.songId)).toEqual(['song-a', 'song-b']);
+  });
+
   it('proposes nothing from an empty tally', () => {
     expect(proposeClosing([], 3)).toEqual([]);
   });

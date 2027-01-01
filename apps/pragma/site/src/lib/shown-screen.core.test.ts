@@ -20,6 +20,13 @@ describe('isAskingScreenShown', () => {
       { ...NOW, topSheet: SHEET },
       true,
     ],
+    [
+      'another sheet over the one the page was under',
+      { ...PAGE, sheet: SHEET },
+      { ...NOW, topSheet: CLOSED },
+      false,
+    ],
+    ['the page, once the sheet over it is closed', { ...PAGE, sheet: SHEET }, NOW, true],
     ['no sheet, for a sheet never found', { ...FROM_SHEET, sheet: null }, NOW, true],
     [
       'another sheet, for one never found',
