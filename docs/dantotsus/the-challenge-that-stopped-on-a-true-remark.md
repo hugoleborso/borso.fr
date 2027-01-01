@@ -101,10 +101,10 @@ time, by a judge that fills every field and shows no failing run.
 | Ask the judge which solution changes | ours, `a120f471c` | 18 of 20. A zealous judge fills the field |
 | No challenge can stop an analysis | ours, `8e97e77ce` | 4 of 20 at `fb37c15bb`, the tester's. 11 of 20 at `c9b5eacbf`, once a second challenge came |
 | Mark each remark as blocking or not | [Conventional Comments](https://conventionalcomments.org/) | Not run. The judge picks the label as he picked `REFUSED` |
-| A judge holds a piece back by a failing run alone, a worker by his status | ours, `30c7e9f28` | 0 of 20. Five new forms of the defect passed the test, such as a judge with `status: 'failed'` |
-| Draw each field of the judges at random | ours, a prototype on `30c7e9f28` | 4 of the 5 forms refused. A judge with a status still passed for a worker |
+| A judge holds a piece back by a failing run alone, a worker by his status | ours, `e6c70df92` | 0 of 20. Five new forms of the defect passed the test, such as a judge with `status: 'failed'` |
+| Draw each field of the judges at random | ours, a prototype on `e6c70df92` | 4 of the 5 forms refused. A judge with a status still passed for a worker |
 | One `judge` function every workflow shares | [Claude Code](https://code.claude.com/docs/en/workflows), « No module loading » | Not run. A script imports nothing, so each file would hold a copy |
-| No agent, judge or worker, stops a workflow without a failing run | ours, `01446d998` | 0 of 20, and the 5 forms refused. 11 later ones passed the test, the original file unchanged among them, because it compared the word of the end alone |
+| No agent, judge or worker, stops a workflow without a failing run | ours, `6298255f8` | 0 of 20, and the 5 forms refused. 11 later ones passed the test, the original file unchanged among them, because it compared the word of the end alone |
 | The same rule, and the test compares the agents that start too | ours, this commit | 0 of 20, and the 11 forms refused |
 
 ## Countermeasure
@@ -131,7 +131,7 @@ answer to the next, that throws, that starts no agent, or that ends without an
 `outcome`. The test no longer guesses who is a judge, because the rule is the same
 for everyone.
 
-The version at `01446d998` compared the word of the end alone. It let through the
+The version at `6298255f8` compared the word of the end alone. It let through the
 very `kaizen.js` that stopped on 2026-12-30. That file asks for a `slug` the test
 did not give, so no agent started, and one constant end passed. The file is now a
 planted case, kept whole in `scripts/workflow-judges-fixture/`.
