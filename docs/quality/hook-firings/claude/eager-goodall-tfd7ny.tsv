@@ -85,3 +85,6 @@
 2027-01-01	worktree-dependencies	context	2
 2027-01-01	knowledge-triggers	context	1
 2027-01-01	session-start	context	1
+2027-01-01	agent-work-folder	acted	1
+2027-01-01	no-discarding-reset	refuse	3
+2027-01-01	worktree-dependencies	context	5
