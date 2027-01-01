@@ -599,11 +599,25 @@ const PLANTED_DEFECTS: Readonly<Record<string, Plant>> = {
     },
   },
   'non-module-scripts': {
-    clean: { 'apps/demo/site/index.html': '<script type="module" src="/main.tsx"></script>\n' },
+    clean: {
+      'apps/demo/site/index.html':
+        '<script type="module" src="/main.tsx"></script>\n<script type="application/ld+json">{}</script>\n',
+    },
     defects: {
       'a script Vite does not bundle': {
         tree: { 'apps/demo/site/index.html': '<script src="/main.js"></script>\n' },
         names: 'apps/demo/site/index.html:1',
+      },
+      'a script written inside its page, which no program reads': {
+        tree: {
+          'apps/demo/site/index.html':
+            '<p>a</p>\n<script type="module">[2, 1].toSorted();</script>\n',
+        },
+        names: 'apps/demo/site/index.html:2: a script is written inside the page',
+      },
+      'a script with no type, written inside its page': {
+        tree: { 'apps/demo/site/index.html': '<script>[2, 1].toSorted();</script>\n' },
+        names: 'apps/demo/site/index.html:1: a script is written inside the page',
       },
       'a script tag over two lines': {
         tree: { 'apps/demo/site/index.html': '<script\n  src="/main.js"\n></script>\n' },

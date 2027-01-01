@@ -377,7 +377,7 @@ scripts/gates/run.ts <gate>` runs one by its name, or all of them with none:
 | `instructions-name-installed-tools.gate.ts` | a skill, agent or standard tells an agent to run a command this repository does not install, or a skill, standard, plan or spec filters on a workspace that does not exist |
 | `frontend-env-vars.gate.ts` | a site reads a `VITE_*` variable no workflow sets, so the code behind it never runs |
 | `pure-modules-have-callers.gate.ts` | a `*.core.ts` or `*.utils.ts` is reached only from its own test, where coverage and mutation both score it at full marks while it runs nowhere |
-| `non-module-scripts.gate.ts` | an application's HTML carries a `<script src>` without `type="module"`, which ships un-bundled and 404s |
+| `non-module-scripts.gate.ts` | an application's HTML carries a `<script src>` without `type="module"`, which ships un-bundled and 404s; or a script written inside the page, which neither `tsc` nor oxlint reads |
 | `app-registration.gate.ts` | a new application is missing its path filter, so it never deploys and nothing says so; or its site does not import its error reporting first; or it owns migrations that `pnpm dev` never applies, so its API answers 500 on every route; or it deploys a prod bucket under a short name another AWS account may own |
 | `browser-programs.gate.ts` | the code of a site or of its service worker is type-checked with functions its oldest browser lacks, or with those of Node; or a site reaches the API by more than the type of its router, so its code enters the build unread |
 | `pwa-assets.gate.ts` | a web app manifest names an icon that does not ship |
@@ -582,7 +582,8 @@ review.
   folder holds a `PROVENANCE.md`, is not read.
 - `script:scripts/gates/non-module-scripts.gate.ts` fails an application's HTML
   carrying a `<script src>` without `type="module"`, which ships un-bundled and
-  404s.
+  404s, or a script written inside the page, which neither `tsc` nor oxlint reads.
+  A block of JSON is data and passes.
 - `script:scripts/gates/no-null-bytes.gate.ts` fails a tracked text file carrying a
   NUL byte. A NUL is legal inside a string, renders as nothing in an editor,
   shows as unchanged whitespace in a diff, and passes the linter, the formatter

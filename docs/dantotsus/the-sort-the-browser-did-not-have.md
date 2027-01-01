@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#389'
 fix-commits: [self]
 eradication-kind: structure
-eradication-paths: [packages/shared/build/site-program.tsconfig.json, packages/shared/build/worker-program.tsconfig.json, packages/shared/build/public-worker-program.tsconfig.json, packages/shared/build/api-program.tsconfig.json, packages/shared/package.json, scripts/gates/browser-programs.gate.ts, lint-rules/browser-code.test.js, .oxlintrc.json]
+eradication-paths: [packages/shared/build/site-program.tsconfig.json, packages/shared/build/worker-program.tsconfig.json, packages/shared/build/public-worker-program.tsconfig.json, packages/shared/build/api-program.tsconfig.json, packages/shared/package.json, scripts/gates/browser-programs.gate.ts, scripts/gates/non-module-scripts.gate.ts, lint-rules/browser-code.test.js, .oxlintrc.json]
 time-to-detect: days
 tags: [frontend, typescript, browser-support, skull-king]
 zone: apps/skull-king/tsconfig.json
@@ -125,8 +125,8 @@ types of Node are gone from the sites, and the `site` condition in the `exports`
 of `packages/shared` closes three server modules to them. What is left to him is
 to rewrite his line.
 
-`tsc` judges only the code it reads, with the types it knows. Two ways gave it
-neither, and both are closed.
+`tsc` judges only the code it reads, with the types it knows. Three ways
+escaped it, and all are closed.
 
 - A rule of `domain/` took a sort from `@api/games/…`, and `@api/*` led to the
   types of the API without its code. `tsconfig.site.json` now knows `@api/app`
@@ -138,6 +138,9 @@ neither, and both are closed.
   method. That program is now strict, so the author writes the type. What the
   browser itself types `any`, such as `event.data`, oxlint refuses to call
   (`no-unsafe-call`), with the types of a service worker.
+- A script written inside an HTML page is read by neither. `les-filles.html` of
+  borso.fr held the only one. It is now `sisters-page.setup.ts`, which `tsc` and oxlint
+  read, and `non-module-scripts.gate.ts` refuses the next one in a page.
 
 **Reference:** the commit adding this file.
 
@@ -176,4 +179,5 @@ found 211 calls outside tests, all rewritten.
 | a typecheck script that skips the site | `scripts/gates/planted-defects.test.ts` | refused |
 | `/// <reference lib="es2023" />` in a file of a site | `pnpm exec oxlint` | refused |
 | a function of the browser itself, such as `URL.canParse`, which TypeScript gives no date | `pnpm exec tsc -p apps/pragma/tsconfig.site.json` | passes |
-| a script written inside an HTML page, which no program reads | `pnpm exec tsc -p apps/borso-fr/tsconfig.site.json` | passes |
+| a script written inside its page, which no program reads | `scripts/gates/planted-defects.test.ts` | refused |
+| a handler written in a tag, such as `onclick`, of which no page has one | `scripts/gates/run.ts non-module-scripts` | passes |
