@@ -23,6 +23,9 @@
 # their cause. The last line tells the seconds the caller waited, so the wait of
 # an agent can be read in its transcript.
 #
+# tsconfig.api.json writes the types of the API that the site reads, so it runs in
+# full each time: a kept state would answer without writing a file somebody erased.
+#
 # Usage: scripts/typecheck-workspace.sh [tsconfig…] [-- tsc options]
 set -euo pipefail
 
@@ -65,6 +68,10 @@ for configuration in "${configurations[@]}"; do
   name="$(basename "$configuration" .json)"
   kept="$states/$name-$key.tsbuildinfo"
   status=0
+  if [ "$configuration" = tsconfig.api.json ]; then
+    "$tsc" -p "$configuration" "$@"
+    continue
+  fi
   if [ -n "${CI:-}${TYPECHECK_FROM_NOTHING:-}" ]; then
     "$tsc" -p "$configuration" --noEmit "$@" || status=$?
     [ "$status" -eq 0 ] || keep_a_state_that_hid_this_error "$@"

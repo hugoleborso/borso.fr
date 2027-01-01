@@ -1,6 +1,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import {
   copyFileSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -52,8 +53,11 @@ describe('a type check that keeps its state', () => {
     writeFileSync(join(root, 'node_modules/.pnpm/lock.yaml'), content);
   }
 
-  async function readCheck(environment = {}): Promise<{ status: unknown; output: string }> {
-    const run = spawn(join(root, SCRIPT), [], {
+  async function readCheck(
+    environment = {},
+    configurations: string[] = [],
+  ): Promise<{ status: unknown; output: string }> {
+    const run = spawn(join(root, SCRIPT), configurations, {
       cwd: join(root, 'apps/demo'),
       env: { ...process.env, CI: '', ...environment },
     });
@@ -127,6 +131,22 @@ describe('a type check that keeps its state', () => {
     write(after);
     expect(await check()).toContain(expected);
     expect(await check()).toContain(expected);
+  });
+
+  it('writes the types of the API again when somebody erased them', async () => {
+    const outDir = 'node_modules/.cache/api-types';
+    write({
+      'tsconfig.api.json': JSON.stringify({
+        compilerOptions: { declaration: true, emitDeclarationOnly: true, rootDir: '.', outDir },
+        files: ['app.ts'],
+      }),
+      'app.ts': 'export const port = 1;',
+    });
+    const written = join(root, 'apps/demo', outDir, 'app.d.ts');
+    await readCheck({}, ['tsconfig.api.json']);
+    rmSync(written);
+    await readCheck({}, ['tsconfig.api.json']);
+    expect(existsSync(written)).toBe(true);
   });
 
   it('tells the seconds the caller waited', async () => {

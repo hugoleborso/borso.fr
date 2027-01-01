@@ -1,14 +1,18 @@
 import { globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { listSourceFiles } from '../source-files.adapter.ts';
-import { mapSpecifiers, selectAppsReachedBy } from './shared-module-importers.core.ts';
+import {
+  type ExportTarget,
+  mapSpecifiers,
+  selectAppsReachedBy,
+} from './shared-module-importers.core.ts';
 
 const SHARED = 'packages/shared';
 const CODE = '**/*.{ts,tsx,js,mjs,cjs,css}';
 
 interface Manifest {
   readonly name: string;
-  readonly exports?: Readonly<Record<string, string>>;
+  readonly exports?: Readonly<Record<string, ExportTarget>>;
   readonly dependencies?: Readonly<Record<string, string>>;
   readonly devDependencies?: Readonly<Record<string, string>>;
 }

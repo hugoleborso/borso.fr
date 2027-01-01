@@ -11,6 +11,7 @@ import {
   type SyntaxNode,
 } from './syntax-tree';
 import { inferApplication, inferLayer, inferProject } from '../blueprints/blueprint-utils';
+import { selectExportedFile } from '../deploy/shared-module-importers.core';
 
 export interface ExportedSymbol {
   readonly name: string;
@@ -826,11 +827,10 @@ function readSharedExports(repositoryRoot: string): ReadonlyMap<string, string> 
   const exported = readProperty(manifest, 'exports');
   if (typeof exported !== 'object' || exported === null) return new Map();
   return new Map(
-    Object.entries(exported).flatMap(([subpath, target]) =>
-      typeof target === 'string'
-        ? [[subpath, join(repositoryRoot, SHARED_PACKAGE_DIRECTORY, target)] as const]
-        : [],
-    ),
+    Object.entries(exported).map(([subpath, target]) => [
+      subpath,
+      join(repositoryRoot, SHARED_PACKAGE_DIRECTORY, selectExportedFile(target)),
+    ]),
   );
 }
 

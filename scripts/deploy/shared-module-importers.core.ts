@@ -22,13 +22,19 @@ function dropExtension(path: string): string {
   return path.replace(EXTENSION, '');
 }
 
+export type ExportTarget = string | { readonly site: null; readonly default: string };
+
+export function selectExportedFile(target: ExportTarget): string {
+  return typeof target === 'string' ? target : target.default;
+}
+
 export function mapSpecifiers(
   name: string,
-  exported: Readonly<Record<string, string>>,
+  exported: Readonly<Record<string, ExportTarget>>,
 ): ReadonlyMap<string, string> {
   return new Map(
-    Object.entries(exported).map(([subpath, file]) => [
-      posix.normalize(file),
+    Object.entries(exported).map(([subpath, target]) => [
+      posix.normalize(selectExportedFile(target)),
       posix.join(name, subpath),
     ]),
   );
