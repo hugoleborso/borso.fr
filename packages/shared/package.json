@@ -12,6 +12,7 @@
     "./persistence/browser/stored-value": "./persistence/browser/stored-value.core.ts",
     "./persistence/database/change-conflict": "./persistence/database/change-conflict.core.ts",
     "./persistence/database/conflict-abort": "./persistence/database/conflict-abort.core.ts",
+    "./persistence/database/key-taken-last.test-utils": "./persistence/database/key-taken-last.test-utils.ts",
     "./persistence/database/lock-waiters": "./persistence/database/lock-waiters.test-utils.ts",
     "./persistence/database/seen-change": "./persistence/database/seen-change.core.ts",
     "./persistence/database/outdated-connections.test-utils": "./persistence/database/outdated-connections.test-utils.ts",

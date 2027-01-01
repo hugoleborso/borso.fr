@@ -11,10 +11,11 @@ import {
   type UniqueKeys,
 } from './key-order.core';
 
-const KEYS: UniqueKeys = new Map([
+const UNIQUE_KEYS: UniqueKeys = new Map([
   ['receipt', [['id'], ['key']]],
   ['seat', [['game', 'place']]],
 ]);
+const KEYS = { uniqueKeys: UNIQUE_KEYS, requestKeyTables: new Set(['batch']) };
 const NOTHING: Answer = { rows: [], count: 0 };
 const ONE_ROW: Answer = { rows: [['a row']], count: 1 };
 
@@ -29,18 +30,22 @@ function judge(...sent: readonly Sent[]): () => void {
     let order = NOTHING_SENT;
     for (const [text, parameters, answer = ONE_ROW] of sent) {
       const statement = readStatement(text, parameters);
-      assertKeyTakenFirst(order, statement, KEYS);
+      assertKeyTakenFirst(order, statement, UNIQUE_KEYS);
       order = addAnsweredStatement(order, statement, answer, KEYS);
     }
   };
+}
+
+function takeKeyOf(table: string, ending = 'returning "key"'): Sent {
+  return [`insert into "${table}" ("key") values ($1) on conflict do nothing ${ending}`, ['b']];
 }
 
 // @FollowsBlueprint test-pure-unit
 describe('a statement read from its SQL', () => {
   it('pairs each inserted column with the parameters of its cell, row by row', () => {
     const { text, parameters } = {
-      text: 'insert into "app"."seat" ("game", "place", "name") values ($1, coalesce($2, lower($3)), default), ($4, $5, now()) on conflict ("game") do update set "name" = $6',
-      parameters: ['g', 1, 'X', 'h', ['a', 2], 'later'],
+      text: 'insert into "app"."seat" ("game", "place", "name") values ($1, coalesce($2, lower($3)), $7), ($4, $5, now()) on conflict ("game") do update set "name" = $6',
+      parameters: ['g', 1, 'X', 'h', ['a', 2], 'later', 'Ann'],
     };
 
     expect(readStatement(text, parameters)).toEqual({
@@ -51,7 +56,7 @@ describe('a statement read from its SQL', () => {
         new Map([
           ['game', ['g']],
           ['place', ['1', 'X']],
-          ['name', []],
+          ['name', ['Ann']],
         ]),
         new Map([
           ['game', ['h']],
@@ -76,7 +81,13 @@ describe('a statement read from its SQL', () => {
   });
 
   it('reads a statement sent without parameters', () => {
-    expect(readStatement('select * from "receipt"', undefined)).toMatchObject({ values: [] });
+    expect(readStatement(MISSED[0], undefined)).toMatchObject({ values: [] });
+  });
+
+  it('pairs the values of an insert that names no column with no name', () => {
+    expect(readStatement('insert into "receipt" values ($1)', ['k'])).toMatchObject({
+      rows: [new Map([['', ['k']]])],
+    });
   });
 
   it('reads an insert that names no column as one row without a name', () => {
@@ -139,6 +150,9 @@ describe('the order of a key and its work', () => {
   it('refuses the key inserted after the work, and names the table, the key and the work', () => {
     expect(judge(MISSED, WORK, TAKEN)).toThrow(KeyTakenLastError);
     expect(judge(MISSED, WORK, TAKEN)).toThrow(
+      expect.objectContaining({ name: 'KeyTakenLastError' }),
+    );
+    expect(judge(MISSED, WORK, TAKEN)).toThrow(
       /^receipt \(key\) was asked for a key it did not hold, then bonus was written/u,
     );
   });
@@ -165,6 +179,30 @@ describe('the order of a key and its work', () => {
     [
       'several rows were found',
       [[MISSED[0], ['k'], { rows: [['a'], ['b']], count: 2 }], WORK, TAKEN],
+    ],
+    [
+      'its missing row was read beside one that exists',
+      [
+        [
+          'select * from "game" left join "receipt" on "receipt"."key" = $1',
+          ['k'],
+          { rows: [{ code: 'ABCD', answer: null }], count: 1 },
+        ],
+        WORK,
+        TAKEN,
+      ],
+    ],
+    [
+      'another table takes the value it was looked for under',
+      [MISSED, WORK, ['insert into "notice" ("reference") values ($1)', ['k']]],
+    ],
+    [
+      'it holds a part that was not looked for',
+      [MISSED, WORK, ['insert into "receipt" ("key") values ($1 || $2)', ['k', 'x']]],
+    ],
+    [
+      'its row is updated instead',
+      [MISSED, WORK, ['update "receipt" set "id" = $1 where "key" = $2', ['a', 'k'], NOTHING]],
     ],
     ['the read asked for nothing', [['select * from "receipt"', [], NOTHING], WORK, TAKEN]],
   ])('accepts the key when %s', (_case, sent) => {
@@ -233,15 +271,33 @@ describe('the order of a key and its work', () => {
     expect(judge(missed, WORK, taken)).toThrow(/^notice \(reference\)/u);
   });
 
-  it('counts no work once a key is held, and keeps the work done before it', () => {
-    const held: Sent = [
-      'insert into "batch" ("key") values ($1) on conflict do nothing returning "key"',
-      ['b'],
-    ];
+  describe('once a row that can lose its key is inserted', () => {
+    it('counts no work when its table holds the keys of requests, but keeps the work before', () => {
+      const batch = takeKeyOf('batch');
 
-    expect(judge(MISSED, held, WORK, TAKEN)).not.toThrow();
-    expect(judge(MISSED, WORK, held, TAKEN)).toThrow(KeyTakenLastError);
-    expect(judge(MISSED, [held[0], held[1], NOTHING], WORK, TAKEN)).toThrow(KeyTakenLastError);
+      expect(judge(MISSED, batch, WORK, TAKEN)).not.toThrow();
+      expect(judge(batch, MISSED, WORK, TAKEN)).not.toThrow();
+      expect(judge(MISSED, WORK, batch, TAKEN)).toThrow(/then bonus was written/u);
+    });
+
+    it('is work itself in any other table', () => {
+      const game = takeKeyOf('game');
+
+      expect(judge(MISSED, game, TAKEN)).toThrow(/then game was written/u);
+      expect(judge(game, MISSED, WORK, TAKEN)).toThrow(/then bonus was written/u);
+    });
+
+    it('is work itself when nothing tells whether it lost its key', () => {
+      expect(judge(MISSED, takeKeyOf('batch', ''), TAKEN)).toThrow(/then batch was written/u);
+    });
+
+    it('is no work and covers nothing when it lost its key', () => {
+      const [text, parameters] = takeKeyOf('batch');
+      const lost: Sent = [text, parameters, NOTHING];
+
+      expect(judge(MISSED, lost, TAKEN)).not.toThrow();
+      expect(judge(lost, MISSED, WORK, TAKEN)).toThrow(/then bonus was written/u);
+    });
   });
 
   it('names the first work done outside the database', () => {
@@ -254,7 +310,7 @@ describe('the order of a key and its work', () => {
     const order = addWork(addWork(missed, 'push'), 'ses');
 
     expect(() => {
-      assertKeyTakenFirst(order, readStatement(TAKEN[0], TAKEN[1]), KEYS);
+      assertKeyTakenFirst(order, readStatement(TAKEN[0], TAKEN[1]), UNIQUE_KEYS);
     }).toThrow(/then push was written/u);
   });
 });

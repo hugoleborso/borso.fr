@@ -133,7 +133,10 @@ answer after. The database client refuses the other order with
 (`packages/shared/persistence/database/key-order.core.ts`). It reads the
 statements of a request, whatever the code that sent them: a row looked for
 under a unique key and not found is inserted before another table is written and
-before `measureOutboundCall` runs.
+before `measureOutboundCall` runs. An `insert ... on conflict do nothing
+returning` is work like any other write. Only the key of a table named in
+`requestKeyTables`, as `memory_change_batch` is in `apps/talos/api/src/database/client.ts`,
+covers the whole request: once it is taken, the other rows may be inserted late.
 
 No lint rule holds the rest of this section. A read followed by an insert in
 one function also matches every service that reads inside a transaction it has

@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#184'
 fix-commits: [e01b5493b, self]
 eradication-kind: structure
-eradication-paths: [packages/shared/persistence/database/key-order.core.ts, packages/shared/persistence/database/key-order.adapter.ts, packages/shared/persistence/database/database-reader.client.ts, apps/talos/api/src/memory/memory-change-batch.repository.ts, lint-rules/outside-call-is-measured.js]
+eradication-paths: [apps/talos/api/src/database/client.ts, packages/shared/persistence/database/key-order.core.ts, packages/shared/persistence/database/key-order.adapter.ts, packages/shared/persistence/database/database-reader.client.ts, apps/talos/api/src/memory/memory-change-batch.repository.ts, lint-rules/outside-call-is-measured.js]
 time-to-detect: months
 tags: [talos, dsql, concurrency]
 zone: apps/talos/api/src/memory/memory-changes.service.ts
@@ -85,8 +85,9 @@ joins it later.* (Material)
 lists the steps of a request. The first is « Insert an idempotency key record »
 and the last « Update idempotency key with results ».
 
-The belief is inferred from line 38 of the contract and from `recordBatch`, both
-in `d98a860d8`. No session is linked to that commit. The author who knows that the
+The belief is inferred from line 38 of the contract, from `recordBatch` and from
+line 166 of `apps/talos/VOCABULARY.md`, « a change batch remembers the answer to
+one idempotency key », all in `d98a860d8`. No session is linked to that commit. The author who knows that the
 row reserves the key inserts it first. One who only learns that the key must be
 read again inside the transaction still writes it last, and the replay of that
 version answers 500.
@@ -123,10 +124,11 @@ key, then hands the work a transaction that carries a `TakenKey`. `OperationCont
 requires that `TakenKey`, and only the repository makes one. The transaction open to
 anyone, `runInMemoryTransaction`, is gone, and so is the exported insert of the key.
 
-In every API, the database client refuses a key inserted last. It reads the SQL it
-sends during one request, socket message or scheduled run, whatever the code that
-wrote it. A row looked for under a unique key and not found must be inserted before
-another table is written and before `measureOutboundCall` runs. Otherwise
+The client every API reaches its database with refuses a key that was looked for,
+not found, and inserted after the work. It reads the SQL it sends during one
+request, socket message or scheduled run, whatever the code that wrote it. A row
+looked for under a unique key and not found must be inserted before another table is
+written and before `measureOutboundCall` runs. Otherwise
 `KeyTakenLastError` stops the insert before it leaves. It takes one send and no
 race, so the author meets it in the first test that runs his feature, and the
 feature answers 500 on every send until the key comes first.
@@ -134,6 +136,16 @@ feature answers 500 on every send until the key comes first.
 The client is the only way to the database (`one-client-of-dsql`), and the keys are
 read from `schema.ts`. `outside-call-is-measured` refuses a `fetch` or a vendor
 `send` that the client would not hear of, and `deliverWebPush` declares itself.
+
+An `insert ... on conflict do nothing returning` counts as work like any other
+write, for each key looked for before it. The first version took every such insert
+for the key. A work that began with `insertGameUnlessCodeTaken` of Skull King or
+Banana Rush, or with a task of Pragma, then passed with its key last, and two sends
+at once made 2 rows. Only Talos names a table whose key covers all its request,
+`memory_change_batch`, in its `client.ts`. A todo is read before that key is taken
+when a deleted line is restored, and inserted after the claim of its list, which is
+right under the key of a batch. The client cannot guess it: `findGame` then
+`insertGameUnlessCodeTaken` of Archipel sends the same statements in the same order.
 
 This replaces the gate `key-is-taken-first`, which read the source: 5 of 7 ordinary
 spellings passed it. The gate refused at the commit, without running anything. The
@@ -157,8 +169,9 @@ client needs one run of the code.
  }
 ```
 
-The tests of the 8 APIs send nothing the client refuses: 2,103 tests on a real
-Postgres (measured). The defect was then written again in each of the 8 APIs, under 10
+The client refuses nothing that the 2,103 tests of the 8 APIs already sent to a real
+Postgres (measured). Four tests more plant the defect on write functions the
+applications already have. The defect was then written again in each of the 8 APIs, under 10
 spellings, and sent once on a real Postgres: 80 refusals out of 80.
 
 | Way | Run | Result |
@@ -182,7 +195,14 @@ spellings, and sent once on a real Postgres: 80 refusals out of 80.
 | a notification sent before the key is inserted | `packages/shared/persistence/database/key-order.adapter.test.ts` | refused |
 | a web push its application measures nowhere | `packages/shared/persistence/database/key-order.adapter.test.ts` | refused |
 | a notification sent by a transaction that failed | `packages/shared/persistence/database/key-order.adapter.test.ts` | refused |
+| the key inserted after insertGameUnlessCodeTaken | `apps/skull-king/api/src/games/games.repository.test.ts` | refused |
+| the key inserted after insertGameUnlessCodeTaken | `apps/banana-rush/api/src/games/game-creation.repository.test.ts` | refused |
+| claim its key after createTask | `apps/pragma/api/src/idempotent-writes/idempotent-writes.middleware.test.ts` | refused |
+| the key inserted after findGame and insertGameUnlessCodeTaken | `apps/archipel/api/src/games/games.repository.test.ts` | refused |
+| the answer saved in an upsert after the work | `packages/shared/persistence/database/key-order.adapter.test.ts` | refused |
 | An outside call that no measure wraps | `lint-rules/outside-call-is-measured.test.js` | refused |
-| a first write under on conflict do nothing, in another table than the key. The client takes it for the key, because Talos inserts its todos that way under the key of a batch. `TakenKey` holds this way in Talos | `packages/shared/persistence/database/key-order.adapter.test.ts` | passes |
-| a key inserted last that nobody looked for. An author who believes that the row keeps an answer looks for that answer first | `packages/shared/persistence/database/key-order.adapter.test.ts` | passes |
+| a second key inserted last under the key of a whole request. Only the batches of Talos take such a key | `packages/shared/persistence/database/key-order.adapter.test.ts` | passes |
+| a key inserted last after work in its own table. Several rows of one table are rightly looked for, then inserted one by one | `packages/shared/persistence/database/key-order.adapter.test.ts` | passes |
+| a key whose missing row was read by a join, beside a row that exists. The answer then holds a row, and nothing says which table it lacks | `packages/shared/persistence/database/key-order.core.test.ts` | passes |
+| a key inserted last that nobody looked for. An author who believes that the row keeps an answer looks for that answer first. A list read under a part of the key counts as not looked for | `packages/shared/persistence/database/key-order.adapter.test.ts` | passes |
 | a key column the schema does not declare unique. Postgres then refuses no second send, and the same SQL inserts the first child of a parent row, such as `setlist_vote` | `packages/shared/persistence/database/key-order.adapter.test.ts` | passes |

@@ -10,6 +10,7 @@ import {
   NOTHING_SENT,
   readAnswer,
   readStatement,
+  type SchemaKeys,
   type UniqueKeys,
 } from './key-order.core';
 
@@ -29,7 +30,7 @@ interface OpenTransaction {
 
 interface Judge {
   readonly findSends: FindSends;
-  readonly uniqueKeys: UniqueKeys;
+  readonly keys: SchemaKeys;
 }
 
 const sendsByWideEvent = new WeakMap<object, Sends>();
@@ -48,7 +49,8 @@ function findSendsOfWideEvent(): Sends {
 
 function findSendsUpToNow(findSends: FindSends): Sends {
   const sends = findSends();
-  const outsideWrites = findOpenWideEvent()?.outsideWrites ?? [];
+  const outsideWrites = findOpenWideEvent()?.outsideWrites;
+  if (outsideWrites === undefined) return sends;
   sends.order = outsideWrites.slice(sends.countedOutsideWrites).reduce(addWork, sends.order);
   sends.countedOutsideWrites = outsideWrites.length;
   return sends;
@@ -57,13 +59,13 @@ function findSendsUpToNow(findSends: FindSends): Sends {
 async function judgeStatement<Answer>(
   [text, parameters]: readonly unknown[],
   start: () => PromiseLike<Answer>,
-  { findSends, uniqueKeys }: Judge,
+  { findSends, keys }: Judge,
 ): Promise<Answer> {
   const sends = findSendsUpToNow(findSends);
   const statement = readStatement(String(text), parameters);
-  assertKeyTakenFirst(sends.order, statement, uniqueKeys);
+  assertKeyTakenFirst(sends.order, statement, keys.uniqueKeys);
   const answer = await start();
-  sends.order = addAnsweredStatement(sends.order, statement, readAnswer(answer), uniqueKeys);
+  sends.order = addAnsweredStatement(sends.order, statement, readAnswer(answer), keys);
   return answer;
 }
 
@@ -82,7 +84,7 @@ function judgingOnceAwaited<Answer>(
 async function judgeTransaction(
   run: (...optionsThenWork: OptionsThenWork) => Promise<unknown>,
   optionsThenWork: OptionsThenWork,
-  { findSends, uniqueKeys }: Judge,
+  { findSends, keys }: Judge,
 ): Promise<unknown> {
   const outside = findSendsUpToNow(findSends);
   let attempt = outside;
@@ -92,9 +94,7 @@ async function judgeTransaction(
         ? async (transaction: OpenTransaction) => {
             const sends = { ...outside };
             attempt = sends;
-            return await given(
-              judgingTransaction(transaction, { findSends: () => sends, uniqueKeys }),
-            );
+            return await given(judgingTransaction(transaction, { findSends: () => sends, keys }));
           }
         : given,
     ),
@@ -145,9 +145,9 @@ export function buildUniqueKeys(schema: Readonly<Record<string, unknown>>): Uniq
 // @FollowsBlueprint adapter-external-service
 export function takingKeysFirst<Client extends PooledClient>(
   client: Client,
-  uniqueKeys: UniqueKeys,
+  keys: SchemaKeys,
 ): Client {
-  const judge = { findSends: findSendsOfWideEvent, uniqueKeys };
+  const judge = { findSends: findSendsOfWideEvent, keys };
   return new Proxy(client, {
     get(target, property): unknown {
       if (property === 'unsafe') {

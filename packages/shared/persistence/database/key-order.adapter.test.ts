@@ -22,7 +22,9 @@ const noticeTable = pgTable('notice', {
   answer: text('answer'),
 });
 const bonusTable = pgTable('bonus', { id: text('id'), game: text('game') });
-const schema = { receiptTable, noticeTable, bonusTable, NOT_A_TABLE: 1 };
+const gameTable = pgTable('game', { code: text('code').primaryKey() });
+const batchTable = pgTable('batch', { key: text('key').primaryKey() });
+const schema = { receiptTable, noticeTable, bonusTable, gameTable, batchTable, NOT_A_TABLE: 1 };
 
 const KEY = 'session:a7988f';
 const REFUSED = { code: 'KEY_TAKEN_LAST' };
@@ -49,6 +51,7 @@ function openDatabase(
 ) {
   const sent: string[] = [];
   const cancel = vi.fn();
+  const begunWith = vi.fn();
   const unsafe = (statement: string) => {
     const run = async () => {
       sent.push(statement.split(' ').slice(0, 3).join(' '));
@@ -70,13 +73,17 @@ function openDatabase(
     options: { parsers: {}, serializers: {} },
     unsafe,
     begin: async (...given: readonly unknown[]) => {
+      begunWith(...given);
       const work = given.at(-1);
       if (isWork(work)) await work(transaction);
     },
   };
   if (!isPostgresClient(client)) throw new Error('the fake client is not an object');
-  const judged = takingKeysFirst(client, buildUniqueKeys(schema));
-  return { database: drizzle(judged, { schema }), client: judged, sent, cancel };
+  const judged = takingKeysFirst(client, {
+    uniqueKeys: buildUniqueKeys(schema),
+    requestKeyTables: new Set(['batch']),
+  });
+  return { database: drizzle(judged, { schema }), client: judged, sent, cancel, begunWith };
 }
 
 type FakeDatabase = ReturnType<typeof openDatabase>['database'];
@@ -109,6 +116,22 @@ async function didTakeReceipt(database: Executor): Promise<boolean> {
     .onConflictDoNothing()
     .returning({ key: receiptTable.key });
   return taken.length > 0;
+}
+
+async function insertGameUnlessCodeTaken(database: Executor): Promise<void> {
+  await database
+    .insert(gameTable)
+    .values({ code: 'ABCD' })
+    .onConflictDoNothing()
+    .returning({ code: gameTable.code });
+}
+
+async function takeBatchKey(database: Executor): Promise<void> {
+  await database
+    .insert(batchTable)
+    .values({ key: KEY })
+    .onConflictDoNothing()
+    .returning({ key: batchTable.key });
 }
 
 async function callOutside(): Promise<void> {
@@ -201,6 +224,47 @@ const KEYS_TAKEN_LAST: Ways = {
       await insertReceipt(executor);
     });
   },
+  'a game created unless its code is taken, as Skull King does': async (database) => {
+    await findReceipt(database);
+    await database.transaction(insertGameUnlessCodeTaken);
+    await insertReceipt(database);
+  },
+  'a task created unless its id is taken, then the key read as taken, as Pragma does': async (
+    database,
+  ) => {
+    await findReceipt(database);
+    await database.transaction(insertGameUnlessCodeTaken);
+    await didTakeReceipt(database);
+  },
+  'a game looked for, then created unless its code is taken, as Archipel does': async (
+    database,
+  ) => {
+    await findReceipt(database);
+    await database.select().from(gameTable).where(eq(gameTable.code, 'ABCD'));
+    await insertGameUnlessCodeTaken(database);
+    await insertReceipt(database);
+  },
+  'a game looked for and created, then a key inserted after other work': async (database) => {
+    await database.select().from(gameTable).where(eq(gameTable.code, 'ABCD'));
+    await insertGameUnlessCodeTaken(database);
+    await findReceipt(database);
+    await insertBonus(database);
+    await insertReceipt(database);
+  },
+  'the answer saved in an upsert after the work': async (database) => {
+    await findReceipt(database);
+    await insertBonus(database);
+    await database
+      .insert(receiptTable)
+      .values({ key: KEY, answer: 'done' })
+      .onConflictDoUpdate({ target: receiptTable.key, set: { answer: 'done' } });
+  },
+  'a game created before the key is looked for, then the work': async (database) => {
+    await insertGameUnlessCodeTaken(database);
+    await findReceipt(database);
+    await insertBonus(database);
+    await insertReceipt(database);
+  },
   'a notification sent before the key is inserted': async (database) => {
     await findReceipt(database);
     await measureOutboundCall('push', callOutside);
@@ -235,11 +299,16 @@ const KEYS_TAKEN_FIRST: Ways = {
       await executor.update(receiptTable).set({ answer: 'done' });
     });
   },
-  'a row looked for, then inserted under a key taken meanwhile': async (database) => {
+  'a todo looked for, then inserted late under the key of its batch, as Talos does': async (
+    database,
+  ) => {
     await database.select().from(noticeTable).where(eq(noticeTable.reference, KEY));
-    await didTakeReceipt(database);
-    await insertBonus(database);
-    await database.insert(noticeTable).values({ id: 'notice-1', reference: KEY });
+    await database.select().from(batchTable).where(eq(batchTable.key, KEY));
+    await database.transaction(async (executor) => {
+      await takeBatchKey(executor);
+      await insertBonus(executor);
+      await executor.insert(noticeTable).values({ id: 'notice-1', reference: KEY });
+    });
   },
   'a transaction run again after a refused commit': async (database) => {
     await findReceipt(database);
@@ -248,6 +317,11 @@ const KEYS_TAKEN_FIRST: Ways = {
       throw new Error('change conflicts with another transaction (OC000)');
     });
     await refused.catch(() => undefined);
+    await insertReceipt(database);
+  },
+  'a notification sent before the key is looked for': async (database) => {
+    await measureOutboundCall('push', callOutside);
+    await findReceipt(database);
     await insertReceipt(database);
   },
   'a page read elsewhere before the row is inserted': async (database) => {
@@ -267,13 +341,15 @@ const KEYS_TAKEN_FIRST: Ways = {
 };
 
 const KEYS_THE_CLIENT_CANNOT_TELL: Ways = {
-  'a first write under on conflict do nothing, in another table than the key': async (database) => {
+  'a second key inserted last under the key of a whole request': async (database) => {
+    await takeBatchKey(database);
     await findReceipt(database);
-    await database
-      .insert(bonusTable)
-      .values({ id: 'bonus-1', game: 'game-1' })
-      .onConflictDoNothing()
-      .returning({ id: bonusTable.id });
+    await insertBonus(database);
+    await insertReceipt(database);
+  },
+  'a key inserted last after work in its own table': async (database) => {
+    await findReceipt(database);
+    await database.insert(receiptTable).values({ key: 'another' });
     await insertReceipt(database);
   },
   'a key inserted last that nobody looked for': async (database) => {
@@ -370,13 +446,14 @@ describe('the database client', () => {
   });
 
   it('still cancels a statement, and hands out the rest of the client', async () => {
-    const { client, cancel } = openDatabase();
+    const { client, cancel, begunWith } = openDatabase();
 
-    await client.begin('', async (transaction) => {
+    await client.begin('read only', async (transaction) => {
       transaction.unsafe('select 1').cancel();
       await Promise.resolve();
     });
 
+    expect(begunWith).toHaveBeenCalledExactlyOnceWith('read only', expect.any(Function));
     expect(cancel).toHaveBeenCalledOnce();
     expect(client.options).toHaveProperty('parsers');
   });
