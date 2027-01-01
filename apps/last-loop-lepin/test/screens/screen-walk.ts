@@ -34,6 +34,8 @@ import {
   OUT_SLUG,
   PASSAGES,
   PODIUM,
+  PUNCHED_BY_ORGANISER,
+  PUNCHED_BY_RUNNER,
   PUNCHES,
   RANKED,
   ROSTER,
@@ -50,6 +52,7 @@ import {
   HELD,
   ORGANISER,
   PROFILE,
+  PROFILE_TO_FILL,
   RELAY_CONFIRMED,
   SETTINGS,
   SIGNED_WAIVER,
@@ -285,7 +288,7 @@ const PUNCH_SCREENS: readonly WalkedScreen[] = [
         name: 'punch sent',
         data: WITH_ROWS,
         steps: [PUNCH_BUTTON, CONFIRM_PUNCH],
-        answers: punched({ punch: { loopIndex: 4 } }),
+        answers: punched(PUNCHED_BY_RUNNER),
       },
       {
         name: 'punch refused',
@@ -381,7 +384,7 @@ const openShotgun = (registration: Answers = {}): Answers => ({
 });
 const RELAY_CHOICE = buttonLike('^Relais');
 const TEAM_NAME_FIELD: WalkStep = { field: '#shotgun-team-name', text: 'Les Marmottes' };
-const EMPTY_PROFILE: Answers = { 'GET /api/me/profile': () => ({ profile: null }) };
+const EMPTY_PROFILE: Answers = { 'GET /api/me/profile': () => PROFILE_TO_FILL };
 
 const shotgun = (name: string, rest: Partial<WalkedScreen>): WalkedScreen => ({
   name: `shotgun, ${name}`,
@@ -804,7 +807,7 @@ const ADMIN_SCREENS: readonly WalkedScreen[] = [
   admin('punched', [buttonLike('^Pointer .*Camille')], {
     answers: {
       ...RACING_ORGANISER,
-      'POST /api/admin/punches': () => ({ punch: { id: 'punch-new' } }),
+      'POST /api/admin/punches': () => PUNCHED_BY_ORGANISER,
     },
     data: PRESENT,
   }),
@@ -819,7 +822,7 @@ const ADMIN_SCREENS: readonly WalkedScreen[] = [
   admin('keypad punched', [button('Clavier'), button('Chiffre 3'), button('Pointer')], {
     answers: {
       ...RACING_ORGANISER,
-      'POST /api/admin/punches': () => ({ punch: { id: 'punch-new' } }),
+      'POST /api/admin/punches': () => PUNCHED_BY_ORGANISER,
     },
     data: PRESENT,
   }),

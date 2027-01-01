@@ -70,6 +70,17 @@ export const PROFILE: Answer<Api['me']['profile']['$get']> = {
   },
 };
 
+export const PROFILE_TO_FILL: typeof PROFILE = {
+  profile: {
+    ...PROFILE.profile,
+    birthDate: null,
+    emergencyContactName: null,
+    emergencyContactPhone: null,
+    phone: null,
+    licenceOrPpsNumber: null,
+  },
+};
+
 export const WAIVER_VERSION = '2027-01';
 
 export const WAIVER: Answer<Api['waiver']['current']['$get']> = {

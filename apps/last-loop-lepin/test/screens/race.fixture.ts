@@ -1,4 +1,4 @@
-import type { Answer, Api } from './api.fixture';
+import type { Answer, Api, Created } from './api.fixture';
 
 export type Edition = NonNullable<Answer<Api['editions']['current']['$get']>['edition']>;
 export type Standings = Answer<Api['standings'][':editionSlug']['$get']>['standings'];
@@ -195,6 +195,29 @@ export const PUNCHES: Punches = {
     userAgent: null,
     ranByAccountId: null,
   })),
+};
+
+export const PUNCHED_BY_ORGANISER: Created<Api['admin']['punches']['$post']> = {
+  punch: {
+    id: 'punch-new',
+    editionSlug: EDITION_SLUG,
+    runnerSlug: RUNNER_SLUG,
+    loopIndex: 4,
+    finishedAt: `${RACE_DAY}T09:24:30.000Z`,
+    correctedAt: null,
+    voidedAt: null,
+    source: 'admin',
+    clientLat: null,
+    clientLng: null,
+    clientAccuracyM: null,
+    distanceFromCenterM: null,
+    userAgent: null,
+    ranByAccountId: null,
+  },
+};
+
+export const PUNCHED_BY_RUNNER: Created<Api['self-punches']['$post']> = {
+  punch: { ...PUNCHED_BY_ORGANISER.punch, source: 'self', ranByAccountId: 'account-ada' },
 };
 
 export const ARCHIVED_PUNCHES: Punches = {

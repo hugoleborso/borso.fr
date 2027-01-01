@@ -28,21 +28,21 @@ export function connectWhileRead(
   open: (connect: Connect) => () => void,
 ): () => void {
   const cache = queryClient.getQueryCache();
-  const held: { hasBeenDisplayed: boolean; isOpen: boolean; close: () => void } = {
+  const held: { hasBeenDisplayed: boolean; isOpen: boolean; closing: (() => void)[] } = {
     hasBeenDisplayed: false,
     isOpen: false,
-    close: () => undefined,
+    closing: [],
   };
 
   const hold = (isWanted: boolean): void => {
     if (isWanted === held.isOpen) return;
     held.isOpen = isWanted;
     if (!isWanted) {
-      held.close();
+      for (const close of held.closing.splice(0)) close();
       return;
     }
     window.dispatchEvent(new CustomEvent(LIVE_CONNECTION_EVENT, { detail: updates }));
-    held.close = open(connect);
+    held.closing.push(open(connect));
   };
   const follow = (): void => {
     held.hasBeenDisplayed ||= window.innerWidth > 0;

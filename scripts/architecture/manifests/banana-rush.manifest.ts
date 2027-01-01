@@ -91,6 +91,16 @@ export const bananaRushManifest: ArchitectureManifest = {
       realisedBy: 'database',
     },
     {
+      id: 'browser-websocket',
+      icon: '🔌',
+      name: 'WebSocket',
+      technology: 'Browser WebSocket API',
+      description:
+        'Holds the live connection while a screen reads the game, and writes what the other players do into that read.',
+      boundary: 'browser-platform',
+      access: 'open',
+    },
+    {
       id: 'browser-scroll',
       icon: '📜',
       name: 'Element scrolling',
