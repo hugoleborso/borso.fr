@@ -1,7 +1,7 @@
 {
   "pilotedByTechLead": true,
   "specPath": "docs/features/skull-king/expansion-cards/spec/spec.md",
-  "stage": "technical",
+  "stage": "visual",
   "slices": [
     "Ten bonus kinds, two deck sizes and the five columns",
     "The API creates, checks and protects an expansion game",
@@ -13,6 +13,15 @@
   "slicesDone": 6,
   "counts": {
     "technical-conception": 1,
-    "implementation": 7
+    "implementation": 7,
+    "technical-validation": 1
+  },
+  "technical": {
+    "runs": 1,
+    "verdict": "PASS",
+    "report": "docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-01-2339.md",
+    "fixed": false,
+    "disclosures": "",
+    "findings": "B01 (non-blocking): `Jouer` greys with no reason shown when the switch is turned off with more than 70 players seated (site/src/components/organisms/HomeScreen.tsx:204). docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-01-2339.md\nNotes, no row number (question): `site/src/lib/game-socket.hook.ts` carries `@FollowsBlueprint hook-socket-feeding-the-query-cache` and no longer has the closed check in `open` that the blueprint's description names; its cleanup cancels the timer instead, and a test holds the behaviour. Should the blueprint in `apps/banana-rush` take the same form? docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-01-2339.md\nNotes, no row number (defect and question): two phones changing one player's bid or tricks still resolve to the last write in silence. The plan names it as predating this branch, and the spec covers bonuses only. Does the repository's concurrency invariant need its own change for those fields? docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-01-2339.md"
   }
 }
