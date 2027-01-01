@@ -10,9 +10,9 @@
     "The home switch, its memory and the seats it allows",
     "Ranking, invite and round grid above eight players, and the screen walk"
   ],
-  "slicesDone": 4,
+  "slicesDone": 5,
   "counts": {
     "technical-conception": 1,
-    "implementation": 4
+    "implementation": 5
   }
 }
