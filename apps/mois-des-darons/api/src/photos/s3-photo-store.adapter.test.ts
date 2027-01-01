@@ -82,6 +82,18 @@ describe('openS3PhotoStore', () => {
     );
   });
 
+  it('counts the save of a photo on the wide event, without the key', async () => {
+    const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+    stubAnswer(() => Promise.resolve({}));
+    const bytes = new Uint8Array([1, 2, 3]);
+    await runInWideEvent({}, async () => {
+      await openS3PhotoStore(BUCKET).save(OBJECT_KEY, bytes);
+    });
+    const line = String(write.mock.calls[0]?.[0]);
+    expect(JSON.parse(line)).toMatchObject({ 'photo_store.calls': 1, 'photo_store.failures': 0 });
+    expect(line).not.toContain(OBJECT_KEY);
+  });
+
   it('finds a photo the bucket holds', async () => {
     const send = stubAnswer(() => Promise.resolve({}));
     expect(await openS3PhotoStore(BUCKET).isStored(OBJECT_KEY)).toBe(true);
