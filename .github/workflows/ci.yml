@@ -14,9 +14,14 @@ on:
   pull_request:
   push:
     branches: [main]
+  # A merge made with GITHUB_TOKEN starts no push workflow, so kaizen-merge.yml
+  # dispatches this one, and every application is tested.
+  workflow_dispatch:
 
+# A push to a pull request replaces the run before it. Each commit of main keeps
+# its own run, because it alone tests the applications that commit changed.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 permissions:
@@ -186,6 +191,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v4
         id: filter
+        if: github.event_name != 'workflow_dispatch'
         with:
           filters: .github/path-filters.yml
           list-files: json
@@ -203,7 +209,7 @@ jobs:
           node-version-file: .nvmrc
       - id: compute
         env:
-          CHANGES: ${{ steps.filter.outputs.changes }}
+          CHANGES: ${{ steps.filter.outputs.changes || '["infra"]' }}
           SHARED_FILES: ${{ steps.filter.outputs.shared_files }}
         run: |
           # App slugs are the directory names under apps/, which is exactly what
@@ -312,7 +318,6 @@ jobs:
 
   # One job per changed app, in parallel, rather than one job running all four
   # in sequence. A pull request touching a single app now pays for that app.
-  # The unscoped run over every app lives in full-suite.yml, on main.
   app-tests:
     needs: detect
     if: needs.detect.outputs.apps != '[]'
@@ -487,7 +492,7 @@ jobs:
       # only the mutants whose source or tests moved since the last complete
       # run. mutate-changed.sh names each file after the inputs Stryker cannot
       # diff, and starts empty when one of them moved. The key carries the
-      # toolchain, as full-suite.yml's does, so a Vitest or Stryker bump starts
+      # toolchain, so a Vitest or Stryker bump starts
       # from an empty cache.
       - uses: actions/cache@v6
         with:
@@ -502,6 +507,32 @@ jobs:
       - run: scripts/mutate-changed.sh "origin/${{ github.base_ref }}"
         env:
           MUTATION_SHARD: ${{ matrix.shard }}
+
+  # The five minutes a pull request may take, read off the last green runs of
+  # this workflow rather than off one run, whose jobs move by a fifth from runner
+  # to runner. It warns past the budget and fails a fifth above it. It judges no
+  # pull request: the one that would fail is rarely the one that made the job
+  # slow. See docs/standards/14-tool-runtime-budgets.md.
+  pull-request-times:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec tsx scripts/quality/check-ci-job-times.ts
+        env:
+          GH_TOKEN: ${{ github.token }}
 
   # The 3S board's page, rendered in a real Chromium. It ships to a dashboard
   # artifact rather than to a site, so no preview deploy, dev server or visual
@@ -699,7 +730,6 @@ jobs:
       # The two package suites took more than a minute of each pull request,
       # and most change nothing they read. `apps/*/package.json` and
       # `infra/shared` are read by `infra/cdk/test/unit/eradication-checks.test.ts`.
-      # `full-suite.yml` runs both on every push to main.
       - uses: dorny/paths-filter@v4
         id: packages
         if: ${{ !cancelled() }}

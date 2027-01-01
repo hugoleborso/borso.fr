@@ -27,7 +27,20 @@ function selectCoveredMutantsThatRanNoTests(files) {
   );
 }
 
-class ZeroTestGuardReporter {
+const FAILS_WITHOUT_THE_MUTANT = 'these tests fail without the mutant too';
+
+function listMutantsWhoseTestsFailWithoutThem(files) {
+  return Object.entries(files).flatMap(([fileName, { mutants }]) =>
+    mutants
+      .filter(({ statusReason }) => statusReason?.startsWith(FAILS_WITHOUT_THE_MUTANT))
+      .map(
+        ({ location, mutatorName, statusReason }) =>
+          `${fileName}:${location.start.line} ${mutatorName}: ${statusReason.split('\n')[0]}`,
+      ),
+  );
+}
+
+export class ZeroTestGuardReporter {
   static inject = ['logger', 'options'];
 
   constructor(logger, options) {
@@ -41,12 +54,21 @@ class ZeroTestGuardReporter {
         `${fileName} has no row: Stryker made no mutant in it, so its tests are its only pin. See docs/knowledge/a-file-of-constant-tables-passes-mutation-with-no-mutant.md.`,
       );
     }
-    const offenders = selectCoveredMutantsThatRanNoTests(report.files);
+    this.refuse(
+      'mutant(s) have no verdict, and the score leaves them out: their tests fail alone. Give each test its own setup. See docs/standards/10-testing.md.',
+      listMutantsWhoseTestsFailWithoutThem(report.files),
+    );
+    this.refuse(
+      'mutant(s) have covering tests but their run executed none, so "Survived" is the test runner failing to select tests, not a weak test. The score above is not a measurement. See docs/dantotsus/vitest-5-ran-no-test-against-any-mutant.md.',
+      selectCoveredMutantsThatRanNoTests(report.files),
+    );
+  }
+
+  refuse(why, offenders) {
     if (offenders.length === 0) return;
     this.logger.error(
       [
-        `${offenders.length} mutant(s) have covering tests but their run executed none, so "Survived" is the test runner failing to select tests, not a weak test.`,
-        'The score above is not a measurement. See docs/dantotsus/vitest-5-ran-no-test-against-any-mutant.md.',
+        `${offenders.length} ${why}`,
         ...offenders.slice(0, 10).map((offender) => `  ${offender}`),
       ].join('\n'),
     );
@@ -60,9 +82,32 @@ function listSuitesThatFailedToLoad(files) {
     .map((file) => `${file.name}: ${file.result.errors?.[0]?.message}`);
 }
 
-function createEverySuiteLoadsRunner(injector) {
+const NO_MUTANT = 'no-mutant';
+
+function countOnlyTestsThatPassWithoutTheMutant(play) {
+  const plays = new Map();
+  const playWithoutMutant = (options) => {
+    const selection = JSON.stringify([options.sandboxFileName, options.testFilter]);
+    if (!plays.has(selection)) {
+      const activeMutant = { ...options.activeMutant, id: NO_MUTANT };
+      plays.set(selection, play({ ...options, activeMutant }));
+    }
+    return plays.get(selection);
+  };
+  return async (options) => {
+    const result = await play(options);
+    if (result.status !== 'killed') return result;
+    const control = await playWithoutMutant(options);
+    if (control.status === 'survived') return result;
+    const why = control.failureMessage ?? control.errorMessage ?? control.status;
+    return { status: 'error', errorMessage: `${FAILS_WITHOUT_THE_MUTANT}: ${why}` };
+  };
+}
+
+function createGuardedRunner(injector) {
   const [vitestRunner] = vitestRunnerPlugins;
   const runner = injector.injectFunction(vitestRunner.factory);
+  runner.mutantRun = countOnlyTestsThatPassWithoutTheMutant(runner.mutantRun.bind(runner));
   const dryRun = runner.dryRun.bind(runner);
   runner.dryRun = async (options) => {
     const result = await dryRun(options);
@@ -73,9 +118,9 @@ function createEverySuiteLoadsRunner(injector) {
   };
   return runner;
 }
-createEverySuiteLoadsRunner.inject = ['$injector'];
+createGuardedRunner.inject = ['$injector'];
 
 export const strykerPlugins = [
-  { kind: 'TestRunner', name: 'vitest', factory: createEverySuiteLoadsRunner },
+  { kind: 'TestRunner', name: 'vitest', factory: createGuardedRunner },
   { kind: 'Reporter', name: ZERO_TEST_GUARD_REPORTER, injectableClass: ZeroTestGuardReporter },
 ];

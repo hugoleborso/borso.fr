@@ -12,7 +12,7 @@ set -e
 # and <remote sha> is the commit the remote branch is currently at, or all
 # zeros when the branch is new. Gating on <remote sha>..HEAD means each push
 # pays only for what it adds. The chain holds as long as no push is skipped,
-# which .github/workflows/full-suite.yml backstops by running everything on main.
+# and .github/workflows/ci.yml reads the whole branch on the pull request.
 #
 # The cheap per-commit invariants live in .husky/pre-commit.
 

@@ -19,6 +19,12 @@ it turns `>` into `>=` or removes a branch, and then it runs the tests. A
 mutant that survives is a change to your code that no test noticed, which names
 a specific missing assertion rather than a general worry.
 
+A test that fails has noticed the mutant only if it passes without it. A test
+also fails when it leans on the test before it, or on a file an earlier run left.
+So `stryker-zero-test-guard.js` plays the same tests once more with no mutant on,
+the first time they kill one. When they fail there too, the mutants they kill have
+no verdict and the run is refused.
+
 Requiring the two checks only on pure files keeps the cost bounded, because
 pure files run in milliseconds with no database and no browser.
 
@@ -231,24 +237,21 @@ exactly the kind that is cheap to cover.
 `pnpm run test:mutation` runs Stryker over the same file set, and it fails when
 any mutant survives.
 
-Two places run it. The `mutation` job of `ci.yml` runs
+One place runs it, before the merge. The `mutation` job of `ci.yml` runs
 [`scripts/mutate-changed.sh`](../../scripts/mutate-changed.sh) on every pull
-request, scoped with `--mutate` to the statements the branch changed in its pure
-files, and to a whole file when it is new or when its test lost a line. That is
-seconds to minutes rather than the fifteen to twenty-five minutes an unscoped
-run over one application costs. It ran in the pre-push hook until 2026-10-29,
-where it took 194 s of one 244 s push. A pull request with more pure files than
-one runner grades in ten minutes is split over several runners, which
-`mutation-shards` sizes from the files' weight. [`full-suite.yml`](../../.github/workflows/full-suite.yml)
-then runs it unscoped on `main`, one job per application, with Stryker's
-`--incremental` file restored from the Actions cache.
+request, on the statements the branch changed in its pure files, and on a whole
+file when it is new or when its test lost a line. A pull request with more pure
+files than one runner grades in ten minutes is split over several runners, which
+`mutation-shards` sizes from the files' weight.
 
-A pull request therefore no longer grades the untouched statements of a file it
-edits. A changed constant that only another function reads can leave a survivor
-there, which the unscoped run on `main` reports after the merge.
+A file is graded by its own tests, `<file>.test.ts` and the parts split from it,
+and by no other. A test of another file that happens to run a line is no proof of
+it: that other test can change, and this file is not graded again.
 
-Scoping the pull request gate is only honest because the unscoped run exists somewhere,
-and `main` is where it exists.
+Nothing grades a file after the merge. What a pull request does not see is a
+mutant that comes back in a statement it left alone, through a constant, an
+imported module or a fixture. The next change to that statement shows it. A new
+version of Vitest or Stryker grades one small file for real.
 
 When a mutant survives, the fix is a new assertion, and it is not an exclusion.
 Add a Stryker disable comment only for a mutant that is genuinely equivalent,
@@ -347,13 +350,11 @@ is still measured.
   thresholds of `coverageGate()` in `scripts/vitest-coverage-gate.ts`, which
   every `vitest.config.ts` imports. `scripts/gates/app-registration.gate.ts` refuses
   an app config that writes its own block.
-- `gate:stryker` fails when a mutant survives. It is scoped with `--mutate` to
-  the changed pure files by the `mutation` job of `ci.yml`, and unscoped in `full-suite.yml`
-  on `main`. Both cover every workspace that has pure modules, which since
-  2026-08-15 means the four applications, the repository's own `scripts/`, and
-  `infra/cdk`. The last two carried the coverage gate and no mutation
-  configuration at all, and scored 77.40 and 80.84 the first time one was
-  pointed at them.
+- `gate:stryker` fails when a mutant survives, or when its tests fail without it.
+  The `mutation` job of `ci.yml` runs it on what the pull request changed, in every
+  workspace that has pure modules.
+- `scripts/gates/checks-run-before-the-merge.gate.ts` refuses a workflow whose job
+  tests or mutates the code after the merge alone.
 - `scripts/closed-network.test.ts` starts Vitest each way it can be started, in a
   folder that closes nothing itself, and fails when a call to another machine is
   not refused. It also fails when a workspace installs a Vitest the patch did not

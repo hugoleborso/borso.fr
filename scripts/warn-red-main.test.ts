@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 const SCRIPT = resolve(import.meta.dirname, 'warn-red-main.sh');
 const FAKE_GH = `#!/usr/bin/env bash
 case "$2" in
-  */full-suite.yml/*) answer=$FULL_SUITE ;;
+  */ci.yml/*) answer=$CI_RUNS ;;
   */deploy.yml/*) answer=$DEPLOY ;;
   *) answer='[{"number":9,"title":"Fix it"}]' ;;
 esac
@@ -27,7 +27,7 @@ function buildRuns(...conclusions: readonly (string | null)[]): string {
   return JSON.stringify({ workflow_runs: runs });
 }
 
-function warn(fullSuite: string, deploy: string): string[] {
+function warn(ci: string, deploy: string): string[] {
   const directory = mkdtempSync(join(tmpdir(), 'red-main-'));
   directories.push(directory);
   writeFileSync(join(directory, 'gh'), FAKE_GH);
@@ -37,7 +37,7 @@ function warn(fullSuite: string, deploy: string): string[] {
     env: {
       ...process.env,
       PATH: `${directory}:${process.env['PATH']}`,
-      FULL_SUITE: fullSuite,
+      CI_RUNS: ci,
       DEPLOY: deploy,
     },
   });
@@ -64,7 +64,7 @@ describe('warn-red-main.sh', () => {
   it('reads the last finished run while a newer one is still going', () => {
     const [line, ...others] = warn(buildRuns(null, 'failure', 'success'), GREEN);
 
-    expect(line).toContain('full-suite failed at https://run/1');
+    expect(line).toContain('ci failed at https://run/1');
     expect(line).toContain('the run of a later commit has not finished');
     expect(others).toEqual([]);
   });

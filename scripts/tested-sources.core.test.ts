@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { listPathsToGrade, listSourcesOf } from './tested-sources.core';
+import { listPathsToGrade, listSourcesOf, listTestsOf } from './tested-sources.core';
 
 const FILES = new Set([
   'a/price.core.ts',
@@ -23,6 +23,25 @@ describe('listSourcesOf', () => {
     ['the test of a source that is gone', 'a/cost.core.test.ts', []],
   ])('finds the source of %s', (_what, file, sources) => {
     expect(listSourcesOf(file, FILES)).toEqual(sources);
+  });
+});
+
+describe('listTestsOf', () => {
+  const TESTS = [
+    'a/price.core.test.ts',
+    'a/price.games.core.test.ts',
+    'a/price.sales.core.test.ts',
+    'a/tax.hook.test.tsx',
+  ];
+  const TREE = new Set([...FILES, ...TESTS]);
+
+  it.each([
+    ['its test and the part split from it', ['a/price.core.ts'], TESTS.slice(0, 2)],
+    ['the test of a page', ['a/tax.hook.tsx'], ['a/tax.hook.test.tsx']],
+    ['the tests of two sources', ['a/price.sales.core.ts', 'a/tax.hook.tsx'], TESTS.slice(2)],
+    ['nothing for a source without a test', ['a/tax.sales.hook.tsx'], []],
+  ])('names %s', (_what, sources, tests) => {
+    expect(listTestsOf(sources, TREE)).toEqual(tests);
   });
 });
 

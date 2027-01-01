@@ -29,7 +29,9 @@ const WORKSPACE_FILES = {
   'apps/web/stryker.config.js': 'export default {};\n',
   'apps/web/vitest.config.ts': 'export default {};\n',
   'apps/web/site/src/menu.core.ts': 'export const menu = 1;\n',
+  'apps/web/site/src/menu.core.test.ts': 'export {};\n',
   'apps/web/site/src/copy.hook.ts': 'export const useCopy = () => 1;\n',
+  'apps/web/site/src/copy.hook.test.tsx': 'export const before = 1;\n',
   'apps/game/stryker.config.js': 'export default {};\n',
   'apps/game/vitest.mutation.config.ts': 'export default {};\n',
   'infra/shared/vitest.config.ts': 'export default {};\n',
@@ -164,7 +166,9 @@ describe('mutate-changed.sh on a change to the mutation setup alone', () => {
 
     const { calls } = repository.mutateChanged();
 
-    expect(calls).toEqual(['--dir apps/web exec stryker run --mutate site/src/copy.hook.ts']);
+    expect(calls).toEqual([
+      '--dir apps/web exec stryker run --testFiles site/src/copy.hook.test.tsx --mutate site/src/copy.hook.ts',
+    ]);
   });
 
   it('runs nothing for a Vitest config in a folder Stryker never starts in', () => {
@@ -210,6 +214,53 @@ describe('mutate-changed.sh on a change to the mutation setup alone', () => {
 
     expect(status).toBe(1);
     expect(stderr).toContain('apps/game: dry run, its mutation setup changed');
+  });
+});
+
+describe('mutate-changed.sh on the tests that grade a file', () => {
+  it('hands Stryker the tests of the changed file, the parts split from them, and no other', () => {
+    const repository = createRepository({
+      'apps/web/site/src/menu.pages.core.test.ts': 'export {};\n',
+      'apps/web/site/src/menu.sides.core.ts': 'export {};\n',
+      'apps/web/site/src/menu.sides.core.test.ts': 'export {};\n',
+    });
+    repository.writeFiles({ 'apps/web/site/src/menu.core.ts': 'export const menu = 2;\n' });
+
+    const tests = repository.mutateChanged().calls[0]?.split('--testFiles ')[1]?.split(' ')[0];
+
+    expect(tests?.split(',').toSorted()).toEqual([
+      'site/src/menu.core.test.ts',
+      'site/src/menu.pages.core.test.ts',
+    ]);
+  });
+
+  it('fails without a run, naming the file, when it has no test of its own', () => {
+    const repository = createRepository();
+    repository.writeFiles({ 'apps/web/site/src/price.core.ts': 'export const price = 2;\n' });
+
+    const { status, stderr, calls } = repository.mutateChanged();
+
+    expect(status).toBe(1);
+    expect(stderr).toContain('site/src/price.core.ts has no test of its own');
+    expect(calls).toEqual([]);
+  });
+});
+
+describe('mutate-changed.sh on a new version of the mutation tools', () => {
+  it.each([
+    ['vitest', "  vitest: '^4.1.12'\n", "  vitest: '^5.0.0'\n", 1],
+    ['Stryker', "  '@stryker-mutator/core': '9.6.1'\n", "  '@stryker-mutator/core': '10.0.0'\n", 1],
+    ['another library', "  react: '^19.2.8'\n", "  react: '^19.3.0'\n", 0],
+  ])('grades one file for real when %s moves', (_tool, before, after, runs) => {
+    const repository = createRepository({ 'pnpm-workspace.yaml': `catalog:\n${before}` });
+    repository.writeFiles({ 'pnpm-workspace.yaml': `catalog:\n${after}` });
+
+    const { calls } = repository.mutateChanged();
+
+    expect(calls).toHaveLength(runs);
+    expect(calls.every((call) => call.includes('--mutate scripts/tested-sources.core.ts'))).toBe(
+      true,
+    );
   });
 });
 
@@ -281,6 +332,12 @@ const listFiles = (bytesOfAUnit: number) =>
       `export const part = '${'x'.repeat(units * bytesOfAUnit)}';\n`,
     ]),
   );
+const addTheirTests = (sources: Readonly<Record<string, string>>) => ({
+  ...sources,
+  ...Object.fromEntries(
+    Object.keys(sources).map((path) => [path.replace(/ts$/u, 'test.ts'), 'export {};\n']),
+  ),
+});
 const listMutated = (calls: readonly string[]) => calls.map((call) => call.split('--mutate ')[1]);
 
 describe('mutate-changed.sh on more files than one runner grades in time', () => {
@@ -329,10 +386,12 @@ describe('mutate-changed.sh on more files than one runner grades in time', () =>
     'deals each file to one shard and the setup to the last, $shard getting $mutated',
     ({ shard, mutated, isDryRun }) => {
       const repository = createRepository();
-      repository.writeFiles(listFiles(1));
+      repository.writeFiles(addTheirTests(listFiles(1)));
       repository.writeFiles({ 'apps/web/vitest.config.ts': 'export default { changed: 1 };\n' });
       const { calls } = repository.mutateChanged(0, shard);
-      expect(calls.flatMap((call) => call.match(/part-\d/g) ?? [])).toEqual(mutated);
+      expect(listMutated(calls).flatMap((files) => files?.match(/part-\d/g) ?? [])).toEqual(
+        mutated,
+      );
       expect(calls.join(' ').includes('--dryRunOnly')).toBe(isDryRun);
     },
   );
@@ -347,8 +406,10 @@ describe('mutate-changed.sh on more files than one runner grades in time', () =>
       const repository = createRepository();
       repository.writeFiles({
         'apps/fresh/stryker.config.js': "export default { mutate: ['domain/**/*.core.ts'] };\n",
-        'apps/fresh/domain/first.core.ts': 'export const first = 11;\n',
-        'apps/fresh/domain/second.core.ts': 'export const second = 2;\n',
+        ...addTheirTests({
+          'apps/fresh/domain/first.core.ts': 'export const first = 11;\n',
+          'apps/fresh/domain/second.core.ts': 'export const second = 2;\n',
+        }),
       });
       expect(listMutated(repository.mutateChanged(0, shard).calls)).toEqual(mutated);
     },
@@ -362,7 +423,7 @@ describe('mutate-changed.sh on more files than one runner grades in time', () =>
     ({ shard, mutated }) => {
       const repository = createRepository();
       repository.writeFiles({
-        'apps/game/domain/score.core.ts': 'export const score = 1;\n',
+        ...addTheirTests({ 'apps/game/domain/score.core.ts': 'export const score = 1;\n' }),
         'apps/web/site/src/menu.core.ts': 'export const menu = 2;\n',
       });
       expect(listMutated(repository.mutateChanged(0, shard).calls)).toEqual(mutated);

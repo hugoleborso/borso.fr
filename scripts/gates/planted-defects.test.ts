@@ -171,6 +171,30 @@ const PLANTED_DEFECTS: Readonly<Record<string, Plant>> = {
       },
     },
   },
+  'checks-run-before-the-merge': {
+    clean: {
+      '.github/workflows/ci.yml':
+        'on:\n  pull_request:\n  push:\n    branches: [main]\n\njobs:\n  tests:\n    steps:\n      - run: pnpm exec vitest run\n',
+      '.github/workflows/deploy.yml':
+        'on:\n  push:\n    branches: [main]\n\njobs:\n  deploy:\n    steps:\n      # vitest ran before the merge\n      - run: pnpm run deploy\n',
+    },
+    defects: {
+      'a suite that starts at the merge': {
+        tree: {
+          '.github/workflows/nightly.yml':
+            'on:\n  push:\n    branches: [main]\n\njobs:\n  every-app:\n    steps:\n      - run: pnpm exec stryker run\n',
+        },
+        names: '.github/workflows/nightly.yml:6: job every-app judges the code',
+      },
+      'a job of ci that skips the pull request': {
+        tree: {
+          '.github/workflows/ci.yml':
+            "on:\n  pull_request:\n  push:\n    branches: [main]\n\njobs:\n  late:\n    if: github.event_name != 'pull_request'\n    steps:\n      - run: pnpm exec vitest run\n",
+        },
+        names: '.github/workflows/ci.yml:7: job late judges the code',
+      },
+    },
+  },
   'coupled-lists': {
     clean: {
       'apps/pragma/cdk/lib/stack.ts':

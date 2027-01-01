@@ -14,9 +14,8 @@
 # session the label. A draft never reads clean, so a strategic kaizen, which waits for
 # the operator, is opened as a draft.
 #
-# A merge made with GITHUB_TOKEN starts no push workflow. deploy, full-suite
-# and wiki are dispatched below, and ci's push run comes back on the next
-# merge to main.
+# A merge made with GITHUB_TOKEN starts no push workflow. deploy, ci and wiki
+# are dispatched below.
 
 name: kaizen-merge
 
@@ -74,5 +73,5 @@ jobs:
           merged="$(gh api "repos/$GITHUB_REPOSITORY/pulls/${{ steps.pull.outputs.number }}" --jq .merge_commit_sha)"
           before="$(gh api "repos/$GITHUB_REPOSITORY/commits/$merged" --jq '.parents[0].sha')"
           gh workflow run deploy.yml --ref main -f base="$before"
-          gh workflow run full-suite.yml --ref main
+          gh workflow run ci.yml --ref main
           gh workflow run wiki.yml --ref main

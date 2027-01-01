@@ -15,8 +15,12 @@
 # it lies whole inside the range it is given, so a range of the changed lines
 # alone would drop a condition or a block that starts one line above. A file is
 # graded whole when it is new, or when its test is new or lost a line, because a
-# weaker test brings back mutants of lines nobody touched. The full suite on main
-# grades every line.
+# weaker test brings back mutants of lines nobody touched.
+#
+# Only the file's own tests grade it (`tests-of-files.ts`). A test of another file
+# used to count, so a change to that other test dropped a kill here without
+# grading this file, and PR #552 left four survivors on main that way. This run is
+# the only one: nothing grades a file again after the merge.
 #
 # `--mutate` takes one comma-separated list of plain paths: the flag does not
 # accumulate, and a brace expression matches nothing.
@@ -102,6 +106,15 @@ else
     done)
 fi
 setup_workspaces=$(echo "$setup_workspaces" | sed '/^$/d' | sort -u)
+# A new version of Vitest or Stryker changes no gated file either, and Vitest 5
+# ran no test against any mutant while its dry run passed
+# (docs/dantotsus/vitest-5-ran-no-test-against-any-mutant.md). So one small file
+# is graded for real with the new version.
+MUTATION_TOOLS="^\+ *'?(@stryker-mutator/|@?vitest|jsdom)"
+grades_new_tools=false
+if git diff --unified=0 "$merge_base" -- pnpm-workspace.yaml | grep -qE "$MUTATION_TOOLS"; then
+  grades_new_tools=true
+fi
 
 dry_runs=$(echo "$setup_workspaces" | grep -c . || true)
 # The last shards take one dry run each and no file. Beside the files, archipel's
@@ -174,7 +187,7 @@ files_of_this_shard() {
 # regex of gated paths inside it, regex of the paths its tests can import, then
 # pnpm's workspace flags.
 mutate_changed_in() {
-  local label="$1" directory="$2" gated="$3" scope="$4" files dealing patterns
+  local label="$1" directory="$2" gated="$3" scope="$4" files dealing patterns own_tests
   shift 4
   files=$(echo "$changed" |
     { if [ "$directory" = . ]; then cat; else sed -n "s|^$directory/||p"; fi; } |
@@ -196,10 +209,16 @@ mutate_changed_in() {
     echo "[mutate-changed] $label: no statement of $(echo "$files" | grep -c .) file(s) changed"
     return
   fi
+  # shellcheck disable=SC2086 # one path a word, and no path holds a space
+  own_tests=$(node "$(dirname "${BASH_SOURCE[0]}")/tests-of-files.ts" "$directory" $files)
+  if [ -z "$own_tests" ]; then
+    run_mutation "$label: $(echo "$files" | paste -sd' ' -) has no test of its own" false
+    return
+  fi
   # shellcheck disable=SC2046 # the flags hold no space but the one between them
   run_mutation "$label: $(echo "$files" | grep -c .) file(s)" pnpm "$@" exec stryker run \
     $(incremental_for "$directory" "$scope" "$(echo "$files" | sed "s|^|$directory/|; s|^\./||")") \
-    --mutate "$patterns"
+    --testFiles "$own_tests" --mutate "$patterns"
 }
 
 for app in $(echo "$changed" | sed -n 's|^apps/\([^/]*\)/.*|\1|p' | sort -u); do
@@ -245,8 +264,10 @@ for workspace in $(echo "$setup_workspaces" | awk -v shard="${shard%/*}" -v shar
   added=$(newly_mutated "$workspace")
   remaining=$(echo "$added" | not_mutated_by_shards "$workspace")
   if [ -n "$remaining" ]; then
+    # shellcheck disable=SC2046 # one path a word, and no path holds a space
+    own_tests=$(node "$(dirname "${BASH_SOURCE[0]}")/tests-of-files.ts" "$workspace" $(echo "$remaining" | tr ',' ' '))
     run_mutation "$workspace: the files its changed mutate glob adds" \
-      pnpm --dir "$workspace" exec stryker run --mutate "$remaining"
+      pnpm --dir "$workspace" exec stryker run ${own_tests:+--testFiles "$own_tests"} --mutate "$remaining"
   elif [ -n "$added" ]; then
     echo "[mutate-changed] $workspace: the shards mutate every file its changed mutate glob adds"
   else
@@ -254,6 +275,11 @@ for workspace in $(echo "$setup_workspaces" | awk -v shard="${shard%/*}" -v shar
       pnpm --dir "$workspace" exec stryker run --dryRunOnly
   fi
 done
+
+if [ "$grades_new_tools" = true ] && [ "${shard%/*}" = 1 ]; then
+  run_mutation "tooling: one file, with the new version of the mutation tools" \
+    pnpm exec stryker run --testFiles scripts/tested-sources.core.test.ts --mutate scripts/tested-sources.core.ts
+fi
 
 if [ "${#failed[@]}" -gt 0 ]; then
   echo "[mutate-changed] mutation failed for: ${failed[*]}" >&2

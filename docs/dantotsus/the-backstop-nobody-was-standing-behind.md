@@ -75,7 +75,7 @@ The agent that wrote `9fc3b9a40` gave "nobody is waiting on it" as the reason th
 +            await github.rest.repos.createCommitComment({ … })
 ```
 
-This still holds (read today, `full-suite.yml:193-202`). It makes a red backstop audible. It does not stop the next merge, so a second and third merge can still land on a red `main` if the notification is missed.
+The workflow and this job are gone since [the pull request alone grades a change](./the-inspection-that-came-after-the-merge.md). The job made a red backstop audible. It did not stop the next merge, so a second and third merge could still land on a red `main` if the notification is missed.
 
 The first version said level 1 needed branch protection, which this repository cannot observe. A required check is not the only way to block.
 

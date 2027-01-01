@@ -2,7 +2,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { i18next } from '../../i18n/i18n';
 import { DatePickerField } from '../molecules/DatePickerField';
 import { useEndFollowingStart } from './end-following-start.hook';
@@ -61,17 +61,15 @@ async function typeInSegment(field: string, segment: string, keys: string): Prom
 
 // @FollowsBlueprint test-component-render
 describe('useEndFollowingStart', () => {
-  afterEach(async () => {
-    cleanup();
+  beforeEach(async () => {
     await act(async () => {
       await i18next.changeLanguage('fr');
     });
   });
 
+  afterEach(cleanup);
+
   it('moves the end with a year typed digit by digit, and keeps the race length', async () => {
-    await act(async () => {
-      await i18next.changeLanguage('fr');
-    });
     render(<ScheduleProbe startsAt="2026-12-15T06:00" endsAt="2026-12-15T22:00" />);
     await typeInSegment('Start', 'year', '2027');
     expect(readField('Start')).toBe('15/12/2027 06:00');

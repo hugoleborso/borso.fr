@@ -7,7 +7,7 @@
 #   scripts/pre-push-passed.sh --nearest [<main merged>]
 # .husky/pre-push records one line per push, from the commit the branch stood at
 # to the one it moved to. The first form follows them back from HEAD to <base>,
-# or to an older main, which full-suite.yml gates, and prints every gate they
+# or to an older main, which ci.yml gates, and prints every gate they
 # passed. It skips documents, because `vitest --changed` selects no test for one.
 # When a push is missing it prints nothing and exits 1, as for a pushed tree that
 # differed outside docs/ from its commit, whose gates read files the commit lacks.

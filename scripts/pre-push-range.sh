@@ -49,7 +49,7 @@ fi
 
 # This push merges main in. Two states were gated already: the branch as last
 # pushed (the remote sha) and main as merged (main_merged, which
-# full-suite.yml gated when it landed). The base is their automatic merge, so
+# ci.yml gated when it landed). The base is their automatic merge, so
 # the range is what this push adds on top of combining them: its own new
 # commits and any conflict it resolved.
 #
