@@ -1,7 +1,7 @@
 {
   "pilotedByTechLead": true,
   "specPath": "docs/features/skull-king/expansion-cards/spec/spec.md",
-  "stage": "implement",
+  "stage": "technical",
   "slices": [
     "Ten bonus kinds, two deck sizes and the five columns",
     "The API creates, checks and protects an expansion game",
@@ -13,6 +13,6 @@
   "slicesDone": 6,
   "counts": {
     "technical-conception": 1,
-    "implementation": 6
+    "implementation": 7
   }
 }
