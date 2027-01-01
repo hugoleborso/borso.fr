@@ -49,6 +49,12 @@ const NAMING_STANDARD =
   '## A file name says what the file contains\n\n| `.core.ts` | a decision |\n\n## Next\n';
 const GLOSSARY = '# Vocabulary\n\n## Song\n\nA song.\n\nLives in: `api/src/songs/`\n';
 
+function runInCi(command: string): string {
+  return `\njobs:\n  every-app:\n    steps:\n      - run: ${command}\n`;
+}
+
+const SUITE = runInCi('pnpm exec stryker run');
+
 const PLANTED_DEFECTS: Readonly<Record<string, Plant>> = {
   'adr-criteria': {
     clean: {
@@ -173,26 +179,90 @@ const PLANTED_DEFECTS: Readonly<Record<string, Plant>> = {
   },
   'checks-run-before-the-merge': {
     clean: {
-      '.github/workflows/ci.yml':
-        'on:\n  pull_request:\n  push:\n    branches: [main]\n\njobs:\n  tests:\n    steps:\n      - run: pnpm exec vitest run\n',
+      '.github/workflows/ci.yml': `on:\n  pull_request:\n  push:\n    branches: [main]\n${SUITE}`,
+      '.github/workflows/short.yml': `on: [push, pull_request]\n${SUITE}`,
+      '.github/workflows/listed.yml': `on:\n  pull_request:\n    types: [opened, synchronize, reopened]\n    branches: [main]\n${SUITE}`,
       '.github/workflows/deploy.yml':
-        'on:\n  push:\n    branches: [main]\n\njobs:\n  deploy:\n    steps:\n      # vitest ran before the merge\n      - run: pnpm run deploy\n',
+        'on:\n  push:\n    branches: [main]\n\njobs:\n  deploy:\n    steps:\n      # vitest ran before the merge\n      - run: scripts/deploy.sh\n',
+      'scripts/deploy.sh': '# vitest ran before the merge\npnpm run deploy\n',
+      'scripts/whole.sh': 'pnpm exec stryker run\n',
+      '.github/actions/suite/action.yml': 'runs:\n  steps:\n    - run: scripts/whole.sh\n',
     },
     defects: {
-      'a suite that starts at the merge': {
+      ...Object.fromEntries(
+        Object.entries({
+          'a suite that starts at the merge': 'on:\n  push:\n    branches: [main]',
+          'a suite whose trigger is one word': 'on: push',
+          'a suite whose triggers are a list on one line': 'on: [push, workflow_dispatch]',
+          'a suite whose triggers are a list over two lines': 'on:\n  - push\n  - schedule',
+          'a suite whose triggers are a map on one line': 'on: { push: { branches: [main] } }',
+          'a suite whose trigger key is quoted and indented by four': '"on":\n    "push":',
+          'a suite that starts after another workflow':
+            'on:\n  workflow_run:\n    workflows: [deploy]\n    types: [completed]',
+          'a suite that starts at night': "on:\n  schedule:\n    - cron: '17 3 * * *'",
+          'a suite a script or a person starts': 'on: workflow_dispatch',
+          'a suite an outside call starts': 'on: repository_dispatch',
+          'a suite another workflow calls': 'on: workflow_call',
+          'a suite that starts when a deployment changes': 'on: deployment_status',
+          'a suite that starts when the pull request closes':
+            'on:\n  pull_request:\n    types: [closed]',
+          'a suite that leaves the next pushes of the pull request out':
+            'on:\n  push:\n  pull_request:\n    types: opened',
+          'a suite for the pull requests of another branch':
+            'on:\n  push:\n  pull_request:\n    branches: [release]',
+          'a suite for a few paths of the pull request':
+            'on:\n  push:\n  pull_request:\n    paths: [docs/**]',
+        }).map(([way, triggers]): [string, Defect] => [
+          way,
+          {
+            tree: { '.github/workflows/nightly.yml': `${triggers}\n${SUITE}` },
+            names: 'job every-app judges the code',
+          },
+        ]),
+      ),
+      'a suite in a file that ends in .yaml': {
+        tree: { '.github/workflows/nightly.yaml': `on: push\n${SUITE}` },
+        names: '.github/workflows/nightly.yaml:4: job every-app judges the code',
+      },
+      'a suite started through a script': {
+        tree: { '.github/workflows/nightly.yml': `on: push\n${runInCi('scripts/whole.sh')}` },
+        names: 'job every-app judges the code',
+      },
+      'a suite started through an action of the repository': {
         tree: {
           '.github/workflows/nightly.yml':
-            'on:\n  push:\n    branches: [main]\n\njobs:\n  every-app:\n    steps:\n      - run: pnpm exec stryker run\n',
+            'on: push\njobs:\n  Every_App:\n    steps:\n      - uses: ./.github/actions/suite\n',
         },
-        names: '.github/workflows/nightly.yml:6: job every-app judges the code',
+        names: 'job Every_App judges the code',
       },
-      'a job of ci that skips the pull request': {
-        tree: {
-          '.github/workflows/ci.yml':
-            "on:\n  pull_request:\n  push:\n    branches: [main]\n\njobs:\n  late:\n    if: github.event_name != 'pull_request'\n    steps:\n      - run: pnpm exec vitest run\n",
-        },
-        names: '.github/workflows/ci.yml:7: job late judges the code',
+      'a workflow that cannot be read': {
+        tree: { '.github/workflows/nightly.yml': `on: [push\n${SUITE}` },
+        names: '.github/workflows/nightly.yml',
       },
+      ...Object.fromEntries(
+        Object.entries({
+          'a job of ci that skips the pull request':
+            "    if: github.event_name != 'pull_request'\n    steps:\n      - run: pnpm exec vitest run\n",
+          'a job of ci that denies it runs on a pull request':
+            "    if: ${{ !(github.event_name == 'pull_request') }}\n    steps:\n      - run: pnpm exec vitest run\n",
+          'a job of ci kept for main':
+            "    if: github.ref == 'refs/heads/main'\n    steps:\n      - run: pnpm exec vitest run\n",
+          'a job of ci that needs one the pull request skips':
+            '    needs: after\n    steps:\n      - run: pnpm exec vitest run\n',
+          'a step of ci that skips the pull request':
+            "    steps:\n      - if: github.event_name == 'push'\n        run: pnpm exec vitest run\n",
+          'a command of ci that skips the pull request':
+            '    steps:\n      - run: |\n          [ "$GITHUB_EVENT_NAME" = push ] || exit 0\n          pnpm exec vitest run\n',
+        }).map(([way, job]): [string, Defect] => [
+          way,
+          {
+            tree: {
+              '.github/workflows/ci.yml': `on: [pull_request, push]\njobs:\n  after:\n    if: github.event_name == 'push'\n    steps:\n      - run: echo merged\n  late:\n${job}`,
+            },
+            names: '.github/workflows/ci.yml:7: job late judges the code',
+          },
+        ]),
+      ),
     },
   },
   'coupled-lists': {

@@ -354,7 +354,7 @@ is still measured.
   The `mutation` job of `ci.yml` runs it on what the pull request changed, in every
   workspace that has pure modules.
 - `scripts/gates/checks-run-before-the-merge.gate.ts` refuses a workflow whose job
-  tests or mutates the code after the merge alone.
+  tests or mutates the code, unless each push of a pull request runs it.
 - `scripts/closed-network.test.ts` starts Vitest each way it can be started, in a
   folder that closes nothing itself, and fails when a call to another machine is
   not refused. It also fails when a workspace installs a Vitest the patch did not

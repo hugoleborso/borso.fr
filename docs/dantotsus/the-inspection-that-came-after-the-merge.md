@@ -122,6 +122,13 @@ Each file is then graded by its own tests, so nothing outside the pull request
 moves its score, and `full-suite.yml` is deleted. `ci.yml` still tests the changed
 applications on `main`, median 5.7 min over 124 runs of December (measured).
 
+The workflow cannot come back under another name. `checks-run-before-the-merge`
+reads each workflow as YAML, and refuses a job that judges the code unless each
+push of a pull request runs it. It no longer looks for the triggers that come after
+a merge, since GitHub adds and spells them in many ways. Its first version did, and
+accepted thirteen of fifteen forms of `on:` put on the deleted file, `on: push`
+first (measured). All fifteen are refused now, and `on: [pull_request, push]` passes.
+
 **Cost.** One more play for each set of tests, and at most one in each of the four
 workers. That is 16 % to 44 % more plays on the 18 reports (measured). A kill takes
 0.9 s of a worker on a GitHub runner (2,101 kills of two pull requests, measured),
@@ -141,6 +148,9 @@ so 100 kills cost 4 to 10 s more on four workers (inferred).
   changes.
 - Two pull requests green apart can break `main` together. `ci.yml` shows it after
   the merge.
+- A command that judges the code from a TypeScript file, or from an action of
+  another repository, is not recognised. The gate follows the shell scripts and the
+  actions of this one.
 
 **Reference:** the commit rewriting this file.
 
@@ -160,4 +170,10 @@ so 100 kills cost 4 to 10 s more on four workers (inferred).
 | hands Stryker the tests of the changed file, the parts split from them, and no other | `scripts/mutate-changed.test.ts` | refused |
 | grades one file for real when %s moves | `scripts/mutate-changed.test.ts` | refused |
 | a suite that starts at the merge | `scripts/gates/planted-defects.test.ts` | refused |
+| a suite whose trigger is one word | `scripts/gates/planted-defects.test.ts` | refused |
+| a suite whose triggers are a list on one line | `scripts/gates/planted-defects.test.ts` | refused |
+| a suite that starts after another workflow | `scripts/gates/planted-defects.test.ts` | refused |
+| a suite that starts when the pull request closes | `scripts/gates/planted-defects.test.ts` | refused |
+| a suite started through a script | `scripts/gates/planted-defects.test.ts` | refused |
+| a job of ci that needs one the pull request skips | `scripts/gates/planted-defects.test.ts` | refused |
 | A weaker constant or fixture that an unchanged file imports | `scripts/mutate-changed.sh origin/main`, read. It grades changed sources | passes |
