@@ -54,6 +54,7 @@ describe('findDevelopmentPlay', () => {
     expect(findDevelopmentPlay(plays, ['ore'])).toEqual(plays[0]);
     expect(findDevelopmentPlay(plays, ['wood'])).toBeNull();
     expect(findDevelopmentPlay(plays, ['ore', 'wood'])).toEqual(plays[1]);
+    expect(findDevelopmentPlay(plays, ['wood', 'ore'])).toEqual(plays[1]);
     expect(findDevelopmentPlay(plays, ['ore', 'brick'])).toBeNull();
   });
 

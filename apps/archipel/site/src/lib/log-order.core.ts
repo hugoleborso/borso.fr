@@ -28,7 +28,7 @@ export function projectLog(
       place: note.revision + REFUSAL_AFTER_ITS_RECORD,
       entry: projectRefusalEntry(note),
     })),
-    ...[...records].reverse().map((record) => ({
+    ...records.map((record) => ({
       place: record.revision,
       entry: attachHarvest(projectLogEntry(record, records), harvest),
     })),

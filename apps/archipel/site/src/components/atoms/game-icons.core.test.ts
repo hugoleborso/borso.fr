@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GAME_ICON_PATHS } from './game-icon-paths.core';
 import {
   ICON_OF_CONCEPT,
   isLucideSource,
@@ -15,9 +16,10 @@ describe('listGameIconNames', () => {
     expect(names).toContain('ram-profile');
   });
 
-  it('leaves out the Lucide glyphs', () => {
+  it('leaves out the Lucide glyphs, so each name has a drawing of ours', () => {
     const names: readonly string[] = listGameIconNames();
     expect(names).not.toContain('check');
+    expect(names.filter((name) => !Object.hasOwn(GAME_ICON_PATHS, name))).toEqual([]);
   });
 });
 
