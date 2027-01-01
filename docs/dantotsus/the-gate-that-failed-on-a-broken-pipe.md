@@ -115,6 +115,10 @@ It exited 1.
 **What stays possible:** a walk assembled through a variable
 (`producer="find …"; $producer | head -1`) passes the check.
 
+| Way | Run | Result |
+| --- | --- | --- |
+| A long text piped into `grep -q`, in [Mutation job: 0 workspace dry-runs after a change to Stryker's setup instead of all](./the-change-to-stryker-that-graded-nothing.md) | `echo "$changed" \| grep -qx first` with 3,000 paths | passes |
+
 **Similar instances:** in 2026-08 the hook `.claude/hooks/pretool-gh-pr-create.sh`
 had `find docs/features -type d -name validation | head -n1` under `pipefail`
 and moved to `-print -quit`. That hook no longer exists. Today

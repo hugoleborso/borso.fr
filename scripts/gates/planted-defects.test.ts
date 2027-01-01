@@ -586,15 +586,26 @@ const PLANTED_DEFECTS: Readonly<Record<string, Plant>> = {
     },
   },
   'no-racy-pipelines': {
-    clean: { 'a.sh': `${PIPEFAIL}find . -name a -print -quit\n` },
+    clean: {
+      'a.sh': `${PIPEFAIL}find . -name a -print -quit\ngrep -q a <<<"$text"\nls | grep a\n`,
+      'b.sh': 'echo "$text" | grep -q a\n',
+    },
     defects: {
       'a walk piped into head': {
         tree: { 'a.sh': `${PIPEFAIL}find . -name a | head -1\n` },
-        names: 'a.sh:3: pipes a directory walk',
+        names: 'a.sh:3: pipes into a reader that stops early',
+      },
+      'a long text piped into grep -q': {
+        tree: { 'a.sh': `${PIPEFAIL}if echo "$changed" | grep -qxE 'a'; then b; fi\n` },
+        names: 'a.sh:3: pipes into a reader that stops early',
+      },
+      'a command piped into grep --quiet': {
+        tree: { 'a.sh': `${PIPEFAIL}git diff | grep -E --quiet a && b\n` },
+        names: 'a.sh:3: pipes into a reader that stops early',
       },
       'a walk whose head is three lines below': {
         tree: { 'a.sh': `${PIPEFAIL}find . \\\n  -name a \\\n  | head -1\n` },
-        names: 'a.sh:3: pipes a directory walk',
+        names: 'a.sh:3: pipes into a reader that stops early',
       },
     },
   },

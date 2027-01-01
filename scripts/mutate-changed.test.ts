@@ -138,6 +138,19 @@ describe('mutate-changed.sh on a change to the mutation setup alone', () => {
     },
   );
 
+  it('dry-runs every workspace when a long change holds stryker.shared.js', () => {
+    const repository = createRepository();
+    const pages = Array.from({ length: 3000 }, (_, index) => [
+      `zz/a-page-of-the-documentation-${String(index)}.md`,
+      '',
+    ]);
+    repository.writeFiles({
+      ...Object.fromEntries(pages),
+      'stryker.shared.js': 'export const a = 1;\n',
+    });
+    expect(repository.mutateChanged().calls).toHaveLength(3);
+  });
+
   it('dry-runs a workspace whose setup changed, even after its changed files ran', () => {
     const repository = createRepository();
     repository.writeFiles({

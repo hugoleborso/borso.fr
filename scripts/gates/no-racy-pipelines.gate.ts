@@ -1,8 +1,9 @@
 import { numberLines } from './lines.utils.ts';
 import { defineGate, type Finding, judgeFindings, NOT_JUDGED } from './runner.core.ts';
 
-const PIPEFAIL = /set -[a-z]*o pipefail/u;
-const RACY_PIPELINE = /(?:find|git ls-files)[^|]*\|\s*(?:head|grep -q)/u;
+const PIPEFAIL = /^\s*set -[a-z]*o pipefail/mu;
+const RACY_PIPELINE =
+  /(?:find|git ls-files)[^|]*\|\s*head\b|\|\s*grep\s+(?:-\S+\s+)*(?:-[a-zA-Z]*q|--quiet|--silent)/u;
 
 function listRacyStatements(script: string): Finding[] {
   const findings: Finding[] = [];
@@ -17,7 +18,7 @@ function listRacyStatements(script: string): Finding[] {
     if (statement.startsWith('#') || !RACY_PIPELINE.test(statement)) continue;
     findings.push({
       line: start,
-      why: `pipes a directory walk into a consumer that stops early: ${statement}`,
+      why: `pipes into a reader that stops early: ${statement}`,
     });
   }
   return findings;
@@ -33,5 +34,5 @@ export const gate = defineGate({
     return PIPEFAIL.test(script) ? judgeFindings(listRacyStatements(script)) : NOT_JUDGED;
   },
   advice:
-    "Under `set -o pipefail` the walk's write error fails the script, and whether it happens is timing. Use `find … -print -quit`. See docs/dantotsus/the-gate-that-failed-on-a-broken-pipe.md.",
+    'Under `set -o pipefail` the writer is cut before its end, so a match answers no once the text is longer than the pipe. Use `grep -q … <<<"$text"`, or `find … -print -quit` for a walk. See docs/dantotsus/the-change-to-stryker-that-graded-nothing.md.',
 });

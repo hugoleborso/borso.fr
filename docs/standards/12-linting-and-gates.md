@@ -509,7 +509,7 @@ review.
   up the blocking findings of the report before it. So the last fixes are checked by a
   validator and never by their author alone.
 - `script:scripts/gates/no-racy-pipelines.gate.ts` fails a `set -o pipefail` script
-  that pipes a directory walk into `head` or `grep -q`. The consumer closes the
+  that pipes a directory walk into `head`, or anything into `grep -q`. The consumer closes the
   pipe first and the producer's write error fails the script, and whether that
   happens is timing — the instance it was written for passed five consecutive
   local runs and failed on the first CI run of the same commit.

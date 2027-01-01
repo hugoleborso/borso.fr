@@ -94,7 +94,7 @@ while IFS= read -r alias; do
     if grep -qx "$dist_id" <<< "$owned_distribution_ids"; then
       continue
     fi
-    if printf '%s' "$alias_csv" | tr ',' '\n' | grep -qx "$alias"; then
+    if grep -qxF "$alias" <<<"${alias_csv//,/$'\n'}"; then
       conflicts+=("$alias|$dist_id")
     fi
   done <<< "$existing"

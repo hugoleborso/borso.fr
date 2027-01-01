@@ -90,7 +90,7 @@ changed=$(echo "$changed" | node "$(dirname "${BASH_SOURCE[0]}")/paths-to-grade.
 # The shared Stryker files reach every workspace. A `vitest.config` runs nothing
 # where `stryker.config.js` names the mutation config instead, since Stryker never
 # opens it there.
-if echo "$changed" | grep -qxE 'stryker\.shared\.js|stryker-zero-test-guard\.js|closed-network\.setup\.js'; then
+if grep -qxE 'stryker\.shared\.js|stryker-zero-test-guard\.js|closed-network\.setup\.js' <<<"$changed"; then
   setup_workspaces=$(find . -maxdepth 3 -name stryker.config.js -not -path '*/node_modules/*' |
     sed -E 's|^\./||; s|/?stryker\.config\.js$||; s|^$|.|')
 else
@@ -112,7 +112,7 @@ setup_workspaces=$(echo "$setup_workspaces" | sed '/^$/d' | sort -u)
 # is graded for real with the new version.
 MUTATION_TOOLS="^\+ *'?(@stryker-mutator/|@?vitest|jsdom)"
 grades_new_tools=false
-if git diff --unified=0 "$merge_base" -- pnpm-workspace.yaml | grep -qE "$MUTATION_TOOLS"; then
+if grep -qE "$MUTATION_TOOLS" <<<"$(git diff --unified=0 "$merge_base" -- pnpm-workspace.yaml)"; then
   grades_new_tools=true
 fi
 
