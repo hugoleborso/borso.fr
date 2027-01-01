@@ -87,6 +87,14 @@ describe('an event store', () => {
     ]);
   });
 
+  it('opens no database to put no event', async () => {
+    const factory = new IDBFactory();
+    const open = vi.spyOn(factory, 'open');
+    vi.stubGlobal('indexedDB', factory);
+    await putStoredEvents(NOTES, []);
+    expect(open).not.toHaveBeenCalled();
+  });
+
   it('names its own error for each failed operation', async () => {
     const failure = await readFailure(listStoredEvents(NOTES));
     expect(failure).toMatchObject({ message: 'notes failed to open' });
