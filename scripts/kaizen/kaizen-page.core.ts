@@ -105,8 +105,37 @@ export interface KaizenSources {
   readonly paintCode: (code: string, painted: PaintedLines) => string;
 }
 
+const runShape = z.object({
+  startTime: z.number(),
+  result: z.object({
+    pieces: z.array(
+      z.object({
+        piece: z.string(),
+        remarks: z.array(z.object({ checkpoint: words, line: z.string(), ask: z.string() })),
+      }),
+    ),
+  }),
+});
+
+export type Remark = z.infer<typeof runShape>['result']['pieces'][number]['remarks'][number];
+
+export function findLastRemarks(
+  runs: readonly unknown[],
+  file: string,
+): readonly Remark[] | undefined {
+  return runs
+    .flatMap((run) => {
+      const read = runShape.safeParse(run);
+      return read.success ? [read.data] : [];
+    })
+    .toSorted((one, other) => other.startTime - one.startTime)
+    .flatMap(({ result }) => result.pieces)
+    .find(({ piece }) => piece === file)?.remarks;
+}
+
 export interface SourcedKaizen {
   readonly kaizen: Kaizen;
+  readonly remarks: readonly Remark[] | undefined;
   readonly sources: KaizenSources;
 }
 
@@ -222,7 +251,24 @@ function renderImpact({ kaizen, sources }: SourcedKaizen): string {
     )}</ol><h4>Mesuré</h4>${renderList(figures.map(({ says, measuredWith }) => renderItem(says, measuredWith)))}`;
 }
 
-function renderCause({ kaizen, sources }: SourcedKaizen): string {
+const isOnTheChain = ({ checkpoint }: Remark): boolean => checkpoint.startsWith('C');
+
+const renderRemarks = (title: string, remarks: readonly Remark[]): string =>
+  remarks.length === 0
+    ? ''
+    : `<h4 class="bad">${title}</h4>${renderList(remarks.map(({ checkpoint, line, ask }) => renderItem(`${checkpoint} : ${ask}`, line)))}`;
+
+function renderChallenge(remarks: readonly Remark[] | undefined): string {
+  if (remarks === undefined) {
+    return '<h4 class="bad">Aucune relecture de cette chaîne dans les journaux de kaizen.js</h4>';
+  }
+  return renderRemarks(
+    'Le dernier relecteur conteste encore la chaîne',
+    remarks.filter(isOnTheChain),
+  );
+}
+
+function renderCause({ kaizen, sources, remarks }: SourcedKaizen): string {
   const { root, chain, trigger, detection, disagreements } = kaizen;
   const toSettle =
     disagreements.length === 0
@@ -234,7 +280,7 @@ function renderCause({ kaizen, sources }: SourcedKaizen): string {
       `<div class="row-of">${row.map((point) => renderPoint(point, sources)).join('')}</div>`,
   );
   const cause = `<div class="root"><h4>Cause racine</h4><p><b>On croyait</b><br>${renderText(root.thought)}</p><p><b>En fait</b><br>${renderText(root.actually)}</p></div>`;
-  return `${cause}${toSettle}<h4>Pour reproduire</h4><p>${renderText(trigger.says)}</p><p class="with">Se rejoue avec ${renderText(trigger.replay)}</p><h4>La chaîne causale</h4><div class="node"><b>${renderText(kaizen.impact.seen.says)}</b></div>${why}${rows.join(why)}${why}${cause}<details><summary>La preuve</summary><p>${renderText(root.proof)}</p><p class="with">${renderText(root.source)}</p></details><h4>Pourquoi personne ne l’a vu</h4>${renderList(detection.map(({ layer, reason }) => renderItem(layer, reason)))}`;
+  return `${cause}${renderChallenge(remarks)}${toSettle}<h4>Pour reproduire</h4><p>${renderText(trigger.says)}</p><p class="with">Se rejoue avec ${renderText(trigger.replay)}</p><h4>La chaîne causale</h4><div class="node"><b>${renderText(kaizen.impact.seen.says)}</b></div>${why}${rows.join(why)}${why}${cause}<details><summary>La preuve</summary><p>${renderText(root.proof)}</p><p class="with">${renderText(root.source)}</p></details><h4>Pourquoi personne ne l’a vu</h4>${renderList(detection.map(({ layer, reason }) => renderItem(layer, reason)))}`;
 }
 
 function renderCorrection({ kaizen, sources }: SourcedKaizen): string {
@@ -246,7 +292,7 @@ function renderCorrection({ kaizen, sources }: SourcedKaizen): string {
   return `<p>${renderText(says)}</p>${renderDiff(diff, sources)}${pictures}<details><summary>Les options essayées</summary>${renderList(kaizen.options.map(({ name, seenAt, result }) => renderItem(name, `${result} (${seenAt})`)))}</details>`;
 }
 
-function renderEradication({ kaizen, sources }: SourcedKaizen): string {
+function renderEradication({ kaizen, sources, remarks = [] }: SourcedKaizen): string {
   const { says, gone, diff, planted, siblings, outOfOurHands } = kaizen.eradication;
   const { measure, today, expected, afterDays } = kaizen.check;
   const replanted =
@@ -257,7 +303,11 @@ function renderEradication({ kaizen, sources }: SourcedKaizen): string {
     outOfOurHands.length === 0
       ? ''
       : `<h4>Hors de nos mains</h4>${renderList(outOfOurHands.map((one) => `<li>${renderText(one)}</li>`))}`;
-  return `<p>${renderText(says)}</p><h4>Ce qui disparaît</h4><p>${renderText(gone)}</p>${renderDiff(diff, sources)}${replanted}<h4>Les cas semblables</h4>${renderList(
+  const unanswered = renderRemarks(
+    'Ce que les relecteurs remarquent encore, sans essai qui échoue',
+    remarks.filter((one) => !isOnTheChain(one)),
+  );
+  return `<p>${renderText(says)}</p>${unanswered}<h4>Ce qui disparaît</h4><p>${renderText(gone)}</p>${renderDiff(diff, sources)}${replanted}<h4>Les cas semblables</h4>${renderList(
     [
       ...siblings.found.map((one) => `<li>${renderText(one)}</li>`),
       `<li class="with">${renderText(siblings.command)}</li>`,

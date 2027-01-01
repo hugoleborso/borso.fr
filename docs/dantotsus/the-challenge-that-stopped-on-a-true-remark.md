@@ -6,7 +6,7 @@ severity: medium
 related-pr: none (the workflow was pushed on the branch of the session that ran it, and the operator met it there)
 fix-commits: [self]
 eradication-kind: check
-eradication-paths: [.claude/workflows/kaizen.js, .claude/workflows/feature-pipeline.js, scripts/workflow-judges.test.ts]
+eradication-paths: [.claude/workflows/kaizen.js, .claude/workflows/feature-pipeline.js, scripts/workflow-judges.test.ts, scripts/kaizen/kaizen-page.core.ts]
 time-to-detect: hours
 tags: [kaizen, workflow, review]
 zone: .claude/workflows/kaizen.js
@@ -39,14 +39,17 @@ The journal of that run stayed on another machine, so nobody can read them again
     if (review.verdict === 'PASS') return { isAccepted: true };
     ```
 
-    - because its brief turns each broken rule into a refusal. This is the line
-      of defect, line 117 of `kaizen.js` at `5e7d47dcb`:
+    and because `STATION` puts *Facts* before *Causes*, so a refusal of the
+    first keeps the second from starting.
+
+    - because the brief of the reviewer turns each broken rule into a refusal.
+      This is the line of defect, line 117 of `kaizen.js` at `5e7d47dcb`:
 
       ```js
       `Judge it against the rules every station refuses and those of station ${index + 1}, strictly: one broken rule is REFUSED.`
       ```
 
-      and because the file it judges may hold « no cause and no solution »
+      and because the file he judges holds « no cause and no solution »
       (`stations.md`, line 18), so nothing there says which fact matters.
 
       - because its author believed that being strict means refusing every true
@@ -71,6 +74,11 @@ inferred. The operator had written « très stricts » at 07:28, and line 17 of
 `CLAUDE.md` says « A defect you see stops the line ». That line speaks of a
 part that reaches production, and the author applied it to a remark on a draft.
 
+The message of `5e7d47dcb` says what he wanted to stop. « a cause that was the
+absence of a fix, or a correction that hid the alert, reached the page ». He
+counted what a wrong piece costs when it passes, and not what a true remark costs
+when it stops the work (inferred).
+
 ## Detection failure causes
 
 - **`scripts/kaizen-workflow.test.ts`:** its one refusal was « absence of a
@@ -93,7 +101,10 @@ time, by a judge that fills every field and shows no failing run.
 | Ask the judge which solution changes | ours, `a120f471c` | 18 of 20. A zealous judge fills the field |
 | No challenge can stop an analysis | ours, `8e97e77ce` | 4 of 20 at `fb37c15bb`, the tester's. 11 of 20 at `c9b5eacbf`, once a second challenge came |
 | Mark each remark as blocking or not | [Conventional Comments](https://conventionalcomments.org/) | Not run. The judge picks the label as he picked `REFUSED` |
-| A judge holds a piece back by a failing run alone | ours, this commit | 0 of 20 |
+| A judge holds a piece back by a failing run alone, a worker by his status | ours, `31f343c93` | 0 of 20. Five new forms of the defect passed the test, such as a judge with `status: 'failed'` |
+| Draw each field of the judges at random | ours, a prototype on `31f343c93` | 4 of the 5 forms refused. A judge with a status still passed for a worker |
+| One `judge` function every workflow shares | [Claude Code](https://code.claude.com/docs/en/workflows), « No module loading » | Not run. A script imports nothing, so each file would hold a copy |
+| No agent, judge or worker, stops a workflow without a failing run | ours, this commit | 0 of 20, and the 5 forms refused |
 
 ## Countermeasure
 
@@ -103,30 +114,42 @@ commit keeps it.
 
 ## Eradication
 
-A word of a judge no longer stops anything. In `kaizen.js`, a point sends a
-built piece back only with `failingRuns`, each the command the judge ran on that
-commit and what it printed. His other remarks come out beside the piece, in
-`remarks`. `chainGrades` and `solutionThatChanges` are gone. `feature-pipeline.js`
-follows the same rule. A finding on a `PASS` gets its fix, and can no longer end
-the run on `needs-main-session` with no pull request.
+Nothing an agent says stops a workflow any more, whether he judges or builds.
+`failingRuns` is the one field the scripts stop on, each entry a command with
+what it printed. The fields that let a word stop the work are gone from the
+schemas. They were `status` and `blockedBy`, then `solutionThatChanges`. A reviewer
+who asks for another plan, or finds a gap in the spec, shows the two lines that
+disagree. A crashed validator is the `ls` that finds no report.
 
-`scripts/workflow-judges.test.ts` replays every workflow of the folder with
-judges that say everything and show no failing run. It tries each choice their
-schema allows and each word the script compares. A workflow that then ends
-otherwise is refused, so a field nobody reads does not pass.
+`scripts/workflow-judges.test.ts` runs every workflow Claude Code loads from the
+repository, in any application. Its agents draw each field of their schema, the
+optional ones included, from the words and the numbers the script holds, and
+never show a failing run. A workflow whose end changes is refused. The test
+no longer guesses who is a judge, because the rule is the same for everyone.
 
-What it leaves: a judge can paste a command that shows nothing. Its author runs
-it before he repairs, and answers in `disagreements`.
+What the second challenge still contests reaches the operator by itself.
+`kaizen-page.ts build` reads it in the journal Claude Code writes for each run,
+and prints it under the root. When it finds no review of a piece, the page says so.
 
-**Reference:** the commit adding this file.
+What it leaves. An agent can paste a command that shows nothing. Its author runs
+it before he repairs, and answers in `disagreements`. A script a session writes
+for one run, outside the repository, is not read by the test.
+
+**Reference:** the commit rewriting this file.
 
 ```diff
--    broken = [
--      ...listBroken(verdict.checkpoints, TEST),
--      ...(secondReview ? listRefused(secondReview) : []),
--    ];
-+    broken = judged.filter(isShownByARun);
+-    if (built === null || built.status === 'blocked') {
+-      return { reason: built ? built.blockedBy : DIED, broken, disagreements };
+-    }
++    if (built === null || isStopped(built)) return { ...setAside(built), broken, disagreements };
 ```
+
+Claude Code 2.1.358 was asked which workflows it loads from six planted files. It took
+the `.js` files directly under `.claude/workflows/`, at the root and in
+`apps/talos`, and neither a nested folder nor `.mjs`, `.cjs` or `.ts`. The same
+reading showed a second defect. From 16 February 2027 an agent whose schema is
+over 4,096 characters answers `null`, and the one of the challenger held 6,297. It
+now holds 3,835, and the test refuses a longer one.
 
 | Way | Run | Result |
 | --- | --- | --- |
@@ -136,3 +159,15 @@ it before he repairs, and answers in `disagreements`.
 | a judge that answers isSound: false | `scripts/workflow-judges.test.ts` | refused |
 | a verdict that is a free word | `scripts/workflow-judges.test.ts` | refused |
 | a list of remarks that must be empty | `scripts/workflow-judges.test.ts` | refused |
+| a blocking label beside the verdict | `scripts/workflow-judges.test.ts` | refused |
+| a score under a threshold | `scripts/workflow-judges.test.ts` | refused |
+| a number of remarks | `scripts/workflow-judges.test.ts` | refused |
+| an optional list of refusals | `scripts/workflow-judges.test.ts` | refused |
+| a judge whose status is failed or blocked | `scripts/workflow-judges.test.ts` | refused |
+| a free word read with startsWith | `scripts/workflow-judges.test.ts` | refused |
+| an answer in text read with a pattern | `scripts/workflow-judges.test.ts` | refused |
+| seven checkpoints that must all hold | `scripts/workflow-judges.test.ts` | refused |
+| an error thrown on a refusal | `scripts/workflow-judges.test.ts` | refused |
+| a refused piece left out of the list it returns | `scripts/workflow-judges.test.ts` | refused |
+| a judge asked again until it accepts | `scripts/workflow-judges.test.ts` | refused |
+| a script a session writes for one run, outside the repository | `git ls-files`, which does not list it | passes |

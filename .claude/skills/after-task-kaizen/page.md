@@ -6,14 +6,14 @@ The operator reads it to learn how his software fails and to accept or challenge
 pnpm exec tsx scripts/kaizen/kaizen-page.ts build <page.html> "<subject>" "<state>" <kaizen.json>...
 ```
 
-It cuts each snippet from git, so no line of code is ever typed into a page. What a page holds is defined once, by `kaizenSchema` in `scripts/kaizen/kaizen-page.core.ts`: a point of the chain has its path, its commit and its lines, its sentence names something those lines hold, and a sentence that names nothing is refused. Change the page there, never in a built file.
+It cuts each snippet from git, so no line of code is ever typed into a page. It reads what the last challenge still contests in the journal of `kaizen.js`, so nobody copies it, and the page says when it found none. Run it on the machine that ran the workflow. What a page holds is defined once, by `kaizenSchema` in `scripts/kaizen/kaizen-page.core.ts`: a point of the chain has its path, its commit and its lines, its sentence names something those lines hold, and a sentence that names nothing is refused. Change the page there, never in a built file.
 
 A title is the gap to the standard in his words, « Archipel : le plateau fait 700 pixels de haut pendant un échange, au lieu de 824 », and never a story.
 
 | Tab | What it holds |
 | --- | --- |
 | Problème | What he saw beside what he should have seen, the difference framed by `mark`, then his gestures and the figures |
-| Cause | The root, as thought and actually, then the gesture that reproduces it. The chain under them goes from what he saw down to the root, repeated as its last link, each point with its real code, the value obtained and the value expected. A disagreement left with the challenger stands under the root, for him to settle |
+| Cause | The root, as thought and actually, then the gesture that reproduces it. The chain under them goes from what he saw down to the root, repeated as its last link, each point with its real code, the value obtained and the value expected. What the last challenger still contests in the chain, and each disagreement left with him, stand under the root, for the operator to settle |
 | Correction | What repairs this occurrence: the diff, then the same screen before and after |
 | Éradication | Why the next one cannot be written: what disappears, its diff, the defect written again elsewhere and refused, the similar cases, the figure to check later |
 | Changements visibles | Each screen that changes, before and after |

@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -53,6 +53,7 @@ function write(name: string, content: object): string {
 function run(...parameters: readonly string[]) {
   return spawnSync(process.execPath, ['scripts/kaizen/kaizen-page.ts', ...parameters], {
     encoding: 'utf8',
+    env: { ...process.env, CLAUDE_CONFIG_DIR: folder },
   });
 }
 
@@ -69,6 +70,20 @@ describe('the command that builds the page of a kaizen', () => {
     expect(html).toContain('<ins>new</ins>');
     expect(html).toContain('data:image/png;base64,cG5n');
     expect(html).not.toMatch(/TITLE|SUBJECT|>STATE<|CONCLUSION/u);
+  });
+
+  it('prints what the last challenge of the workflow left, with nothing to copy by hand', () => {
+    const file = write('challenged.json', piece);
+    const journals = join(folder, 'projects/borso/session/workflows');
+    mkdirSync(journals, { recursive: true });
+    const remarks = [{ checkpoint: 'C6', line: 'la racine', ask: 'Et le compilateur ?' }];
+    writeFileSync(
+      join(journals, 'wf_1.json'),
+      JSON.stringify({ startTime: 1, result: { pieces: [{ piece: file, remarks }] } }),
+    );
+    const page = join(folder, 'challenged.html');
+    expect(run('build', page, 'Kaizen', 'à relire', file).stderr).toBe('');
+    expect(readFileSync(page, 'utf8')).toContain('C6 : Et le compilateur ?');
   });
 
   it('refuses a piece whose snippet git does not hold', () => {

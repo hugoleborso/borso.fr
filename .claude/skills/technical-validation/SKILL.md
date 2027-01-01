@@ -63,4 +63,6 @@ When a workflow run pilots this skill, its brief says so and asks for a verdict 
 | FAIL (spec gap) | `failed` | `escalate` with `reason: 'spec-gap-<short>'` |
 | FAIL (validator crash) | `failed` | `escalate` with `reason: 'validator-crash-<short>'` |
 
+`next` stops the run only when `failingRuns` shows the two lines that disagree, or that no report exists.
+
 `summary:` is the report's headline, and `artifacts:` the report's path.

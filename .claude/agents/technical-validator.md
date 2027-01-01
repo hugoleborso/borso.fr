@@ -50,6 +50,8 @@ A FAIL row states a concrete failing case, or it is not a finding.
 - A behaviour row (categories A, D and E) names an input and the wrong result it produces, closely enough to become a test: *"`POST /api/self-punches` sent twice within one round trip for `alice` → two rows in `loop_punches` for loop 1, where the spec allows one"*.
 - A rule row (categories B and C) names the offending `file:line` and the rule it breaks, or the command and its output.
 
+A plan flaw or a spec gap quotes the two lines that disagree, each with its `file:line`. Without them the workflow reads it as a remark and goes on.
+
 A concern with no failing case, such as *"this might not scale"*, is a question in Notes.
 
 Every FAIL row is typed in its Verdict cell:

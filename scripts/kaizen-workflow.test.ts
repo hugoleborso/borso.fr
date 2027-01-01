@@ -56,52 +56,45 @@ const TEST = ['T1', 'T2', 'T3', 'T4'];
 
 const RUN = { command: 'pnpm exec oxlint apps/talos', output: 'Found 0 errors.' };
 
-function grade(
-  ids: readonly string[],
-  broken: readonly string[],
-  failingRuns: readonly (typeof RUN)[],
-) {
-  return Object.fromEntries(
-    ids.map((id) => {
-      const isBroken = broken.includes(id);
-      return [
+function grade(ids: readonly string[], broken: readonly string[], shown: readonly (typeof RUN)[]) {
+  return {
+    checkpoints: Object.fromEntries(
+      ids.map((id) => [
         id,
-        {
-          grade: isBroken ? 'broken' : 'holds',
-          line: '',
-          ask: `why ${id}?`,
-          failingRuns: isBroken ? failingRuns : [],
-        },
-      ];
-    }),
-  );
+        { grade: broken.includes(id) ? 'broken' : 'holds', line: '', ask: `why ${id}?` },
+      ]),
+    ),
+    failingRuns: broken.flatMap((checkpoint) => shown.map((run) => ({ checkpoint, ...run }))),
+  };
 }
 
-const readReview = (broken: readonly string[] = [], failingRuns: readonly (typeof RUN)[] = []) => ({
-  checkpoints: grade([...CHAIN, ...FACTS_AND_SOLUTION], broken, failingRuns),
+const readReview = (broken: readonly string[] = [], shown: readonly (typeof RUN)[] = []) => ({
+  ...grade([...CHAIN, ...FACTS_AND_SOLUTION], broken, shown),
   whys: [],
   whyUnderTheRoot: '',
   notes: [],
 });
 const review = (...broken: readonly string[]) => readReview(broken);
 const reviewWithARun = (...broken: readonly string[]) => readReview(broken, [RUN]);
-const verdict = (...broken: readonly string[]) => ({ checkpoints: grade(TEST, broken, [RUN]) });
-const verdictWithoutARun = (...broken: readonly string[]) => ({
-  checkpoints: grade(TEST, broken, []),
-});
+const verdict = (...broken: readonly string[]) => grade(TEST, broken, [RUN]);
+const verdictWithoutARun = (...broken: readonly string[]) => grade(TEST, broken, []);
 
 const built = (sha: string, ...disagreements: readonly string[]) => ({
-  status: 'done',
   sha,
   summary: '',
-  blockedBy: '',
   disagreements,
+  failingRuns: [],
+});
+const analysed = (...handedOver: readonly unknown[]) => ({
+  summary: '',
+  handedOver,
+  failingRuns: [],
 });
 
 const DEFAULTS: readonly (readonly [string, unknown])[] = [
   ['Group', { groups: [BAR, LIST], changes: [] }],
   ['Challenge groups', { groups: [BAR, LIST], changes: [] }],
-  ['Analyse', { status: 'done', summary: '', blockedBy: '', handedOver: [] }],
+  ['Analyse', analysed()],
   ['Challenge', review()],
   ['Implement', built('abc')],
   ['Test', verdict()],
@@ -233,7 +226,12 @@ describe('the kaizen workflow', () => {
     });
     expect(outcome).toMatchObject({
       stuck: [
-        { subject: { slug: 'bar' }, reason: 'refused twice', broken: [{ checkpoint: 'C2' }] },
+        {
+          subject: { slug: 'bar' },
+          reason: 'refused twice',
+          broken: [{ checkpoint: 'C2' }],
+          failingRuns: [{ checkpoint: 'C2', ...RUN }],
+        },
       ],
     });
   });
@@ -275,10 +273,28 @@ describe('the kaizen workflow', () => {
   });
 
   it('returns a checkpoint its tester did not judge', async () => {
-    const { checkpoints } = verdict();
-    const T1 = { grade: 'not-judged', line: 'no phone here', ask: '', failingRuns: [] };
-    const { outcome } = await replay({ 'Test bar 1': { checkpoints: { ...checkpoints, T1 } } });
+    const { checkpoints, failingRuns } = verdict();
+    const T1 = { grade: 'not-judged', line: 'no phone here', ask: '' };
+    const { outcome } = await replay({
+      'Test bar 1': { checkpoints: { ...checkpoints, T1 }, failingRuns },
+    });
     expect(outcome).toMatchObject({ pieces: [{ remarks: [{ checkpoint: 'T1' }] }, {}] });
+  });
+
+  it('builds again on a failing run, whatever grade its checkpoint got', async () => {
+    const { labels } = await replay({
+      'Test bar 1': { ...verdict(), failingRuns: [{ checkpoint: 'T2', ...RUN }] },
+    });
+    expect(labels).toContain('Implement bar 2');
+  });
+
+  it('sets a build aside on what stopped its author', async () => {
+    const failingRuns = [{ command: 'git apply', output: 'patch does not apply' }];
+    const { labels, outcome } = await replay({
+      'Implement bar 1': { ...built('abc'), failingRuns },
+    });
+    expect(labels).not.toContain('Test bar 1');
+    expect(outcome).toMatchObject({ stuck: [{ reason: 'patch does not apply', failingRuns }] });
   });
 
   it('starts from the pieces an earlier run wrote, and builds the one already challenged', async () => {
@@ -323,12 +339,7 @@ describe('the kaizen workflow', () => {
   it('hands over a second cause found inside one friction', async () => {
     const { labels, readPrompt } = await replay({
       'Challenge groups': { groups: [BOTH], changes: [] },
-      'Analyse bar': {
-        status: 'done',
-        summary: '',
-        blockedBy: '',
-        handedOver: [{ ...LIST, frictions: ['f1: the slow part'] }],
-      },
+      'Analyse bar': analysed({ ...LIST, frictions: ['f1: the slow part'] }),
     });
     expect(labels).toContain('Test list 1');
     expect(readPrompt('Analyse list')).toContain('a bar in the middle');
@@ -338,12 +349,7 @@ describe('the kaizen workflow', () => {
     const alone = { ...LIST, frictions: ['f3'] };
     const { labels, readPrompt } = await replay(
       {
-        'Analyse bar': {
-          status: 'done',
-          summary: '',
-          blockedBy: '',
-          handedOver: [{ ...LIST, slug }],
-        },
+        'Analyse bar': analysed({ ...LIST, slug }),
       },
       {
         ...ARGS,
@@ -408,11 +414,12 @@ describe('the kaizen workflow', () => {
   });
 
   it('stops when no solution is left', async () => {
-    const blocked = { status: 'blocked', summary: '', blockedBy: 'no phone here', handedOver: [] };
+    const failingRuns = [{ command: 'adb devices', output: 'no phone here' }];
+    const blocked = { ...analysed(), failingRuns };
     const { outcome, labels } = await replay({ 'Analyse bar': blocked, 'Analyse list': blocked });
     expect(outcome).toMatchObject({
       outcome: 'stopped',
-      stuck: [{ reason: 'no phone here' }, { reason: 'no phone here' }],
+      stuck: [{ reason: 'no phone here', failingRuns }, { reason: 'no phone here' }],
     });
     expect(labels).not.toContain('Implement bar 1');
   });

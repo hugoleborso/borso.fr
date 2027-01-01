@@ -69,13 +69,17 @@ const START = {
   hasDesignBundle: true,
 };
 
+const DISAGREEING_LINES = [
+  { command: 'sed -n 12p spec.md', output: 'a member signs up with an email' },
+  { command: 'sed -n 40p plan.md', output: 'a member signs up with a phone number' },
+];
+
 function finish(extra: Readonly<Record<string, unknown>>): Answer {
-  return { status: 'done', summary: 'finished', artifacts: [], ...extra };
+  return { failingRuns: [], summary: 'finished', artifacts: [], ...extra };
 }
 
 function fail(report: string, extra: Readonly<Record<string, unknown>> = {}): Answer {
   return {
-    status: 'failed',
     summary: 'blocking findings',
     artifacts: [],
     sha: `after-${report}`,
@@ -280,7 +284,7 @@ describe('the feature-pipeline workflow script', () => {
     const asked = await replay(SPEC, {
       ...answers,
       'implementation-05': {
-        status: 'question',
+        failingRuns: DISAGREEING_LINES,
         summary: 'q',
         artifacts: [],
         sha: 'h4',
@@ -442,6 +446,22 @@ describe('the feature-pipeline workflow script', () => {
     expect(run.labels).not.toContain('implementation-04');
   });
 
+  it.each(['escalate', 'replan'])(
+    'goes on when a validator asks to %s and shows no lines that disagree',
+    async (kind) => {
+      const words = { failingRuns: [], next: { kind, reason: 'spec-gap-x' } };
+      const run = await replay(SPEC, {
+        'technical-validation-01-record': fail('round-1.md', words),
+        'technical-validation-02-record': fail('round-2.md', words),
+      });
+
+      expect(run.outcome).toMatchObject({ outcome: 'pr-opened' });
+      expect(find(run, 'technical-validation-01-record').prompt).toContain(
+        'A plan flaw or a spec gap shows two reads there',
+      );
+    },
+  );
+
   it('re-runs the visual validation once after one fix', async () => {
     const run = await replay(SPEC, { 'visual-validation-01-record': fail('visual-1.md') });
 
@@ -519,13 +539,13 @@ describe('the feature-pipeline workflow script', () => {
   it.each([
     [
       'a blocked plan',
-      { status: 'blocked', summary: 'thin', artifacts: [], sha: 'h0', slices: [] },
+      { failingRuns: DISAGREEING_LINES, summary: 'thin', artifacts: [], sha: 'h0', slices: [] },
       { outcome: 'spec-thin-on-tech-surface' },
     ],
     [
       'a planner question',
       {
-        status: 'question',
+        failingRuns: DISAGREEING_LINES,
         summary: 'q',
         artifacts: [],
         sha: 'h0',
@@ -558,7 +578,7 @@ describe('the feature-pipeline workflow script', () => {
   it('lands the commits before it exits on a structural decision with no ADR', async () => {
     const run = await replay(SPEC, {
       'implementation-02': {
-        status: 'blocked',
+        failingRuns: [{ command: 'grep -ril payment docs/adr', output: '' }],
         summary: 'needs a payment provider',
         artifacts: [],
         sha: 'partial',
@@ -638,7 +658,7 @@ describe('the feature-pipeline workflow script', () => {
   it('hands a refused push to the main session with the message of the gate', async () => {
     const run = await replay(SPEC, {
       'integrate-01': {
-        status: 'failed',
+        failingRuns: [{ command: 'git push', output: 'pre-push: knip' }],
         summary: 'pre-push: knip',
         artifacts: [],
         sha: '',

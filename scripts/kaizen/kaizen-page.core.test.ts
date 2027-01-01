@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   describeRefusal,
+  findLastRemarks,
   type Kaizen,
   type KaizenSources,
   kaizenSchema,
@@ -88,8 +89,19 @@ const render = (...all: readonly Kaizen[]) =>
   renderKaizenPage(
     SHELL,
     PAGE,
-    all.map((kaizen) => ({ kaizen, sources })),
+    all.map((kaizen) => ({ kaizen, sources, remarks: [] })),
   );
+
+const remark = (checkpoint: string) => ({
+  checkpoint,
+  line: `la ligne de ${checkpoint}`,
+  ask: 'Pourquoi ?',
+});
+
+const journal = (startTime: number, piece: string, ...checkpoints: readonly string[]) => ({
+  startTime,
+  result: { outcome: 'ready', pieces: [{ piece, sha: 'a', remarks: checkpoints.map(remark) }] },
+});
 
 const cut = (from: number, to: number) => () =>
   render(
@@ -176,6 +188,20 @@ describe('the piece of a kaizen', () => {
   });
 });
 
+describe('the last review of a piece', () => {
+  it('is read in the newest journal that holds the piece, whatever the others hold', () => {
+    const runs = [
+      { startTime: 9, result: null },
+      journal(1, '/work/bar.json', 'C1'),
+      journal(3, '/work/bar.json', 'C3'),
+      journal(2, '/work/bar.json', 'C2'),
+      journal(4, '/work/list.json', 'S4'),
+    ];
+    expect(findLastRemarks(runs, '/work/bar.json')).toEqual([remark('C3')]);
+    expect(findLastRemarks(runs, '/work/none.json')).toBeUndefined();
+  });
+});
+
 describe('the page of the kaizens', () => {
   it('draws a whole kaizen, then one with nothing optional', () => {
     const { eradication, correction } = input;
@@ -205,6 +231,27 @@ describe('the page of the kaizens', () => {
     expect(render(parse())).not.toContain('Désaccord');
   });
 
+  it('shows what the last reviewer still contests, the chain under the root and the rest under the eradication', () => {
+    const html = renderKaizenPage(SHELL, PAGE, [
+      { kaizen: parse(), sources, remarks: [remark('C6'), remark('S4')] },
+    ]);
+    expect(html).toContain(
+      '</div><h4 class="bad">Le dernier relecteur conteste encore la chaîne</h4><ul class="items"><li><b>C6 : Pourquoi ?</b><span class="why">la ligne de C6</span></li></ul><h4>Pour reproduire',
+    );
+    expect(html).toContain(
+      '<p>Plus de calcul.</p><h4 class="bad">Ce que les relecteurs remarquent encore, sans essai qui échoue</h4><ul class="items"><li><b>S4 : Pourquoi ?</b><span class="why">la ligne de S4</span></li></ul><h4>Ce qui disparaît',
+    );
+    expect(render(parse())).not.toContain('relecteur');
+  });
+
+  it('says so when no review of the chain was found', () => {
+    const html = renderKaizenPage(SHELL, PAGE, [{ kaizen: parse(), sources, remarks: undefined }]);
+    expect(html).toContain(
+      '</div><h4 class="bad">Aucune relecture de cette chaîne dans les journaux de kaizen.js</h4><h4>Pour reproduire',
+    );
+    expect(html).toContain('<p>Plus de calcul.</p><h4>Ce qui disparaît');
+  });
+
   it('keeps the spaces of a French quotation and the signs of the code', () => {
     const html = render(parse({ title: '« a » & "b"' }));
     expect(html).toContain('«\u00A0a\u00A0» &amp; &quot;b&quot;');
@@ -216,7 +263,7 @@ describe('the page of the kaizens', () => {
       '+an odd dog\n+the last cat',
     );
     const html = renderKaizenPage(SHELL, PAGE, [
-      { kaizen: parse(), sources: { ...sources, readBeside: () => moved } },
+      { kaizen: parse(), sources: { ...sources, readBeside: () => moved }, remarks: [] },
     ]);
     expect(html).toContain('an <del class="d2h-change">old</del> dog');
     expect(html).toContain('an <ins class="d2h-change">odd</ins> dog');

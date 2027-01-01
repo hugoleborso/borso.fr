@@ -1,9 +1,11 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
-import { dirname, extname, join } from 'node:path';
+import { globSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, extname, join, resolve } from 'node:path';
 import { createHighlighter } from 'shiki';
 import {
   describeRefusal,
+  findLastRemarks,
   kaizenSchema,
   renderKaizenPage,
   type SourcedKaizen,
@@ -23,12 +25,20 @@ const highlighter = await createHighlighter({
 const USAGE = `Usage: kaizen-page.ts check <kaizen.json>
        kaizen-page.ts build <page.html> <subject> <state> <kaizen.json>...`;
 
-function readKaizen(file: string): SourcedKaizen {
+const CLAUDE = process.env['CLAUDE_CONFIG_DIR'] ?? join(homedir(), '.claude');
+
+const readRuns = (): readonly unknown[] =>
+  globSync(join(CLAUDE, 'projects/*/*/workflows/wf_*.json')).map((journal): unknown =>
+    JSON.parse(readFileSync(journal, 'utf8')),
+  );
+
+function readKaizen(file: string, runs: readonly unknown[]): SourcedKaizen {
   const parsed = kaizenSchema.safeParse(JSON.parse(readFileSync(file, 'utf8')));
   if (!parsed.success) throw new Error(`${file}\n${describeRefusal(parsed.error)}`);
   const beside = (name: string) => join(dirname(file), name);
   return {
     kaizen: parsed.data,
+    remarks: findLastRemarks(runs, resolve(file)),
     sources: {
       readCode: ({ path, commit }) =>
         execFileSync('git', ['show', `${commit}:${path}`], { encoding: 'utf8' }),
@@ -61,17 +71,16 @@ function readKaizen(file: string): SourcedKaizen {
 function run([command, first, ...rest]: readonly string[]): string {
   const shell = readFileSync(SHELL, 'utf8');
   if (command === 'check' && first !== undefined) {
-    renderKaizenPage(shell, { subject: first, state: '' }, [readKaizen(first)]);
+    renderKaizenPage(shell, { subject: first, state: '' }, [readKaizen(first, [])]);
     return `${first} holds a whole kaizen, and git gave each of its snippets`;
   }
   const [subject, state, ...files] = rest;
   if (command !== 'build' || first === undefined || state === undefined || files.length === 0) {
     throw new Error(USAGE);
   }
-  writeFileSync(
-    first,
-    renderKaizenPage(shell, { subject: String(subject), state }, files.map(readKaizen)),
-  );
+  const runs = readRuns();
+  const all = files.map((file) => readKaizen(file, runs));
+  writeFileSync(first, renderKaizenPage(shell, { subject: String(subject), state }, all));
   return `${first} holds ${String(files.length)} kaizens`;
 }
 
