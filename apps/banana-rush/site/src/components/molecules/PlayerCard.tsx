@@ -31,7 +31,7 @@ export function PlayerCard({
   return (
     <li
       className={clsx(
-        'flex min-w-0 items-center gap-1.5 rounded-chunk border-[3px] border-ink px-2 py-1.5 shadow-chunk-sm short:py-0.5',
+        'flex min-w-0 items-center gap-1.5 rounded-chunk border-[3px] border-ink px-2 py-1.5 shadow-chunk-sm short:py-0.5 with-offer:short:py-0',
         isYou ? 'bg-peel-soft' : 'bg-cream',
       )}
     >

@@ -28,7 +28,7 @@ export interface Visit {
 }
 
 const EVERY_DATA: readonly ScreenData[] = ['usual', 'extreme', 'none'];
-const EVERY_CONDITION: readonly Condition[] = ['plain', 'banner', 'offline'];
+const EVERY_CONDITION = ['plain', 'banner', 'offline'] as const;
 const OPEN_SHEET = '[role=dialog], [role=alertdialog], dialog[open]';
 const DECLARED_ROUTE = /<Route\b(?:(?!<Route\b)[\s\S])*?\spath=("[^"]*"|\{(?:`[^`]*`|[^`{}])+\})/gu;
 const WORDS = ' Maximilien-Alexandre Grandchampagne de la Rochefoucauld-Montmorency';
@@ -110,6 +110,11 @@ export function selectVisits(
     .filter((_visit, index) => index % count === own - 1);
 }
 
+function addNewVersion(conditions: readonly Condition[], data: ScreenData): readonly Condition[] {
+  const isMeasured = conditions.length > 0;
+  return isMeasured && data === 'usual' ? [...conditions, 'new version'] : conditions;
+}
+
 function planScreen(walk: ScreenWalk, screen: WalkedScreen): readonly Visit[] {
   const conditions = (screen.conditions ?? EVERY_CONDITION).filter(
     (condition) => condition !== 'banner' || walk.banner !== undefined,
@@ -139,14 +144,14 @@ function planScreen(walk: ScreenWalk, screen: WalkedScreen): readonly Visit[] {
       shows: sheet.shows ?? OPEN_SHEET,
       answers: { ...opened.answers, ...sheet.answers },
       data: shown,
-      conditions,
+      conditions: addNewVersion(conditions, shown),
     })),
   );
   return [
     ...data.map((shown) => ({
       ...opened,
       data: shown,
-      conditions,
+      conditions: addNewVersion(conditions, shown),
     })),
     ...sheets,
   ];

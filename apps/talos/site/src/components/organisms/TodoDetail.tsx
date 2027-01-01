@@ -79,7 +79,7 @@ export function TodoDetail({ id, list }: TodoDetailProps): JSX.Element {
   );
 
   return (
-    <ScreenFrame className="gap-3 pt-2 pb-3 short:gap-2 short:pt-0">
+    <ScreenFrame className="gap-3 pt-2 pb-3 short:gap-2 short:pt-0 with-offer:short:gap-1">
       <div className="flex items-center -ml-3">
         <Button variant="quiet" size="icon" aria-label={t('brain.page.back')} onClick={goBack}>
           <Icon name="back" size={22} />
@@ -164,7 +164,7 @@ export function TodoDetail({ id, list }: TodoDetailProps): JSX.Element {
                 </div>
               </div>
             )}
-            <div className="flex gap-2 px-2 pb-3 pt-1 short:pb-1 border-t border-line">
+            <div className="flex gap-2 px-2 pb-3 pt-1 short:pb-1 with-offer:short:py-0 border-t border-line">
               <Button variant="quiet" onClick={() => setIsEditing(true)} disabled={isEditing}>
                 <Icon name="edit" size={18} />
                 {t('common.edit')}

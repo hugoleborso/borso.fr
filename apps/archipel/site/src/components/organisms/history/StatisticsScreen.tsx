@@ -88,7 +88,9 @@ function StatisticsBody({
         <TableCard>
           <DiceHistogram bars={statistics.dice} rollCount={statistics.rollCount} />
         </TableCard>
-        <h2 className="text-ink-soft text-label short:leading-4">{t('stats.received')}</h2>
+        <h2 className="text-ink-soft text-label short:leading-4 with-offer:short:sr-only">
+          {t('stats.received')}
+        </h2>
         <TableCard>
           <SeatCountsTable
             caption={t('stats.received')}
@@ -106,7 +108,9 @@ function StatisticsBody({
   if (tab === 'cards') {
     return (
       <>
-        <h2 className="text-ink-soft text-label short:leading-4">{t('stats.exchanges')}</h2>
+        <h2 className="text-ink-soft text-label short:leading-4 with-offer:short:sr-only">
+          {t('stats.exchanges')}
+        </h2>
         <TableCard>
           <SeatCountsTable
             caption={t('stats.exchanges')}
@@ -143,7 +147,9 @@ function StatisticsBody({
             ))}
           </ul>
         </TableCard>
-        <h2 className="text-ink-soft text-label short:leading-4">{t('stats.awards')}</h2>
+        <h2 className="text-ink-soft text-label short:leading-4 with-offer:short:sr-only">
+          {t('stats.awards')}
+        </h2>
         <TableCard>
           <ul className="flex flex-col">
             <AwardLine answer={answer} award="longest-road" />

@@ -30,7 +30,7 @@ export function TodoEditForm({
     },
   });
   return (
-    <li className="py-3 short:py-2 border-b border-line last:border-b-0">
+    <li className="py-3 short:py-2 with-offer:short:py-0.5 border-b border-line last:border-b-0">
       <form
         className="flex flex-col gap-2 px-2"
         onSubmit={(event) => {

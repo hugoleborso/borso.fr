@@ -2,6 +2,10 @@ import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  NEW_VERSION_EVENT,
+  OFFER_ATTRIBUTE,
+} from '../../packages/shared/http/browser/reload-offer.core';
 import { planVisits } from './screen-walk.core';
 import { refuse, type ScreenWalk } from './screen-walk.types';
 import { walkScreens } from './walk-screens';
@@ -238,6 +242,22 @@ describe('walkScreens', () => {
     });
     expect(faults).toEqual(['did not open: asks GET /api/late, which has no answer']);
     expect([...bannersSeen]).toEqual(['home']);
+  });
+
+  it('measures each screen under the offer of a new version, once its field is left', async () => {
+    const offer = `<input autofocus aria-label="Name" style="width:90%;height:44px"><script>addEventListener('${NEW_VERSION_EVENT}', () => {
+      if (document.activeElement !== document.body) return;
+      const button = document.createElement('button');
+      button.toggleAttribute('${OFFER_ATTRIBUTE}');
+      button.textContent = 'Load';
+      button.style.cssText = 'position:fixed;inset:0 0 auto;height:80px;background:black';
+      document.body.append(button);
+    })</script>`;
+    const { found, offersSeen } = await walkPage(offer);
+    expect([...offersSeen]).toEqual(['home']);
+    expect([...new Set(found.map(({ kind, condition }) => `${kind}, ${condition}`))]).toEqual([
+      'covered, new version',
+    ]);
   });
 
   it('names the screen whose answer throws, and goes on', async () => {

@@ -58,7 +58,7 @@ export function App() {
   const Page = PAGE_BY_ROUTE[route.name];
 
   return (
-    <div className="group/app flex h-svh min-h-[540px] flex-col bg-bg pb-[68px] max-[374px]:min-h-[770px] has-[[data-hides-bottom-navigation]]:pb-0 md:pb-0 print:h-auto print:min-h-0 print:pb-0">
+    <div className="group/app flex h-svh min-h-[540px] with-offer:min-[375px]:max-sm:min-h-[496px] flex-col bg-bg [--bottom-navigation:68px] with-offer:short:[--bottom-navigation:48px] pb-(--bottom-navigation) max-[374px]:min-h-[770px] with-offer:max-[374px]:min-h-[726px] has-[[data-hides-bottom-navigation]]:pb-0 md:pb-0 print:h-auto print:min-h-0 print:pb-0">
       <NavigationBar />
       <main className="flex min-h-0 flex-1 flex-col">
         <FirstReadNote key={pathname} route={route} />

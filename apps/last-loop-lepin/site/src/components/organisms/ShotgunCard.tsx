@@ -66,7 +66,11 @@ const CARD_CLASS_BY_PLACE: Readonly<
   Record<ShotgunCardPlace, Readonly<Record<ShotgunPhase, string>>>
 > = {
   home: { unscheduled: '', 'before-opening': 'short:p-2', open: '' },
-  shotgun: { unscheduled: '', 'before-opening': COUNTDOWN_CARD_CLASS, open: 'short:p-2' },
+  shotgun: {
+    unscheduled: '',
+    'before-opening': COUNTDOWN_CARD_CLASS,
+    open: 'short:p-2 with-offer:short:py-0.5',
+  },
 };
 
 interface ShotgunCardProps {

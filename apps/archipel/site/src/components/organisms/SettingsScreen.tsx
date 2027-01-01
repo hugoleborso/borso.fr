@@ -20,7 +20,7 @@ const GAME_ICONS_ADDRESS = 'https://game-icons.net/';
 const LUCIDE_ADDRESS = 'https://lucide.dev/';
 
 const ROW =
-  'pressable focus-ring bg-well rounded-tile text-row flex h-13 w-full items-center gap-2.5 px-3 text-left';
+  'pressable focus-ring bg-well rounded-tile text-row flex h-13 with-offer:short:h-12 w-full items-center gap-2.5 px-3 text-left';
 const CREDIT_ROW = 'text-sm flex h-11 w-full items-center gap-2.5 px-2.5 text-left';
 
 // @FollowsBlueprint organism-presentational
@@ -80,7 +80,9 @@ export function SettingsScreen({ onBack, onOpenAccount }: SettingsScreenProps) {
           <GameIcon concept="ui.more" size={18} />
         </button>
       </TableCard>
-      <h2 className="text-ink-soft text-label short:leading-4">{t('settings.credits')}</h2>
+      <h2 className="text-ink-soft text-label short:leading-4 with-offer:short:sr-only">
+        {t('settings.credits')}
+      </h2>
       <TableCard layout="list">
         <a className={CREDIT_ROW} href={GAME_ICONS_ADDRESS} target="_blank" rel="noreferrer">
           <GameIcon concept="marker.island-bonus" size={22} />

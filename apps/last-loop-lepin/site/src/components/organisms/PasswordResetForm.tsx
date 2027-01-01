@@ -48,7 +48,7 @@ export function PasswordResetForm({
 
   return (
     <form
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-3 with-offer:short:gap-0"
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();

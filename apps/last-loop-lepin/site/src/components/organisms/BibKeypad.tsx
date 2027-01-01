@@ -128,7 +128,7 @@ export function BibKeypad({ tiles, place, isTight, onPunch, lastMark }: BibKeypa
       </div>
       <div
         className={clsx(
-          'grid min-h-[188px] max-h-80 flex-1 grid-cols-3 grid-rows-4 gap-1',
+          'grid min-h-[188px] max-h-80 flex-1 grid-cols-3 grid-rows-4 gap-1 with-offer:short:min-h-44 with-offer:short:gap-y-0',
           isPacked ? 'short:min-h-44 short:gap-y-0' : 'short:gap-y-0.5',
         )}
       >
@@ -150,7 +150,7 @@ export function BibKeypad({ tiles, place, isTight, onPunch, lastMark }: BibKeypa
       <div className="flex shrink-0 gap-1.5">
         <button
           type="button"
-          className="min-h-12 flex-[2] border-2 border-ink bg-accent font-display type-26 uppercase tracking-[0.06em] text-accent-ink disabled:opacity-50"
+          className="min-h-12 with-offer:short:min-h-11 flex-[2] border-2 border-ink bg-accent font-display type-26 uppercase tracking-[0.06em] text-accent-ink disabled:opacity-50"
           disabled={isPunchKeyHeld({ canPunch, isBeingMarked })}
           onClick={punchTypedBib}
         >

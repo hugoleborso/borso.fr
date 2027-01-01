@@ -54,11 +54,12 @@ if (!existsSync(join('apps', app, 'dist', 'index.html'))) {
   process.exit(1);
 }
 const { screenWalk }: { screenWalk: ScreenWalk } = await import(resolve(walkFile));
-const declared = listDeclaredRoutes(
-  listSourceFiles(join('apps', app, 'site', 'src'), '**/*.tsx')
+const readSources = (pattern: string): readonly string[] =>
+  listSourceFiles(join('apps', app, 'site', 'src'), pattern)
     .filter((path) => !TEST_FILE_PATTERN.test(path))
-    .map((path) => readFileSync(path, 'utf8')),
-);
+    .map((path) => readFileSync(path, 'utf8'));
+const declared = listDeclaredRoutes(readSources('**/*.tsx'));
+const isReloadOffered = readSources('**/*.ts').some((source) => source.includes('offerReload('));
 const loadingTexts = listLoadingTexts(
   listSourceFiles(join('apps', app, 'site', 'src', 'i18n'), '{fr.json,fr/*.json}').map(
     (path): unknown => JSON.parse(readFileSync(path, 'utf8')),
@@ -74,7 +75,7 @@ if (visits.length === 0) {
 const shots = options.shots === undefined ? null : resolve(options.shots);
 if (shots !== null) mkdirSync(shots, { recursive: true });
 const startedAt = Date.now();
-const { found, bannersSeen, measured } = await walkScreens({
+const { found, bannersSeen, offersSeen, measured } = await walkScreens({
   folder: join('apps', app, 'dist'),
   walk: screenWalk,
   visits,
@@ -87,11 +88,14 @@ const isBannerLost =
   options.only === undefined &&
   !options.typed &&
   bannersSeen.size === 0;
+const isOfferLost =
+  isReloadOffered && options.only === undefined && !options.typed && offersSeen.size === 0;
 const lines = [
   ...listRouteFaults(declared, screenWalk),
   ...listLiveFaults(screenWalk),
   ...listMemberFaults(screenWalk),
   ...(isBannerLost ? ['the banner of the walk shows on no screen'] : []),
+  ...(isOfferLost ? ['the offer of the new version shows on no screen'] : []),
   ...describeDefects(found),
 ];
 for (const line of lines) console.log(line);

@@ -103,7 +103,7 @@ export function ProfilePanel({ player, arrival, onSignedOut }: ProfilePanelProps
             {PLAYER_COLOURS.map((colour) => (
               <label
                 key={colour}
-                className="has-focus-visible:outline-sea-deep relative flex h-12.5 items-center justify-center rounded-full has-focus-visible:outline-3"
+                className="has-focus-visible:outline-sea-deep relative flex h-12.5 with-offer:short:h-11 items-center justify-center rounded-full has-focus-visible:outline-3"
               >
                 <input
                   className="sr-only"

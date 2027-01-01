@@ -97,5 +97,5 @@ A site reads its API through the Hono client, which types each answer with the r
 - Spec: none, a kaizen
 - Plan: none
 - Commit: the commit adding this file
-- Files: `packages/shared/build/answer-shapes.config.ts`, `packages/shared/build/declared-answer.core.ts`, `packages/shared/http/browser/answer-shape.core.ts`, `packages/shared/http/browser/api-client.adapter.ts`, `packages/shared/http/browser/reload-offer.adapter.ts`, `apps/pragma/site/src/lib/queries/persisted-query.core.ts`, `lint-rules/no-direct-api-fetch-in-site.js`
+- Files: `packages/shared/build/answer-shapes.config.ts`, `packages/shared/build/declared-answer.core.ts`, `packages/shared/http/browser/answer-shape.core.ts`, `packages/shared/http/browser/api-client.adapter.ts`, `packages/shared/http/browser/reload-offer.adapter.ts`, `packages/shared/http/browser/reload-offer.core.ts`, `apps/pragma/site/src/lib/queries/persisted-query.core.ts`, `lint-rules/no-direct-api-fetch-in-site.js`
 - Related ADRs: builds on [ADR-2026-12-25T1157](./2026-12-25T1157-pragma-is-offline-first-through-tanstack-db.md)

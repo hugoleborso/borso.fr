@@ -1,5 +1,5 @@
 export type ScreenData = 'usual' | 'extreme' | 'none';
-export type Condition = 'plain' | 'banner' | 'offline';
+export type Condition = 'plain' | 'banner' | 'offline' | 'new version';
 
 export type WalkStep =
   | string
@@ -32,7 +32,7 @@ export interface WalkedScreen {
   readonly answers?: Answers;
   readonly device?: Readonly<Record<string, string>>;
   readonly data?: readonly ScreenData[];
-  readonly conditions?: readonly Condition[];
+  readonly conditions?: readonly Exclude<Condition, 'new version'>[];
   readonly keptFull?: readonly string[];
   readonly sheets?: readonly WalkedSheet[];
 }

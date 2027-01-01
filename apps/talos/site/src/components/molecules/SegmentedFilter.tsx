@@ -22,7 +22,11 @@ export function SegmentedFilter<Value extends string>({
   onSelected,
 }: SegmentedFilterProps<Value>): JSX.Element {
   return (
-    <div role="group" aria-label={label} className="flex gap-1 p-1 rounded-md bg-sunk">
+    <div
+      role="group"
+      aria-label={label}
+      className="flex gap-1 p-1 with-offer:short:p-0 rounded-md bg-sunk"
+    >
       {options.map((option) => {
         const isSelected = option.value === selected;
         return (

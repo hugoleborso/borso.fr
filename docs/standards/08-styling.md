@@ -158,6 +158,9 @@ and `lg:` for wider screens. See
   `visualViewport.offsetTop`. iOS slides the page that way whenever it believes a
   keyboard is open, even one of another app, and `pinned` gives the slide back. The
   rule also rejects a full-width bottom bar without `while-typing:hidden`.
+- The offer of a new version takes `--reload-offer-room` at the top of the page. A
+  heading that sticks to the page itself, not to a list of its own, is written
+  `sticky-to-page` in place of `sticky top-0`.
 - `oxlint:borso/no-visual-viewport-in-layout` rejects `visualViewport` and a
   `--visual-viewport-*` class in every site. `visualViewport.height` is the page minus
   the last keyboard iOS announced, never the height of the screen. A sheet alone

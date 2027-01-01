@@ -232,6 +232,10 @@
     --install-height: 3rem;
   }
 
+  :root:has([data-install-invitation]):has([data-reload-offer]) {
+    --install-height: 0rem;
+  }
+
   @media (35rem <= width < 64rem) and (height < 30rem) {
     :root:has([data-open-board]) {
       --bar-height: 0rem;

@@ -2,6 +2,10 @@ import { cpus } from 'node:os';
 import { join } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import type { Browser, Page, Request } from 'playwright';
+import {
+  NEW_VERSION_EVENT,
+  OFFER_ATTRIBUTE,
+} from '../../packages/shared/http/browser/reload-offer.core';
 import { LIVE_CONNECTION_EVENT } from '../../packages/shared/realtime/browser/connect-while-read.core';
 import { launchChromium, WITHOUT_3D } from '../browser/chromium.setup';
 import { SCREENS, SCROLL_SCAN } from '../hooks/checks/screen-fits.core';
@@ -93,11 +97,14 @@ const READ_QUERY = `((key) => {
   return read(root?.[container]?.stateNode.current)?.getQueryData(key);
 })`;
 
+const TELL_NEW_VERSION = `document.activeElement?.blur(); dispatchEvent(new Event('${NEW_VERSION_EVENT}')); document.querySelector('[${OFFER_ATTRIBUTE}]') !== null`;
+
 const BLANK_TEST = `document.body.innerText.trim() === '' && document.querySelector('img,svg,canvas,video,input') === null`;
 
 interface Walked {
   readonly found: FoundDefect[];
   readonly bannersSeen: Set<string>;
+  readonly offersSeen: Set<string>;
   readonly measured: string[];
 }
 
@@ -351,6 +358,12 @@ async function openVisit(page: Page, opened: OpenedVisit): Promise<void> {
         walked.bannersSeen.add(visit.name);
     }
     if (condition === 'offline') await page.context().setOffline(true);
+    if (condition === 'new version') {
+      await page.context().setOffline(false);
+      await settle(page);
+      if (!(await page.evaluate<boolean>(TELL_NEW_VERSION))) continue;
+      walked.offersSeen.add(visit.name);
+    }
     if (condition !== 'plain') await settle(page);
     await measure(page, opened, condition);
   }
@@ -441,7 +454,7 @@ async function walkOnce(browser: Browser, opened: OpenedVisit): Promise<void> {
 export async function walkScreens(options: WalkOptions): Promise<Readonly<Walked>> {
   const { folder, walk, visits, shots, loadingTexts } = options;
   const { visitLimitMs = VISIT_LIMIT_MS, isTypedOnly = false } = options;
-  const walked: Walked = { found: [], bannersSeen: new Set(), measured: [] };
+  const walked: Walked = { found: [], bannersSeen: new Set(), offersSeen: new Set(), measured: [] };
   const browser = await launchChromium([
     ...LAUNCH_ARGUMENTS,
     ...(walk.has3dDecorOnly === true ? [WITHOUT_3D] : []),

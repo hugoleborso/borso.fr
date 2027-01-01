@@ -55,11 +55,12 @@ const FIELD_CLASS_BY_TIER: Record<SummaryTier, string> = {
 };
 
 const SUMMARY_CLASS =
-  'flex flex-1 flex-col gap-4 short:gap-2 min-h-0 [&>[role=tabpanel]]:min-h-0 short:[&>[role=tabpanel]]:gap-2';
+  'flex flex-1 flex-col gap-4 short:gap-2 min-h-0 [&>[role=tabpanel]]:min-h-0 short:[&>[role=tabpanel]]:gap-2 ' +
+  'with-offer:sideways:gap-1 with-offer:sideways:[&>[role=tabpanel]]:gap-1';
 
 const FIGURES_CLASS =
   'flex flex-col gap-5 min-h-0 px-4 py-6 short:gap-3 short:py-3 roomy:px-8 ' +
-  'sideways:grid sideways:grid-cols-[2fr_3fr] sideways:items-center sideways:gap-x-6 sideways:gap-y-1 sideways:py-1.5';
+  'sideways:grid sideways:grid-cols-[2fr_3fr] sideways:items-center sideways:gap-x-6 sideways:gap-y-1 sideways:py-1.5 with-offer:sideways:py-0';
 
 const PROGRESS_CLASS =
   'flex shrink-0 flex-col gap-4 short:gap-2 short:pb-2.5 sideways:grid sideways:grid-cols-2 sideways:items-end sideways:gap-x-6';
@@ -161,7 +162,7 @@ export function TrainingSummary({
     <div className={SUMMARY_CLASS} data-one-screen={shownSection === 'result' ? '' : undefined}>
       {hasMissed ? (
         <>
-          <div className="pt-3 short:pt-2">
+          <div className="pt-3 short:pt-2 with-offer:sideways:pt-0">
             <SectionTabs
               tabs={SUMMARY_SECTIONS.map((section) => ({
                 id: section,

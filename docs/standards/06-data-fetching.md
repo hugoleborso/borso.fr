@@ -75,7 +75,10 @@ Sentry and the failure state the query already has. A write is never sent twice.
 field the site does not know is accepted. A value the site does not know is refused
 wherever the API declares a closed list, such as `'lead' | 'booked'`, so a page left
 open loses that read until it reloads. `tellNewVersion` offers that reload, because
-asking again compares with the same old shapes.
+asking again compares with the same old shapes. `offerReload` draws a strip at the top
+once no field is being typed in, and takes its height out of every `svh`, `dvh` and
+top inset of the page. A layout that then lacks room tightens with the `with-offer:`
+variant of `@borso/shared/styles/pinned`.
 
 The API base URL matters, because the front end and the API sit on different
 origins in preview and in production. A relative `/api/...` string reaches the

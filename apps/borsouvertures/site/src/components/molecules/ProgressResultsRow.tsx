@@ -12,7 +12,7 @@ export function ProgressResultsRow({ name, results }: ProgressResultsRowProps) {
   const { t } = useTranslation();
   const { games, wins, draws, losses } = results;
   return (
-    <li className="flex flex-col gap-1 py-3 short:py-2 border-b border-rule last:border-b-0">
+    <li className="flex flex-col gap-1 py-3 short:py-2 with-offer:shorter:py-0.5 border-b border-rule last:border-b-0">
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="min-w-0 font-heading font-heavy leading-tight">{name}</h3>
         <span className="shrink-0 text-sm tabular-nums">

@@ -42,7 +42,7 @@ export function AccountField({
       </label>
       <span
         className={clsx(
-          'field-well focus-within:outline-sea flex h-[50px] items-center gap-2 pl-4 focus-within:outline-2',
+          'field-well focus-within:outline-sea flex h-[50px] with-offer:short:h-11 items-center gap-2 pl-4 focus-within:outline-2',
           trailing === undefined ? 'pr-4' : 'pr-0.5',
         )}
       >

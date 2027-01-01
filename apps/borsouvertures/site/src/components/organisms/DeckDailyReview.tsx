@@ -53,9 +53,9 @@ export function DeckDailyReview({ decks, progress }: DeckDailyReviewProps) {
   const { newCardsPerDay } = useAppState();
   const isNothingLeft = isPlanEmpty(plan);
   return (
-    <div className="flex flex-col gap-3 sideways:grid sideways:grid-cols-2 sideways:items-start sideways:gap-x-6">
+    <div className="flex flex-col gap-3 with-offer:shorter:gap-1 sideways:grid sideways:grid-cols-2 sideways:items-start sideways:gap-x-6">
       <DailyCounts lineCount={plan.lines.length} cardCount={countDailyCards(plan)} />
-      <div className="flex flex-col gap-3 sideways:col-start-2 sideways:row-span-2 sideways:row-start-1">
+      <div className="flex flex-col gap-3 with-offer:shorter:gap-1 sideways:col-start-2 sideways:row-span-2 sideways:row-start-1">
         {isNothingLeft ? (
           <NothingLeft decks={decks} nextLine={nextLine} />
         ) : (

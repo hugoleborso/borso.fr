@@ -102,7 +102,9 @@ function OpeningList({ progress, hasGames }: OpeningListProps) {
             <ProgressResultsRow key={row.openingId} name={name} results={row.results} />
           ))}
           {isNothingFound ? (
-            <li className="py-3 short:py-2">{t('progress.openings.nothing-found')}</li>
+            <li className="py-3 short:py-2 with-offer:shorter:py-0.5">
+              {t('progress.openings.nothing-found')}
+            </li>
           ) : null}
         </ul>
       </Card>

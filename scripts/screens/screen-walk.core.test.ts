@@ -140,7 +140,7 @@ describe('planVisits', () => {
   it('opens a screen with each data, and in each condition when it has data', () => {
     const visits = planVisits({ ...WALK, banner: { steps: ['button'], shows: '#banner' } });
     expect(visits.map(({ data, conditions }) => [data, conditions])).toEqual([
-      ['usual', ['plain', 'banner', 'offline']],
+      ['usual', ['plain', 'banner', 'offline', 'new version']],
       ['extreme', ['plain', 'banner', 'offline']],
       ['none', ['plain', 'banner', 'offline']],
     ]);
@@ -199,7 +199,13 @@ describe('planVisits', () => {
   });
 
   it('has no banner to raise when the walk names none', () => {
-    expect(planVisits(WALK)[0]?.conditions).toEqual(['plain', 'offline']);
+    expect(planVisits(WALK)[0]?.conditions).toEqual(['plain', 'offline', 'new version']);
+  });
+
+  it('offers no new version on a screen the walk does not measure', () => {
+    const home = { name: 'home', address: '/', conditions: [] };
+    const visits = planVisits({ ...WALK, screens: [home] });
+    expect(visits.map(({ conditions }) => conditions)).toEqual([[], [], []]);
   });
 
   it('opens each sheet from its screen, and waits for a dialog', () => {
@@ -238,7 +244,7 @@ describe('planVisits', () => {
       isLive: true,
       device: { session: '1', theme: 'dark' },
       data: 'usual',
-      conditions: ['plain'],
+      conditions: ['plain', 'new version'],
     });
     const asked = { params: {}, query: new URLSearchParams(), body: null, data: 'usual' } as const;
     expect(sheet?.answers['GET /api/songs']?.(asked)).toBe('sheet');

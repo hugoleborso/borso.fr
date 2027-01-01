@@ -66,6 +66,16 @@ describe('check-screens', () => {
     expect(status).toBe(1);
   });
 
+  it('fails when no screen shows the offer of the new version the site makes', () => {
+    writeWalk('#banner');
+    const client = join(app, 'site/src/api.client.ts');
+    writeFileSync(client, 'const tellNewVersion = offerReload(() => "Load");');
+    const { status, stdout } = check();
+    rmSync(client);
+    expect(stdout).toContain('the offer of the new version shows on no screen');
+    expect(status).toBe(1);
+  });
+
   it('takes the loading texts from the French locale of the application', () => {
     writeWalk('#banner');
     writeFileSync(

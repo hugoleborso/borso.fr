@@ -325,6 +325,9 @@ one to copy.
   leaves unmeasured is still opened for it, with `conditions: []`.
 - `banner` holds the `steps` that raise every banner and what it `shows`. The
   command fails when it shows on no screen. The walk then measures again offline.
+- Nothing to write for the offer of a new version. On the `usual` data of each
+  measured screen, the walk raises it last, over the banner, and measures again. The
+  command fails when a site that calls `offerReload` shows it on no screen.
 - `has3dDecorOnly` opens the site without 3D, which a machine without a graphics
   card draws on its processor. Set it only where no control or text depends on it.
 - `leftOut` names a declared route nobody opens, with its reason. A route

@@ -84,7 +84,7 @@ function LoadedSession({ decks, skill, gameId, source }: LoadedSessionProps) {
   }
   if (card === null) {
     return (
-      <div className="flex flex-1 flex-col gap-2 min-h-0 has-[[data-band]]:pt-3 w-full max-w-xl mx-auto lg:max-w-none">
+      <div className="flex flex-1 flex-col gap-2 min-h-0 has-[[data-band]]:pt-3 with-offer:sideways:has-[[data-band]]:pt-0 w-full max-w-xl mx-auto lg:max-w-none">
         <Banner />
         <TrainingSummary
           coach={<CoachSessionCelebration mood="happy" />}
