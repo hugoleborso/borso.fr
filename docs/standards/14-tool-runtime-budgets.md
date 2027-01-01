@@ -124,12 +124,13 @@ from a measurement on 2026-10-27:
   because node, the TypeScript resolver and the modules they share load once.
 
 The type-aware lint rules run on the commit too, over a TypeScript program of
-the staged files only. With the program of the whole workspace, one pragma
+the staged files and of the few that change their types from elsewhere. With the program of the whole workspace, one pragma
 component took 5.2 s of wall time and 12.5 s of CPU;
 `scripts/lint-staged-files.sh` lints from a temporary tree in which each
-touched workspace's `tsconfig.json` lists only the staged files it includes,
-and runs the JavaScript plugins and tsgolint side by side, so the same file
-takes about 2 s. The commit budget went from 3 s to 4 s to make room for
+touched workspace's `tsconfig.json` lists only those files, and runs the
+JavaScript plugins and tsgolint side by side, so the same file takes about 2 s.
+A commit with a finding pays the program of the whole workspace on top, because
+that one gives the answer. The commit budget went from 3 s to 4 s to make room for
 them, the operator's decision of 2026-10-27, recorded in
 [ADR-2026-10-27T2320](../adr/2026-10-27T2320-oxlint-and-oxfmt-replace-eslint-and-prettier.md). It
 was 3.5 s first; the same fixture commit on CI's runner then took 1.8 to 3.4 s

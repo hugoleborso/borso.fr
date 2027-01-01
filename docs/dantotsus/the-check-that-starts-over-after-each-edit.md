@@ -83,7 +83,8 @@ the state kept and 4 without. 7.1.2 gives 4 and 4.
 | Only change the compiler, 7.0.2 to 7.1.2 | ours, measured | A full check of the main configuration falls from 28 and 32 s to 14 and 16 s. An edit still costs a full check |
 | Keep the state on 7.0.2 | ours, the state before 2026-12-23 | It misses global types. Refused |
 | Keep the state on 7.1.2, with what it misses covered | [TypeScript, `incremental`](https://www.typescriptlang.org/tsconfig/incremental.html), the cover is ours | 11.8 and 7.6 s. **Shipped** |
-| Lint less of the program for one file | ours, `scripts/lint-staged-files.sh` already does | It misses 2 errors on a planted file, because it leaves out the source that widens a type. No cheaper form is proven |
+| Lint less of the program for one file | ours, `scripts/lint-staged-files.sh` already does | It missed 2 errors on a planted file and told 1 false one on another, because it left out the sources that widen a type. **Repaired**, for 0.2 s |
+| Lint with the whole program at each commit | ours, measured | Exact, but 6.5 to 7.2 s for one component of Pragma against 4.0 to 5.6 s, three runs at a load of 21. Over the 4 s the operator gave the commit. Kept for a commit with a finding |
 | Keep what Vitest transformed | ours, `vitest --experimental.fsModuleCache` | 5.5 s falls to 4.1 and 3.3 s, one file. Its answers were not put to the test, and it is experimental. Not proposed |
 | Only delete: no type check before the push | ours, reasoned | The error comes back from the push, minutes later. Set aside |
 
@@ -106,6 +107,26 @@ On 105 states made of real commits and planted errors, keeping the state changed
 the median wait little: 10.8 s against 11.3 s in Pragma, 4.8 against 4.1 in
 Archipel.
 
+The lint of a commit had the same fault as the state of `tsc`: a fast answer
+nobody compared with the slow one. Its small program now holds every source that
+declares a global or widens a module. Equal blocks count once, because 29 files of
+Pragma repeat the same one. And it decides only that nothing is wrong. When it
+finds something, the plain oxlint answers.
+
+One more error was lost in the report. `sort -u` with keys keeps one line per
+position, and two rules had told of line 6, column 7. So a trial printed one line
+where the full lint prints two. That report is gone.
+
+| Wait in seconds, three runs, load 14 at the last one | Before | After |
+| --- | --- | --- |
+| One component of Pragma | 2.9, 3.0, 2.9 | 3.1, 3.2, 3.0 |
+| Six files of five workspaces and the tooling | 4.3, 4.4, 4.2 | 4.7, 4.4, 4.7 |
+| One store of Archipel | 1.3, 1.3, 1.4 | 1.4, 1.5, 1.4 |
+| A file with an error, in Pragma, one run | 0.9 | 5.3 |
+
+It still misses one kind: a type that only a dependency widens, through a source
+no staged file imports. The push finds it.
+
 ## Eradication
 
 An application has no `tsc` line of its own to get wrong, and the script starts
@@ -125,6 +146,8 @@ The push and CI always start from nothing, so a hole nobody knows is caught ther
 
 | Way | Run | Result |
 | --- | --- | --- |
+| finds each error that hangs on a type another source widens, two on one spot included | `scripts/lint-staged-files.test.ts` | refused |
+| reads a global that another source declares | `scripts/lint-staged-files.test.ts` | refused |
 | An edit starts the whole application over | `pnpm run typecheck` in `apps/pragma`, second row of the table above | refused |
 | the file that changed | `scripts/typecheck-workspace.test.ts` | refused |
 | a file that reads it | `scripts/typecheck-workspace.test.ts` | refused |

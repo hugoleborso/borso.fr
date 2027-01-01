@@ -277,10 +277,10 @@ comment becomes an error, so the excuse cannot outlive the problem. Nothing has
 to be swept. The third is oxlint's own rule: `no-unlimited-disable`, run as a
 JavaScript plugin, is silenced by the very blanket disable it reports, because
 oxlint applies the directive to the plugin's report too. The second runs
-wherever every rule runs: on the commit, on push and in CI. The commit splits
-its rules into two halves run side by side, and each half reads a directive
-for the other half's rules as unused, so `scripts/lint-staged-files.sh`
-reports a directive as unused only when both halves do.
+wherever every rule runs: on the commit, on push and in CI. The commit first
+splits its rules into two halves run side by side, and each half reads a
+directive for the other half's rules as unused. Where both halves do,
+`scripts/lint-staged-files.sh` asks the plain oxlint.
 
 A directive names the rule the way oxlint reports it. The ESLint names of rules
 oxlint implements, such as `@typescript-eslint/no-floating-promises`, still
@@ -344,17 +344,18 @@ commit touches something it reads.
 [14. Tool runtime budgets](./14-tool-runtime-budgets.md) gives the budgets, the
 scope each check declares, and where each check's whole-tree run lives.
 
-The commit's oxlint pass runs every rule, the type-aware ones included, over
-a TypeScript program of the staged files only. tsgolint builds the program of
-the `tsconfig.json` nearest each file, so `scripts/lint-staged-files.sh` lints
-from a temporary tree in which each touched workspace's `tsconfig.json` extends
-the real one and lists only the staged files it includes: about 2 s for one
-pragma file, against 5.2 s with the whole workspace's program. A staged file
-the real `tsconfig.json` does not include, such as a CDK stack, is not listed,
-and tsgolint lints it in an inferred program, as the whole-tree run does. The
-pre-push hook runs the same rules over the files the push changes, and CI over
-the repository, where a finding that depends on a file the commit did not
-import shows up.
+The commit's oxlint pass runs every rule, the type-aware ones included, in two
+steps. tsgolint builds the program of the `tsconfig.json` nearest each file, so
+`scripts/lint-staged-files.sh` first lints from a temporary tree in which each
+touched workspace's `tsconfig.json` extends the real one and lists only the
+staged files and those that change the types of others without being imported: a
+declaration file, and a source that declares a global or widens a module. When
+that finds something, the plain oxlint, with the whole workspace's program,
+looks again and gives the answer, so the commit never refuses what CI accepts.
+A staged file the real `tsconfig.json` does not include, such as a CDK stack, is
+not listed, and tsgolint lints it in an inferred program, as the whole-tree run
+does. The first step does not see a type that only a dependency widens, through
+a source no staged file imports. The pre-push hook and CI do.
 
 `.oxlintrc.json` sets `denyWarnings`. `react/only-export-components` ships at
 `warn`, and a linter exits 0 on a warning, so without it that rule would print

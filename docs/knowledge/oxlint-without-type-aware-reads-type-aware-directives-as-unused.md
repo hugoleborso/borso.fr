@@ -31,9 +31,9 @@ deleting it:
 pnpm exec oxlint --type-aware <file>
 ```
 
-This is why `.husky/pre-commit` lints the staged files with
-`--report-unused-disable-directives-severity=off`, and the push hook and CI,
-which pass `--type-aware`, are where an unused directive fails.
+This is why `scripts/lint-staged-files.sh` never prints what its two halves
+report. Where both call a directive unused, it runs `oxlint --type-aware` on the
+staged files, and that run answers.
 
 ## A rule run through an alias is named by the alias
 

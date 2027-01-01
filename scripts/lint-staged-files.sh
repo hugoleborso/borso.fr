@@ -1,18 +1,22 @@
 #!/usr/bin/env bash
 # Lint the files a commit stages with every rule, the type-aware ones and the
 # unused-directive report included, without building a workspace's whole
-# TypeScript program.
+# TypeScript program when nothing is wrong.
+#
+# A first look builds a program of the staged files, of what they import, and of
+# every file that changes the types of the others without being imported. When it
+# finds something, the plain oxlint of the push and of CI looks again and gives
+# the answer, so this script never prints a finding of its own.
 #
 # tsgolint builds the program of the tsconfig.json nearest each file, all of
-# pragma for one component. This script lints from a temporary copy of the tree,
+# pragma for one component. The first look reads a temporary copy of the tree,
 # made of symbolic links, where each touched workspace's tsconfig.json lists only
-# the staged files the real one includes: 2.2 s against 5.2 s, with the same
-# diagnostics (measured on 2026-10-27). A file the real one leaves out, such as a
-# CDK stack, is linted in an inferred program, as the whole-tree run in CI does.
+# the files above. A file the real one leaves out, such as a CDK stack, is linted
+# in an inferred program, as the whole-tree run in CI does.
 #
-# With no TypeScript file staged, the JavaScript files get one pass with
-# .oxlintrc.json as it stands, without the unused-directive report. See
-# docs/knowledge/oxlint-without-type-aware-reads-type-aware-directives-as-unused.md.
+# The first look does not know a type that only a dependency widens, and only
+# through a source no staged file imports. An error that hangs on such a type is
+# found by the push.
 #
 # usage: scripts/lint-staged-files.sh <path>...   (paths relative to the root)
 
@@ -28,8 +32,13 @@ for path in "$@"; do
   esac
 done
 
+lint_with_whole_programs() {
+  "$root/node_modules/.bin/oxlint" --type-aware -f unix "$@"
+}
+
 if [ "${#typescript_files[@]}" -eq 0 ]; then
-  exec node_modules/.bin/oxlint --report-unused-disable-directives-severity=off "$@"
+  lint_with_whole_programs "$@"
+  exit
 fi
 
 overlay="$(mktemp -d)"
@@ -76,6 +85,25 @@ done
 ln -s "${entries[@]}" "$overlay"/
 cp "$root/.oxlintrc.json" "$overlay/.oxlintrc.json"
 
+# The files among those read from stdin that change the types of the others
+# without being imported: a declaration file, a source with no import or export,
+# which declares globals, and a source that declares a global or widens a module.
+# Many tests repeat one such block, and each would bring in all it imports. Two
+# equal blocks of one program declare the same thing, so one file stands for all.
+list_wideners() {
+  local paths
+  paths="$(cat)"
+  grep '\.d\.[cm]\?ts$' <<<"$paths" || true
+  paths="$(grep -v '\.d\.[cm]\?ts$' <<<"$paths" || true)"
+  xargs -r -d '\n' grep -LE '^(import|export)\b' <<<"$paths" || true
+  { xargs -r -d '\n' grep -lE '^declare (global|module)\b' <<<"$paths" || true; } |
+    xargs -r -d '\n' awk '
+      /^declare (global|module)/ { block = ""; isInside = 1 }
+      isInside { block = block $0 "\n" }
+      isInside && /^}/ { isInside = 0; if (!seen[block]++) print FILENAME }
+    '
+}
+
 declare -A listed_by_project=()
 for path in "$@"; do
   [ -f "$path" ] || continue
@@ -93,12 +121,9 @@ for project in "${!listed_by_project[@]}"; do
       entries+="\"./$relative\","
     fi
   done <<<"${listed_by_project[$project]}"
-  # A declaration file that no source imports, such as one declaring a Vite
-  # define as a global, reaches the program only through the real include.
-  # Keep every one, or a staged file reading that global types it as an error.
-  while IFS= read -r declaration; do
-    [[ "$entries" == *"$declaration,"* ]] || entries+="$declaration,"
-  done < <(grep -o '"\./[^"]*\.d\.ts"' <<<"$configuration" || true)
+  while IFS= read -r widener; do
+    [[ "$entries" == *"\"$widener\","* ]] || entries+="\"$widener\","
+  done < <(cd "$project" && grep -oE '"\./[^"*]+\.[cm]?tsx?"' <<<"$configuration" | tr -d '"' | list_wideners)
   if [ "$project" != "." ]; then
     open_folder "$project"
   fi
@@ -121,12 +146,8 @@ done
 # 4.6 s on two. Measured on 2026-10-27 on a four-core machine other agents
 # were also using.
 #
-# Each half reports a directive naming a rule of the other half as unused. A
-# directive is unused only when both halves report it, so the report keeps the
-# unused-directive lines the two runs share and every other line of either. A
-# directive naming one rule of each half, one of them unused, prints a
-# different message in each run, so it is dropped here and left to the
-# whole-tree run in CI.
+# Each half reports a directive naming a rule of the other half as unused. So an
+# unused directive counts only where both halves report one on the same line.
 cd "$overlay"
 node --input-type=module -e '
   import { readFileSync, writeFileSync } from "node:fs";
@@ -153,7 +174,6 @@ node --input-type=module -e '
   writeFileSync(".oxlintrc.native.json", JSON.stringify(half(false, "jsPlugins")));
 '
 
-status=0
 node_modules/.bin/oxlint -c .oxlintrc.plugins.json -f unix "$@" >plugins.out 2>&1 &
 plugins_run=$!
 GOMAXPROCS=2 node_modules/.bin/oxlint -c .oxlintrc.native.json --type-aware -f unix "$@" \
@@ -163,23 +183,21 @@ wait "$plugins_run" || plugins_status=$?
 
 diagnostic='^[^ ]+:[0-9]+:[0-9]+: '
 unused='^[^ ]+:[0-9]+:[0-9]+: Unused (eslint|oxlint)-disable'
-for half in plugins native; do
-  half_status_name="${half}_status"
-  if [ "${!half_status_name:-0}" -ne 0 ] && ! grep -Eq "$diagnostic" "$half.out"; then
-    echo "[lint-staged-files] the $half half of oxlint failed without a diagnostic:" >&2
-    cat "$half.out" >&2
-    status=2
-  fi
-done
 
-{
-  grep -Eh "$diagnostic" plugins.out native.out | grep -Ev "$unused" || true
-  comm -12 <(grep -E "$unused" plugins.out | sort -u) <(grep -E "$unused" native.out | sort -u)
-} | sort -t: -k1,1 -k2,2n -k3,3n -u >report.out
+# Whether a half failed for a reason other than directives of the other half: a
+# finding, or a crash, which prints no diagnostic.
+found_something() {
+  local output="$1" half_status="$2"
+  [ "$half_status" -ne 0 ] || return 1
+  grep -Eq "$diagnostic" "$output" || return 0
+  [ -n "$(grep -E "$diagnostic" "$output" | grep -Ev "$unused")" ]
+}
 
-if [ -s report.out ]; then
-  cat report.out
-  echo "$(grep -c . report.out) problem(s) in the staged files"
-  status=1
+list_unused_directives() { grep -E "$unused" "$1" | cut -d: -f1,2 | sort -u; }
+
+if found_something plugins.out "${plugins_status:-0}" ||
+  found_something native.out "${native_status:-0}" ||
+  [ -n "$(comm -12 <(list_unused_directives plugins.out) <(list_unused_directives native.out))" ]; then
+  cd "$root"
+  lint_with_whole_programs "$@"
 fi
-exit "$status"
