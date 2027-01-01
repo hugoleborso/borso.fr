@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "../../scripts/lint-workspace.sh",
-    "typecheck": "../../scripts/typecheck-workspace.sh tsconfig.cdk.json tsconfig.json",
+    "typecheck": "../../scripts/typecheck-workspace.sh tsconfig.site.json tsconfig.cdk.json tsconfig.json",
     "test": "vitest run",
     "test:core": "vitest run",
     "test:full-suite": "vitest run",

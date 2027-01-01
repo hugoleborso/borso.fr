@@ -32,7 +32,7 @@ function useTakesNewestFirst(rows: readonly ListedTake[], ownerId: string) {
   return useBandRead(
     ['takes'],
     useMemo(() => {
-      const takes = rows.toSorted(compareTakesNewestFirst);
+      const takes = [...rows].sort(compareTakesNewestFirst);
       if (commentCounts === undefined) return { takes };
       return {
         takes: takes.map((take) => ({ ...take, commentCount: commentCounts.get(take.id) ?? 0 })),

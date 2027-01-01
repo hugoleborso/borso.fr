@@ -47,13 +47,17 @@ export function measureTangle(
   );
 }
 
+function withoutPortAt<TPort>(ports: readonly TPort[], index: number): TPort[] {
+  return ports.filter((_port, position) => position !== index);
+}
+
 function moorAgain<TPort>(
   moored: readonly TPort[],
   { moorBeside, moorAnywhere, measure }: Moorings<TPort>,
   isFarFirst: boolean,
 ): TPort[] {
   const ports = [...moored];
-  const listOthers = (index: number) => ports.toSpliced(index, 1);
+  const listOthers = (index: number) => withoutPortAt(ports, index);
   const moor = (port: TPort, others: readonly TPort[]) => {
     const beside = isFarFirst ? null : moorBeside(port, others);
     return beside !== null && measure(beside, others) === 0 ? beside : moorAnywhere(port, others);
@@ -75,7 +79,7 @@ function untangle<TPort>(moored: readonly TPort[], moorings: Moorings<TPort>): S
   const weigh = (ports: readonly TPort[]) => ({
     ports,
     tangle: ports.reduce(
-      (sum, port, index) => sum + moorings.measure(port, ports.toSpliced(index, 1)),
+      (sum, port, index) => sum + moorings.measure(port, withoutPortAt(ports, index)),
       0,
     ),
   });

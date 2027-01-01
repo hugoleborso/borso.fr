@@ -33,9 +33,12 @@ export function measureWidest(texts: readonly string[], labelSize: number): numb
 export function cutText(text: string, room: number, labelSize: number): string {
   if (measureText(text, labelSize) <= room) return text;
   const letters = Array.from(text);
-  const fitting = letters.findLastIndex(
-    (_, index) => measureText(`${letters.slice(0, index).join('')}${ELLIPSIS}`, labelSize) <= room,
-  );
+  const fitting = letters
+    .map(
+      (_, index) =>
+        measureText(`${letters.slice(0, index).join('')}${ELLIPSIS}`, labelSize) <= room,
+    )
+    .lastIndexOf(true);
   return `${letters.slice(0, Math.max(1, fitting)).join('').trimEnd()}${ELLIPSIS}`;
 }
 

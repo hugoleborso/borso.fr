@@ -66,5 +66,5 @@ export function selectGearCopySource<Concert extends GearCopyCandidate>(
   const earlierWithItems = concerts.filter(
     (concert) => concert.gearItemCount > 0 && concert.date.getTime() < target.date.getTime(),
   );
-  return earlierWithItems.toSorted(compareLatestFirst)[0] ?? null;
+  return [...earlierWithItems].sort(compareLatestFirst)[0] ?? null;
 }

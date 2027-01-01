@@ -43,7 +43,7 @@ function readFretSpans(staffLine: string): readonly FretSpan[] {
 
 function mergeOverlappingSpans(spans: readonly FretSpan[]): readonly FretSpan[] {
   const merged: FretSpan[] = [];
-  for (const span of spans.toSorted((left, right) => left.start - right.start)) {
+  for (const span of [...spans].sort((left, right) => left.start - right.start)) {
     const previous = merged.at(-1);
     if (previous !== undefined && span.start < previous.end) {
       merged[merged.length - 1] = { start: previous.start, end: Math.max(previous.end, span.end) };
@@ -143,7 +143,7 @@ export function transposeTabLines(
 ): readonly string[] {
   const transposed: (readonly string[])[] = [];
   let systemBelow: TransposedTabSystem | null = null;
-  for (const group of groupSystems(tabLines).toReversed()) {
+  for (const group of [...groupSystems(tabLines)].reverse()) {
     if ('staves' in group) {
       systemBelow = transposeTabSystem(group.staves, semitones);
       transposed.unshift(systemBelow.lines);

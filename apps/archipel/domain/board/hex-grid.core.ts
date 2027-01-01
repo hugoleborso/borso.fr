@@ -38,7 +38,7 @@ export function keyOfCoordinate(coordinate: HexCoordinate): string {
 }
 
 export function keyOfCoordinates(coordinates: readonly HexCoordinate[]): string {
-  return coordinates.map(keyOfCoordinate).toSorted().join('|');
+  return coordinates.map(keyOfCoordinate).sort().join('|');
 }
 
 export function areNeighbours(left: HexCoordinate, right: HexCoordinate): boolean {
@@ -60,7 +60,7 @@ export function listRingAround(region: readonly HexCoordinate[]): HexCoordinate[
     const key = keyOfCoordinate(neighbour);
     if (!inside.has(key)) ring.set(key, neighbour);
   }
-  return [...ring.values()].toSorted(compareReadingOrder);
+  return [...ring.values()].sort(compareReadingOrder);
 }
 
 export function projectCentre(coordinate: HexCoordinate): { x: number; y: number } {

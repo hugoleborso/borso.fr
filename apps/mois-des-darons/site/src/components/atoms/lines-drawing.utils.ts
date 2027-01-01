@@ -87,6 +87,6 @@ export function findTappedLine(
         ...spots.map((spot, index) => measureDistance(tap, spot, spots[index + 1] ?? spot)),
       ),
     }))
-    .toSorted((left, right) => left.distance - right.distance);
+    .sort((left, right) => left.distance - right.distance);
   return closest !== undefined && closest.distance <= FARTHEST_TAP ? closest.key : null;
 }

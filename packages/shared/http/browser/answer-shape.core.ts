@@ -156,6 +156,6 @@ export function selectAnsweredRoute(
   const [closest] = Object.entries(routes)
     .map(([route, shape]) => ({ route, shape }))
     .filter(({ route }) => isRouteOf(route, path))
-    .toSorted((left, right) => countParameters(left.route) - countParameters(right.route));
+    .sort((left, right) => countParameters(left.route) - countParameters(right.route));
   return closest ?? null;
 }

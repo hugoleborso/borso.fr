@@ -1,3 +1,4 @@
+import { parseAddress } from './band-link.core';
 import { selectResolvableIsrc } from './isrc.core';
 import type { SourceTrack } from './source-track.core';
 
@@ -26,9 +27,8 @@ const SPOTIFY_HOST = 'open.spotify.com';
 const TRACK_PATH_PATTERN = /^\/(?:intl-[A-Za-z-]+\/)?track\/([A-Za-z0-9]+)\/?$/;
 
 function readPastedTrackId(link: string): string | null {
-  if (!URL.canParse(link)) return null;
-  const address = new URL(link);
-  if (address.host !== SPOTIFY_HOST) return null;
+  const address = parseAddress(link);
+  if (address?.host !== SPOTIFY_HOST) return null;
   return TRACK_PATH_PATTERN.exec(address.pathname)?.[1] ?? null;
 }
 

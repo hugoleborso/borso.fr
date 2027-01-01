@@ -53,7 +53,7 @@ function isPromotedPawn(departed: PlacedPiece, arrived: PlacedPiece): boolean {
 }
 
 function findNearest(arrived: PlacedPiece, candidates: readonly PlacedPiece[]): PlacedPiece | null {
-  const [nearest] = candidates.toSorted(
+  const [nearest] = [...candidates].sort(
     (first, second) =>
       measureDistance(first.square, arrived.square) -
       measureDistance(second.square, arrived.square),

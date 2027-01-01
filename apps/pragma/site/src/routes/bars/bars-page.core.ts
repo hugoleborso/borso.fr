@@ -106,7 +106,7 @@ export function addMoodLabelToCards(
 }
 
 export function sortBarsByName(bars: readonly BarRow[]): BarRow[] {
-  return bars.toSorted((left, right) => left.name.localeCompare(right.name));
+  return [...bars].sort((left, right) => left.name.localeCompare(right.name));
 }
 
 export type BarWriteIntent =

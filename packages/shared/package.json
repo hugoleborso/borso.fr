@@ -17,9 +17,15 @@
     "./persistence/database/seen-change": "./persistence/database/seen-change.core.ts",
     "./persistence/database/outdated-connections.test-utils": "./persistence/database/outdated-connections.test-utils.ts",
     "./persistence/database/local-schema": "./persistence/database/local-schema.setup.ts",
-    "./persistence/database/database-reader": "./persistence/database/database-reader.client.ts",
+    "./persistence/database/database-reader": {
+      "site": null,
+      "default": "./persistence/database/database-reader.client.ts"
+    },
     "./persistence/database/migration-audit.test-utils": "./persistence/database/migration-audit.test-utils.ts",
-    "./http/client-address": "./http/client-address.environment.ts",
+    "./http/client-address": {
+      "site": null,
+      "default": "./http/client-address.environment.ts"
+    },
     "./http/allowed-origin": "./http/allowed-origin.core.ts",
     "./http/bearer-token": "./http/bearer-token.core.ts",
     "./http/bearer-request": "./http/bearer-request.middleware.ts",
@@ -54,7 +60,10 @@
     "./observability/thrown-value": "./observability/thrown-value.core.ts",
     "./observability/failed-query": "./observability/failed-query.core.ts",
     "./observability/database-span": "./observability/database-span.core.ts",
-    "./observability/wide-event": "./observability/wide-event.adapter.ts",
+    "./observability/wide-event": {
+      "site": null,
+      "default": "./observability/wide-event.adapter.ts"
+    },
     "./observability/wide-event-recording": "./observability/wide-event.middleware.ts",
     "./observability/request-tracing": "./observability/request-tracing.middleware.ts",
     "./observability/browser-reporting": "./observability/browser/error-reporting.adapter.ts",

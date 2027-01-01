@@ -84,7 +84,7 @@ export function openChangeStorage({
     delete: forget,
     keys: async () => {
       await readDisk();
-      const inOrder = [...known.values()].toSorted((left, right) => left.sequence - right.sequence);
+      const inOrder = [...known.values()].sort((left, right) => left.sequence - right.sequence);
       return inOrder.map(({ key }) => key);
     },
     clear: async () => {

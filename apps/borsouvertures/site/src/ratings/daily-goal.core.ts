@@ -36,7 +36,9 @@ export function pickGoal(pickedGoals: readonly PickedGoal[], picked: PickedGoal)
 }
 
 export function findGoalOfDay(pickedGoals: readonly PickedGoal[], day: CalendarDay): number {
-  return pickedGoals.findLast((goal) => goal.fromDay <= day)?.points ?? DEFAULT_DAILY_GOAL;
+  return (
+    [...pickedGoals].reverse().find((goal) => goal.fromDay <= day)?.points ?? DEFAULT_DAILY_GOAL
+  );
 }
 
 // @FollowsBlueprint core-projection

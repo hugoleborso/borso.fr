@@ -83,7 +83,7 @@ export function selectGearPageView<Item extends GearPageItem>(
 ): GearPageView<Item> {
   const scoped = items
     .filter((item) => !scope.isMineOnly || item.memberId === scope.memberId)
-    .toSorted(compareListOrder);
+    .sort(compareListOrder);
   const counts = { [ALL_GEAR_FILTER]: scoped.length, ...countGearByStatus(scoped) };
   const sections = GEAR_STATUSES.filter(
     (status) => scope.filter === ALL_GEAR_FILTER || scope.filter === status,

@@ -49,7 +49,7 @@ function cutLine(line: PlayedLine, plyCount: number): PlayedLine {
 }
 
 function listDistinctLines(lines: readonly PlayedLine[]): PlayedLine[] {
-  return [...new Map(lines.map((line) => [line.identity, line])).values()].toSorted(
+  return [...new Map(lines.map((line) => [line.identity, line])).values()].sort(
     (left, right) => left.identity - right.identity,
   );
 }

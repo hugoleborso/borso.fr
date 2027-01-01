@@ -63,7 +63,7 @@ export function buildPracticeSongs(
   entriesBySetlistId: Readonly<Record<string, readonly PracticeEntry[]>>,
 ): readonly PracticeSong[] {
   return setlists.flatMap((setlist) =>
-    (entriesBySetlistId[setlist.id] ?? NO_ENTRIES).toSorted(byPosition).map((entry) => ({
+    [...(entriesBySetlistId[setlist.id] ?? NO_ENTRIES)].sort(byPosition).map((entry) => ({
       entryId: entry.id,
       songId: entry.songId,
       setlistId: setlist.id,

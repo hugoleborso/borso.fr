@@ -67,7 +67,7 @@ export function buildStationTimeline(inputs: StationTimelineInputs): readonly Ti
       passedAt: inputs.loopFinishedAt,
     },
   ];
-  const lastPassedIndex = nodes.findLastIndex((node) => node.passedAt !== null);
+  const lastPassedIndex = nodes.map((node) => node.passedAt !== null).lastIndexOf(true);
   const nextKey = nodes[lastPassedIndex + 1]?.key;
   return nodes.map((node) => ({ ...node, state: stateOf(node, nextKey) }));
 }
@@ -105,7 +105,7 @@ export function listNamedTimelineNodes(
   nodes: readonly TimelineNode[],
   translate: (key: TimelineEdgeNameKey) => string,
 ): readonly NamedTimelineNode[] {
-  const lastPassedIndex = nodes.findLastIndex((node) => node.passedAt !== null);
+  const lastPassedIndex = nodes.map((node) => node.passedAt !== null).lastIndexOf(true);
   return nodes.map((node, index) => ({
     node,
     name: nameTimelineNode(node, translate),

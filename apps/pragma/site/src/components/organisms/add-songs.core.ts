@@ -80,7 +80,7 @@ export function buildAddSongsRows<Song extends CandidateSong>(
   return input.songs
     .filter((song) => isMatchingQuery(song, needle))
     .filter((song) => isKeptByFilter(song, input.filter, positions.has(song.id)))
-    .toSorted((left, right) => left.title.localeCompare(right.title))
+    .sort((left, right) => left.title.localeCompare(right.title))
     .map((song) => {
       const pickIndex = input.pickedSongIds.indexOf(song.id);
       return {

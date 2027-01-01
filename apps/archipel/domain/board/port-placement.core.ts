@@ -23,7 +23,7 @@ export function listCoastSides(island: readonly HexCoordinate[]): CoastSide[] {
         .map((sea) => ({ land, sea })),
     )
     .map((side) => ({ side, angle: measureAngleFromIslandCentre(side) }))
-    .toSorted((left, right) => left.angle - right.angle)
+    .sort((left, right) => left.angle - right.angle)
     .map(({ side }) => side);
 }
 

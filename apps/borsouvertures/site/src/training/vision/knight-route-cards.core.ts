@@ -82,7 +82,7 @@ export function listShortestKnightRoutes(): KnightRoute[] {
 function selectRoutes(routes: readonly KnightRoute[], cardCount: number): KnightRoute[] {
   return routes
     .map((route) => ({ route, rank: hashText(`${route.departure}${route.arrival}`) }))
-    .toSorted((left, right) => left.rank - right.rank)
+    .sort((left, right) => left.rank - right.rank)
     .slice(0, cardCount)
     .map(({ route }) => route);
 }

@@ -42,7 +42,7 @@ function factsFor<Runner extends StandingsRunner>(
 ): RunnerFacts<Runner> {
   const sorted = validPunches
     .filter((punch) => punch.runnerSlug === runner.slug)
-    .toSorted((left, right) => left.loopIndex - right.loopIndex);
+    .sort((left, right) => left.loopIndex - right.loopIndex);
 
   let lastValidLoop = 0;
   for (const punch of sorted) {
@@ -136,7 +136,7 @@ function rankProgresses<Runner extends StandingsRunner>(
   progresses: readonly RunnerProgress<Runner>[],
   validPunches: readonly StandingsPunch[],
 ): readonly RankedRunner<Runner>[] {
-  const rankingPass = progresses.toSorted(compareProgresses).reduce<RankAccumulator<Runner>>(
+  const rankingPass = [...progresses].sort(compareProgresses).reduce<RankAccumulator<Runner>>(
     (accumulator, progress) => {
       const isTied =
         accumulator.previous !== null && areTiedForRanking(accumulator.previous, progress);
@@ -176,7 +176,7 @@ function selectCurrentRelayRunnerName(
 ): string | null {
   const latestRun = validPunches
     .filter((punch) => punch.runnerSlug === runnerSlug && punch.ranByAccountId !== null)
-    .toSorted((left, right) => right.loopIndex - left.loopIndex)[0];
+    .sort((left, right) => right.loopIndex - left.loopIndex)[0];
   return memberNamesByAccountId.get(latestRun?.ranByAccountId ?? null) ?? null;
 }
 

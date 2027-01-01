@@ -29,7 +29,7 @@ export function listSourceSetlists<TSetlist extends SourceSetlist>(
 ): TSetlist[] {
   return setlists
     .filter((setlist) => setlist.id !== setlistId && setlist.songIds.length > 0)
-    .toSorted((left, right) => orderedIds.indexOf(left.id) - orderedIds.indexOf(right.id));
+    .sort((left, right) => orderedIds.indexOf(left.id) - orderedIds.indexOf(right.id));
 }
 
 // @FollowsBlueprint core-view-projection

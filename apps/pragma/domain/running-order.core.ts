@@ -5,6 +5,6 @@ export function placeIdAfter(
   precedingIds: readonly string[],
 ): string[] {
   const others = ids.filter((id) => id !== placedId);
-  const index = others.findLastIndex((id) => precedingIds.includes(id)) + 1;
-  return others.toSpliced(index, 0, placedId);
+  const index = others.map((id) => precedingIds.includes(id)).lastIndexOf(true) + 1;
+  return [...others.slice(0, index), placedId, ...others.slice(index)];
 }

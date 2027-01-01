@@ -81,7 +81,7 @@ function listDueCardIds(
       dueAt: readDueInstant(states.get(cardId), day, utcOffsetMinutes),
     }))
     .filter((due): due is { cardId: CardId; dueAt: string } => due.dueAt !== null)
-    .toSorted(
+    .sort(
       (left, right) =>
         left.dueAt.localeCompare(right.dueAt, 'en') ||
         left.cardId.localeCompare(right.cardId, 'en'),
@@ -95,7 +95,7 @@ function listNewCardIds(cards: readonly AskedCard[], { states }: CardSchedule): 
 
 export function countCardsIntroducedOn(events: readonly ReviewEvent[], day: CalendarDay): number {
   const firstDayByCard = new Map<CardId, CalendarDay>();
-  const latestDayFirst = events.toSorted((left, right) =>
+  const latestDayFirst = [...events].sort((left, right) =>
     right.calendarDay.localeCompare(left.calendarDay, 'en'),
   );
   for (const event of latestDayFirst) firstDayByCard.set(event.cardId, event.calendarDay);
@@ -142,7 +142,8 @@ function findLastPlayedDeckId(input: TrainerProgressInput): string | null {
   return (
     listReviewEventsInReplayOrder(input.events, input.now)
       .map((event) => deckIdByCard.get(event.cardId))
-      .findLast((deckId) => deckId !== undefined) ?? null
+      .reverse()
+      .find((deckId) => deckId !== undefined) ?? null
   );
 }
 

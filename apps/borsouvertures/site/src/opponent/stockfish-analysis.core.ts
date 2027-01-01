@@ -73,5 +73,5 @@ export function readMoveEvaluations(lines: readonly string[], fen: string): Move
   }
   return [...percentByMove]
     .map(([moveUci, winningPercent]) => ({ moveUci, winningPercent }))
-    .toSorted((left, right) => right.winningPercent - left.winningPercent);
+    .sort((left, right) => right.winningPercent - left.winningPercent);
 }

@@ -52,7 +52,7 @@ export function groupTodosByTopic<
   awaitedCommitments: readonly Commitment[],
   today: string,
 ): TopicGroup<Todo, Commitment, Topic>[] {
-  const shownTodos = todos.filter((todo) => isShownOnDay(todo, today)).toSorted(compareByDueDate);
+  const shownTodos = todos.filter((todo) => isShownOnDay(todo, today)).sort(compareByDueDate);
   const commitmentsByPath = new Map(
     awaitedCommitments.map((commitment) => [commitment.path, commitment]),
   );

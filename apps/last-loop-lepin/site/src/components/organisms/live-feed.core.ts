@@ -169,7 +169,7 @@ export function buildLiveFeed(inputs: LiveFeedInputs): readonly LiveFeedEntry[] 
     ...listDeducedOutEntries(inputs, names),
     ...listLoopStartEntries(inputs),
   ]
-    .toSorted(compareNewestFirst)
+    .sort(compareNewestFirst)
     .slice(0, LIVE_FEED_LIMIT);
 }
 

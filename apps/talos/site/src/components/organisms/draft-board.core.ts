@@ -56,7 +56,7 @@ export function selectReadyDraftsNewestFirst<
 >(drafts: readonly Draft[]): Draft[] {
   return drafts
     .filter((draft) => isDraftReady(draft.status))
-    .toSorted(
+    .sort(
       (left, right) =>
         right.createdOn.localeCompare(left.createdOn) || left.slug.localeCompare(right.slug),
     );

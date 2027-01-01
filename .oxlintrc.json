@@ -610,6 +610,16 @@
       }
     },
     {
+      "files": ["apps/*/{site,domain}/**/*.{ts,tsx}", "packages/shared/**/*.{ts,tsx}"],
+      "rules": {
+        "typescript/triple-slash-reference": [
+          "error",
+          { "lib": "never", "path": "never", "types": "never" }
+        ]
+      },
+      "plugins": ["typescript"]
+    },
+    {
       "files": ["apps/*/{site,domain}/**/*.{ts,tsx,js}", "packages/shared/**/*.{ts,tsx,js}"],
       "rules": {
         "borso/no-browser-storage-outside-adapter": "error"

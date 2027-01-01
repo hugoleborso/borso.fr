@@ -46,8 +46,8 @@ export function partitionProposals<Proposal extends ProposalShape>(
   const isPending = (proposal: Proposal): boolean => isProposalPending(proposal, today);
   const shown = proposals.filter((proposal) => !isLearning(proposal));
   return {
-    pending: shown.filter(isPending).toSorted(comparePending),
-    settled: shown.filter((proposal) => !isPending(proposal)).toSorted(compareNewestFirst),
+    pending: shown.filter(isPending).sort(comparePending),
+    settled: shown.filter((proposal) => !isPending(proposal)).sort(compareNewestFirst),
   };
 }
 

@@ -54,7 +54,7 @@ export function isReadUnanswered(read: ReadProgress): boolean {
 }
 
 export function identifyChange({ scopeId, variables }: SentChange): string {
-  const fields = Object.entries(variables ?? {}).toSorted(([left], [right]) =>
+  const fields = Object.entries(variables ?? {}).sort(([left], [right]) =>
     left.localeCompare(right),
   );
   const ownId = fields.find(([name]) => name === 'id');
@@ -136,7 +136,7 @@ export function selectUntoldChange(
   failed: readonly FailedChange[],
   said: SaidFailures,
 ): FailedChangeKey | null {
-  const untold = failed.findLast(({ error }) => !said.has(error));
+  const untold = [...failed].reverse().find(({ error }) => !said.has(error));
   if (untold === undefined) return null;
   const refusalKey = isVotingRoundClosed(untold.error)
     ? 'audience.roundClosed'

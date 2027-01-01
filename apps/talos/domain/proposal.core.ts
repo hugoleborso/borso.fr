@@ -146,7 +146,7 @@ export function isDecisionRevocable(status: string): boolean {
 }
 
 export function sortProposalsNewestFirst(proposals: readonly Proposal[]): Proposal[] {
-  return proposals.toSorted(
+  return [...proposals].sort(
     (left, right) =>
       right.createdOn.localeCompare(left.createdOn) || right.slug.localeCompare(left.slug),
   );
@@ -178,7 +178,10 @@ function findSectionEnd(lines: readonly string[], headingIndex: number): number 
 }
 
 function lastContentIndexBefore(lines: readonly string[], start: number, end: number): number {
-  const contentOffset = lines.slice(start, end).findLastIndex((line) => line.trim() !== '');
+  const contentOffset = lines
+    .slice(start, end)
+    .map((line) => line.trim() !== '')
+    .lastIndexOf(true);
   return start + contentOffset;
 }
 

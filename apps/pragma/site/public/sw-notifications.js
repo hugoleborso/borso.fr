@@ -3,14 +3,6 @@ const DEFAULT_NOTIFICATION_URL = '/app';
 const FRENCH_LANGUAGE_PREFIX = 'fr';
 const DEFAULT_DEVICE_LANGUAGE = 'en';
 const BAND_TIME_ZONE = 'Europe/Paris';
-const SESSION_DATE_FORMAT = {
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-  hour: '2-digit',
-  minute: '2-digit',
-  timeZone: BAND_TIME_ZONE,
-};
 const PARAMETER_PATTERN = /\{(\w+)\}/g;
 
 const NOTIFICATION_TEXT = {
@@ -104,7 +96,14 @@ function selectLanguage(deviceLanguage) {
 function formatSessionDate(value, deviceLanguage) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString(deviceLanguage, SESSION_DATE_FORMAT);
+  return date.toLocaleString(deviceLanguage, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: BAND_TIME_ZONE,
+  });
 }
 
 function readParameters(payload, deviceLanguage, text) {

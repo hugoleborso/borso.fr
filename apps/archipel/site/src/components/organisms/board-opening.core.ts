@@ -53,7 +53,7 @@ const SLIDES_NEAREST_THE_CENTRE_FIRST = SHARES_OF_THE_ROOM.flatMap((above) =>
     before,
     away: Math.hypot(before - CENTRED, above - CENTRED),
   })),
-).toSorted((left, right) => left.away - right.away);
+).sort((left, right) => left.away - right.away);
 const NUMBER_WEIGHT = 100;
 const HALF = 2;
 

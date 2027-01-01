@@ -24,8 +24,8 @@ export function partitionLearnings<Learning extends LearningShape>(
   const learnings = proposals.filter(isLearning);
   const isPending = (learning: Learning): boolean => isProposalPending(learning, today);
   return {
-    pending: learnings.filter(isPending).toSorted(compareNewestFirst),
-    decided: learnings.filter((learning) => !isPending(learning)).toSorted(compareNewestFirst),
+    pending: learnings.filter(isPending).sort(compareNewestFirst),
+    decided: learnings.filter((learning) => !isPending(learning)).sort(compareNewestFirst),
   };
 }
 

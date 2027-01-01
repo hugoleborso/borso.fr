@@ -18,8 +18,8 @@ export function diffCatalogues(english: CatalogueTree, french: CatalogueTree): C
     if (!frenchKeys.has(key)) missingInFrench.push(key);
   }
   return {
-    missingInEnglish: missingInEnglish.toSorted(compareCatalogueKeys),
-    missingInFrench: missingInFrench.toSorted(compareCatalogueKeys),
+    missingInEnglish: [...missingInEnglish].sort(compareCatalogueKeys),
+    missingInFrench: [...missingInFrench].sort(compareCatalogueKeys),
   };
 }
 
@@ -52,5 +52,5 @@ export function listIdenticalValueKeys(
 ): readonly string[] {
   const identical: string[] = [];
   collectIdenticalValueKeys(english, french, '', identical);
-  return identical.toSorted(compareCatalogueKeys);
+  return [...identical].sort(compareCatalogueKeys);
 }

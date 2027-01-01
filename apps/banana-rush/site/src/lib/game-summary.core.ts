@@ -54,7 +54,7 @@ export function buildRoundStories(game: BroadcastGame): readonly RoundStory[] {
 }
 
 export function sortByStashDescending(players: BroadcastGame['players']): BroadcastGame['players'] {
-  return players.toSorted((left, right) => right.stashBananas - left.stashBananas);
+  return [...players].sort((left, right) => right.stashBananas - left.stashBananas);
 }
 
 export interface StashDelta {

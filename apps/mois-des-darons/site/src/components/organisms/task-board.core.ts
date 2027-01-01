@@ -39,7 +39,7 @@ function hasOwnVote(task: Task): boolean {
 export function selectTasksOfView(tasks: readonly Task[], view: TaskBoardView): readonly Task[] {
   return tasks
     .filter((task) => task.status.kind === STATUS_BY_VIEW[view])
-    .toSorted((left, right) => Number(hasOwnVote(left)) - Number(hasOwnVote(right)));
+    .sort((left, right) => Number(hasOwnVote(left)) - Number(hasOwnVote(right)));
 }
 
 const LABEL_KEYS_BY_VIEW = {

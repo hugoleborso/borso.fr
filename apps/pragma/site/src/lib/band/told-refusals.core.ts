@@ -66,7 +66,7 @@ export function findDeletion(refusals: readonly ToldRefusal[], key: string): Tol
 
 // @FollowsBlueprint core-projection
 export function sortTold(refusals: readonly ToldRefusal[]): ToldRefusal[] {
-  return refusals.toSorted((left, right) => left.refusedAt - right.refusedAt);
+  return [...refusals].sort((left, right) => left.refusedAt - right.refusedAt);
 }
 
 // @FollowsBlueprint core-projection

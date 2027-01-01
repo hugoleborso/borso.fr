@@ -54,7 +54,7 @@ export function selectRoundSpotlight(story: RoundStory): RoundSpotlight {
 }
 
 export function sortStoriesBySpotlight(stories: readonly RoundStory[]): readonly RoundStory[] {
-  return stories.toSorted(
+  return [...stories].sort(
     (left, right) =>
       SPOTLIGHT_ORDER[selectRoundSpotlight(left)] - SPOTLIGHT_ORDER[selectRoundSpotlight(right)],
   );

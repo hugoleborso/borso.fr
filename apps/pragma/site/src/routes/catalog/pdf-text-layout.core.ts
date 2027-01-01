@@ -19,7 +19,7 @@ const PAGE_SEPARATOR = '\n\n';
 const HALVES = 2;
 
 function median(values: readonly number[], fallback: number): number {
-  const sorted = values.toSorted((first, second) => first - second);
+  const sorted = [...values].sort((first, second) => first - second);
   const middle = sorted[Math.floor(sorted.length / HALVES)];
   return middle ?? fallback;
 }
@@ -33,7 +33,7 @@ function readCharacterWidth(items: readonly PdfTextItem[]): number {
 
 function groupIntoLines(items: readonly PdfTextItem[]): PdfLine[] {
   const lines: PdfLine[] = [];
-  for (const item of items.toSorted((first, second) => second.y - first.y)) {
+  for (const item of [...items].sort((first, second) => second.y - first.y)) {
     const line = lines.at(-1);
     if (line !== undefined && Math.abs(line.y - item.y) <= SAME_LINE_TOLERANCE) {
       line.items.push(item);
@@ -46,7 +46,7 @@ function groupIntoLines(items: readonly PdfTextItem[]): PdfLine[] {
 
 function renderLine(line: PdfLine, leftMargin: number, characterWidth: number): string {
   let rendered = '';
-  for (const item of line.items.toSorted((first, second) => first.x - second.x)) {
+  for (const item of [...line.items].sort((first, second) => first.x - second.x)) {
     const column = Math.round((item.x - leftMargin) / characterWidth);
     if (rendered.length < column) rendered = rendered.padEnd(column, ' ');
     else if (rendered.length > 0 && !rendered.endsWith(' ')) rendered += ' ';

@@ -37,9 +37,7 @@ export function selectStandings(game: GameView): readonly Standing[] {
       total: scored.reduce((total, round) => total + (selectEntryPoints(round, player.id) ?? 0), 0),
       lastDelta: lastRound === undefined ? null : selectEntryPoints(lastRound, player.id),
     }))
-    .toSorted(
-      (first, second) => second.total - first.total || first.player.seat - second.player.seat,
-    );
+    .sort((first, second) => second.total - first.total || first.player.seat - second.player.seat);
 }
 
 export function selectLeaderIds(standings: readonly Standing[]): readonly string[] {

@@ -38,5 +38,9 @@ export function selectSignedQuery(search: string): string {
 
 export function selectReturnHost(search: string): string | null {
   const address = String(new URLSearchParams(search).get('redirect_uri'));
-  return URL.canParse(address) ? new URL(address).host : null;
+  try {
+    return new URL(address).host;
+  } catch {
+    return null;
+  }
 }

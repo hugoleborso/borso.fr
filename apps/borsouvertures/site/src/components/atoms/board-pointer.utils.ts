@@ -86,7 +86,7 @@ export function locateAimedSquare(
       return { target, gap: Math.hypot(measureGap(x, column), measureGap(y, row)) };
     })
     .filter(({ gap }) => gap <= REACH_AROUND_A_TARGET)
-    .toSorted((first, second) => first.gap - second.gap);
+    .sort((first, second) => first.gap - second.gap);
   return nearest?.target ?? square;
 }
 

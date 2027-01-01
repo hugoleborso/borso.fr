@@ -18,8 +18,8 @@ export function diffCatalogs(english: CatalogTree, french: CatalogTree): ParityD
     if (!frenchKeys.has(key)) missingInFr.push(key);
   }
   return {
-    missingInEn: missingInEn.toSorted(),
-    missingInFr: missingInFr.toSorted(),
+    missingInEn: [...missingInEn].sort(),
+    missingInFr: [...missingInFr].sort(),
   };
 }
 
@@ -52,5 +52,5 @@ export function listIdenticalValueKeys(
 ): readonly string[] {
   const identical: string[] = [];
   collectIdenticalValueKeys(english, french, '', identical);
-  return identical.toSorted();
+  return [...identical].sort();
 }

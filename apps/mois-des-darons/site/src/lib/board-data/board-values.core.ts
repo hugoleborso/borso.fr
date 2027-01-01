@@ -76,7 +76,7 @@ interface MeasuredRow {
 function orderRows(dimension: Dimension, measured: readonly MeasuredRow[]): readonly ValuesRow[] {
   const ordered = TIME.has(dimension)
     ? measured
-    : measured.toSorted((left, right) => compareLargestFirst(left.value, right.value));
+    : [...measured].sort((left, right) => compareLargestFirst(left.value, right.value));
   return ordered.map(({ row }) => row);
 }
 

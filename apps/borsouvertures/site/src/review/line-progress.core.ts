@@ -40,7 +40,7 @@ const NEVER = '';
 const NO_DAY_YET: CalendarDay = '9999-12-31';
 
 function readLastAnswers(events: readonly ReviewEvent[]): ReadonlyMap<CardId, string> {
-  const oldestFirst = events.toSorted((left, right) =>
+  const oldestFirst = [...events].sort((left, right) =>
     left.reviewedAt.localeCompare(right.reviewedAt, 'en'),
   );
   return new Map(oldestFirst.map((event) => [event.cardId, event.reviewedAt]));
@@ -60,7 +60,7 @@ function isCard(card: MoveCard | null): card is MoveCard {
 
 function readAskedFromDay(unansweredCards: readonly MoveCard[]): CalendarDay | null {
   const days = unansweredCards.map((card) => card.dueFromDay ?? null).filter((day) => day !== null);
-  return days.toSorted().at(-1) ?? null;
+  return [...days].sort().at(-1) ?? null;
 }
 
 // @FollowsBlueprint core-view-projection
@@ -74,7 +74,7 @@ export function projectLineProgress(input: LineProgressInput): LineProgress[] {
       const cards = readerMoves.filter(isCard);
       const [oldestLastAnswer = NEVER] = readerMoves
         .map((card) => (card === null ? NEVER : (lastAnswerByCard.get(card.cardId) ?? NEVER)))
-        .toSorted();
+        .sort();
       return {
         deckId: deck.id,
         lineName: line.name,
@@ -98,7 +98,7 @@ export function isSameLine(left: LineRef, right: LineRef): boolean {
 }
 
 function listCoveringLines(learnedLines: readonly LineProgress[]): LineRef[] {
-  const [best] = learnedLines.toSorted(
+  const [best] = [...learnedLines].sort(
     (left, right) => right.dueCardIds.length - left.dueCardIds.length,
   );
   // Stryker disable next-line ArrayDeclaration: equivalent mutant, isSameLine never matches an entry that is not a line.
@@ -136,8 +136,8 @@ function selectLinePlayedLongestAgo(
 ): LineRef[] {
   const readRank = (line: LineRef): number =>
     finishedLines.findIndex((finished) => isSameLine(finished, line));
-  return lines
-    .toSorted(
+  return [...lines]
+    .sort(
       (left, right) =>
         readRank(left) - readRank(right) ||
         left.lastPlayedAt.localeCompare(right.lastPlayedAt, 'en'),

@@ -249,7 +249,7 @@ export function listGameIconNames(): GameIconName[] {
   const names = Object.values(ICON_OF_CONCEPT).flatMap((source) =>
     source.set === 'game-icons' ? [source.name] : [],
   );
-  return [...new Set(names)].toSorted();
+  return [...new Set(names)].sort();
 }
 
 export const EVENT_DIE_CONCEPTS = {

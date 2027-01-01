@@ -247,7 +247,7 @@ export function selectSetupProgress(view: SeatView): SetupProgress | null {
 }
 
 export function rankSeats(panels: readonly PanelState[], winner: SeatIndex | null): PanelState[] {
-  return panels.toSorted((left, right) => {
+  return [...panels].sort((left, right) => {
     if (left.seat === winner) return -1;
     if (right.seat === winner) return 1;
     return right.points - left.points;

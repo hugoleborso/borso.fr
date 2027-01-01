@@ -37,7 +37,7 @@ function compareRows(left: AdminRegistrationRowDto, right: AdminRegistrationRowD
 export function sortRegistrationRows(
   rows: readonly AdminRegistrationRowDto[],
 ): readonly AdminRegistrationRowDto[] {
-  return rows.toSorted(compareRows);
+  return [...rows].sort(compareRows);
 }
 
 export interface RegistrationCounts {

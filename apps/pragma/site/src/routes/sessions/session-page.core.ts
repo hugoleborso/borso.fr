@@ -49,7 +49,7 @@ export function buildSetlistPreview(
   entries: readonly PreviewEntry[],
   songsById: RowsById<PreviewSong>,
 ): SetlistPreview {
-  const ordered = entries.toSorted(byPosition);
+  const ordered = [...entries].sort(byPosition);
   const rows = ordered.slice(0, SETLIST_PREVIEW_SIZE).map((entry): SetlistPreviewRow => {
     const song = findKnown(songsById, entry.songId);
     const lineup = compactLineup(lineupOf(entry, songsById));

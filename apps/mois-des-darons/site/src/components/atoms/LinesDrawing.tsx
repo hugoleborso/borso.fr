@@ -23,7 +23,7 @@ export function LinesDrawing({ label, focus, ...plot }: SeriesPlot & FocusableDr
         <path key={value} d={`M${left} ${y}H${size.width}`} className="stroke-line" />
       ))}
       <path d={`M${left} ${baseline}H${size.width}`} className="stroke-ink" />
-      {lines.toReversed().map(({ key, color, points, end }) => (
+      {[...lines].reverse().map(({ key, color, points, end }) => (
         <g key={key} className={clsx(selectSeriesClass(color), selectFadeClass(focus, key))}>
           <polyline
             points={points}

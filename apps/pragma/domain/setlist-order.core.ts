@@ -25,7 +25,7 @@ export function mergeSetlistItems(
 ): SetlistItem[] {
   const songs = entries.map((entry): SetlistItem => ({ ...entry, kind: 'song' }));
   const breakItems = breaks.map((row): SetlistItem => ({ ...row, kind: 'break' }));
-  return [...songs, ...breakItems].toSorted(compareItems);
+  return [...songs, ...breakItems].sort(compareItems);
 }
 
 function withBreaksInTheirSlots(
@@ -148,7 +148,11 @@ export function arrangeSongAt(
   const otherSongIds = items
     .filter((item) => item.kind === 'song' && item.id !== songEntryId)
     .map((item) => item.id);
-  return withBreaksInTheirSlots(items, otherSongIds.toSpliced(index, 0, songEntryId));
+  return withBreaksInTheirSlots(items, [
+    ...otherSongIds.slice(0, index),
+    songEntryId,
+    ...otherSongIds.slice(index),
+  ]);
 }
 
 // @FollowsBlueprint core-decision
@@ -159,7 +163,7 @@ export function placeBreakAfter(
 ): string[] | null {
   const anchorIndex = itemIds.indexOf(anchorId);
   if (anchorIndex === -1) return null;
-  return itemIds.toSpliced(anchorIndex + 1, 0, breakId);
+  return [...itemIds.slice(0, anchorIndex + 1), breakId, ...itemIds.slice(anchorIndex + 1)];
 }
 
 // @FollowsBlueprint core-projection
@@ -186,7 +190,7 @@ export function countSongsBefore<BreakRow extends RowOfSetlist>(
 ): (BreakRow & { readonly songsBefore: number })[] {
   return breaks.map((row) => {
     const ownEntries = entries.filter((entry) => entry.setlistId === row.setlistId);
-    return { ...row, songsBefore: [...ownEntries, row].toSorted(compareItems).indexOf(row) };
+    return { ...row, songsBefore: [...ownEntries, row].sort(compareItems).indexOf(row) };
   });
 }
 

@@ -132,7 +132,7 @@ function allocateKind(
   seats: number,
   now: Date,
 ): readonly SeatAllocation[] {
-  const queue = requests.filter(isActive).toSorted(compareByArrival);
+  const queue = requests.filter(isActive).sort(compareByArrival);
   return [...allocateActiveSeats(queue, seats, now), ...listInactiveAllocations(requests)];
 }
 

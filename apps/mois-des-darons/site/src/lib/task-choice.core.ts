@@ -46,7 +46,7 @@ export function listTaskChoices(
     const isDone = isLimitReached(limit, declarations, now);
     return [{ id, title, points: status.points, isDone }];
   });
-  return choices.toSorted((left, right) => Number(left.isDone) - Number(right.isDone));
+  return [...choices].sort((left, right) => Number(left.isDone) - Number(right.isDone));
 }
 
 export function pickOpenChoice(

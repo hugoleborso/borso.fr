@@ -99,12 +99,14 @@
   background-image:
     linear-gradient(var(--color-wash-ground), var(--color-wash-ground)),
     url('/textures/wood-planks.jpg');
-  background-image:
-    linear-gradient(var(--color-wash-ground), var(--color-wash-ground)),
-    image-set(
-      url('/textures/wood-planks.webp') type('image/webp'),
-      url('/textures/wood-planks.jpg') type('image/jpeg')
-    );
+  @supports (background-image: image-set(url('a.webp') type('image/webp'))) {
+    background-image:
+      linear-gradient(var(--color-wash-ground), var(--color-wash-ground)),
+      image-set(
+        url('/textures/wood-planks.webp') type('image/webp'),
+        url('/textures/wood-planks.jpg') type('image/jpeg')
+      );
+  }
   background-size: 512px;
 }
 
@@ -113,12 +115,14 @@
   background-image:
     linear-gradient(var(--color-wash-surface), var(--color-wash-surface)),
     url('/textures/dark-wood-panel.jpg');
-  background-image:
-    linear-gradient(var(--color-wash-surface), var(--color-wash-surface)),
-    image-set(
-      url('/textures/dark-wood-panel.webp') type('image/webp'),
-      url('/textures/dark-wood-panel.jpg') type('image/jpeg')
-    );
+  @supports (background-image: image-set(url('a.webp') type('image/webp'))) {
+    background-image:
+      linear-gradient(var(--color-wash-surface), var(--color-wash-surface)),
+      image-set(
+        url('/textures/dark-wood-panel.webp') type('image/webp'),
+        url('/textures/dark-wood-panel.jpg') type('image/jpeg')
+      );
+  }
   background-size: 512px;
 }
 

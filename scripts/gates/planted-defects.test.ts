@@ -25,6 +25,10 @@ const PIPEFAIL = '#!/usr/bin/env bash\nset -euo pipefail\n';
 const SPEC = 'docs/features/demo/songs/spec/spec.md';
 const SPEC_TABLE = '# Songs\n\nCREATE TABLE "song" ("id" text);\n\n### Records\n\n';
 const RECORD_ROW = '| song | its own record | the song page | yes, 2026-12-01 |\n';
+const SITE_PROGRAM = 'packages/shared/build/site-program.tsconfig.json';
+const WORKER_PROGRAM = 'packages/shared/build/worker-program.tsconfig.json';
+const DEMO_PROGRAM = 'apps/demo/tsconfig.site.json';
+const NEWER_LIB = { lib: ['ES2024', 'DOM', 'DOM.Iterable'] };
 const PUBLIC = 'apps/demo/site/public';
 const PAGE =
   '<meta name="viewport" content="width=device-width, interactive-widget=resizes-content" />\n<link rel="manifest" href="/manifest.webmanifest" />\n<link rel="apple-touch-icon" href="/apple.png" />\n';
@@ -54,6 +58,19 @@ function runInCi(command: string): string {
 }
 
 const SUITE = runInCi('pnpm exec stryker run');
+function writeProgram(compilerOptions: object, shared = SITE_PROGRAM): string {
+  return JSON.stringify({ extends: `../../${shared}`, compilerOptions });
+}
+
+function writeSharedProgram(changed: object): string {
+  const compilerOptions = {
+    target: 'ES2022',
+    lib: ['ES2022', 'DOM', 'DOM.Iterable'],
+    types: ['vite/client'],
+    ...changed,
+  };
+  return JSON.stringify({ compilerOptions });
+}
 
 const PLANTED_DEFECTS: Readonly<Record<string, Plant>> = {
   'adr-criteria': {
@@ -263,6 +280,87 @@ const PLANTED_DEFECTS: Readonly<Record<string, Plant>> = {
           },
         ]),
       ),
+    },
+  },
+  'browser-programs': {
+    clean: {
+      'apps/demo/package.json': JSON.stringify({
+        scripts: { typecheck: 'typecheck-workspace.sh tsconfig.site.json tsconfig.sw.json' },
+      }),
+      'apps/demo/site/src/main.tsx': 'export {};\n',
+      'apps/demo/site/src/sw/main.worker.ts': 'export {};\n',
+      [DEMO_PROGRAM]: writeProgram({ paths: {}, types: ['vite-plugin-pwa/client'] }),
+      'apps/demo/tsconfig.sw.json': writeProgram({}, WORKER_PROGRAM),
+      [SITE_PROGRAM]: writeSharedProgram({}),
+      [WORKER_PROGRAM]: JSON.stringify({
+        compilerOptions: { lib: ['ES2022', 'WebWorker'], types: [] },
+      }),
+    },
+    defects: {
+      'a site checked with the functions of its server': {
+        tree: { [DEMO_PROGRAM]: null },
+        names: 'can call a function its browsers lack',
+      },
+      'a site that raises lib, as tsc advises': {
+        tree: { [DEMO_PROGRAM]: writeProgram(NEWER_LIB) },
+        names: 'sets lib on its own',
+      },
+      'a site that raises target, which brings the newer lib': {
+        tree: { [DEMO_PROGRAM]: writeProgram({ target: 'ES2024' }) },
+        names: 'sets target on its own',
+      },
+      'a site that picks its files': {
+        tree: {
+          [DEMO_PROGRAM]: JSON.stringify({
+            extends: `../../${SITE_PROGRAM}`,
+            include: ['site/x.ts'],
+          }),
+        },
+        names: 'sets include on its own',
+      },
+      'a site given the functions of Node': {
+        tree: { [DEMO_PROGRAM]: writeProgram({ types: ['vite/client', 'node'] }) },
+        names: 'reads the types of node',
+      },
+      'every site given a newer lib': {
+        tree: { [SITE_PROGRAM]: writeSharedProgram(NEWER_LIB) },
+        names: 'lib is ["ES2024","DOM","DOM.Iterable"]',
+      },
+      'every site given a newer target': {
+        tree: { [SITE_PROGRAM]: writeSharedProgram({ target: 'ES2024' }) },
+        names: 'target is "ES2024"',
+      },
+      'every site given a lib deduced from its target': {
+        tree: { [SITE_PROGRAM]: writeSharedProgram({ lib: undefined }) },
+        names: 'lib is absent',
+      },
+      'every site given the functions of Node': {
+        tree: { [SITE_PROGRAM]: writeSharedProgram({ types: ['vite/client', 'node'] }) },
+        names: 'types is ["vite/client","node"]',
+      },
+      'every service worker given a newer target': {
+        tree: {
+          [WORKER_PROGRAM]: JSON.stringify({
+            compilerOptions: { target: 'ES2024', lib: ['ES2022', 'WebWorker'], types: [] },
+          }),
+        },
+        names: 'target is "ES2024" where the oldest browser served has none',
+      },
+      'a service worker with no program of its own': {
+        tree: { 'apps/demo/tsconfig.sw.json': null },
+        names: 'apps/demo/tsconfig.sw.json',
+      },
+      'a service worker in the public folder that no program reads': {
+        tree: {
+          'apps/other/site/public/sw.js': 'self.skipWaiting();\n',
+          'apps/other/package.json': '{}',
+        },
+        names: 'does not extend ../../packages/shared/build/public-worker-program.tsconfig.json',
+      },
+      'a typecheck script that skips the site': {
+        tree: { 'apps/demo/package.json': '{ "scripts": { "typecheck": "tsc" } }' },
+        names: 'never reads it',
+      },
     },
   },
   'coupled-lists': {

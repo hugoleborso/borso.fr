@@ -81,7 +81,7 @@ function listSquaresInDanger(game: Chess): string[] {
     .filter((piece) => piece !== null)
     .filter((piece) => isInDanger(game, piece.square, piece.type, opponentMovesSan))
     .map((piece) => piece.square)
-    .toSorted();
+    .sort();
 }
 
 // @FollowsBlueprint core-projection
@@ -98,8 +98,8 @@ export function findReflexPosition(
     puzzleId,
     checksSan: movesSan
       .filter((san) => CHECK_SAN_SUFFIXES.some((suffix) => san.endsWith(suffix)))
-      .toSorted(),
-    capturesSan: movesSan.filter((san) => san.includes(CAPTURE_SAN_MARK)).toSorted(),
+      .sort(),
+    capturesSan: movesSan.filter((san) => san.includes(CAPTURE_SAN_MARK)).sort(),
     squaresInDanger: listSquaresInDanger(game),
   };
 }

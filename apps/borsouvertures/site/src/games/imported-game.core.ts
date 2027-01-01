@@ -85,7 +85,7 @@ export function selectPlayedGames(
   return importedGames
     .filter(({ playerName, game }) => isSamePlayer(playerName, playerNames[game.site]))
     .map(({ game }) => game)
-    .toSorted(compareNewestFirst);
+    .sort(compareNewestFirst);
 }
 
 export function countGamesOfPlayer(

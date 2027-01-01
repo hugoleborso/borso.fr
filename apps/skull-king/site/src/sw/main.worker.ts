@@ -1,3 +1,4 @@
+// eslint-disable-next-line typescript/triple-slash-reference -- oxlint reads this file with no program, so it takes the types of a worker here, none of which is a newer ES function
 /// <reference lib="webworker" />
 /** @DependsOnExternal browser-service-worker */
 

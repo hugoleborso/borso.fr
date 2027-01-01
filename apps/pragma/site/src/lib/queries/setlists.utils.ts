@@ -54,7 +54,9 @@ export function describeItemsSeen(setlistId: string, { entries, breaks }: RowsHe
     }),
     ...pauses.map(({ id, label }) => ({ id, label })),
   ];
-  return seen.toSorted((left, right) => orderedIds.indexOf(left.id) - orderedIds.indexOf(right.id));
+  return [...seen].sort(
+    (left, right) => orderedIds.indexOf(left.id) - orderedIds.indexOf(right.id),
+  );
 }
 
 export interface EntryPatchInput {
@@ -115,7 +117,7 @@ export function selectSetlistsOfSession<Setlist extends SetlistRow>(
       const place = findPlace(setlist, sessionId);
       return place === undefined ? [] : [{ setlist, position: place.position }];
     })
-    .toSorted((left, right) => left.position - right.position)
+    .sort((left, right) => left.position - right.position)
     .map(({ setlist }) => setlist);
 }
 

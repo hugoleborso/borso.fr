@@ -67,9 +67,7 @@ export function listUpcomingEditions(
 ): readonly RaceEditionDto[] {
   return editions
     .filter((edition) => edition.status === 'setup')
-    .toSorted(
-      (left, right) => new Date(left.startsAt).getTime() - new Date(right.startsAt).getTime(),
-    );
+    .sort((left, right) => new Date(left.startsAt).getTime() - new Date(right.startsAt).getTime());
 }
 
 export function listArchivedEditions(
@@ -77,7 +75,7 @@ export function listArchivedEditions(
 ): readonly RaceEditionDto[] {
   return editions
     .filter((edition) => edition.status === 'finished')
-    .toSorted((left, right) => new Date(right.endsAt).getTime() - new Date(left.endsAt).getTime());
+    .sort((left, right) => new Date(right.endsAt).getTime() - new Date(left.endsAt).getTime());
 }
 
 export function readCorrectionInstant(mostRecentCorrectionAt: string | null): Date | null {

@@ -4,7 +4,7 @@ import { isTestFile, TEST_FILE_PATTERN } from '../test-file.core';
 export const SHARED_PACKAGE_NAME = '@borso/shared';
 export const MINIMUM_IMPORTING_APPS = 2;
 
-const manifestSchema = z.object({ exports: z.record(z.string(), z.string()) });
+const manifestSchema = z.object({ exports: z.record(z.string(), z.unknown()) });
 const IMPORTED_SPECIFIER =
   /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|(?<=\bsetupFiles:\s*\[[^\]]*))['"]([^'"]+)['"]/gu;
 

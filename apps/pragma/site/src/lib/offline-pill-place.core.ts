@@ -59,7 +59,7 @@ function listLineCentres({ place, lines }: Surroundings): readonly number[] {
   if (lines.length === 0) return [place.top + FIRST_LINE_CENTRE_PX];
   return lines
     .map(({ top, bottom }) => halfwayOf(top, bottom))
-    .toSorted((higher, lower) => higher - lower);
+    .sort((higher, lower) => higher - lower);
 }
 
 function findFreePlace({ width, height }: Size, around: Surroundings): PillPlace | null {
@@ -79,7 +79,7 @@ function findFreePlace({ width, height }: Size, around: Surroundings): PillPlace
     return isInRoom && right <= room.right && !isOverSomething;
   };
   const tops = listLineCentres(around).map((centre) => centre - height * HALF);
-  const rights = [room.right, ...taken.map((box) => box.left - PILL_GAP_PX)].toSorted(
+  const rights = [room.right, ...taken.map((box) => box.left - PILL_GAP_PX)].sort(
     (nearer, farther) => farther - nearer,
   );
   const places = rights.flatMap((right) => tops.map((top) => ({ top, right })));

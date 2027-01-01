@@ -70,7 +70,7 @@ export function listPickableConcerts<TConcert extends PickableConcert>(
   return sessions
     .filter((session) => session.kind === CONCERT_KIND)
     .filter((concert) => normalizeForSearch(searchTextOf(concert)).includes(needle))
-    .toSorted(newestFirst);
+    .sort(newestFirst);
 }
 
 // @FollowsBlueprint core-view-projection
@@ -85,7 +85,7 @@ export function listPickableSetlists<TSetlist extends PooledSetlist>(
   return setlists
     .filter((setlist) => !setlist.sessionIds.includes(practiceId))
     .filter((setlist) => normalizeForSearch(labelOf(setlist)).includes(needle))
-    .toSorted((left, right) => orderedIds.indexOf(left.id) - orderedIds.indexOf(right.id));
+    .sort((left, right) => orderedIds.indexOf(left.id) - orderedIds.indexOf(right.id));
 }
 
 // @FollowsBlueprint core-view-projection
@@ -109,8 +109,8 @@ export function listPracticeSongIds(
 ): readonly string[] {
   return keepFirstOccurrences(
     practiceSetlists.flatMap((setlist) =>
-      (entriesBySetlistId[setlist.id] ?? NO_ENTRIES)
-        .toSorted((left, right) => left.position - right.position)
+      [...(entriesBySetlistId[setlist.id] ?? NO_ENTRIES)]
+        .sort((left, right) => left.position - right.position)
         .map((entry) => entry.songId),
     ),
   );

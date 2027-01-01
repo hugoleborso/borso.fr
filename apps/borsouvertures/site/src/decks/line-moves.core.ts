@@ -23,7 +23,7 @@ function listMoveCards(decks: readonly BuiltDeck[]): MoveCard[] {
 }
 
 function indexByPosition(cards: readonly MoveCard[]): ReadonlyMap<PositionKey, MoveCard> {
-  return new Map(cards.toReversed().map((card) => [card.positionKey, card]));
+  return new Map([...cards].reverse().map((card) => [card.positionKey, card]));
 }
 
 // @FollowsBlueprint core-projection

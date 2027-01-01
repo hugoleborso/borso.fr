@@ -108,7 +108,7 @@ function byPositionThenName(left: SlotInstrument, right: SlotInstrument): number
 export function buildLineupColumn(input: BuildLineupColumnInput): LineupColumnView {
   const { lineup } = input;
   if (lineup === null) return { slots: [], isUnassigned: false };
-  const slots = input.instruments.toSorted(byPositionThenName).flatMap((instrument) =>
+  const slots = [...input.instruments].sort(byPositionThenName).flatMap((instrument) =>
     input.members
       .filter((member) => lineup[member.id]?.includes(instrument.id) === true)
       .map((member): LineupSlot => ({

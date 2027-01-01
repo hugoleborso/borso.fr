@@ -379,6 +379,7 @@ scripts/gates/run.ts <gate>` runs one by its name, or all of them with none:
 | `pure-modules-have-callers.gate.ts` | a `*.core.ts` or `*.utils.ts` is reached only from its own test, where coverage and mutation both score it at full marks while it runs nowhere |
 | `non-module-scripts.gate.ts` | an application's HTML carries a `<script src>` without `type="module"`, which ships un-bundled and 404s |
 | `app-registration.gate.ts` | a new application is missing its path filter, so it never deploys and nothing says so; or its site does not import its error reporting first; or it owns migrations that `pnpm dev` never applies, so its API answers 500 on every route; or it deploys a prod bucket under a short name another AWS account may own |
+| `browser-programs.gate.ts` | the code of a site or of its service worker is type-checked with functions its oldest browser lacks, or with those of Node |
 | `pwa-assets.gate.ts` | a web app manifest names an icon that does not ship |
 | `negative-claims-are-dated.gate.ts` | a knowledge entry says a tool does not work and carries no date |
 | `docs-state-no-moment.gate.ts` | a living document, a spec or a plan states a moment, such as `for now` or `as today` |

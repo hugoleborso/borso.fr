@@ -85,7 +85,7 @@ function listNamesByLineCount(lines: readonly ExplorerLine[], level: ExplorerLev
     countByName.set(name, (countByName.get(name) ?? 0) + 1);
   }
   return [...countByName.entries()]
-    .toSorted((left, right) => right[1] - left[1] || left[0].localeCompare(right[0], 'en'))
+    .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0], 'en'))
     .map(([name]) => name);
 }
 
@@ -166,7 +166,7 @@ function listCandidates(
   }
   return [...linesByMove.entries()]
     .map(([moveUci, through]) => buildCandidate(fen, moveUci, through, playedMovesUci))
-    .toSorted(
+    .sort(
       (left, right) =>
         right.lineCount - left.lineCount || left.moveSan.localeCompare(right.moveSan, 'en'),
     );

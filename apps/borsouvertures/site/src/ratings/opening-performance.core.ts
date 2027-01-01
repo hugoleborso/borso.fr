@@ -34,7 +34,7 @@ export function hasEnoughMovesToCount(game: Pick<PlayedGame, 'movesUci'>): boole
 }
 
 export function listGamesNewestFirst(games: readonly PlayedGame[]): PlayedGame[] {
-  return games.toSorted(
+  return [...games].sort(
     (left, right) =>
       Date.parse(right.endedAt) - Date.parse(left.endedAt) || left.id.localeCompare(right.id, 'en'),
   );
@@ -77,7 +77,7 @@ export function projectOpeningPerformances(
   const gamesByOpeningId = groupByKnownKey(counted, (game) => openingIdByGameId.get(game.id));
   const openings = [...gamesByOpeningId]
     .map(([openingId, openingGames]) => projectOpeningPerformance(openingId, openingGames))
-    .toSorted(
+    .sort(
       (left, right) =>
         right.games - left.games || left.openingId.localeCompare(right.openingId, 'en'),
     );

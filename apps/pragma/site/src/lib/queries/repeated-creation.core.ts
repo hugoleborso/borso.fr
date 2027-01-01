@@ -17,8 +17,11 @@ export function selectRefusedCreationId(
   sent: readonly SentCreation[],
   fields: object,
 ): string | null {
-  const last = sent.findLast(
-    ({ variables }) => hashKey([variables]) === hashKey([{ ...fields, id: readOwnId(variables) }]),
-  );
+  const last = [...sent]
+    .reverse()
+    .find(
+      ({ variables }) =>
+        hashKey([variables]) === hashKey([{ ...fields, id: readOwnId(variables) }]),
+    );
   return last?.status === 'error' ? readOwnId(last.variables) : null;
 }

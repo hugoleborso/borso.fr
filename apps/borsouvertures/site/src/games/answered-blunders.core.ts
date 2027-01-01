@@ -16,6 +16,6 @@ export function keepAnsweredBlunders(
   return {
     ...found,
     analysedAt: previous.analysedAt,
-    blunders: [...found.blunders, ...keptBlunders].toSorted((left, right) => left.ply - right.ply),
+    blunders: [...found.blunders, ...keptBlunders].sort((left, right) => left.ply - right.ply),
   };
 }

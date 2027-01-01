@@ -36,11 +36,11 @@ export function selectFreePaletteColor(usedColors: readonly string[]): string {
 }
 
 export function sortMembersByFirstName(members: readonly MemberRow[]): MemberRow[] {
-  return members.toSorted((left, right) => left.firstName.localeCompare(right.firstName));
+  return [...members].sort((left, right) => left.firstName.localeCompare(right.firstName));
 }
 
 export function sortInstrumentsByName(instruments: readonly InstrumentRow[]): InstrumentRow[] {
-  return instruments.toSorted((left, right) => left.name.localeCompare(right.name));
+  return [...instruments].sort((left, right) => left.name.localeCompare(right.name));
 }
 
 export function selectMemberFormMode(selection: MemberSelection | null): MemberFormMode {

@@ -87,7 +87,7 @@ export function sortLargestFirst<Item extends { readonly group: ValueGroup }>(
   readValue: (item: Item) => number | null,
 ): readonly Item[] {
   const rankGroup = ({ group }: Item): number => Number(group.color === 'other');
-  return items.toSorted(
+  return [...items].sort(
     (left, right) =>
       rankGroup(left) - rankGroup(right) ||
       compareLargestFirst(readValue(left), readValue(right)) ||
@@ -96,7 +96,7 @@ export function sortLargestFirst<Item extends { readonly group: ValueGroup }>(
 }
 
 function sortHeaviestFirst(weighed: readonly WeighedValue[]): readonly WeighedValue[] {
-  return weighed.toSorted((left, right) => right.weight - left.weight);
+  return [...weighed].sort((left, right) => right.weight - left.weight);
 }
 
 function groupValues(

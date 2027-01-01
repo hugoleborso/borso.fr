@@ -63,7 +63,7 @@ export function listReplayedLines<BookLine extends NamedLine>(
         })),
       ),
     )
-    .toSorted((left, right) => (left.movesText < right.movesText ? -1 : 1));
+    .sort((left, right) => (left.movesText < right.movesText ? -1 : 1));
   // Stryker disable next-line ArrayDeclaration: equivalent mutant, no line starts with the filler, so the first line shares no move with either.
   let replayedMoves: readonly string[] = [];
   // Stryker disable next-line ArrayDeclaration: equivalent mutant, the first line shares no ply, so it cuts the filler off before reading it.

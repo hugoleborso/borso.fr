@@ -96,7 +96,7 @@ export function readEarlierOutbox(
       const change = earlierChangeSchema.safeParse(record);
       return change.success && change.data.memberId === memberId ? [change.data] : [];
     })
-    .toSorted((first, second) => first.sequence - second.sequence);
+    .sort((first, second) => first.sequence - second.sequence);
   const kept = own.filter(({ key }) => !doneKeys.has(key));
   const overtaken = kept.filter(
     (change) => change.state === 'waiting' && isOvertaken(change, left),

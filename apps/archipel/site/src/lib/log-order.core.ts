@@ -28,12 +28,12 @@ export function projectLog(
       place: note.revision + REFUSAL_AFTER_ITS_RECORD,
       entry: projectRefusalEntry(note),
     })),
-    ...records.toReversed().map((record) => ({
+    ...[...records].reverse().map((record) => ({
       place: record.revision,
       entry: attachHarvest(projectLogEntry(record, records), harvest),
     })),
   ];
-  return placed.toSorted((left, right) => right.place - left.place).map(({ entry }) => entry);
+  return [...placed].sort((left, right) => right.place - left.place).map(({ entry }) => entry);
 }
 
 export function selectLiveRefusal(

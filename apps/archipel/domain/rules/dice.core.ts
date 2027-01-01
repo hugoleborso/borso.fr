@@ -27,6 +27,6 @@ export function drawBalancedPair(deck: readonly DicePair[], dice: DicePair): rea
   const index = findPair(deck, dice);
   if (index === -1)
     throw new IllegalStateError(`The balanced dice deck holds no ${dice.join('-')}`);
-  const remaining = deck.toSpliced(index, 1);
+  const remaining = deck.filter((_pair, position) => position !== index);
   return remaining.length === 0 ? EVERY_DICE_PAIR : remaining;
 }

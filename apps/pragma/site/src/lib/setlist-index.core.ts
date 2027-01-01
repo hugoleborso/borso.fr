@@ -57,15 +57,15 @@ export function buildSetlistIndexRows<TSession extends IndexSession>(
     sessions: setlist.sessionIds
       .map((sessionId) => sessionById.get(sessionId))
       .filter((session): session is TSession => session !== undefined)
-      .toSorted((left, right) => right.date.localeCompare(left.date)),
+      .sort((left, right) => right.date.localeCompare(left.date)),
   }));
-  return rows.toSorted(compareRows);
+  return [...rows].sort(compareRows);
 }
 
 // @FollowsBlueprint core-projection
 export function selectConcertSessionId(sessions: readonly IndexSession[]): string | null {
   const concerts = sessions.filter((session) => session.kind === CONCERT_SESSION_KIND);
-  const latest = concerts.toSorted((left, right) => right.date.localeCompare(left.date))[0];
+  const latest = [...concerts].sort((left, right) => right.date.localeCompare(left.date))[0];
   return latest?.id ?? null;
 }
 

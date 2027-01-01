@@ -54,7 +54,7 @@ function listSeenCards(input: SessionSelectionInput): SeenCard[] {
   return input.cards
     .map((card) => ({ card, dueAt: input.states.get(card.cardId)?.dueAt ?? null }))
     .filter((seen): seen is SeenCard => seen.dueAt !== null)
-    .toSorted(
+    .sort(
       (left, right) =>
         left.dueAt.localeCompare(right.dueAt, 'en') ||
         left.card.cardId.localeCompare(right.card.cardId, 'en'),
@@ -69,8 +69,8 @@ function selectUnseenCards(input: SessionSelectionInput): TrainingCard[] {
     input.seed,
   );
   const nearest = new Set(
-    unseen
-      .toSorted(
+    [...unseen]
+      .sort(
         (left, right) =>
           Math.abs(left.rating - targetRating) - Math.abs(right.rating - targetRating),
       )

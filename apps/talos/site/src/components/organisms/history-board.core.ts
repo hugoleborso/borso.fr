@@ -38,7 +38,9 @@ const TITLE_PREFIX = '# ';
 export function removeTitleLine(markdown: string): string {
   const lines = markdown.split(LINE_BREAK);
   const titleIndex = lines.findIndex((line) => line.startsWith(TITLE_PREFIX));
-  return titleIndex === -1 ? markdown : lines.toSpliced(titleIndex, 1).join(LINE_BREAK);
+  return titleIndex === -1
+    ? markdown
+    : lines.filter((_line, index) => index !== titleIndex).join(LINE_BREAK);
 }
 
 export interface HistoryIndexShape {

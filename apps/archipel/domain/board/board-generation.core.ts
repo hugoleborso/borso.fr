@@ -107,8 +107,8 @@ export function generateBoard(request: BoardRequest): Board {
     tokens,
     draw,
   );
-  const tiles = planned
-    .toSorted((left, right) => compareReadingOrder(left.coordinate, right.coordinate))
+  const tiles = [...planned]
+    .sort((left, right) => compareReadingOrder(left.coordinate, right.coordinate))
     .map((tile, id): Tile => ({
       id,
       coordinate: tile.coordinate,

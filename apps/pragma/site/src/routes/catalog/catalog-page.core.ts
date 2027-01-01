@@ -75,7 +75,7 @@ export function isMatchingStatusFilter(song: CatalogSong, status: CatalogStatusF
 }
 
 export function sortSongsByTitle<Song extends CatalogSong>(songs: readonly Song[]): Song[] {
-  return songs.toSorted((left, right) => left.title.localeCompare(right.title));
+  return [...songs].sort((left, right) => left.title.localeCompare(right.title));
 }
 
 // @FollowsBlueprint core-view-projection

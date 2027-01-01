@@ -107,7 +107,7 @@ export function rankSearchHits(
   return pages
     .map((page) => scorePage(page, terms))
     .filter((scored) => scored !== null)
-    .toSorted(compareScoredHits)
+    .sort(compareScoredHits)
     .slice(0, limit)
     .map((scored) => scored.hit);
 }

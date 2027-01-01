@@ -1,0 +1,11 @@
+{
+  "extends": "../../packages/shared/build/site-program.tsconfig.json",
+  "compilerOptions": {
+    "types": ["vite/client", "vite-plugin-pwa/client"],
+    "paths": {
+      "@/*": ["./site/src/*"],
+      "@domain/*": ["./domain/*"],
+      "@api/*": ["./node_modules/.cache/api-types/apps/borsouvertures/api/src/*"]
+    }
+  }
+}

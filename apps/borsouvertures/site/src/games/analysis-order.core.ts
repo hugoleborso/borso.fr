@@ -41,7 +41,7 @@ export function listGamesToAnalyse(
       rank: RANK_BY_TIME_CLASS[game.timeClass],
       endedAt: Date.parse(game.endedAt),
     }))
-    .toSorted(
+    .sort(
       (left, right) =>
         left.pass - right.pass ||
         right.week - left.week ||

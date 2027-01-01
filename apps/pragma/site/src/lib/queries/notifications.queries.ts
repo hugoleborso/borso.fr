@@ -48,7 +48,7 @@ export function useNotificationPreferences() {
   );
   return useBandRead(
     ['notificationPreferences'],
-    useMemo(() => ({ preferences: rows.toSorted(compareCategories) }), [rows]),
+    useMemo(() => ({ preferences: [...rows].sort(compareCategories) }), [rows]),
   );
 }
 

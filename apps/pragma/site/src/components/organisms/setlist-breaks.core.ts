@@ -20,7 +20,7 @@ export function groupBreaksBySongsBefore<TBreak extends PlacedBreak>(
   breaks: readonly TBreak[],
 ): ReadonlyMap<number, readonly TBreak[]> {
   const grouped = new Map<number, TBreak[]>();
-  const inOrder = breaks.toSorted((left, right) => left.position - right.position);
+  const inOrder = [...breaks].sort((left, right) => left.position - right.position);
   for (const setlistBreak of inOrder) {
     const group = grouped.get(setlistBreak.songsBefore) ?? [];
     group.push(setlistBreak);
