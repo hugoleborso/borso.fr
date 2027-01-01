@@ -7,6 +7,7 @@ import { parseStoredRecord } from '@borso/shared/persistence/browser/stored-valu
 
 const STORAGE_KEY = 'skull-king.regulars';
 const LAST_PIRATE_KEY = 'skull-king.last-pirate';
+const EXPANSION_KEY = 'skull-king.expansion';
 
 // @FollowsBlueprint persisted-store-module
 export function loadRegulars(): readonly Regular[] {
@@ -23,4 +24,12 @@ export function loadLastPirate(): PirateAvatar | null {
 
 export function saveLastPirate(avatar: PirateAvatar): void {
   deviceStorage.setItem(LAST_PIRATE_KEY, JSON.stringify(avatar));
+}
+
+export function hasRememberedExpansion(): boolean {
+  return deviceStorage.getItem(EXPANSION_KEY) === 'true';
+}
+
+export function saveHasExpansion(hasExpansion: boolean): void {
+  deviceStorage.setItem(EXPANSION_KEY, String(hasExpansion));
 }

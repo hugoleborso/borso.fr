@@ -32,9 +32,11 @@ The Skull King expansion pack a table adds to its deck. A game is created with
 or without it, `hasExpansion`, and a rematch copies the choice. It makes the
 deck larger (`selectDeckSize`), seats one player per card at most
 (`selectMaximumPlayers`), and adds four kinds of **bonus**. A game that stored
-nothing reads as one without it.
+nothing reads as one without it. The switch on the home screen makes the
+choice, and the phone remembers it on the tap for the next game it creates.
 
-Lives in: `api/src/games/`, `domain/round.core.ts`, `domain/scoring.core.ts`
+Lives in: `api/src/games/`, `domain/round.core.ts`, `domain/scoring.core.ts`,
+`site/src/lib/roster.store.ts`
 
 Invariants: `api/src/games/INVARIANTS.md`
 

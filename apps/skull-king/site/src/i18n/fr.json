@@ -18,6 +18,7 @@
     "editPlayer": "Modifier {{name}}",
     "playerName": "Nom",
     "confirmName": "Ajouter",
+    "expansion": "Extension",
     "play": "Jouer",
     "joinCode": "Code de la partie",
     "joinPlaceholder": "CODE",

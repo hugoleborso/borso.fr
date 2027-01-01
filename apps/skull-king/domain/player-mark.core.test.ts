@@ -13,6 +13,10 @@ describe('suggestMark', () => {
     expect(suggestMark(PLAYER_COLORS.length).color).toBe('gold');
   });
 
+  it('gives the ninth seat the colour of the first and a pirate mark of its own', () => {
+    expect(suggestMark(8)).toEqual({ icon: 'telescope', color: 'gold' });
+  });
+
   it('falls back to the first mark for a seat outside the table', () => {
     expect(suggestMark(-1)).toEqual({ icon: 'skull', color: 'gold' });
   });

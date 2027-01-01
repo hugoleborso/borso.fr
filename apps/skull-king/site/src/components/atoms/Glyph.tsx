@@ -4,6 +4,7 @@ import {
   ChartColumn,
   Check,
   ChevronLeft,
+  Compass,
   Crown,
   History,
   KeyRound,
@@ -38,6 +39,7 @@ const GLYPHS = {
   trash: Trash,
   crown: Crown,
   history: History,
+  compass: Compass,
 } as const satisfies Record<string, LucideIcon>;
 
 export type GlyphName = keyof typeof GLYPHS;

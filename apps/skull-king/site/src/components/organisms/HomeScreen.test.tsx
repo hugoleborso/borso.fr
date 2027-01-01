@@ -2,6 +2,7 @@
 import {
   findNamed,
   getNamed,
+  holdWrites,
   isBefore,
   listNamed,
   makeFixtureMyGame,
@@ -9,7 +10,8 @@ import {
   prepareStage,
   press,
 } from '@site/lib/screen-stage.test-utils';
-import { saveRegulars } from '@site/lib/roster.store';
+import { suggestAvatar } from '@domain/pirate-avatar.core';
+import { saveHasExpansion, saveRegulars } from '@site/lib/roster.store';
 import { act } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { HomeScreen } from './HomeScreen';
@@ -32,6 +34,27 @@ async function confirmName(): Promise<void> {
   await act(async () => {
     findNameField()?.form?.requestSubmit();
   });
+}
+
+function readSwitch(): string | null {
+  return getNamed('button', 'Extension').getAttribute('aria-pressed');
+}
+
+function seatRegulars(count: number): void {
+  for (const { name } of makeLargeTable(count)) {
+    act(() => {
+      getNamed('button', `Ajouter ${name}`).click();
+    });
+  }
+}
+
+function makeLargeTable(count: number) {
+  return Array.from({ length: count }, (_, seat) => ({
+    name: `P${seat}`,
+    icon: 'skull' as const,
+    color: 'gold' as const,
+    avatar: suggestAvatar(seat),
+  }));
 }
 
 function readUnderWindow() {
@@ -154,5 +177,51 @@ describe('HomeScreen', () => {
     await vi.waitFor(() => {
       expect(document.activeElement).toBe(getNamed('button', 'Modifier Nouvelle'));
     });
+  });
+});
+
+describe('HomeScreen, the expansion switch', () => {
+  it('is off on a new phone and keeps the last tap with no game created', async () => {
+    stage.show(<HomeScreen key="first visit" />);
+    expect(readSwitch()).toBe('false');
+
+    await press('Extension');
+    expect(readSwitch()).toBe('true');
+
+    stage.show(<HomeScreen key="second visit" />);
+    expect(readSwitch()).toBe('true');
+
+    await press('Extension');
+    stage.show(<HomeScreen key="third visit" />);
+    expect(readSwitch()).toBe('false');
+  });
+
+  it.each([false, true])('creates the game with the choice shown, %s', async (hasExpansion) => {
+    saveHasExpansion(hasExpansion);
+    saveRegulars(makeLargeTable(3));
+    const network = holdWrites();
+    stage.show(<HomeScreen />);
+    seatRegulars(3);
+
+    await press('Jouer');
+
+    expect(network.writes).toHaveLength(1);
+    expect(network.writes[0]?.body).toMatchObject({ hasExpansion });
+  });
+
+  it('keeps every player seated over the base deck, and stops Jouer and the naming', async () => {
+    saveHasExpansion(true);
+    saveRegulars(makeLargeTable(71));
+    stage.show(<HomeScreen />);
+    seatRegulars(71);
+    await press('Ajouter un joueur');
+    expect(getNamed('button', 'Jouer').matches(':disabled')).toBe(false);
+
+    await press('Extension');
+
+    expect(listNamed('ul button').filter((name) => name.startsWith('Modifier '))).toHaveLength(71);
+    expect(getNamed('button', 'Jouer').matches(':disabled')).toBe(true);
+    expect(findNamed('button', 'Ajouter un joueur')).toBeNull();
+    expect(findNameField()).toBeNull();
   });
 });

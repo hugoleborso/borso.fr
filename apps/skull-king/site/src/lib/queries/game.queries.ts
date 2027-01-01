@@ -92,6 +92,7 @@ export function useGame(joinCode: string) {
 export interface TableToSeat {
   readonly players: readonly RosterPlayer[];
   readonly isFirstSeatMine: boolean;
+  readonly hasExpansion: boolean;
 }
 
 export function useCreateGame() {
@@ -99,7 +100,8 @@ export function useCreateGame() {
   return useMutation({
     mutationFn: async (table: TableToSeat): Promise<GameView> => {
       const players = selectSeatsToCreate(table.players, table.isFirstSeatMine);
-      return await readGame(await api.api.games.$post({ json: { players: [...players] } }));
+      const json = { players: [...players], hasExpansion: table.hasExpansion };
+      return await readGame(await api.api.games.$post({ json }));
     },
     onSuccess: (game) => {
       settleGame(queryClient, game);
