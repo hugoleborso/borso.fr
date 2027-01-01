@@ -15,7 +15,6 @@ import {
   insertEntity,
   insertRelation,
   moveSlugEverywhere,
-  runInMemoryTransaction,
 } from './memory-write.repository';
 
 const NOW = new Date('2026-10-16T08:00:00Z');
@@ -75,9 +74,7 @@ describe('memory repositories', () => {
       createdAt: NOW,
     });
     const renamed = 'second-brain/personnes/alice-durand';
-    await runInMemoryTransaction(async (executor) => {
-      await moveSlugEverywhere(executor, ALICE, renamed);
-    });
+    await moveSlugEverywhere(getDatabase(), ALICE, renamed);
     expect(await findEntity(getDatabase(), ALICE)).toBeNull();
     expect((await findEntity(getDatabase(), ACME))?.body).toBe(`Cliente : [[${renamed}|Alice]]`);
     expect((await listRelationsTouching(renamed)).map((row) => row.toSlug)).toEqual([renamed]);

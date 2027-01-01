@@ -8,10 +8,9 @@ import {
   runWithWritesToTableHeld,
   truncateAllTables,
 } from '../../../test/database-utils';
-import { getDatabase } from '../database/client';
 import { LONGEST_RUN_MILLISECONDS } from '../memory/memory-changes-response.core';
 import { listRecentEvents } from '../memory/memory.repository';
-import { didClaimChangeBatch } from '../memory/memory-write.repository';
+import { runTakingBatchKey } from '../memory/memory-change-batch.repository';
 
 const MAC = { authorization: `Bearer ${TEST_SECRETS['agent-token-mac'] ?? ''}` };
 const ALICE = 'second-brain/personnes/alice-martin';
@@ -109,11 +108,14 @@ async function claimBatchLeftUnfinished(appliedAt: Date) {
     chunks: [{ from: 0, to: SEED.length - 1, committed: false }],
     error: 'lot interrompu avant la fin',
   };
-  await didClaimChangeBatch(getDatabase(), {
+  const batch = {
     idempotencyKey: 'nuit-1',
     actor: 'routine:nuit',
     appliedAt,
     result: JSON.stringify(unfinished),
+  };
+  await runTakingBatchKey(batch, async () => {
+    await Promise.resolve();
   });
   return unfinished;
 }

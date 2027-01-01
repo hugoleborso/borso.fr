@@ -126,12 +126,18 @@ whole read and write runs again under `retryOnConflictAbort` from
 `@borso/shared/persistence/database/conflict-abort`, and the retry reads the
 winner's write.
 
-No lint rule holds this. A read followed by an insert in one function also
-matches every service that reads inside a transaction it has already claimed,
-and a scan in November 2026 of every `apps/*/api/src` function that awaits a
-`find`, `list` or `get` and then an `insert` or `create` found 22 such false
-alarms among its 29 matches (measured). The claim primitives above, this section and the
-**Scale** category of `/technical-validation` hold it instead.
+The row of a key a caller sends, such as an idempotency key, reserves the key
+before it holds an answer. It is inserted before the work and updated with the
+answer after. `scripts/gates/key-is-taken-first.gate.ts` refuses the function
+that returns what such a row holds, then does the work, then inserts the row.
+
+No lint rule holds the rest of this section. A read followed by an insert in
+one function also matches every service that reads inside a transaction it has
+already claimed, and a scan in November 2026 of every `apps/*/api/src` function
+that awaits a `find`, `list` or `get` and then an `insert` or `create` found 22
+such false alarms among its 29 matches (measured). The claim primitives above,
+this section and the **Scale** category of `/technical-validation` hold it
+instead.
 
 The same question applies to anything a process keeps for itself, such as a
 counter or a cache in a module variable: two Lambda instances each hold their

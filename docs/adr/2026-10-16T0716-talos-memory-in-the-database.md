@@ -40,7 +40,7 @@ That a write is refused inside `BEGIN READ ONLY` on DSQL was not checked against
 ## Consequences
 
 - `+` An agent answers a question with one HTTP call instead of a clone and a parse, and the graph questions become queries.
-- `+` Two runs writing at once no longer conflict on a file; DSQL's optimistic concurrency retries the loser, and idempotency keys make a retried call safe.
+- `+` Two runs writing at once no longer conflict on a file; DSQL refuses the commit of the loser and our code runs its transaction again, and a call sent twice applies once because its key is inserted before its first operation.
 - `+` Every write is attributed: actor, token, run and before and after values, in `memory_event`, which becomes the log the context route serves.
 - `-` The keyword guard of the SQL route is a deny list. A function it does not name could still run inside the read-only transaction; the stage role ([ADR-2026-10-02T1351](./2026-10-02T1351-one-database-role-per-stage-schema.md)) bounds what such a function can reach to the talos schema.
 - `-` JSON lives in text columns, so SQL over attributes needs a cast (`attributes::jsonb ->> 'type'`) and nothing validates the JSON at the database level.
