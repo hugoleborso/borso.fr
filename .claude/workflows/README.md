@@ -21,8 +21,8 @@ challenge grades.
 - The challenger answers every checkpoint, because the schema requires each
   number. All of it goes to the one who builds, the causal chain first.
 - An agent, judge or worker, stops a piece only by `failingRuns`, the commands it
-  ran with what they printed. The schemas hold no other field the script stops
-  on. Its other remarks come out in `remarks`, under the piece, and
+  ran with what they printed. An entry with an empty command or output counts for
+  nothing. The schemas hold no other field the script stops on. Its other remarks come out in `remarks`, under the piece, and
   `scripts/kaizen/kaizen-page.ts build` prints them from the journal of the run.
 - One challenge and one correction. What the author still refuses to change is a
   disagreement, which the page shows the operator.
@@ -62,10 +62,11 @@ challenge grades.
   `visual-validator`. Each runs in its own worktree and writes its report
   there. Its brief is the template of its skill, which the script
   names and does not copy.
-- A validator runs twice at most. A FAIL on the first run starts one fix round
-  and the second run. A FAIL on the second run exits with `needs-main-session`
-  when its rows show a failing run. A `replan` or an `escalate` exits at once,
-  and only with the two lines that disagree. A finding gets a fix and no second run. The
+- A validator runs twice at most. A failing run shown by the first starts one fix
+  round and the second run. One shown by the second exits with
+  `needs-main-session`. A `replan` or an `escalate` exits at once, and only with
+  the two lines that disagree. A finding, or a FAIL that shows no failing run,
+  gets a fix and no second run. The
   code changed since the last technical review is reviewed once more before the
   pull request, and a finding of that review gets a fix nobody reviews.
 - The pull request body carries no finding and no question. It holds the
@@ -85,12 +86,19 @@ challenge grades.
 Claude Code loads the `.js` files that sit directly in a `.claude/workflows/`
 folder, here or in an application. `scripts/workflow-judges.test.ts` runs each
 of them with agents that answer every field of their schema at random, and never
-a failing run. It refuses a workflow whose end then changes, and a schema over
-the 4,096 characters Claude Code accepts from 16 February 2027. The end is its
-`outcome` and which of its lists are empty, so a remark goes under its piece.
+a failing run that holds both its command and its output. It refuses a workflow
+that throws, starts no agent, ends without an `outcome`, ends otherwise from one
+answer to the next, or starts an agent more or fewer times. It also refuses a
+schema over the 4,096 characters Claude Code accepts from 16 February 2027. The
+end is its `outcome`, its booleans and which of its lists are empty, so a remark
+goes under its piece, and to an agent that starts either way.
+
+An argument the workflow needs goes in `ARGS` of that test. One it reads and
+`ARGS` lacks is also tried as `true`. A fact its first agents read, and the one
+more review a correction is owed, are declared in `CASES`.
 
 The script is plain JavaScript with no import. The runtime supplies `agent`,
-`phase`, `log` and `args`, which `.oxlintrc.json` declares for this folder.
+`args`, `budget`, `log`, `parallel`, `phase`, `pipeline` and `workflow`, which `.oxlintrc.json` declares for this folder.
 `Date.now()`, `Math.random()` and `new Date()` throw in a script.
 
 No test runs the script against the real runtime.

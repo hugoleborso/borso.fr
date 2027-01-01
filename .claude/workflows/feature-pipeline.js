@@ -52,7 +52,7 @@ const RUNS = {
     required: ['command', 'output'],
   },
   description:
-    'empty once your work is done. Otherwise what stops it: each command you ran with what it printed. For a question, a plan flaw or a spec gap, the reads that print the two lines that disagree. Nothing else you write stops the run',
+    'empty once your work is done. Otherwise what stops it: each command you ran with what it printed, or its exit code when it printed nothing. A run with an empty field counts for nothing. For a question, a plan flaw or a spec gap, the reads that print the two lines that disagree. Nothing else you write stops the run',
 };
 const VERDICT_FIELDS = {
   failingRuns: RUNS,
@@ -173,7 +173,9 @@ const ADR_TRIGGER = 'adr-trigger';
 const STAGES = ['plan', 'implement', 'technical', 'visual', 'ship'];
 const TWO_RUNS = 2;
 
-const isStopped = ({ failingRuns = [] }) => failingRuns.length > 0;
+const listShown = ({ failingRuns = [] }) =>
+  failingRuns.filter(({ command, output }) => command.trim() !== '' && output.trim() !== '');
+const isStopped = (answer) => listShown(answer).length > 0;
 
 function exitFor(verdict, whenBlocked) {
   const next = verdict.next || {};
@@ -219,7 +221,7 @@ const start = await agent(
 if (!start)
   return { outcome: 'needs-main-session', report: '', summary: 'the start agent returned nothing' };
 if (isStopped(start)) {
-  return { outcome: 'spec-not-ready', reason: start.failingRuns[0].output };
+  return { outcome: 'spec-not-ready', reason: listShown(start)[0].output };
 }
 
 const runDir = start.runDir;
@@ -483,7 +485,11 @@ async function review(kind, run, previousReport) {
         },
         stage: `<${nextStage} when the verdict is not FAIL, else ${kind}>`,
       }),
-      ...(isLastRun ? [] : ['A FAIL here starts one fix round and one more run, the last.']),
+      ...(isLastRun
+        ? []
+        : [
+            'A failing run here starts one fix round and one more run, the last. A FAIL that shows none gets its fix, and the review of what changed.',
+          ]),
     ].join('\n'),
     {
       label: `${label}-record`,
@@ -527,7 +533,7 @@ async function validate(kind) {
   let last = reviews[kind];
   let runs = last.runs || 0;
   while (runs < TWO_RUNS) {
-    if (runs === 1 && last.verdict !== 'FAIL') break;
+    if (runs === 1 && !isStopped(last)) break;
     if (runs === 1 && !last.fixed) {
       const fixExit = await fix(kind, last, { fixed: true });
       if (fixExit) return leave(fixExit, phaseTitle);
@@ -550,7 +556,7 @@ async function conclude(kind, last) {
       phaseTitle,
     );
   }
-  if (!hasOpenWork(last)) return null;
+  if (last.fixed || !hasOpenWork(last)) return null;
   const closeExit = await fix(kind, last, { findings: [], fixed: true });
   return closeExit && leave(closeExit, phaseTitle);
 }

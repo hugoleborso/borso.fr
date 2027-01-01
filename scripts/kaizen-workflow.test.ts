@@ -262,6 +262,20 @@ describe('the kaizen workflow', () => {
     });
   });
 
+  it.each([
+    { command: '', output: 'a wrong figure' },
+    { command: 'the rule on figures', output: ' ' },
+  ])('builds nothing again on a failing run with an empty field', async (hollow) => {
+    const { checkpoints } = verdict('T1');
+    const { labels, outcome } = await replay({
+      'Test bar 1': { checkpoints, failingRuns: [{ checkpoint: 'T1', ...hollow }] },
+    });
+    expect(labels).not.toContain('Implement bar 2');
+    expect(outcome).toMatchObject({
+      pieces: [{ remarks: [{ checkpoint: 'T1', failingRuns: [] }] }, {}],
+    });
+  });
+
   it('hands the remarks to a repair that a failing run asks for', async () => {
     const { readPrompt } = await replay({
       'Challenge bar': review('C2'),

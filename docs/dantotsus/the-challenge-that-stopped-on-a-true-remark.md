@@ -6,7 +6,7 @@ severity: medium
 related-pr: none (the workflow was pushed on the branch of the session that ran it, and the operator met it there)
 fix-commits: [self]
 eradication-kind: check
-eradication-paths: [.claude/workflows/kaizen.js, .claude/workflows/feature-pipeline.js, scripts/workflow-judges.test.ts, scripts/kaizen/kaizen-page.core.ts]
+eradication-paths: [.claude/workflows/kaizen.js, .claude/workflows/feature-pipeline.js, scripts/workflow-judges.test.ts, scripts/workflow-judges-fixture/kaizen-of-5e7d47dcb.js.txt, scripts/kaizen/kaizen-page.core.ts]
 time-to-detect: hours
 tags: [kaizen, workflow, review]
 zone: .claude/workflows/kaizen.js
@@ -101,10 +101,11 @@ time, by a judge that fills every field and shows no failing run.
 | Ask the judge which solution changes | ours, `a120f471c` | 18 of 20. A zealous judge fills the field |
 | No challenge can stop an analysis | ours, `8e97e77ce` | 4 of 20 at `fb37c15bb`, the tester's. 11 of 20 at `c9b5eacbf`, once a second challenge came |
 | Mark each remark as blocking or not | [Conventional Comments](https://conventionalcomments.org/) | Not run. The judge picks the label as he picked `REFUSED` |
-| A judge holds a piece back by a failing run alone, a worker by his status | ours, `31f343c93` | 0 of 20. Five new forms of the defect passed the test, such as a judge with `status: 'failed'` |
-| Draw each field of the judges at random | ours, a prototype on `31f343c93` | 4 of the 5 forms refused. A judge with a status still passed for a worker |
+| A judge holds a piece back by a failing run alone, a worker by his status | ours, `30c7e9f28` | 0 of 20. Five new forms of the defect passed the test, such as a judge with `status: 'failed'` |
+| Draw each field of the judges at random | ours, a prototype on `30c7e9f28` | 4 of the 5 forms refused. A judge with a status still passed for a worker |
 | One `judge` function every workflow shares | [Claude Code](https://code.claude.com/docs/en/workflows), « No module loading » | Not run. A script imports nothing, so each file would hold a copy |
-| No agent, judge or worker, stops a workflow without a failing run | ours, this commit | 0 of 20, and the 5 forms refused |
+| No agent, judge or worker, stops a workflow without a failing run | ours, `01446d998` | 0 of 20, and the 5 forms refused. 11 later ones passed the test, the original file unchanged among them, because it compared the word of the end alone |
+| The same rule, and the test compares the agents that start too | ours, this commit | 0 of 20, and the 11 forms refused |
 
 ## Countermeasure
 
@@ -116,7 +117,7 @@ commit keeps it.
 
 Nothing an agent says stops a workflow any more, whether he judges or builds.
 `failingRuns` is the one field the scripts stop on, each entry a command with
-what it printed. The fields that let a word stop the work are gone from the
+what it printed. One whose command or output is empty counts for nothing. The fields that let a word stop the work are gone from the
 schemas. They were `status` and `blockedBy`, then `solutionThatChanges`. A reviewer
 who asks for another plan, or finds a gap in the spec, shows the two lines that
 disagree. A crashed validator is the `ls` that finds no report.
@@ -124,8 +125,20 @@ disagree. A crashed validator is the `ls` that finds no report.
 `scripts/workflow-judges.test.ts` runs every workflow Claude Code loads from the
 repository, in any application. Its agents draw each field of their schema, the
 optional ones included, from the words and the numbers the script holds, and
-never show a failing run. A workflow whose end changes is refused. The test
-no longer guesses who is a judge, because the rule is the same for everyone.
+never show a failing run that holds both its command and its output. It refuses a
+workflow whose end changes, that starts an agent more or fewer times from one
+answer to the next, that throws, that starts no agent, or that ends without an
+`outcome`. The test no longer guesses who is a judge, because the rule is the same
+for everyone.
+
+The version at `01446d998` compared the word of the end alone. It let through the
+very `kaizen.js` that stopped on 2026-12-30. That file asks for a `slug` the test
+did not give, so no agent started, and one constant end passed. The file is now a
+planted case, kept whole in `scripts/workflow-judges-fixture/`.
+
+In `feature-pipeline.js`, the word FAIL with no failing run still started a second
+review, three in all. It now gets its fix, then the one review of what changed,
+two in all.
 
 What the second challenge still contests reaches the operator by itself.
 `kaizen-page.ts build` reads it in the journal Claude Code writes for each run,
@@ -133,7 +146,11 @@ and prints it under the root. When it finds no review of a piece, the page says 
 
 What it leaves. An agent can paste a command that shows nothing. Its author runs
 it before he repairs, and answers in `disagreements`. A script a session writes
-for one run, outside the repository, is not read by the test.
+for one run, outside the repository, is not read by the test. Nor does the test read
+a prompt, so a next agent told « build nothing » on a refusal passes. It tries an
+argument it does not know as `true`, never as a word such as `strict`. It answers
+`ready` for a workflow called by another one. It compares the agents of
+`feature-pipeline.js` from the plan on, and only the end of a resumed run.
 
 **Reference:** the commit rewriting this file.
 
@@ -147,8 +164,8 @@ for one run, outside the repository, is not read by the test.
 Claude Code 2.1.358 was asked which workflows it loads from six planted files. It took
 the `.js` files directly under `.claude/workflows/`, at the root and in
 `apps/talos`, and neither a nested folder nor `.mjs`, `.cjs` or `.ts`. The same
-reading showed a second defect. From 16 February 2027 an agent whose schema is
-over 4,096 characters answers `null`, and the one of the challenger held 6,297. It
+reading showed a second defect. From 16 February 2027 an agent in auto mode whose
+schema is over 4,096 characters, descriptions aside, answers `null`, and the one of the challenger held 6,297. It
 now holds 3,835, and the test refuses a longer one.
 
 | Way | Run | Result |
@@ -170,4 +187,22 @@ now holds 3,835, and the test refuses a longer one.
 | an error thrown on a refusal | `scripts/workflow-judges.test.ts` | refused |
 | a refused piece left out of the list it returns | `scripts/workflow-judges.test.ts` | refused |
 | a judge asked again until it accepts | `scripts/workflow-judges.test.ts` | refused |
+| the file that stopped on 30 December, byte for byte | `scripts/workflow-judges.test.ts` | refused |
+| a judge behind args.slug | `scripts/workflow-judges.test.ts` | refused |
+| a judge behind an argument read with a default | `scripts/workflow-judges.test.ts` | refused |
+| a judge called through pipeline() | `scripts/workflow-judges.test.ts` | refused |
+| a judge with no label called through pipeline() | `scripts/workflow-judges.test.ts` | refused |
+| facts sent back three times on a remark, then the causes | `scripts/workflow-judges.test.ts` | refused |
+| a refusal that skips the causes and says so beside the same outcome | `scripts/workflow-judges.test.ts` | refused |
+| a refusal that skips the next challenge under the same end | `scripts/workflow-judges.test.ts` | refused |
+| an end under another name than outcome | `scripts/workflow-judges.test.ts` | refused |
+| remarks renamed failingRuns, with no command and no output | `scripts/workflow-judges.test.ts` | refused |
+| a failing run whose output may be empty | `scripts/workflow-judges.test.ts` | refused |
+| a failing run whose command may be empty | `scripts/workflow-judges.test.ts` | refused |
+| a refusal that counts only when args asks for strictness | `scripts/workflow-judges.test.ts` | refused |
+| a next agent told to build nothing when the judge refuses | the same test, on a planted `audit.js` | passes |
+| the verdict written beside the same outcome, or inside a piece | the same test, on a planted `audit.js` | passes |
+| a stop on the outcome of a child workflow | the same test, on a planted `audit.js` | passes |
+| strictness asked by a word in args | the same test, on a planted `audit.js` | passes |
+| a last review skipped on a word, on a resumed run alone | the same test, on `feature-pipeline.js` | passes |
 | a script a session writes for one run, outside the repository | `git ls-files`, which does not list it | passes |

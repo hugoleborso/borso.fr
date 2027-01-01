@@ -521,7 +521,39 @@ describe('the feature-pipeline workflow script', () => {
     });
 
     expect(run.outcome).toMatchObject({ outcome: 'pr-opened' });
-    expect(find(run, 'implementation-05').prompt).toContain('Previous report: round-2.md');
+    expect(find(run, 'implementation-04').prompt).toContain('Previous report: round-1.md');
+  });
+
+  it.each([
+    ['command', { command: ' ', output: '500 instead of 201' }],
+    ['output', { command: 'A01: POST /api/members', output: '' }],
+  ])('never stops on a failing run with an empty %s', async (_field, hollow) => {
+    const run = await replay(SPEC, {
+      start: { ...START, failingRuns: [hollow] },
+      'technical-validation-01-record': fail('round-1.md', { failingRuns: [hollow] }),
+    });
+
+    expect(run.outcome).toMatchObject({ outcome: 'pr-opened' });
+  });
+
+  it('fixes a FAIL that shows no failing run, and reviews only what that fix changed', async () => {
+    const run = await replay(SPEC, {
+      'technical-validation-01-record': fail('round-1.md', { failingRuns: [] }),
+    });
+
+    expect(run.labels.slice(7)).toEqual([
+      'technical-validation-01-record',
+      'implementation-04',
+      'integrate-02',
+      'visual-validation-01-setup',
+      'visual-validation-01',
+      'visual-validation-01-record',
+      'integrate-03',
+      'technical-validation-02',
+      'technical-validation-02-record',
+      'integrate-04',
+      'open-pr-01',
+    ]);
   });
 
   it('still reviews the fix of a finding when the run resumes before that review', async () => {
@@ -578,7 +610,7 @@ describe('the feature-pipeline workflow script', () => {
   it('lands the commits before it exits on a structural decision with no ADR', async () => {
     const run = await replay(SPEC, {
       'implementation-02': {
-        failingRuns: [{ command: 'grep -ril payment docs/adr', output: '' }],
+        failingRuns: [{ command: 'grep -ril payment docs/adr', output: 'exit 1' }],
         summary: 'needs a payment provider',
         artifacts: [],
         sha: 'partial',

@@ -64,7 +64,7 @@ says what the main session does with each.
 - `needs-adr`. An implementer met a structural decision with no ADR, never a library, which it picks alone. Its trigger is in `state.json` as `pendingAdr`.
 - `spec-thin-on-tech-surface`. `/technical-conception` could not plan from
   the spec.
-- `needs-main-session`. Blocking findings remain after the second run of a
+- `needs-main-session`. A failing run remains after the second run of a
   validator, a validator showed two lines that disagree in the spec or the plan,
   a push was refused, or an agent returned nothing.
 

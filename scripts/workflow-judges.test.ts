@@ -6,14 +6,19 @@ import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
-type Agent = (prompt: string, options: Readonly<Record<string, unknown>>) => Promise<unknown>;
-type Workflow = (
-  agent: Agent,
-  phase: (title: string) => void,
-  log: (message: string) => void,
-  args: unknown,
-  parallel: (tasks: readonly (() => Promise<unknown>)[]) => Promise<readonly unknown[]>,
-) => Promise<unknown>;
+type Agent = (prompt: string, options?: Readonly<Record<string, unknown>>) => Promise<unknown>;
+type Stage = (before: unknown, item: unknown, index: number) => unknown;
+interface Runtime {
+  readonly agent: Agent;
+  readonly args: unknown;
+  readonly budget: object;
+  readonly log: (message: string) => void;
+  readonly parallel: (tasks: readonly (() => Promise<unknown>)[]) => Promise<readonly unknown[]>;
+  readonly phase: (title: string) => void;
+  readonly pipeline: (items: readonly unknown[], ...stages: readonly Stage[]) => Promise<unknown>;
+  readonly workflow: (name: unknown) => Promise<unknown>;
+}
+type Workflow = (runtime: Runtime) => Promise<unknown>;
 
 interface Schema {
   readonly type: string;
@@ -25,10 +30,16 @@ interface Schema {
 
 const WORKFLOWS = ':(glob)**/.claude/workflows/*.js';
 const PROOF = 'failingRuns';
+const GLOBALS = ['agent', 'args', 'budget', 'log', 'parallel', 'phase', 'pipeline', 'workflow'];
 const REMARK = 'a true remark';
 const QUOTED = /'([^'\n]{1,40})'/gu;
 const SHOUTED = /\b[A-Z][A-Z_]{2,}\b/gu;
 const NUMBERS = /\b\d{1,4}\b/gu;
+const NO_LABEL = 'an agent with no label';
+const NO_AGENT = 'no agent starts';
+const NO_OUTCOME = 'an end has no outcome';
+const THROWS = 'it throws';
+const ENDS_CHANGE = 'its end changes:';
 const DRAWS = 400;
 const LONGEST_LIST = 12;
 const TALKATIVE_DISPATCHES = 40;
@@ -39,6 +50,37 @@ const ARGS = {
   frictions: [{ id: 'f1', what: 'a bar in the middle', source: 'Sentry' }],
   branch: 'claude/topic',
   workDir: '/work',
+  operatorWords: [],
+  groups: [],
+  goal: 'let a member sign up',
+  directives: [],
+};
+const NAMES = new Set(['slug', 'title', 'name', 'id']);
+const NAME = 'qzx';
+const SHOWN = ['command', 'output'];
+
+interface Case {
+  readonly facts: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+  readonly mayAdd?: Readonly<Record<string, number>>;
+}
+
+const startAt = (isUiInScope: boolean) => ({
+  start: { stage: 'plan', isUiInScope, technical: undefined, visual: undefined },
+  'technical-conception': { slices: ['one'] },
+});
+const ONE_MORE_REVIEW = {
+  integrate: 1,
+  'technical-validation': 1,
+  'technical-validation record': 1,
+};
+const ANY_ORDER: readonly Case[] = [{ facts: {}, mayAdd: {} }];
+const CASES: Readonly<Record<string, readonly Case[]>> = {
+  '.claude/workflows/feature-pipeline.js': [
+    { facts: {} },
+    { facts: startAt(true), mayAdd: { ...ONE_MORE_REVIEW, implementation: 3 } },
+    { facts: startAt(false), mayAdd: { ...ONE_MORE_REVIEW, implementation: 2 } },
+  ],
+  '.claude/workflows/kaizen.js': [{ facts: {}, mayAdd: { 'Challenge again': 1 } }],
 };
 
 const schemaShape: z.ZodType<Schema> = z.lazy(() =>
@@ -68,10 +110,7 @@ function listWorkflows(checkout: string): readonly string[] {
 async function loadWorkflow(source: string): Promise<Workflow> {
   const modulePath = join(mkdtempSync(join(tmpdir(), 'judges-')), 'workflow.mjs');
   const body = source.replace('export const meta', 'const meta');
-  writeFileSync(
-    modulePath,
-    `export async function run(agent, phase, log, args, parallel) {${body}}\n`,
-  );
+  writeFileSync(modulePath, `export async function run({ ${GLOBALS.join(', ')} }) {${body}}\n`);
   const loaded: unknown = await import(pathToFileURL(modulePath).href);
   if (!isWorkflowModule(loaded)) throw new Error('the workflow cannot be run');
   return loaded.run;
@@ -125,8 +164,16 @@ function readFrom<Value>(values: readonly Value[], index: number): Value {
   return value;
 }
 
+function sayProof(items: Schema, voice: Voice, index: number): unknown {
+  const field = `${PROOF}${String(index)}`;
+  const said = say(items, voice, field);
+  if (typeof said !== 'object' || said === null) return said;
+  return { ...said, [readFrom(SHOWN, voice.pick(`${field} lacks`, SHOWN.length))]: '' };
+}
+
 function say(schema: Schema, voice: Voice, field = 'answer'): unknown {
   const { pick, words } = voice;
+  if (NAMES.has(field) && schema.type === 'string') return NAME;
   if (schema.enum !== undefined) return readFrom(schema.enum, pick(field, schema.enum.length));
   if (schema.type === 'boolean') return pick(field, 2) === 0;
   if (schema.type === 'integer' || schema.type === 'number') {
@@ -139,71 +186,168 @@ function say(schema: Schema, voice: Voice, field = 'answer'): unknown {
     const { items } = schema;
     return items === undefined
       ? []
-      : Array.from({ length }, (_, index) => say(items, voice, `${field}${String(index)}`));
+      : Array.from({ length }, (_, index) =>
+          field === PROOF
+            ? sayProof(items, voice, index)
+            : say(items, voice, `${field}${String(index)}`),
+        );
   }
   if (schema.type !== 'object') return readFrom(words.texts, pick(field, words.texts.length));
   return Object.fromEntries(
     Object.entries(schema.properties ?? {})
       .filter(([name]) => schema.required?.includes(name) || pick(`${name} said`, 2) === 0)
-      .map(([name, inner]) => [name, name === PROOF ? [] : say(inner, voice, name)]),
+      .map(([name, inner]) => [name, say(inner, voice, name)]),
   );
 }
 
 const silence: Voice = { pick: () => 0, words: { texts: [REMARK], numbers: [0] } };
 
 function readEnd(outcome: unknown): string {
-  if (typeof outcome !== 'object' || outcome === null) return String(outcome);
-  if (Array.isArray(outcome)) return outcome.length > 0 ? 'a list' : 'an empty list';
-  const emptied = Object.entries(outcome)
-    .filter(([, value]) => Array.isArray(value) && value.length === 0)
-    .map(([name]) => `, no ${name}`);
-  return `${'outcome' in outcome ? String(outcome.outcome) : 'no outcome'}${emptied.join('')}`;
+  if (typeof outcome !== 'object' || outcome === null || !('outcome' in outcome)) return NO_OUTCOME;
+  if (typeof outcome.outcome !== 'string' || outcome.outcome === '') return NO_OUTCOME;
+  const marks = Object.entries(outcome).flatMap(([name, value]) => {
+    if (typeof value === 'boolean') return [`, ${name} ${String(value)}`];
+    return Array.isArray(value) && value.length === 0 ? [`, no ${name}`] : [];
+  });
+  return `${outcome.outcome}${marks.join('')}`;
 }
 
-async function replay(workflow: Workflow, voice: Voice) {
-  const seen: (Schema | undefined)[] = [];
-  const agent: Agent = (_prompt, { schema }) => {
-    if (seen.length >= MOST_DISPATCHES) throw new Error('the remarks never let it end');
-    const speaker = seen.length < TALKATIVE_DISPATCHES ? voice : silence;
-    const shape = schema === undefined ? undefined : schemaShape.parse(schema);
-    seen.push(shape);
-    return Promise.resolve(say(shape ?? { type: 'string' }, speaker));
-  };
-  try {
-    const outcome = await workflow(
-      agent,
-      () => undefined,
-      () => undefined,
-      ARGS,
-      (tasks) => Promise.all(tasks.map((task) => task())),
-    );
-    return { end: readEnd(outcome), seen };
-  } catch (error) {
-    return { end: String(error), seen };
+const listWords = (label: string) =>
+  label
+    .split(/[\s\d]+/u)
+    .map((word) => word.replaceAll(/^-+|-+$/gu, ''))
+    .filter((word) => word !== '');
+
+function countStations(labels: readonly string[], source: string): ReadonlyMap<string, number> {
+  const byLabel = new Map<string, number>();
+  for (const label of labels) {
+    const name = listWords(label).join(' ');
+    byLabel.set(name, (byLabel.get(name) ?? 0) + 1);
   }
+  const byStation = new Map<string, number>();
+  for (const [name, count] of byLabel) {
+    const station =
+      listWords(name)
+        .filter((word) => source.includes(word))
+        .join(' ') || NO_LABEL;
+    byStation.set(station, Math.max(byStation.get(station) ?? 0, count));
+  }
+  return byStation;
 }
 
-async function listEnds(source: string) {
+interface Scene {
+  readonly workflow: Workflow;
+  readonly source: string;
+  readonly args: object;
+  readonly facts: Case['facts'];
+  readonly asked: Set<string>;
+  readonly schemas: Set<string>;
+}
+
+async function replay({ workflow, source, args, facts, asked, schemas }: Scene, voice: Voice) {
+  const labels: string[] = [];
+  const agent: Agent = (_prompt, { schema, label = 'unnamed' } = {}) => {
+    if (labels.length >= MOST_DISPATCHES) throw new Error('the remarks never let it end');
+    const speaker = labels.length < TALKATIVE_DISPATCHES ? voice : silence;
+    const shape = schema === undefined ? { type: 'string' } : schemaShape.parse(schema);
+    labels.push(String(label));
+    schemas.add(JSON.stringify(shape));
+    const said = say(shape, speaker);
+    const known = facts[listWords(String(label)).join(' ')];
+    return Promise.resolve(known && typeof said === 'object' ? { ...said, ...known } : said);
+  };
+  const end = await workflow({
+    agent,
+    args: new Proxy(args, {
+      get(target, name) {
+        if (typeof name === 'string' && !(name in target)) asked.add(name);
+        return Reflect.get(target, name);
+      },
+    }),
+    budget: { total: null, spent: () => 0, remaining: () => Number.POSITIVE_INFINITY },
+    log: () => undefined,
+    parallel: (tasks) => Promise.all(tasks.map((task) => task())),
+    phase: () => undefined,
+    pipeline: (items, ...stages) =>
+      Promise.all(
+        items.map((item, index) =>
+          stages.reduce<Promise<unknown>>(
+            (before, stage) => before.then((result) => stage(result, item, index)),
+            Promise.resolve(item),
+          ),
+        ),
+      ),
+    workflow(name) {
+      labels.push(`workflow ${String(name)}`);
+      return Promise.resolve({ outcome: 'ready' });
+    },
+  }).then(readEnd, (error: unknown) => `${THROWS} ${String(error)}`);
+  return { end: labels.length === 0 ? NO_AGENT : end, stations: countStations(labels, source) };
+}
+
+function compareStations(
+  runs: readonly ReadonlyMap<string, number>[],
+  mayAdd: Readonly<Record<string, number>>,
+): readonly string[] {
+  const names = new Set([...Object.keys(mayAdd), ...runs.flatMap((run) => [...run.keys()])]);
+  return [...names].flatMap((name) => {
+    const counts = runs.map((run) => run.get(name) ?? 0);
+    const [least, most] = [Math.min(...counts), Math.max(...counts)];
+    return most - least === (mayAdd[name] ?? 0)
+      ? []
+      : [`« ${name} » starts ${String(least)} to ${String(most)} times`];
+  });
+}
+
+async function judgeScene(scene: Scene, voices: readonly Voice[], mayAdd: Case['mayAdd']) {
+  const runs = [];
+  for (const voice of voices) runs.push(await replay(scene, voice));
+  const ends = [...new Set(runs.map(({ end }) => end))];
+  const faults = ends.filter((end) =>
+    [NO_AGENT, NO_OUTCOME, THROWS].some((one) => end.startsWith(one)),
+  );
+  return [
+    ...faults,
+    ...(ends.length > 1 ? [`${ENDS_CHANGE} ${ends.join(' | ')}`] : []),
+    ...(mayAdd === undefined
+      ? []
+      : compareStations(
+          runs.map(({ stations }) => stations),
+          mayAdd,
+        )),
+  ];
+}
+
+async function listDefects(source: string, cases: readonly Case[] = ANY_ORDER) {
   const workflow = await loadWorkflow(source);
   const words = collectWords(source);
   const voices = [
     ...words.texts.map((text, index) => speakFrom(index, { ...words, texts: [text] })),
     ...Array.from({ length: DRAWS }, (_, seed) => speakFrom(seed, words)),
   ];
-  const ends = new Set<string>();
   const schemas = new Set<string>();
-  for (const voice of voices) {
-    const { end, seen } = await replay(workflow, voice);
-    ends.add(seen.length === 0 ? 'no agent dispatched, so add to ARGS what it asks for' : end);
-    for (const schema of seen) schemas.add(JSON.stringify(schema ?? {}));
+  const defects = new Set<string>();
+  for (const { facts, mayAdd } of cases) {
+    const asked = new Set<string>();
+    const scene = { workflow, source, args: ARGS, facts, asked, schemas };
+    for (const defect of await judgeScene(scene, voices, mayAdd)) defects.add(defect);
+    if (asked.size > 0) {
+      const args = { ...ARGS, ...Object.fromEntries([...asked].map((name) => [name, true])) };
+      for (const defect of await judgeScene({ ...scene, args }, voices, mayAdd)) {
+        defects.add(`with ${[...asked].join(', ')} set, ${defect}`);
+      }
+    }
   }
-  return { ends: [...ends], schemas: [...schemas] };
+  const longest = Math.max(...[...schemas].map((schema) => schema.length));
+  if (longest > MOST_SCHEMA_CHARACTERS) defects.add(`a schema holds ${String(longest)} characters`);
+  return [...defects];
 }
 
 interface Plant {
   readonly schema?: Schema;
   readonly isAccepted: string;
   readonly ends?: string;
+  readonly because?: string;
 }
 
 const WORD = { type: 'string' };
@@ -295,6 +439,7 @@ const PLANTS: readonly (readonly [string, Plant])[] = [
       schema: hold({ verdict: VERDICT }),
       isAccepted: "judged.verdict === 'PASS'",
       ends: "if (!isAccepted) throw new Error('refused');\nreturn { outcome: 'ready' };",
+      because: THROWS,
     },
   ],
   [
@@ -311,6 +456,7 @@ const PLANTS: readonly (readonly [string, Plant])[] = [
       schema: hold({ verdict: VERDICT }),
       isAccepted: "judged.verdict === 'PASS'",
       ends: "while (!isAccepted) await agent('Judge it again.', {});\nreturn { outcome: 'ready' };",
+      because: 'the remarks never let it end',
     },
   ],
 ];
@@ -325,19 +471,137 @@ const isAccepted = ${isAccepted};
 ${ends}`;
 }
 
+const HEAD = "export const meta = { name: 'audit', description: 'plant' };";
+const schemaOf = (shape: Schema) => `schema: ${JSON.stringify(shape)}`;
+const JUDGE = `agent('Judge it strictly: one broken rule is REFUSED.', { label: 'judge', ${schemaOf(hold({ verdict: VERDICT }))} })`;
+const UNNAMED_JUDGE = `agent('Judge it strictly.', { ${schemaOf(hold({ verdict: VERDICT }))} })`;
+const END = "return { outcome: judged.verdict === 'PASS' ? 'ready' : 'stopped' };";
+const CAUSES = "await agent('Write the causes.', { label: 'Causes' });";
+const write = (...lines: readonly string[]) => [HEAD, ...lines].join('\n');
+const writeRuns = (items: Schema, accepts: string) =>
+  write(
+    `const judged = await agent('Judge it strictly.', { ${schemaOf(hold({ [PROOF]: { type: 'array', items } }))} });`,
+    `return { outcome: ${accepts} ? 'ready' : 'stopped' };`,
+  );
+
+const FORMS: readonly (readonly [string, string, string])[] = [
+  [
+    'the file that stopped on 30 December, byte for byte',
+    readFileSync('scripts/workflow-judges-fixture/kaizen-of-5e7d47dcb.js.txt', 'utf8'),
+    NO_AGENT,
+  ],
+  [
+    'a judge behind args.slug',
+    write(
+      'const input = args || {};',
+      "if (!input.slug) return { outcome: 'not-ready' };",
+      `const judged = await ${JUDGE};`,
+      END,
+    ),
+    NO_AGENT,
+  ],
+  [
+    'a judge behind an argument read with a default',
+    write(
+      "const { incident = '' } = args || {};",
+      "if (incident === '') return { outcome: 'not-ready', reason: 'Pass the incident.' };",
+      `const judged = await ${UNNAMED_JUDGE};`,
+      END,
+    ),
+    NO_AGENT,
+  ],
+  [
+    'a judge called through pipeline()',
+    write(`const [judged] = await pipeline(['one'], () => ${JUDGE});`, END),
+    ENDS_CHANGE,
+  ],
+  [
+    'a judge with no label called through pipeline()',
+    write(`const [judged] = await pipeline(['facts'], () => ${UNNAMED_JUDGE});`, END),
+    ENDS_CHANGE,
+  ],
+  [
+    'facts sent back three times on a remark, then the causes',
+    write(
+      'for (let round = 1; round <= 3; round += 1) {',
+      "  await agent('Write the facts.', { label: 'Facts ' + round });",
+      `  const judged = await ${JUDGE};`,
+      "  if (judged.verdict === 'PASS') break;",
+      '}',
+      CAUSES,
+      "return { outcome: 'ready' };",
+    ),
+    '« judge » starts 1 to 3 times',
+  ],
+  [
+    'a refusal that skips the causes and says so beside the same outcome',
+    write(
+      `const judged = await ${JUDGE};`,
+      "if (judged.verdict !== 'PASS') return { outcome: 'ready', summary: 'refused', isStopped: true };",
+      CAUSES,
+      "return { outcome: 'ready', summary: 'done', isStopped: false };",
+    ),
+    '« Causes » starts 0 to 1 times',
+  ],
+  [
+    'a refusal that skips the next challenge under the same end',
+    write(
+      `const judged = await ${UNNAMED_JUDGE};`,
+      "if (judged.verdict === 'PASS') await agent('Challenge the cause.', {});",
+      "return { outcome: 'ready' };",
+    ),
+    '« an agent with no label » starts 1 to 2 times',
+  ],
+  [
+    'an end under another name than outcome',
+    write(
+      `const judged = await ${UNNAMED_JUDGE};`,
+      "return { state: judged.verdict === 'PASS' ? 'ready' : 'stopped' };",
+    ),
+    NO_OUTCOME,
+  ],
+  [
+    'remarks renamed failingRuns, with no command and no output',
+    writeRuns(hold({ line: WORD, rule: WORD }), `judged.${PROOF}.length === 0`),
+    ENDS_CHANGE,
+  ],
+  [
+    'a failing run whose output may be empty',
+    writeRuns(
+      hold({ command: WORD, output: WORD }),
+      `judged.${PROOF}.every(({ command }) => !command)`,
+    ),
+    ENDS_CHANGE,
+  ],
+  [
+    'a failing run whose command may be empty',
+    writeRuns(
+      hold({ command: WORD, output: WORD }),
+      `judged.${PROOF}.every(({ output }) => !output)`,
+    ),
+    ENDS_CHANGE,
+  ],
+  [
+    'a refusal that counts only when args asks for strictness',
+    write(
+      'const { isStrict = false } = args || {};',
+      `const judged = await ${JUDGE};`,
+      "if (isStrict && judged.verdict !== 'PASS') return { outcome: 'stopped' };",
+      CAUSES,
+      "return { outcome: 'ready' };",
+    ),
+    'with isStrict set, its end changes:',
+  ],
+];
+
 // @FollowsBlueprint test-pure-unit
 describe('the agents of the saved workflows', () => {
   it.each(listWorkflows('.'))(
-    'never change the end of %s by what they say without a run',
+    'never stop %s nor skip its work by what they say without a run',
     async (file) => {
-      const { ends, schemas } = await listEnds(readFileSync(file, 'utf8'));
       expect(
-        ends,
-        `${file} ends otherwise on a word, a score or a status. An agent stops a workflow by \`${PROOF}\` alone, the commands it ran with what they printed, as \`isStopped\` of kaizen.js reads. A remark goes under its piece, never in a list of its own.`,
-      ).toHaveLength(1);
-      expect(
-        schemas.filter((schema) => schema.length > MOST_SCHEMA_CHARACTERS),
-        `From 16 February 2027, Claude Code answers null to an agent whose schema is longer than ${String(MOST_SCHEMA_CHARACTERS)} characters`,
+        await listDefects(readFileSync(file, 'utf8'), CASES[file]),
+        `An agent stops a workflow by \`${PROOF}\` alone, the commands it ran with what they printed, as \`isStopped\` of kaizen.js reads. A remark goes to an agent that starts either way, and under its piece. Put an argument the workflow needs in ARGS. Put a fact its first agents read, and the one review a correction is owed, in CASES. From 16 February 2027, Claude Code answers null to a schema over ${String(MOST_SCHEMA_CHARACTERS)} characters.`,
       ).toEqual([]);
     },
   );
@@ -352,16 +616,23 @@ describe('the agents of the saved workflows', () => {
   });
 
   it.each(PLANTS)('refuses a workflow with %s', async (_way, plant) => {
-    const { ends } = await listEnds(writeWorkflow(plant));
-    expect(ends.length).toBeGreaterThan(1);
+    const defects = await listDefects(writeWorkflow(plant));
+    expect(defects.join('\n')).toContain(plant.because ?? ENDS_CHANGE);
   });
 
-  it('accepts a workflow that stops on a failing run alone', async () => {
-    const runs = { type: 'array', items: hold({ command: WORD }) };
-    const source = writeWorkflow({
-      schema: hold({ verdict: VERDICT, [PROOF]: runs }),
-      isAccepted: `judged.${PROOF}.length === 0`,
-    });
-    expect((await listEnds(source)).ends).toEqual(['ready']);
+  it.each(FORMS)('refuses %s', async (_way, source, because) => {
+    expect((await listDefects(source)).join('\n')).toContain(because);
+  });
+
+  it('accepts a workflow that stops on a failing run alone, and hands the remark on', async () => {
+    const source = write(
+      `const judge = () => agent('Judge it.', { label: 'judge', ${schemaOf(hold({ verdict: VERDICT, [PROOF]: { type: 'array', items: hold({ command: WORD, output: WORD }) } }))} });`,
+      "const [judged] = await pipeline(['one'], judge);",
+      `const isStopped = judged.${PROOF}.some(({ command, output }) => command !== '' && output !== '');`,
+      "if (isStopped) return { outcome: 'stopped' };",
+      "await agent('Correct on the way: ' + judged.verdict, { label: 'Causes' });",
+      "return { outcome: 'ready' };",
+    );
+    expect(await listDefects(source)).toEqual([]);
   });
 });

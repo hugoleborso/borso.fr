@@ -54,7 +54,7 @@ const BLOCKED = {
   type: 'array',
   items: record({ command: TEXT, output: TEXT }),
   description:
-    'empty once your work is done. When nothing lets you finish it, each command you tried with what it printed: nothing else you write stops the piece',
+    'empty once your work is done. When nothing lets you finish it, each command you tried with what it printed, or its exit code when it printed nothing. A run with an empty field counts for nothing, and nothing else you write stops the piece',
 };
 const PIECE = record({ summary: TEXT, handedOver: GROUPS, failingRuns: BLOCKED });
 const WORK = record({
@@ -86,7 +86,7 @@ const gradesOf = (ids) => ({
     type: 'array',
     items: record({ checkpoint: { type: 'string', enum: ids }, command: TEXT, output: TEXT }),
     description:
-      'each command you ran on the commit you judge, with what it printed, that shows the defect still there or something that worked now broken. Empty when you ran none: what you find then goes with the piece, which goes on',
+      'each command you ran on the commit you judge, with what it printed or its exit code, that shows the defect still there or something that worked now broken. Empty when you ran none: what you find then goes with the piece, which goes on',
   },
 });
 const WHY = record({
@@ -104,8 +104,13 @@ const REVIEW = record({
 
 const NOT_BROKEN = { review: ['holds', 'not-judged'], test: ['holds'] };
 
+const listShown = ({ failingRuns }) =>
+  failingRuns.filter(({ command, output }) => command.trim() !== '' && output.trim() !== '');
+const isStopped = (answer) => listShown(answer).length > 0;
+
 function listBroken({ checkpoints, failingRuns }, station) {
-  const shownBy = (id) => failingRuns.filter(({ checkpoint }) => checkpoint === id);
+  const shown = listShown({ failingRuns });
+  const shownBy = (id) => shown.filter(({ checkpoint }) => checkpoint === id);
   return Object.entries(checkpoints)
     .filter(([id, { grade }]) => !NOT_BROKEN[station].includes(grade) || shownBy(id).length > 0)
     .map(([checkpoint, { line, ask: question }]) => ({
@@ -199,11 +204,10 @@ function readHandedOver(subject, handedOver) {
 }
 
 const DIED = 'no answer';
-const isStopped = ({ failingRuns }) => failingRuns.length > 0;
 const setAside = (stopped) =>
   stopped === null
     ? { reason: DIED, failingRuns: [] }
-    : { reason: stopped.failingRuns[0].output, failingRuns: stopped.failingRuns };
+    : { reason: listShown(stopped)[0].output, failingRuns: listShown(stopped) };
 
 function challenge(subject, commit, label) {
   return ask(
