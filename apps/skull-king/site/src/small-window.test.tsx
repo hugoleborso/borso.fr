@@ -340,7 +340,7 @@ describe('a small phone in Safari, its bars shown', () => {
     const caption = 20;
     const row = mark + 6 + caption;
     const gap = measure('div:has(> h1)', 'gap');
-    const actions = 'div:has(> div > button[aria-pressed])';
+    const actions = 'div:has(> div > div > button[aria-pressed])';
     const height =
       measure('div:has(> h1)', 'pt') +
       measure('h1', 'text') +
@@ -348,6 +348,7 @@ describe('a small phone in Safari, its bars shown', () => {
       2 * row +
       measure('ul', 'gap-y') +
       field +
+      measure('[role="status"]', 'leading') +
       measure('button[aria-pressed] + button', 'h') +
       measure(actions, 'gap') +
       field +

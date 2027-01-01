@@ -2,22 +2,29 @@ import type { PirateAvatar } from '@domain/pirate-avatar.core';
 import type { PlayerColor, PlayerIcon } from '@domain/player-mark.core';
 import { type RoundPhase, selectCardCount } from '@domain/round.core';
 import {
-  DEFAULT_BID,
   type BidAdjustment,
   type BonusCounts,
-  NO_BONUS,
   RASCAL_BETS,
   type RascalBet,
+  UNWRITTEN_ENTRY,
 } from '@domain/scoring.core';
 import { selectStep, type StepDirection } from './ability-stepper.core';
 import type { GameEntry, GameRound, GameView } from './game-view.core';
 
-export interface EntryEdit {
+export interface CellEdit {
   readonly bid?: number | null;
   readonly bidAdjustment?: BidAdjustment;
   readonly rascalBet?: RascalBet;
   readonly isMissed?: boolean;
   readonly tricks?: number | null;
+}
+
+export interface SeenCellEdit extends CellEdit {
+  readonly seen: CellEdit;
+}
+
+export interface EntryEdit extends CellEdit {
+  readonly seen?: CellEdit;
   readonly bonuses?: Partial<BonusCounts>;
   readonly seenBonuses?: Partial<BonusCounts>;
 }
@@ -27,6 +34,11 @@ export interface PlayerEdit {
   readonly icon?: PlayerIcon;
   readonly color?: PlayerColor;
   readonly avatar?: PirateAvatar;
+}
+
+export function withSeenCells(entry: GameEntry, edit: CellEdit): SeenCellEdit {
+  const { bid, bidAdjustment, rascalBet, isMissed, tricks } = entry;
+  return { ...edit, seen: { bid, bidAdjustment, rascalBet, isMissed, tricks } };
 }
 
 function editEntry(entry: GameEntry, edit: EntryEdit): GameEntry {
@@ -91,15 +103,7 @@ function openRound(game: GameView, roundNumber: number): GameRound {
     cardCount: selectCardCount(roundNumber, game.players.length, game.hasExpansion),
     isKrakenPlayed: false,
     isWhiteWhaleDiscard: false,
-    entries: game.players.map((player) => ({
-      playerId: player.id,
-      bid: DEFAULT_BID,
-      bidAdjustment: 0,
-      rascalBet: 0,
-      isMissed: false,
-      tricks: null,
-      bonuses: NO_BONUS,
-    })),
+    entries: game.players.map((player) => ({ playerId: player.id, ...UNWRITTEN_ENTRY })),
   };
 }
 

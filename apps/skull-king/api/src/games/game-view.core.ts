@@ -1,13 +1,12 @@
 import { readStoredAvatar } from '@domain/pirate-avatar.core';
 import { selectCardCount, type RoundPhase } from '@domain/round.core';
 import {
-  DEFAULT_BID,
   BID_ADJUSTMENTS,
   type BidAdjustment,
   type BonusCounts,
-  NO_BONUS,
   RASCAL_BETS,
   type RascalBet,
+  UNWRITTEN_ENTRY,
 } from '@domain/scoring.core';
 import type { EntryView, GameView, PlayerView, RoundView } from './games.types';
 
@@ -81,36 +80,22 @@ export function readBonuses(entry: EntryFacts): BonusCounts {
   };
 }
 
-const NO_ADJUSTMENT: BidAdjustment = 0;
-
 export function readBidAdjustment(stored: number | null): BidAdjustment {
-  return BID_ADJUSTMENTS.find((adjustment) => adjustment === stored) ?? NO_ADJUSTMENT;
+  return (
+    BID_ADJUSTMENTS.find((adjustment) => adjustment === stored) ?? UNWRITTEN_ENTRY.bidAdjustment
+  );
 }
-
-const NO_BET: RascalBet = 0;
 
 export function readRascalBet(stored: number | null): RascalBet {
-  return RASCAL_BETS.find((bet) => bet === stored) ?? NO_BET;
+  return RASCAL_BETS.find((bet) => bet === stored) ?? UNWRITTEN_ENTRY.rascalBet;
 }
 
-const IS_MISSED_WHEN_UNWRITTEN = false;
-
 export function isStoredMissed(stored: boolean | null): boolean {
-  return stored ?? IS_MISSED_WHEN_UNWRITTEN;
+  return stored ?? UNWRITTEN_ENTRY.isMissed;
 }
 
 function describeEntry(playerId: string, entry: EntryFacts | undefined): EntryView {
-  if (entry === undefined) {
-    return {
-      playerId,
-      bid: DEFAULT_BID,
-      bidAdjustment: NO_ADJUSTMENT,
-      rascalBet: NO_BET,
-      isMissed: IS_MISSED_WHEN_UNWRITTEN,
-      tricks: null,
-      bonuses: NO_BONUS,
-    };
-  }
+  if (entry === undefined) return { playerId, ...UNWRITTEN_ENTRY };
   return {
     playerId,
     bid: entry.bid,

@@ -8,10 +8,11 @@ import {
   stepBid,
   stepTricksTaken,
 } from '@site/lib/count-stepper.core';
-import { type EntryEdit, selectNextBidAdjustment, stepRascalBet } from '@site/lib/game-edits.core';
+import { selectNextBidAdjustment, stepRascalBet, withSeenCells } from '@site/lib/game-edits.core';
 import { formatPointsOrPending, selectEntry, selectPointsTone } from '@site/lib/game-scores.core';
 import type { GameEntry, GamePlayer, GameRound } from '@site/lib/game-view.core';
 import {
+  type EntryWrite,
   useReadLatestEntry,
   useRoundRefusal,
   useWriteEntry,
@@ -63,7 +64,7 @@ export function EntryCorrectionSheet({
   const readLatest = (rendered: GameEntry): GameEntry =>
     readLatestEntry(round.number, player.id) ?? rendered;
 
-  const write = (edit: EntryEdit) => {
+  const write = (edit: EntryWrite['edit']) => {
     writeEntry.mutate({ roundNumber: round.number, playerId: player.id, edit });
   };
 
@@ -139,12 +140,16 @@ export function EntryCorrectionSheet({
           isHarryLocked={isHarryLocked(round.entries, entry)}
           isRascalLocked={isRascalLocked(round.entries, entry)}
           onAdjustBid={(picked) => {
-            write({
-              bidAdjustment: selectNextBidAdjustment(readLatest(entry).bidAdjustment, picked),
-            });
+            const latest = readLatest(entry);
+            write(
+              withSeenCells(latest, {
+                bidAdjustment: selectNextBidAdjustment(latest.bidAdjustment, picked),
+              }),
+            );
           }}
           onStepRascalBet={(step) => {
-            write({ rascalBet: stepRascalBet(readLatest(entry).rascalBet, step) });
+            const latest = readLatest(entry);
+            write(withSeenCells(latest, { rascalBet: stepRascalBet(latest.rascalBet, step) }));
           }}
         />
       </div>

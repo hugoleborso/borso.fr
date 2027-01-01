@@ -18,15 +18,30 @@ import {
   type BonusCounts,
   type BonusKind,
   listBonusKinds,
-  NO_BONUS,
   type RascalBet,
   type ScoredEntry,
   selectMaximumBonusCount,
+  UNWRITTEN_ENTRY,
 } from '@domain/scoring.core';
 
 export interface RoundEntryFacts extends ScoredEntry {
   readonly playerId: string;
 }
+
+const ENTRY_CELLS = ['bid', 'bidAdjustment', 'rascalBet', 'isMissed', 'tricks'] as const;
+type EntryCell = (typeof ENTRY_CELLS)[number];
+
+const CHANGED_CELL_CODES = {
+  bid: 'bid-changed',
+  bidAdjustment: 'ability-changed',
+  rascalBet: 'ability-changed',
+  isMissed: 'tricks-changed',
+  tricks: 'tricks-changed',
+} as const satisfies Record<EntryCell, GameErrorCode>;
+
+export type SeenCells = {
+  readonly [Cell in EntryCell]?: ScoredEntry[Cell] | undefined;
+};
 
 export interface EntryWriteFacts {
   readonly roundNumber: number;
@@ -35,6 +50,7 @@ export interface EntryWriteFacts {
   readonly hasExpansion: boolean;
   readonly playerId: string;
   readonly changes: EntryChanges;
+  readonly seen: SeenCells;
   readonly seenBonuses: Partial<BonusCounts>;
   readonly roundEntries: readonly RoundEntryFacts[];
 }
@@ -98,14 +114,25 @@ function isBonusAllowed({ kind, count }: WrittenBonus, hasExpansion: boolean): b
   );
 }
 
-function refuseBonusWrite(facts: EntryWriteFacts): GameErrorCode | null {
-  const { hasExpansion, seenBonuses, roundEntries, playerId } = facts;
+function refuseCellWrite(
+  { changes, seen }: EntryWriteFacts,
+  stored: ScoredEntry,
+): GameErrorCode | null {
+  const written = ENTRY_CELLS.filter((cell) => changes[cell] !== undefined);
+  if (written.some((cell) => seen[cell] === undefined)) return 'value-out-of-range';
+  const conflict = written.find(
+    (cell) => stored[cell] !== seen[cell] && stored[cell] !== changes[cell],
+  );
+  return conflict === undefined ? null : CHANGED_CELL_CODES[conflict];
+}
+
+function refuseBonusWrite(facts: EntryWriteFacts, stored: BonusCounts): GameErrorCode | null {
+  const { hasExpansion, seenBonuses } = facts;
   const written = listWrittenBonuses(facts.changes);
   const isEveryBonusValid = written.every(
     (bonus) => isBonusAllowed(bonus, hasExpansion) && seenBonuses[bonus.kind] !== undefined,
   );
   if (!isEveryBonusValid) return 'value-out-of-range';
-  const stored = roundEntries.find((entry) => entry.playerId === playerId)?.bonuses ?? NO_BONUS;
   return written.every(({ kind }) => seenBonuses[kind] === stored[kind]) ? null : 'bonus-changed';
 }
 
@@ -126,7 +153,9 @@ export function refuseEntryWrite(facts: EntryWriteFacts): GameErrorCode | null {
     return 'value-out-of-range';
   }
   if (isSecondAbility(facts)) return 'value-out-of-range';
-  return refuseBonusWrite(facts);
+  const stored =
+    facts.roundEntries.find((entry) => entry.playerId === facts.playerId) ?? UNWRITTEN_ENTRY;
+  return refuseCellWrite(facts, stored) ?? refuseBonusWrite(facts, stored.bonuses);
 }
 
 function selectBonusChanges(

@@ -20,6 +20,8 @@
     "confirmName": "Add",
     "expansion": "Expansion",
     "play": "Play",
+    "fewestPlayers": "{{limit}} players minimum",
+    "mostPlayers": "{{limit}} players maximum",
     "joinCode": "Game code",
     "joinPlaceholder": "CODE",
     "join": "Join"
@@ -112,6 +114,9 @@
     "unexpected-failure": "Something went overboard. Try again.",
     "reload": "Reload",
     "bonus-changed": "Another phone changed this card.",
+    "bid-changed": "Another phone changed this bid.",
+    "tricks-changed": "Another phone changed these tricks.",
+    "ability-changed": "Another phone changed this power.",
     "bids-missing": "Every player needs a bid first.",
     "tricks-unbalanced": "The tricks of a round do not add up.",
     "seat-taken": "Another account already holds that seat.",

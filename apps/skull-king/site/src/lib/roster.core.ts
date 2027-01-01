@@ -104,8 +104,18 @@ export function canSeatAnother(table: readonly RosterPlayer[], hasExpansion: boo
   return table.length < selectMaximumPlayers(hasExpansion);
 }
 
-export function canStartGame(table: readonly RosterPlayer[], hasExpansion: boolean): boolean {
-  return table.length >= MINIMUM_PLAYERS && table.length <= selectMaximumPlayers(hasExpansion);
+export interface TableGap {
+  readonly kind: 'tooFew' | 'tooMany';
+  readonly limit: number;
+}
+
+export function selectTableGap(
+  table: readonly RosterPlayer[],
+  hasExpansion: boolean,
+): TableGap | null {
+  if (table.length < MINIMUM_PLAYERS) return { kind: 'tooFew', limit: MINIMUM_PLAYERS };
+  const most = selectMaximumPlayers(hasExpansion);
+  return table.length > most ? { kind: 'tooMany', limit: most } : null;
 }
 
 export function seatPlayer(

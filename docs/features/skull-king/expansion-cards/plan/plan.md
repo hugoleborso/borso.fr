@@ -72,7 +72,7 @@ branch's site cannot write a bonus, because the API already asks for the count s
 | A caller computes the card count with the wrong deck | medium | The parameter is required, so the type check finds each caller | `my-games.core.test.ts` and `game-edits.core.test.ts` at nine players with the expansion |
 | Draft PR #633 rewrites many of the same files, `game-write.core.ts` and `games.service.ts` among them | medium | Whichever merges second rebases, then runs gates 3 to 6 again. If #633 is first, this pull request also owes the `covering-tests.md` it introduces | Merge conflicts, then CI |
 | The rulebook pictures are 187 px wide, against 430 for the others | low | Drawn at 44 px, they cover a screen of 4 pixels per point | `/visual-validation` compares the ten cards |
-| Two phones changing one player's bid or tricks still resolve to the last write | medium | Not changed here. It predates this feature and the spec covers bonuses only. Named so the validator does not take it for a regression | Wide events of one `game.id` with the same `entry.round`, `entry.player_id` and `entry.changed` seconds apart |
+| Two phones changing one player's bid or tricks resolve to the last write | medium | Fixed in the fix round of the technical validation. The write carries `seen`, and the API refuses the later of two different values | The two-order tests of `games.controller.test.ts`. In production, `refusal.reason` of `bid-changed`, `tricks-changed` or `ability-changed` |
 
 ## Pre-flight gates
 

@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { selectCardCount } from '@domain/round.core';
 import { addBonus, removeBonus } from '@site/lib/bonus-count.core';
 import { selectMissedTricksStepEdit } from '@site/lib/count-stepper.core';
-import { selectNextBidAdjustment, stepRascalBet } from '@site/lib/game-edits.core';
+import { selectNextBidAdjustment, stepRascalBet, withSeenCells } from '@site/lib/game-edits.core';
 import { selectRound } from '@site/lib/game-scores.core';
 import type { GameEntry, GameView } from '@site/lib/game-view.core';
 import {
@@ -135,24 +135,23 @@ export function ScoringScreen({
                   });
                 }}
                 onAdjustBid={(picked) => {
+                  const latest = readLatest(player.id, entry);
                   writeEntry.mutate({
                     roundNumber,
                     playerId: player.id,
-                    edit: {
-                      bidAdjustment: selectNextBidAdjustment(
-                        readLatest(player.id, entry).bidAdjustment,
-                        picked,
-                      ),
-                    },
+                    edit: withSeenCells(latest, {
+                      bidAdjustment: selectNextBidAdjustment(latest.bidAdjustment, picked),
+                    }),
                   });
                 }}
                 onStepRascalBet={(step) => {
+                  const latest = readLatest(player.id, entry);
                   writeEntry.mutate({
                     roundNumber,
                     playerId: player.id,
-                    edit: {
-                      rascalBet: stepRascalBet(readLatest(player.id, entry).rascalBet, step),
-                    },
+                    edit: withSeenCells(latest, {
+                      rascalBet: stepRascalBet(latest.rascalBet, step),
+                    }),
                   });
                 }}
               />

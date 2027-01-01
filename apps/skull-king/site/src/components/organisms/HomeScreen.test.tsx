@@ -64,7 +64,25 @@ function readUnderWindow() {
   };
 }
 
+function readTableGap(): string | null | undefined {
+  return document.querySelector('[role="status"]')?.textContent;
+}
+
 describe('HomeScreen', () => {
+  it('says how many players Jouer waits for, until they are seated', () => {
+    saveRegulars(makeLargeTable(3));
+    stage.show(<HomeScreen />);
+    seatRegulars(2);
+    expect(getNamed('button', 'Jouer').matches(':disabled')).toBe(true);
+    expect(readTableGap()).toBe('3 joueurs minimum');
+
+    act(() => {
+      getNamed('button', 'Ajouter P2').click();
+    });
+    expect(getNamed('button', 'Jouer').matches(':disabled')).toBe(false);
+    expect(readTableGap()).toBe('');
+  });
+
   it('scrolls the players alone, and keeps the name field, Jouer and the code out of them', async () => {
     saveRegulars(makeFixturePlayers());
     stage.show(<HomeScreen />);
@@ -216,11 +234,13 @@ describe('HomeScreen, the expansion switch', () => {
     seatRegulars(71);
     await press('Ajouter un joueur');
     expect(getNamed('button', 'Jouer').matches(':disabled')).toBe(false);
+    expect(readTableGap()).toBe('');
 
     await press('Extension');
 
     expect(listNamed('ul button').filter((name) => name.startsWith('Modifier '))).toHaveLength(71);
     expect(getNamed('button', 'Jouer').matches(':disabled')).toBe(true);
+    expect(readTableGap()).toBe('70 joueurs maximum');
     expect(findNamed('button', 'Ajouter un joueur')).toBeNull();
     expect(findNameField()).toBeNull();
   });

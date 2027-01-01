@@ -19,12 +19,13 @@ import {
   receiveGame,
   selectShownGame,
 } from '../game-cache.core';
+import type { BonusEdit } from '../bonus-count.core';
 import {
-  type EntryEdit,
   type GameEdit,
   isRoundEdit,
   type PlayerEdit,
   type RoundEdit,
+  type SeenCellEdit,
 } from '../game-edits.core';
 import { selectLatestEntry } from '../game-scores.core';
 import type { TablePlace } from '../table-place.core';
@@ -186,7 +187,7 @@ export function useRoundRefusal(joinCode: string): RoundRefusal {
 export interface EntryWrite {
   readonly roundNumber: number;
   readonly playerId: string;
-  readonly edit: EntryEdit;
+  readonly edit: BonusEdit | SeenCellEdit;
 }
 
 export function useWriteEntry(joinCode: string) {

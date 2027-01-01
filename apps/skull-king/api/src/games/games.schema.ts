@@ -159,6 +159,16 @@ const bonusesSchema = z
   })
   .strict();
 
+const seenCellsSchema = z
+  .object({
+    bid: trickCountSchema.nullable().optional(),
+    bidAdjustment: z.literal(BID_ADJUSTMENTS).optional(),
+    rascalBet: z.literal(RASCAL_BETS).optional(),
+    isMissed: z.boolean().optional(),
+    tricks: trickCountSchema.nullable().optional(),
+  })
+  .strict();
+
 export const writeEntrySchema = z
   .object({
     bid: trickCountSchema.nullable().optional(),
@@ -167,6 +177,7 @@ export const writeEntrySchema = z
     isMissed: z.boolean().optional(),
     tricks: trickCountSchema.nullable().optional(),
     bonuses: bonusesSchema.nullable().optional(),
+    seen: seenCellsSchema.optional(),
     seenBonuses: bonusesSchema.optional(),
   })
   .strict();

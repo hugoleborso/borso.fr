@@ -100,6 +100,15 @@ export interface ScoredEntry {
   readonly bonuses: BonusCounts;
 }
 
+export const UNWRITTEN_ENTRY: ScoredEntry = {
+  bid: DEFAULT_BID,
+  bidAdjustment: 0,
+  rascalBet: NO_RASCAL_BET,
+  isMissed: false,
+  tricks: null,
+  bonuses: NO_BONUS,
+};
+
 export function selectFinalBid(entry: ScoredEntry): number | null {
   return entry.bid === null ? null : Math.max(0, entry.bid + entry.bidAdjustment);
 }

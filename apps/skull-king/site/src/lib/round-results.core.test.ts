@@ -68,13 +68,29 @@ describe('isAwaitingTricks', () => {
 
 describe('selectMadeToggleEdit', () => {
   it('marks a made bid missed at once, before any trick is picked', () => {
-    expect(selectMadeToggleEdit(MADE)).toStrictEqual({ isMissed: true });
+    expect(selectMadeToggleEdit(MADE)).toStrictEqual({
+      isMissed: true,
+      seen: {
+        bid: 2,
+        bidAdjustment: 0,
+        rascalBet: 0,
+        isMissed: false,
+        tricks: null,
+      },
+    });
   });
 
   it('marks a missed bid made again and clears its tricks', () => {
     expect(selectMadeToggleEdit({ ...MISSED_WITHOUT_TRICKS, tricks: 1 })).toStrictEqual({
       isMissed: false,
       tricks: null,
+      seen: {
+        bid: 2,
+        bidAdjustment: 0,
+        rascalBet: 0,
+        isMissed: true,
+        tricks: 1,
+      },
     });
   });
 });

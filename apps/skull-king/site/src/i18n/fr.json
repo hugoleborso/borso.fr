@@ -20,6 +20,8 @@
     "confirmName": "Ajouter",
     "expansion": "Extension",
     "play": "Jouer",
+    "fewestPlayers": "{{limit}} joueurs minimum",
+    "mostPlayers": "{{limit}} joueurs maximum",
     "joinCode": "Code de la partie",
     "joinPlaceholder": "CODE",
     "join": "Rejoindre"
@@ -112,6 +114,9 @@
     "unexpected-failure": "Quelque chose est passé par-dessus bord. Réessaie.",
     "reload": "Recharger",
     "bonus-changed": "Un autre téléphone a changé cette carte.",
+    "bid-changed": "Un autre téléphone a changé cette annonce.",
+    "tricks-changed": "Un autre téléphone a changé ces plis.",
+    "ability-changed": "Un autre téléphone a changé ce pouvoir.",
     "bids-missing": "Il manque une annonce.",
     "tricks-unbalanced": "Les plis d’une manche ne tombent pas juste.",
     "seat-taken": "Un autre compte occupe déjà cette place.",

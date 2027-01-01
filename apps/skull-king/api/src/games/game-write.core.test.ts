@@ -38,6 +38,7 @@ const facts = (overrides: Partial<Parameters<typeof refuseEntryWrite>[0]> = {}) 
   hasExpansion: false,
   playerId: 'p2',
   changes: {},
+  seen: entryOf('p2'),
   seenBonuses: {},
   roundEntries: UNTOUCHED_ROUND,
   ...overrides,
@@ -102,6 +103,7 @@ describe('the one Harry the Giant of a round', () => {
       refuseEntryWrite(
         facts({
           changes: { bidAdjustment: 1 },
+          seen: { bidAdjustment: -1 },
           roundEntries: roundWith('p2', { bidAdjustment: -1 }),
         }),
       ),
@@ -133,6 +135,7 @@ describe('the one Harry the Giant of a round', () => {
         facts({
           playerId: 'p1',
           changes: { bidAdjustment: 0 },
+          seen: { bidAdjustment: 1 },
           roundEntries: roundWith('p1', { bidAdjustment: 1 }),
         }),
       ),
@@ -145,7 +148,11 @@ describe('the one Rascal of Roatan bet of a round', () => {
     expect(refuseEntryWrite(facts({ changes: { rascalBet: 20 } }))).toBeNull();
     expect(
       refuseEntryWrite(
-        facts({ changes: { rascalBet: 10 }, roundEntries: roundWith('p2', { rascalBet: 20 }) }),
+        facts({
+          changes: { rascalBet: 10 },
+          seen: { rascalBet: 20 },
+          roundEntries: roundWith('p2', { rascalBet: 20 }),
+        }),
       ),
     ).toBeNull();
   });
@@ -172,6 +179,7 @@ describe('the one Rascal of Roatan bet of a round', () => {
         facts({
           playerId: 'p1',
           changes: { rascalBet: 0 },
+          seen: { rascalBet: 10 },
           roundEntries: roundWith('p1', { rascalBet: 10 }),
         }),
       ),
@@ -212,6 +220,65 @@ describe('the bonus kinds a game allows', () => {
     };
     expect(refuseEntryWrite(facts({ ...seventh, hasExpansion: true }))).toBeNull();
     expect(refuseEntryWrite(facts(seventh))).toBe('value-out-of-range');
+  });
+});
+
+const PLAYED = {
+  ...entryOf('p2'),
+  bid: 2,
+  bidAdjustment: 1,
+  rascalBet: 10,
+  isMissed: true,
+  tricks: 1,
+} as const;
+
+const CELL_CHANGES = [
+  { cell: 'bid', changes: { bid: 3 }, seen: { bid: 1 }, code: 'bid-changed' },
+  {
+    cell: 'bidAdjustment',
+    changes: { bidAdjustment: -1 },
+    seen: { bidAdjustment: 0 },
+    code: 'ability-changed',
+  },
+  {
+    cell: 'rascalBet',
+    changes: { rascalBet: 20 },
+    seen: { rascalBet: 0 },
+    code: 'ability-changed',
+  },
+  {
+    cell: 'isMissed',
+    changes: { isMissed: false },
+    seen: { isMissed: false },
+    code: 'tricks-changed',
+  },
+  { cell: 'tricks', changes: { tricks: 3 }, seen: { tricks: null }, code: 'tricks-changed' },
+] as const;
+
+describe('the value a cell write saw', () => {
+  it.each(CELL_CHANGES)(
+    'lets $cell change from the value its author saw, and refuses it with $code from another',
+    ({ changes, seen, code }) => {
+      const roundEntries = [PLAYED];
+      expect(refuseEntryWrite(facts({ changes, seen: PLAYED, roundEntries }))).toBeNull();
+      expect(refuseEntryWrite(facts({ changes, seen, roundEntries }))).toBe(code);
+    },
+  );
+
+  it.each(CELL_CHANGES)('refuses $cell written without the value seen', ({ changes }) => {
+    expect(refuseEntryWrite(facts({ changes, seen: {}, roundEntries: [PLAYED] }))).toBe(
+      'value-out-of-range',
+    );
+  });
+
+  it('takes a value another phone already wrote, since both want the same one', () => {
+    const write = { changes: { bid: 2 }, seen: { bid: 0 }, roundEntries: [PLAYED] };
+    expect(refuseEntryWrite(facts(write))).toBeNull();
+  });
+
+  it('looks at the cells it writes only, whatever the others became', () => {
+    const write = { changes: { bid: 3 }, seen: { bid: 2, tricks: null }, roundEntries: [PLAYED] };
+    expect(refuseEntryWrite(facts(write))).toBeNull();
   });
 });
 

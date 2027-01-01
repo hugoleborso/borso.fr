@@ -152,6 +152,18 @@ Invariants: `api/src/games/INVARIANTS.md`
 Often confused with **revision**. The revision changes at every write to the
 game; the count seen concerns one card of one player.
 
+## Cell seen
+
+What the phone showed of an entry when its player tapped, `seen` in the write of
+a bid, an adjustment, a bet, a missed mark or tricks. The API refuses the write
+when the stored cell is neither the one seen nor the one written. Two phones
+writing the same value agree, so both land. A count of bonuses has no such rule,
+because two taps on one card are two cards.
+
+Lives in: `api/src/games/`, `site/src/lib/game-edits.core.ts`
+
+Invariants: `api/src/games/INVARIANTS.md`
+
 ## Bid adjustment
 
 Harry the Giant's ability: after the last trick, one player per round moves

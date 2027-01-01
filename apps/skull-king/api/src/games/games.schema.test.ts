@@ -149,6 +149,14 @@ describe('writeEntrySchema', () => {
     expect(writeEntrySchema.safeParse({ tricks: ROUND_COUNT + 1 }).success).toBe(false);
   });
 
+  it('takes the value seen of each cell, and refuses one no cell can hold', () => {
+    const seen = { bid: null, bidAdjustment: 1, rascalBet: 10, isMissed: true, tricks: 2 };
+    expect(writeEntrySchema.parse({ seen })).toEqual({ seen });
+    expect(writeEntrySchema.parse({ seen: {} })).toEqual({ seen: {} });
+    expect(writeEntrySchema.safeParse({ seen: { bid: -1 } }).success).toBe(false);
+    expect(writeEntrySchema.safeParse({ seen: { score: 2 } }).success).toBe(false);
+  });
+
   it('bounds every bonus kind, written or seen, by its maximum with the expansion', () => {
     for (const kind of BONUS_KINDS) {
       const maximum = selectMaximumBonusCount(kind, true);

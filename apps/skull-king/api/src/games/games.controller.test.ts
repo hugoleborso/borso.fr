@@ -201,6 +201,17 @@ describe('a game of Skull King, end to end', () => {
     expect(await readError(blindClear)).toBe('value-out-of-range');
   });
 
+  it('refuses a cell written without the value its author saw', async () => {
+    const created = await createAGame();
+    const hugo = seatId(created, 0);
+
+    for (const change of [{ bid: 1 }, { isMissed: true }, { tricks: 1 }, { rascalBet: 10 }]) {
+      const blind = await writeEntry(created.joinCode, 1, hugo, { ...change, seen: {} });
+      expect(blind.status).toBe(400);
+      expect(await readError(blind)).toBe('value-out-of-range');
+    }
+  });
+
   it('keeps two writes to different cells of the same round', async () => {
     const created = await createAGame();
     await reachRound(created, 3, 'bidding');
@@ -244,6 +255,7 @@ describe('a game of Skull King, end to end', () => {
       await writeEntry(created.joinCode, 2, max, {
         isMissed: false,
         tricks: null,
+        seen: { isMissed: true, tricks: 2 },
         bonuses: null,
         seenBonuses: { ...NO_BONUS, standardFourteen: 3, skullKingByMermaid: 1 },
       }),
@@ -399,7 +411,11 @@ describe('a game of Skull King, end to end', () => {
     const reread = await readGameView(created.joinCode);
     const blocked = await movePhase(created.joinCode, 2, 'bidding');
     const madeAgain = await readGameEnvelope(
-      await writeEntry(created.joinCode, 1, hugo, { isMissed: false, tricks: null }),
+      await writeEntry(created.joinCode, 1, hugo, {
+        isMissed: false,
+        tricks: null,
+        seen: { isMissed: true, tricks: null },
+      }),
     );
     const opened = await movePhase(created.joinCode, 2, 'bidding');
 
@@ -474,7 +490,10 @@ describe('a game of Skull King, end to end', () => {
     const second = await writeEntry(created.joinCode, 1, lea, { bidAdjustment: -1 });
     const balanced = await movePhase(created.joinCode, 2, 'bidding');
     const takenBack = await readGameEnvelope(
-      await writeEntry(created.joinCode, 1, hugo, { bidAdjustment: null }),
+      await writeEntry(created.joinCode, 1, hugo, {
+        bidAdjustment: null,
+        seen: { bidAdjustment: 1 },
+      }),
     );
 
     expect(await readError(unbalanced)).toBe('tricks-unbalanced');
@@ -494,13 +513,13 @@ describe('a game of Skull King, end to end', () => {
       await writeEntry(created.joinCode, 1, hugo, { bid: 1, rascalBet: 20 }),
     );
     const raised = await readGameEnvelope(
-      await writeEntry(created.joinCode, 1, hugo, { rascalBet: 10 }),
+      await writeEntry(created.joinCode, 1, hugo, { rascalBet: 10, seen: { rascalBet: 20 } }),
     );
     const second = await writeEntry(created.joinCode, 1, lea, { rascalBet: 10 });
     const storedAfterRefusal = await readGameView(created.joinCode);
     const outOfRange = await writeEntry(created.joinCode, 1, lea, { rascalBet: 15 });
     const takenBack = await readGameEnvelope(
-      await writeEntry(created.joinCode, 1, hugo, { rascalBet: null }),
+      await writeEntry(created.joinCode, 1, hugo, { rascalBet: null, seen: { rascalBet: 10 } }),
     );
     const leaBets = await writeEntry(created.joinCode, 1, lea, { rascalBet: 20 });
 
@@ -823,6 +842,55 @@ describe('two phones writing one game at the same instant', () => {
       expect([landed.status, refused.status]).toEqual([200, 409]);
       expect(await readError(refused)).toBe('bonus-changed');
       expect(entryOf(game, 1, hugo).bonuses.loot).toBe(first);
+    },
+  );
+
+  it.each([
+    { first: { bid: 1 }, second: { tricks: 1, isMissed: true } },
+    { first: { tricks: 1, isMissed: true }, second: { bid: 1 } },
+  ])(
+    'keeps the bid and the tricks of one player written at the same instant, $first first',
+    async ({ first, second }) => {
+      const created = await createAGame();
+      const hugo = seatId(created, 0);
+
+      const answers = await runWritersWhileHeld(
+        holdGameRow(created.joinCode),
+        async () => await writeEntry(created.joinCode, 1, hugo, first),
+        async () => await writeEntry(created.joinCode, 1, hugo, second),
+      );
+      const game = await readGameView(created.joinCode);
+
+      expect(answers.map((answer) => answer.status)).toEqual([200, 200]);
+      expect(entryOf(game, 1, hugo)).toMatchObject({ bid: 1, isMissed: true, tricks: 1 });
+    },
+  );
+
+  it.each([
+    { first: { bid: 1 }, second: { bid: null }, code: 'bid-changed' },
+    { first: { bid: null }, second: { bid: 1 }, code: 'bid-changed' },
+    { first: { tricks: 1 }, second: { tricks: 0 }, code: 'tricks-changed' },
+    { first: { tricks: 0 }, second: { tricks: 1 }, code: 'tricks-changed' },
+    { first: { bidAdjustment: 1 }, second: { bidAdjustment: -1 }, code: 'ability-changed' },
+    { first: { bidAdjustment: -1 }, second: { bidAdjustment: 1 }, code: 'ability-changed' },
+    { first: { rascalBet: 10 }, second: { rascalBet: 20 }, code: 'ability-changed' },
+    { first: { rascalBet: 20 }, second: { rascalBet: 10 }, code: 'ability-changed' },
+  ])(
+    'refuses the second of two changes of one cell at the same instant, $first first',
+    async ({ first, second, code }) => {
+      const created = await createAGame();
+      const hugo = seatId(created, 0);
+
+      const [landed, refused] = await runWritersWhileHeld(
+        holdGameRow(created.joinCode),
+        async () => await writeEntry(created.joinCode, 1, hugo, first),
+        async () => await writeEntry(created.joinCode, 1, hugo, second),
+      );
+      const game = await readGameView(created.joinCode);
+
+      expect([landed.status, refused.status]).toEqual([200, 409]);
+      expect(await readError(refused)).toBe(code);
+      expect(entryOf(game, 1, hugo)).toMatchObject(first);
     },
   );
 

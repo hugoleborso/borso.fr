@@ -1,6 +1,6 @@
 import { selectFinalBid, selectTricksTaken } from '@domain/scoring.core';
 import type { StepDirection, StepView } from './ability-stepper.core';
-import type { EntryEdit } from './game-edits.core';
+import { type SeenCellEdit, withSeenCells } from './game-edits.core';
 import type { GameEntry } from './game-view.core';
 import { selectTricksCorrection } from './round-results.core';
 
@@ -78,23 +78,27 @@ export function selectBidStepEdit(
   bid: number | null,
   direction: StepDirection,
   cardCount: number,
-): EntryEdit {
-  return { bid: stepBid(bid, direction, cardCount) ?? bid };
+): SeenCellEdit {
+  return { bid: stepBid(bid, direction, cardCount) ?? bid, seen: { bid } };
 }
 
 export function selectMissedTricksStepEdit(
   entry: GameEntry,
   direction: StepDirection,
   cardCount: number,
-): EntryEdit {
-  return { isMissed: true, tricks: stepMissedTricks(entry, direction, cardCount) ?? entry.tricks };
+): SeenCellEdit {
+  const tricks = stepMissedTricks(entry, direction, cardCount) ?? entry.tricks;
+  return withSeenCells(entry, { isMissed: true, tricks });
 }
 
 export function selectTricksTakenStepEdit(
   entry: GameEntry,
   direction: StepDirection,
   cardCount: number,
-): EntryEdit {
+): SeenCellEdit {
   const taken = stepTricksTaken(entry, direction, cardCount);
-  return taken === null ? {} : selectTricksCorrection(taken, selectFinalBid(entry));
+  return withSeenCells(
+    entry,
+    taken === null ? {} : selectTricksCorrection(taken, selectFinalBid(entry)),
+  );
 }

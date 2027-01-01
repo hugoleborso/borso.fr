@@ -147,6 +147,11 @@ const HOME_SCREENS: readonly WalkedScreen[] = [
     device: regulars(16),
     steps: [button('Extension'), ...seatRegulars(12)],
   }),
+  screen('home, over the base deck', '/', {
+    device: regulars(71),
+    data: AS_WRITTEN,
+    steps: [button('Extension'), ...seatRegulars(71), button('Extension')],
+  }),
   screen('home, signed in', '/', {
     answers: SIGNED_IN,
     device: regulars(16),

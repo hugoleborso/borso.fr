@@ -4,7 +4,6 @@ import { selectMaximumPlayers } from '@domain/round.core';
 import { describe, expect, it } from 'vitest';
 import {
   canSeatAnother,
-  canStartGame,
   readRegulars,
   rememberRegulars,
   replacePlayer,
@@ -14,6 +13,7 @@ import {
   selectAbsentRegulars,
   dressRegular,
   selectFreeMark,
+  selectTableGap,
   selectTypedSeat,
   selectNewSeatAvatar,
   selectRename,
@@ -191,14 +191,14 @@ describe('selectFreeMark', () => {
   });
 });
 
-describe('canSeatAnother and canStartGame', () => {
+describe('canSeatAnother and selectTableGap', () => {
   it('lets a table of two take another player but not start', () => {
     expect(canSeatAnother([HUGO, LEA], false)).toBe(true);
-    expect(canStartGame([HUGO, LEA], false)).toBe(false);
+    expect(selectTableGap([HUGO, LEA], false)).toEqual({ kind: 'tooFew', limit: 3 });
   });
 
   it('lets a table of three start', () => {
-    expect(canStartGame([HUGO, LEA, MAX], false)).toBe(true);
+    expect(selectTableGap([HUGO, LEA, MAX], false)).toBeNull();
   });
 
   it.each([
@@ -207,8 +207,11 @@ describe('canSeatAnother and canStartGame', () => {
   ])('seats $most players and no more, hasExpansion $hasExpansion', ({ hasExpansion, most }) => {
     expect(canSeatAnother(aTableOf(most - 1), hasExpansion)).toBe(true);
     expect(canSeatAnother(aTableOf(most), hasExpansion)).toBe(false);
-    expect(canStartGame(aTableOf(most), hasExpansion)).toBe(true);
-    expect(canStartGame(aTableOf(most + 1), hasExpansion)).toBe(false);
+    expect(selectTableGap(aTableOf(most), hasExpansion)).toBeNull();
+    expect(selectTableGap(aTableOf(most + 1), hasExpansion)).toEqual({
+      kind: 'tooMany',
+      limit: most,
+    });
   });
 });
 

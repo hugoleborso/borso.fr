@@ -130,6 +130,9 @@ reparler. »
 | In the correction of an expansion game, the two ability cards sit right of the bonuses at every height, and an open one shows its two buttons under them | Keep the abilities on a row of their own | With ten cards lit and an ability open, the sheet ran 17 px over at 375x553 and 14 px over at 375x667 (measured). The ten cards always take two rows, which leaves that column free |
 | A refused correction shows above the sheet, in every game, as it does on the pirate sheet | Leave it inside the sheet | Ten lit cards leave it no room inside on the smallest phone |
 | Every other bonus maximum stays as it is with the expansion | Raise others with the pirate one | The rulebook adds one pirate and no mermaid or Skull King |
+| Above `Jouer`, a line says why it is disabled: « 3 joueurs minimum » or « 70 joueurs maximum » | Disable it with no reason shown | The data fetching standard asks for that line beside a disabled submit. It leaves once the table can play |
+| A bid, tricks, a missed mark and an ability also carry what their author saw, `seen`. Another value stored meanwhile answers 409 `bid-changed`, `tricks-changed` or `ability-changed`, in the same footer as `bonus-changed` | Leave the last write win on those cells, as before this feature | The concurrency rule of the backend standard wins over a spec that says otherwise, and the technical validation found the defect |
+| Two phones writing the same bid or tricks both land | Refuse the second, as for a card | Both want the same value, so nothing is lost. Two taps on one card are two cards, so there the second is refused |
 
 ## Architectural choices
 

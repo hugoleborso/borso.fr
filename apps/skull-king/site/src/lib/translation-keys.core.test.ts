@@ -10,6 +10,7 @@ import {
   PIRATE_PART_KEYS,
   selectCreateErrorKey,
   selectErrorKey,
+  TABLE_GAP_KEYS,
 } from './translation-keys.core';
 
 function readKey(catalogue: unknown, key: string): unknown {
@@ -21,11 +22,12 @@ function readKey(catalogue: unknown, key: string): unknown {
 
 // @FollowsBlueprint test-exhaustive-domain
 describe('the lookup keys', () => {
-  it('name a sentence in the catalogue for every pirate part, colour and bonus card', () => {
+  it('name a sentence in the catalogue for every pirate part, colour, bonus card and table gap', () => {
     const keys = [
       ...PIRATE_PARTS.map((part) => PIRATE_PART_KEYS[part]),
       ...PLAYER_COLORS.map((color) => COLOR_KEYS[color]),
       ...BONUS_KINDS.map((kind) => BONUS_KEYS[kind]),
+      ...Object.values(TABLE_GAP_KEYS),
     ];
     for (const key of keys) {
       expect(typeof readKey(en, key)).toBe('string');

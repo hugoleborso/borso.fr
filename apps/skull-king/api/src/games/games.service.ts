@@ -202,6 +202,7 @@ export async function writeEntry(
       hasExpansion: before.hasExpansion,
       playerId: address.playerId,
       changes,
+      seen: input.seen ?? {},
       seenBonuses: input.seenBonuses ?? {},
       roundEntries:
         before.rounds.find((round) => round.number === address.roundNumber)?.entries ?? [],

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { createApp } from '@api/app';
 import { pirateAvatarSchema } from '@domain/pirate-avatar.core';
+import { UNWRITTEN_ENTRY } from '@domain/scoring.core';
 
 const app = createApp();
 
@@ -118,13 +119,18 @@ export async function readGameView(joinCode: string): Promise<GameSnapshot> {
   return await readGameEnvelope(await request('GET', `/api/games/${joinCode}`));
 }
 
+const { bonuses: _counted, ...UNWRITTEN_CELLS } = UNWRITTEN_ENTRY;
+
 export async function writeEntry(
   joinCode: string,
   round: number,
   playerId: string,
-  body: unknown,
+  body: Readonly<Record<string, unknown>>,
 ): Promise<Response> {
-  return await request('PUT', `/api/games/${joinCode}/rounds/${round}/entries/${playerId}`, body);
+  return await request('PUT', `/api/games/${joinCode}/rounds/${round}/entries/${playerId}`, {
+    seen: UNWRITTEN_CELLS,
+    ...body,
+  });
 }
 
 export async function movePhase(joinCode: string, round: number, phase: string): Promise<Response> {

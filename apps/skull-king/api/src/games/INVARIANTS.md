@@ -37,6 +37,18 @@ Held by: `games.controller.test.ts` › refuses the second of two changes of one
 - A card is never written without the count its author saw.
 Held by: `games.controller.test.ts` › refuses a card written without the count its author saw
 
+## Cell seen
+
+- Two phones writing the bid and the tricks of one player at the same instant
+  both land.
+Held by: `games.controller.test.ts` › keeps the bid and the tricks of one player written at the same instant, $first first
+- Of two phones giving one cell two different values at the same instant, the
+  first lands, and the second is refused and its author told.
+Held by: `games.controller.test.ts` › refuses the second of two changes of one cell at the same instant, $first first
+- A bid, tricks, a missed mark or an ability is never written without the value
+  its author saw.
+Held by: `games.controller.test.ts` › refuses a cell written without the value its author saw
+
 ## Revision
 
 - Two phones writing two different cells of one game at once both land.

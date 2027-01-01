@@ -8,10 +8,9 @@ import { sortNewestFirst } from '@site/lib/my-games.core';
 import { useMe, useMyGames } from '@site/lib/queries/account.queries';
 import { useCreateGame } from '@site/lib/queries/game.queries';
 import { readRejectionCode } from '@site/lib/rejection-code.core';
-import { selectCreateErrorKey } from '@site/lib/translation-keys.core';
+import { selectCreateErrorKey, TABLE_GAP_KEYS } from '@site/lib/translation-keys.core';
 import {
   canSeatAnother,
-  canStartGame,
   replacePlayer,
   type RosterPlayer,
   seatAccount,
@@ -19,6 +18,7 @@ import {
   selectAbsentRegulars,
   selectFreeMark,
   selectNewSeatAvatar,
+  selectTableGap,
   selectTypedSeat,
   unseatPlayer,
   withAccountFirst,
@@ -64,6 +64,7 @@ export function HomeScreen() {
   const accountSeat = seatAccount(account, regulars);
   const seated = withAccountFirst(accountSeat, table);
   const absentRegulars = selectAbsentRegulars(regulars, seated);
+  const tableGap = selectTableGap(seated, hasExpansion);
   const canAdd = canSeatAnother(seated, hasExpansion);
   const isNameFieldShown = isNaming && canAdd;
   // eslint-disable-next-line borso/no-default-on-unread-data -- the button of the past games is drawn once there is one, no sentence says there is none
@@ -191,23 +192,31 @@ export function HomeScreen() {
 
       <div className="flex flex-col gap-4 px-4 short:gap-3">
         <ErrorNote code={shownRejection} selectKey={selectCreateErrorKey} />
-        <div className="flex gap-2">
-          <ExpansionSwitch
-            isOn={hasExpansion}
-            onChange={(isOn) => {
-              setHasExpansion(isOn);
-              saveHasExpansion(isOn);
-            }}
-          />
-          <Button
-            variant="primary"
-            disabled={!canStartGame(seated, hasExpansion) || createGame.isPending}
-            onClick={startGame}
-            className="flex-1"
+        <div>
+          <p
+            role="status"
+            className="m-0 text-center text-sm leading-7 text-muted-2 short:text-xs short:leading-5"
           >
-            <Glyph name="play" />
-            {t('home.play')}
-          </Button>
+            {tableGap === null ? null : t(TABLE_GAP_KEYS[tableGap.kind], { limit: tableGap.limit })}
+          </p>
+          <div className="flex gap-2">
+            <ExpansionSwitch
+              isOn={hasExpansion}
+              onChange={(isOn) => {
+                setHasExpansion(isOn);
+                saveHasExpansion(isOn);
+              }}
+            />
+            <Button
+              variant="primary"
+              disabled={tableGap !== null || createGame.isPending}
+              onClick={startGame}
+              className="flex-1"
+            >
+              <Glyph name="play" />
+              {t('home.play')}
+            </Button>
+          </div>
         </div>
 
         <JoinGameForm>

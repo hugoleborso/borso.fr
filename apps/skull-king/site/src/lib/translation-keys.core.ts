@@ -2,6 +2,7 @@ import type { PiratePart } from '@domain/pirate-avatar.core';
 import type { PlayerColor } from '@domain/player-mark.core';
 import type { BonusKind } from '@domain/scoring.core';
 import { DISPLAYED_ERROR_CODES } from './error-codes.core';
+import type { TableGap } from './roster.core';
 
 export const PIRATE_PART_KEYS = {
   skin: 'pirate.parts.skin',
@@ -41,12 +42,20 @@ export const BONUS_KEYS = {
   seaMonsterByDavyJones: 'cards.seaMonsterByDavyJones',
 } as const satisfies Record<BonusKind, string>;
 
+export const TABLE_GAP_KEYS = {
+  tooFew: 'home.fewestPlayers',
+  tooMany: 'home.mostPlayers',
+} as const satisfies Record<TableGap['kind'], string>;
+
 const ERROR_KEYS = {
   'game-not-found': 'errors.game-not-found',
   'player-not-found': 'errors.player-not-found',
   'round-not-played': 'errors.round-not-played',
   'value-out-of-range': 'errors.value-out-of-range',
   'bonus-changed': 'errors.bonus-changed',
+  'bid-changed': 'errors.bid-changed',
+  'tricks-changed': 'errors.tricks-changed',
+  'ability-changed': 'errors.ability-changed',
   'bids-missing': 'errors.bids-missing',
   'tricks-unbalanced': 'errors.tricks-unbalanced',
   'seat-taken': 'errors.seat-taken',

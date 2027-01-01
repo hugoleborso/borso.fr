@@ -1,9 +1,8 @@
 import {
   type BidAdjustment,
-  DEFAULT_BID,
   isBidMade,
-  NO_BONUS,
   selectFinalBid,
+  UNWRITTEN_ENTRY,
 } from '@domain/scoring.core';
 import {
   canCloseRound,
@@ -15,7 +14,7 @@ import {
   tallyTricks,
   type TrickTally,
 } from '@domain/round.core';
-import type { EntryEdit } from './game-edits.core';
+import { type CellEdit, type SeenCellEdit, withSeenCells } from './game-edits.core';
 import { formatSignedPoints } from './game-scores.core';
 import type { GameEntry, GameRound, GameView } from './game-view.core';
 
@@ -40,11 +39,14 @@ export function isAwaitingTricks(entry: GameEntry): boolean {
   return entry.isMissed && entry.tricks === null;
 }
 
-export function selectMadeToggleEdit(entry: GameEntry): EntryEdit {
-  return entry.isMissed ? { isMissed: false, tricks: null } : { isMissed: true };
+export function selectMadeToggleEdit(entry: GameEntry): SeenCellEdit {
+  return withSeenCells(
+    entry,
+    entry.isMissed ? { isMissed: false, tricks: null } : { isMissed: true },
+  );
 }
 
-export function selectTricksCorrection(value: number, finalBid: number | null): EntryEdit {
+export function selectTricksCorrection(value: number, finalBid: number | null): CellEdit {
   return value === finalBid ? { isMissed: false, tricks: null } : { isMissed: true, tricks: value };
 }
 
@@ -112,12 +114,7 @@ export function selectRoundEntries(
     (playerId) =>
       round.entries.find((entry) => entry.playerId === playerId) ?? {
         playerId,
-        bid: DEFAULT_BID,
-        bidAdjustment: 0,
-        rascalBet: 0,
-        isMissed: false,
-        tricks: null,
-        bonuses: NO_BONUS,
+        ...UNWRITTEN_ENTRY,
       },
   );
 }
