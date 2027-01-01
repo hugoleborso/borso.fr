@@ -8,6 +8,7 @@ import type { GameEntry, GameView } from '@site/lib/game-view.core';
 import {
   type PhaseMove,
   useReadLatestEntry,
+  useRoundRefusal,
   useWriteEntry,
   useWriteRound,
 } from '@site/lib/queries/game.queries';
@@ -49,6 +50,7 @@ export function ScoringScreen({
   const writeEntry = useWriteEntry(game.joinCode);
   const writeRound = useWriteRound(game.joinCode);
   const readLatestEntry = useReadLatestEntry(game.joinCode);
+  const refusal = useRoundRefusal(game.joinCode);
 
   const roundNumber = game.currentRound;
   const round = selectRound(game, roundNumber) ?? {
@@ -122,20 +124,14 @@ export function ScoringScreen({
                   writeEntry.mutate({
                     roundNumber,
                     playerId: player.id,
-                    edit: {
-                      bonuses: addBonus(
-                        readLatest(player.id, entry).bonuses,
-                        kind,
-                        game.hasExpansion,
-                      ),
-                    },
+                    edit: addBonus(readLatest(player.id, entry).bonuses, kind, game.hasExpansion),
                   });
                 }}
                 onRemoveBonus={(kind) => {
                   writeEntry.mutate({
                     roundNumber,
                     playerId: player.id,
-                    edit: { bonuses: removeBonus(readLatest(player.id, entry).bonuses, kind) },
+                    edit: removeBonus(readLatest(player.id, entry).bonuses, kind),
                   });
                 }}
                 onAdjustBid={(picked) => {
@@ -166,7 +162,7 @@ export function ScoringScreen({
       </ScrollList>
 
       <footer className="flex flex-col gap-3 border-t border-outline px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-planks short:gap-1 short:pt-1 short:pb-[max(0.25rem,env(safe-area-inset-bottom))]">
-        <ErrorNote code={readRejectionCode(writeEntry.error ?? writeRound.error ?? moveFailure)} />
+        <ErrorNote code={readRejectionCode(refusal.failure ?? moveFailure)} />
         <div className="flex items-center gap-2">
           <TrickTally
             counted={check.counted}

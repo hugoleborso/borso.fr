@@ -10,7 +10,7 @@ import {
 import type { GameView } from '@site/lib/game-view.core';
 import { canClaimSeat, isMySeat } from '@site/lib/my-games.core';
 import { useClaimSeat, useMe } from '@site/lib/queries/account.queries';
-import { useRematch } from '@site/lib/queries/game.queries';
+import { useRematch, useRoundRefusal } from '@site/lib/queries/game.queries';
 import { readRejectionCode } from '@site/lib/rejection-code.core';
 import { hasUnbalancedClosedRound } from '@site/lib/round-results.core';
 import { Button } from '../atoms/Button';
@@ -44,6 +44,7 @@ export function ScoresScreen({ game, moveFailure, onContinue, onRematch }: Score
   const { t } = useTranslation();
   const rematch = useRematch(game.joinCode);
   const claimSeat = useClaimSeat(game.joinCode);
+  const refusal = useRoundRefusal(game.joinCode);
   const accountId = useMe().data?.id ?? null;
   const isClaimable = canClaimSeat(game, accountId);
   const [tab, setTab] = useState<ScoresTab>('ranking');
@@ -110,6 +111,7 @@ export function ScoresScreen({ game, moveFailure, onContinue, onRematch }: Score
             players={game.players}
             rounds={selectScoredRounds(game)}
             onOpenCell={(roundNumber, playerId) => {
+              refusal.forget();
               setOpenCell({ roundNumber, playerId });
             }}
           />
@@ -117,13 +119,18 @@ export function ScoresScreen({ game, moveFailure, onContinue, onRematch }: Score
       )}
 
       <footer className="flex flex-col gap-3 px-4 pt-3 border-t border-outline pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-planks short:gap-2 short:pt-2 short:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <ErrorNote code={readRejectionCode(rematch.error ?? claimSeat.error ?? moveFailure)} />
+        <ErrorNote
+          code={readRejectionCode(
+            refusal.failure ?? rematch.error ?? claimSeat.error ?? moveFailure,
+          )}
+        />
         {isFinished ? (
           <Button
             variant="primary"
             className="w-full"
             disabled={rematch.isPending}
             onClick={() => {
+              refusal.forget();
               rematch.mutate(undefined, {
                 onSuccess: (next) => {
                   onRematch(next.joinCode);

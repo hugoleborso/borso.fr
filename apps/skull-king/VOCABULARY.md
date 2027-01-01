@@ -294,6 +294,17 @@ write answers or fails.
 
 Lives in: `site/src/lib/game-cache.core.ts`
 
+## Round refusal
+
+The last write to a round the API refused this phone, kept until its next tap
+whatever screen it is on. It tells the player that their card was not counted,
+even behind a later tap that was accepted.
+
+Lives in: `site/src/lib/queries/game.queries.ts`
+
+Often confused with **pending edit**. A pending edit has no answer yet; a
+refusal is the answer.
+
 ## Connection
 
 One open WebSocket from one phone watching one game. It carries no command,

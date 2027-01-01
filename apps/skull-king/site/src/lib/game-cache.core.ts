@@ -2,6 +2,7 @@ import { applyGameEdit, type GameEdit } from './game-edits.core';
 import { type GameView, parseBroadcast, parseChangeNotice } from './game-view.core';
 
 export interface PendingEdit {
+  readonly id: symbol;
   readonly edit: GameEdit;
 }
 
@@ -60,7 +61,7 @@ export function dropPendingEdit(
 ): GameCache | undefined {
   return cache === undefined
     ? undefined
-    : { ...cache, pending: cache.pending.filter((candidate) => candidate !== pending) };
+    : { ...cache, pending: cache.pending.filter((candidate) => candidate.id !== pending.id) };
 }
 
 export function selectShownGame(cache: GameCache): GameView {

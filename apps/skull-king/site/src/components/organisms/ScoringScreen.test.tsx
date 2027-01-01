@@ -2,6 +2,7 @@
 import type { GameView } from '@site/lib/game-view.core';
 import {
   getNamed,
+  holdWrites,
   listNamed,
   makeFixtureGame,
   prepareStage,
@@ -51,6 +52,22 @@ describe('ScoringScreen', () => {
       "7 de l'extension capturé, 0, toucher pour ajouter",
       'Second capturé par le Skull King ou une sirène, 0, toucher pour ajouter',
       'Monstre marin capturé par Davy Jones, 0, toucher pour ajouter',
+    ]);
+  });
+
+  it('writes only the card tapped, with the latest count this phone holds', async () => {
+    const network = holdWrites();
+    const loot = 'Butin, 0, toucher pour ajouter';
+    await press(loot);
+    await press('14 noir, 0, toucher pour ajouter');
+    await press(loot);
+    const game = makeFixtureGame('scoring', 9);
+    await network.answerWrite(0, Response.json({ game }));
+    await network.answerWrite(1, Response.json({ game }));
+    expect(network.writes.map((write) => write.body)).toEqual([
+      { bonuses: { loot: 1 }, seenBonuses: { loot: 0 } },
+      { bonuses: { blackFourteen: 1 }, seenBonuses: { blackFourteen: 0 } },
+      { bonuses: { loot: 2 }, seenBonuses: { loot: 1 } },
     ]);
   });
 

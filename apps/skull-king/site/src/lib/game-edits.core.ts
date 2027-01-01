@@ -18,7 +18,8 @@ export interface EntryEdit {
   readonly rascalBet?: RascalBet;
   readonly isMissed?: boolean;
   readonly tricks?: number | null;
-  readonly bonuses?: BonusCounts;
+  readonly bonuses?: Partial<BonusCounts>;
+  readonly seenBonuses?: Partial<BonusCounts>;
 }
 
 export interface PlayerEdit {
@@ -36,7 +37,7 @@ function editEntry(entry: GameEntry, edit: EntryEdit): GameEntry {
     rascalBet: edit.rascalBet ?? entry.rascalBet,
     isMissed: edit.isMissed ?? entry.isMissed,
     tricks: edit.tricks === undefined ? entry.tricks : edit.tricks,
-    bonuses: edit.bonuses ?? entry.bonuses,
+    bonuses: { ...entry.bonuses, ...edit.bonuses },
   };
 }
 
@@ -142,6 +143,10 @@ export type GameEdit =
   | { readonly kind: 'phase'; readonly round: number; readonly phase: RoundPhase }
   | { readonly kind: 'player'; readonly playerId: string; readonly edit: PlayerEdit }
   | { readonly kind: 'seat'; readonly playerId: string; readonly accountId: string };
+
+export function isRoundEdit(change: GameEdit): boolean {
+  return change.kind === 'entry' || change.kind === 'round';
+}
 
 export function applyGameEdit(game: GameView, change: GameEdit): GameView {
   switch (change.kind) {

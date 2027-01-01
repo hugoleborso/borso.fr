@@ -54,6 +54,7 @@ function aGame(
 }
 
 const hugoBids = (bid: number): PendingEdit => ({
+  id: Symbol('bid'),
   edit: { kind: 'entry', roundNumber: 1, playerId: 'hugo', edit: { bid } },
 });
 
@@ -177,6 +178,14 @@ describe('the edits this phone has not heard back about', () => {
     expect(withBoth?.pending).toStrictEqual([first, second]);
     expect(dropPendingEdit(withBoth, first)?.pending).toStrictEqual([second]);
     expect(dropPendingEdit(withBoth, first)?.server).toBe(withBoth?.server);
+  });
+
+  it('drops the edit that settled from a copy of the list, and keeps its equal twin', () => {
+    const first = hugoBids(1);
+    const twin = hugoBids(1);
+    const copied = cacheOf(aGame(1, EARLIER), [{ ...first }, { ...twin }]);
+
+    expect(dropPendingEdit(copied, first)?.pending).toStrictEqual([twin]);
   });
 
   it('drops a refused edit, so the screen goes back to what the server holds', () => {

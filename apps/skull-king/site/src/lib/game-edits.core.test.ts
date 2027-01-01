@@ -8,6 +8,7 @@ import {
   applyPhaseEdit,
   applyPlayerEdit,
   applySeatClaim,
+  isRoundEdit,
   selectNextBidAdjustment,
   stepRascalBet,
 } from './game-edits.core';
@@ -87,11 +88,16 @@ describe('applyEntryEdit', () => {
     expect(applyEntryEdit(missed, 1, 'p1', { bid: 1 }).rounds[0]?.entries[0]?.isMissed).toBe(true);
   });
 
-  it('replaces the bonuses the edit carries', () => {
-    const bonuses = { ...NO_BONUS, loot: 1 };
-    const edited = applyEntryEdit(aGame(), 1, 'p1', { bonuses });
-    expect(edited.rounds[0]?.entries[0]?.bonuses).toEqual(bonuses);
-    expect(edited.rounds[0]?.entries[0]?.bid).toBe(1);
+  it('changes the bonus kind the edit carries and keeps the kind another phone wrote', () => {
+    const game = applyEntryEdit(aGame(), 1, 'p1', { bonuses: { expansionEight: 2, loot: 1 } });
+    const edited = applyEntryEdit(game, 1, 'p1', {
+      bonuses: { loot: 2 },
+      seenBonuses: { loot: 1 },
+    });
+    expect(edited.rounds[0]?.entries[0]).toStrictEqual({
+      ...aGame().rounds[0]?.entries[0],
+      bonuses: { ...NO_BONUS, expansionEight: 2, loot: 2 },
+    });
   });
 
   it('keeps the readAt of the cached view', () => {
@@ -229,6 +235,19 @@ describe('applyEntryEdit with a Rascal bet', () => {
     const edited = applyEntryEdit(aGame(), 1, 'p1', { rascalBet: 20 });
     expect(edited.rounds[0]?.entries[0]?.rascalBet).toBe(20);
     expect(edited.rounds[0]?.entries[0]?.bidAdjustment).toBe(0);
+  });
+});
+
+describe('isRoundEdit', () => {
+  it('holds for what a round stores, and not for a phase, a player or a seat', () => {
+    const changes = [
+      { kind: 'entry', roundNumber: 1, playerId: 'p1', edit: { bid: 2 } },
+      { kind: 'round', roundNumber: 1, edit: { isKrakenPlayed: true } },
+      { kind: 'phase', round: 2, phase: 'scoring' },
+      { kind: 'player', playerId: 'p2', edit: { name: 'Léane' } },
+      { kind: 'seat', playerId: 'p1', accountId: 'me' },
+    ] as const;
+    expect(changes.map(isRoundEdit)).toEqual([true, true, false, false, false]);
   });
 });
 

@@ -3,9 +3,11 @@ import type { RoundPhase } from '@domain/round.core';
 import {
   findNamed,
   getNamed,
+  holdWrites,
   makeFixtureGame,
   prepareStage,
   press,
+  refuseWrite,
 } from '@site/lib/screen-stage.test-utils';
 import { gameKeys } from '@site/lib/queries/game.queries';
 import { useQueryClient } from '@tanstack/react-query';
@@ -146,7 +148,7 @@ describe('RootPage without a network', () => {
     expect(readFailure('footer')).toBeNull();
   });
 
-  it('leaves the failure of a correction in its sheet', async () => {
+  it('keeps the failure of a correction on the scores once its sheet is closed, until the next tap', async () => {
     openGame('scoring', '&view=scores');
     await press('Manches');
     act(() => {
@@ -156,7 +158,21 @@ describe('RootPage without a network', () => {
     expect(readFailure('dialog')).toBe(FAILURE);
     await press('Terminé');
     expect(document.querySelector('dialog')).toBeNull();
+    expect(readFailure('footer')).toBe(FAILURE);
+    await press('Manche 9');
     expect(readFailure('footer')).toBeNull();
+  });
+
+  it('says on the scores that a card tapped just before the round was closed is refused', async () => {
+    openGame('scoring');
+    const network = holdWrites();
+    await press('Butin, 0, toucher pour ajouter');
+    await press('Valider la manche');
+    expect(readFailure('footer')).toBeNull();
+    await network.answerWrite(0, refuseWrite('bonus-changed'));
+    await network.answerWrite(1, Response.json({ game: makeFixtureGame('bidding', 10) }));
+    expect(getNamed('button', 'Manche 10')).not.toBeNull();
+    expect(readFailure('footer')).toBe('Un autre téléphone a changé cette carte.');
   });
 
   it('forgets a refused round move once the game was left for home', async () => {

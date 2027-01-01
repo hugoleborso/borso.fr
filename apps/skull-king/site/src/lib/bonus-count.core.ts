@@ -12,16 +12,20 @@ export function hasBonus(bonuses: BonusCounts, kind: BonusKind): boolean {
   return bonuses[kind] > NO_CARD;
 }
 
-export function addBonus(
-  bonuses: BonusCounts,
-  kind: BonusKind,
-  hasExpansion: boolean,
-): BonusCounts {
-  if (isBonusFull(bonuses, kind, hasExpansion)) return bonuses;
-  return { ...bonuses, [kind]: bonuses[kind] + ONE_CARD };
+export interface BonusEdit {
+  readonly bonuses: Partial<BonusCounts>;
+  readonly seenBonuses: Partial<BonusCounts>;
 }
 
-export function removeBonus(bonuses: BonusCounts, kind: BonusKind): BonusCounts {
-  if (!hasBonus(bonuses, kind)) return bonuses;
-  return { ...bonuses, [kind]: bonuses[kind] - ONE_CARD };
+function changeBonus(seen: BonusCounts, kind: BonusKind, count: number): BonusEdit {
+  return { bonuses: { [kind]: count }, seenBonuses: { [kind]: seen[kind] } };
+}
+
+export function addBonus(seen: BonusCounts, kind: BonusKind, hasExpansion: boolean): BonusEdit {
+  const maximum = selectMaximumBonusCount(kind, hasExpansion);
+  return changeBonus(seen, kind, Math.min(maximum, seen[kind] + ONE_CARD));
+}
+
+export function removeBonus(seen: BonusCounts, kind: BonusKind): BonusEdit {
+  return changeBonus(seen, kind, Math.max(NO_CARD, seen[kind] - ONE_CARD));
 }

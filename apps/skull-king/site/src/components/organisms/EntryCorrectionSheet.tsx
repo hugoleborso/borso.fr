@@ -11,7 +11,12 @@ import {
 import { type EntryEdit, selectNextBidAdjustment, stepRascalBet } from '@site/lib/game-edits.core';
 import { formatPointsOrPending, selectEntry, selectPointsTone } from '@site/lib/game-scores.core';
 import type { GameEntry, GamePlayer, GameRound } from '@site/lib/game-view.core';
-import { useReadLatestEntry, useWriteEntry, useWriteRound } from '@site/lib/queries/game.queries';
+import {
+  useReadLatestEntry,
+  useRoundRefusal,
+  useWriteEntry,
+  useWriteRound,
+} from '@site/lib/queries/game.queries';
 import { readRejectionCode } from '@site/lib/rejection-code.core';
 import { isHarryLocked, isRascalLocked, selectRoundCheck } from '@site/lib/round-results.core';
 import { Button } from '../atoms/Button';
@@ -48,6 +53,7 @@ export function EntryCorrectionSheet({
   const writeEntry = useWriteEntry(joinCode);
   const writeRound = useWriteRound(joinCode);
   const readLatestEntry = useReadLatestEntry(joinCode);
+  const refusal = useRoundRefusal(joinCode);
   const entry = selectEntry(round, player.id);
   if (entry === null) return null;
   const points = scoreEntry(entry, round.cardCount);
@@ -113,10 +119,10 @@ export function EntryCorrectionSheet({
           bonuses={entry.bonuses}
           hasExpansion={hasExpansion}
           onAdd={(kind) => {
-            write({ bonuses: addBonus(readLatest(entry).bonuses, kind, hasExpansion) });
+            write(addBonus(readLatest(entry).bonuses, kind, hasExpansion));
           }}
           onRemove={(kind) => {
-            write({ bonuses: removeBonus(readLatest(entry).bonuses, kind) });
+            write(removeBonus(readLatest(entry).bonuses, kind));
           }}
         />
         <AbilityStrip
@@ -134,7 +140,7 @@ export function EntryCorrectionSheet({
           }}
         />
       </div>
-      <ErrorNote code={readRejectionCode(writeEntry.error ?? writeRound.error)} />
+      <ErrorNote code={readRejectionCode(refusal.failure)} />
       <div className="flex items-center gap-2">
         <TrickTally
           counted={check.counted}

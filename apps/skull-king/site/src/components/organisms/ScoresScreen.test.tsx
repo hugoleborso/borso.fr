@@ -2,10 +2,12 @@
 import {
   findNamed,
   getNamed,
+  holdWrites,
   listNamed,
   makeFixtureGame,
   prepareStage,
   press,
+  refuseWrite,
 } from '@site/lib/screen-stage.test-utils';
 import type { GameView } from '@site/lib/game-view.core';
 import { describe, expect, it, vi } from 'vitest';
@@ -18,6 +20,19 @@ function showScores(game: GameView): void {
     <ScoresScreen game={game} moveFailure={null} onContinue={vi.fn()} onRematch={vi.fn()} />,
     { game },
   );
+}
+
+async function openFirstScore(): Promise<void> {
+  await press('Manches');
+  const cell = document.querySelector<HTMLElement>('[data-score-cell]');
+  if (cell === null) throw new Error('the grid shows no score');
+  await press(cell.getAttribute('aria-label') ?? '');
+}
+
+async function countCorrectedCards(hasExpansion: boolean): Promise<number> {
+  showScores({ ...makeFixtureGame('finished', 10), hasExpansion });
+  await openFirstScore();
+  return listNamed('dialog [aria-label="Bonus"] button').length;
 }
 
 describe('ScoresScreen', () => {
@@ -47,17 +62,24 @@ describe('ScoresScreen', () => {
   });
 
   it('corrects ten bonus cards in a game with the expansion, and six without', async () => {
-    const openCorrection = async (hasExpansion: boolean) => {
-      showScores({ ...makeFixtureGame('finished', 10), hasExpansion });
-      await press('Manches');
-      const cell = document.querySelector<HTMLElement>('[data-score-cell]');
-      if (cell === null) throw new Error('the grid shows no score');
-      await press(cell.getAttribute('aria-label') ?? '');
-      return listNamed('dialog [aria-label="Bonus"] button').length;
-    };
-    expect(await openCorrection(true)).toBe(10);
+    expect(await countCorrectedCards(true)).toBe(10);
     await press('Terminé');
-    expect(await openCorrection(false)).toBe(6);
+    expect(await countCorrectedCards(false)).toBe(6);
+  });
+
+  it('tells of a card refused after its sheet was closed, until the next score is opened', async () => {
+    showScores(makeFixtureGame('finished', 10));
+    await openFirstScore();
+    const network = holdWrites();
+    await press('Butin, 0, toucher pour ajouter');
+    await press('Terminé');
+    await network.answerWrite(0, refuseWrite('bonus-changed'));
+
+    expect(listNamed('footer [role="alert"]')).toEqual([
+      'Un autre téléphone a changé cette carte.',
+    ]);
+    await openFirstScore();
+    expect(listNamed('[role="alert"]')).toEqual([]);
   });
 
   it('crowns the tile of each winner once the game is finished', () => {

@@ -14,7 +14,13 @@ import {
   watchRematch,
 } from '@site/lib/game-address.core';
 import { useGameSocket } from '@site/lib/game-socket.hook';
-import { useConfig, useGame, useMovePhase, type PhaseMove } from '@site/lib/queries/game.queries';
+import {
+  type PhaseMove,
+  useConfig,
+  useGame,
+  useMovePhase,
+  useRoundRefusal,
+} from '@site/lib/queries/game.queries';
 import { isTableStillAt } from '@site/lib/table-place.core';
 import { readRejectionCode } from '@site/lib/rejection-code.core';
 import { Button } from '@site/components/atoms/Button';
@@ -39,9 +45,11 @@ export function RootPage() {
   const config = useConfig();
   const gameQuery = useGame(joinCode);
   const movePhase = useMovePhase(joinCode);
+  const refusal = useRoundRefusal(joinCode);
   useGameSocket(config.data?.websocketUrl ?? null, joinCode);
 
   const show = (code: string, sideView: SideView | null) => {
+    refusal.forget();
     void navigate(buildGameSearch(code, sideView));
   };
 
