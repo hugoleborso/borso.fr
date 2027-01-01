@@ -55,8 +55,9 @@ The workflow returns one outcome, and
 says what the main session does with each.
 
 - `pr-opened`. The pull request is ready for review, and its body carries
-  only the UNVERIFIABLE rows of each validator's last run. A fix round has
-  closed every finding and question before it opens.
+  only the UNVERIFIABLE rows of each validator's last run, and a line when
+  nobody reviewed the last fix. A fix round has closed every finding and
+  question before it opens.
 - `spec-not-ready`. The start agent found the spec phase unfinished.
 - `needs-decision`. An agent returned a question. The main session decides it.
 - `needs-adr`. An implementer met a structural decision with no ADR, never a library, which it picks alone. Its trigger is in `state.json` as `pendingAdr`.

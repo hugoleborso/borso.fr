@@ -54,27 +54,41 @@ const FACTS_AND_SOLUTION = [
 ];
 const TEST = ['T1', 'T2', 'T3', 'T4'];
 
-function grade(ids: readonly string[], broken: readonly string[] = []) {
+const RUN = { command: 'pnpm exec oxlint apps/talos', output: 'Found 0 errors.' };
+
+function grade(
+  ids: readonly string[],
+  broken: readonly string[],
+  failingRuns: readonly (typeof RUN)[],
+) {
   return Object.fromEntries(
-    ids.map((id) => [
-      id,
-      { grade: broken.includes(id) ? 'broken' : 'holds', line: '', ask: `why ${id}?` },
-    ]),
+    ids.map((id) => {
+      const isBroken = broken.includes(id);
+      return [
+        id,
+        {
+          grade: isBroken ? 'broken' : 'holds',
+          line: '',
+          ask: `why ${id}?`,
+          failingRuns: isBroken ? failingRuns : [],
+        },
+      ];
+    }),
   );
 }
 
-const gradeChain = (broken: readonly string[], solutionThatChanges: string) =>
-  Object.fromEntries(
-    Object.entries(grade(CHAIN, broken)).map(([id, one]) => [id, { ...one, solutionThatChanges }]),
-  );
-const review = (...broken: readonly string[]) => ({
-  chain: gradeChain(broken, 'repair the query'),
-  checkpoints: grade(FACTS_AND_SOLUTION, broken),
+const readReview = (broken: readonly string[] = [], failingRuns: readonly (typeof RUN)[] = []) => ({
+  checkpoints: grade([...CHAIN, ...FACTS_AND_SOLUTION], broken, failingRuns),
   whys: [],
   whyUnderTheRoot: '',
   notes: [],
 });
-const verdict = (...broken: readonly string[]) => ({ checkpoints: grade(TEST, broken) });
+const review = (...broken: readonly string[]) => readReview(broken);
+const reviewWithARun = (...broken: readonly string[]) => readReview(broken, [RUN]);
+const verdict = (...broken: readonly string[]) => ({ checkpoints: grade(TEST, broken, [RUN]) });
+const verdictWithoutARun = (...broken: readonly string[]) => ({
+  checkpoints: grade(TEST, broken, []),
+});
 
 const built = (sha: string, ...disagreements: readonly string[]) => ({
   status: 'done',
@@ -136,8 +150,8 @@ describe('the kaizen workflow', () => {
       outcome: 'ready-for-the-operator',
       sha: 'def',
       pieces: [
-        { piece: '/work/bar/kaizen.json', sha: 'abc', disagreements: [] },
-        { piece: '/work/list/kaizen.json', sha: 'def', disagreements: [] },
+        { piece: '/work/bar/kaizen.json', sha: 'abc', disagreements: [], remarks: [] },
+        { piece: '/work/list/kaizen.json', sha: 'def', disagreements: [], remarks: [] },
       ],
       stuck: [],
     });
@@ -177,7 +191,7 @@ describe('the kaizen workflow', () => {
     expect(labels.filter((label) => label === 'Challenge bar')).toHaveLength(1);
     expect(readPrompt('Implement bar 1')).toContain('why C2?');
     expect(readPrompt('Implement bar 1')).toContain('why F1?');
-    expect(readPrompt('Implement bar 1')).not.toContain('why S1?');
+    expect(readPrompt('Implement bar 1')).toContain('why S1?');
     expect(readPrompt('Test bar 1')).toContain('why C2?');
     expect(outcome).toMatchObject({
       pieces: [{ disagreements: ['C2: the log says otherwise'] }, { disagreements: [] }],
@@ -193,7 +207,7 @@ describe('the kaizen workflow', () => {
   it('challenges a corrected chain again, on the commit its author built', async () => {
     const { labels, readPrompt, outcome } = await replay({
       'Challenge bar': review('C2'),
-      'Challenge bar again 1': review('C6'),
+      'Challenge bar again 1': reviewWithARun('C6'),
       'Implement bar 2': built('dug'),
     });
     expect(readPrompt('Challenge bar again 1')).toContain('reset --hard abc');
@@ -206,7 +220,7 @@ describe('the kaizen workflow', () => {
   it('repairs a solution that does not treat the corrected chain', async () => {
     const { readPrompt } = await replay({
       'Challenge bar': review('C2'),
-      'Challenge bar again 1': review('S4'),
+      'Challenge bar again 1': reviewWithARun('S4'),
     });
     expect(readPrompt('Implement bar 2')).toContain('why S4?');
   });
@@ -214,8 +228,8 @@ describe('the kaizen workflow', () => {
   it('leaves out a solution whose chain is refused again after its repair', async () => {
     const { outcome } = await replay({
       'Challenge bar': review('C2'),
-      'Challenge bar again 1': review('C2'),
-      'Challenge bar again 2': review('C2'),
+      'Challenge bar again 1': reviewWithARun('C2'),
+      'Challenge bar again 2': reviewWithARun('C2'),
     });
     expect(outcome).toMatchObject({
       stuck: [
@@ -237,12 +251,34 @@ describe('the kaizen workflow', () => {
     expect(phaseOf('Challenge bar again 1')).toBe('Challenge');
   });
 
-  it('takes a chain whose deeper cause leaves the solution as it is for a fact', async () => {
-    const { readPrompt } = await replay({
-      'Challenge bar': { ...review(), chain: gradeChain(['C5'], '') },
+  it('builds nothing again on a remark that shows no failing run, and returns it', async () => {
+    const { labels, outcome } = await replay({
+      'Challenge bar': review('C2'),
+      'Challenge bar again 1': review('C6'),
+      'Test bar 1': verdictWithoutARun('T1'),
     });
-    expect(readPrompt('Implement bar 1')).toContain('why C5?');
-    expect(readPrompt('Test bar 1')).not.toContain('why C5?');
+    expect(labels).not.toContain('Implement bar 2');
+    expect(outcome).toMatchObject({
+      pieces: [{ remarks: [{ checkpoint: 'T1' }, { checkpoint: 'C6' }] }, { remarks: [] }],
+      stuck: [],
+    });
+  });
+
+  it('hands the remarks to a repair that a failing run asks for', async () => {
+    const { readPrompt } = await replay({
+      'Challenge bar': review('C2'),
+      'Challenge bar again 1': review('C6'),
+      'Test bar 1': verdict('T2'),
+    });
+    expect(readPrompt('Implement bar 2')).toContain(RUN.command);
+    expect(readPrompt('Implement bar 2')).toContain('why C6?');
+  });
+
+  it('returns a checkpoint its tester did not judge', async () => {
+    const { checkpoints } = verdict();
+    const T1 = { grade: 'not-judged', line: 'no phone here', ask: '', failingRuns: [] };
+    const { outcome } = await replay({ 'Test bar 1': { checkpoints: { ...checkpoints, T1 } } });
+    expect(outcome).toMatchObject({ pieces: [{ remarks: [{ checkpoint: 'T1' }] }, {}] });
   });
 
   it('starts from the pieces an earlier run wrote, and builds the one already challenged', async () => {

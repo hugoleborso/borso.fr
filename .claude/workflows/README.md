@@ -19,8 +19,11 @@ and another tests.
 challenge grades.
 
 - The challenger answers every checkpoint, because the schema requires each
-  number. A broken causal chain hides what it says of the solution, and a
-  wrong fact goes with the piece to be put right.
+  number. All of it goes to the one who builds, the causal chain first.
+- A judge holds a piece back only by `failingRuns`, the commands it ran with
+  what they printed. Its other remarks come out in `remarks`, beside the piece.
+  `scripts/workflow-judges.test.ts` replays every workflow of this folder with
+  judges that only remark, and refuses one that then ends otherwise.
 - One challenge and one correction. What the author still refuses to change is a
   disagreement, which the page shows the operator.
 - A chain with a broken point is challenged again once corrected, while its
@@ -28,8 +31,8 @@ challenge grades.
 - Each check runs in one place. The builder runs the tests, types and lint of the
   files it changes, the tester replays the defect, and CI runs mutation and the
   whole suites. A surviving mutant comes back from CI, later than it did before.
-- One repair after the tester or the second challenge refuses. A solution
-  refused twice leaves no commit.
+- One repair after a failing run of the tester or of the second challenge. A
+  solution refused twice leaves no commit.
 - An analyst who finds two causes keeps one and hands the other frictions to a
   new analyst.
 - `isBuiltApart` builds all the groups at once from the branch, when each gets its
@@ -59,11 +62,14 @@ challenge grades.
   `visual-validator`. Each runs in its own worktree and writes its report
   there. Its brief is the template of its skill, which the script
   names and does not copy.
-- A validator runs twice at most. A FAIL or a finding on the first run starts
-  one fix round and the second run. A FAIL on the second run exits with
-  `needs-main-session`, and a finding on it gets one last fix round. So the pull
-  request body carries no finding and no question, only the UNVERIFIABLE rows
-  of each validator's last run.
+- A validator runs twice at most. A FAIL on the first run starts one fix round
+  and the second run. A FAIL on the second run exits with `needs-main-session`
+  when its rows show a failing run. A finding gets a fix and no second run. The
+  code changed since the last technical review is reviewed once more before the
+  pull request, and a finding of that review gets a fix nobody reviews.
+- The pull request body carries no finding and no question. It holds the
+  UNVERIFIABLE rows of each validator's last run, and says when nobody reviewed
+  the last fix.
 - The agent that opens the pull request writes no run record, because the
   create call is refused over an uncommitted file. It publishes the screenshots
   a FAIL row cites first, which a recorder in a worktree is refused.

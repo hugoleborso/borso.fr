@@ -63,6 +63,12 @@ const WORK = record({
   blockedBy: TEXT,
   disagreements: { ...LINES, description: 'each remark kept unanswered, and why' },
 });
+const RUNS = {
+  type: 'array',
+  items: record({ command: TEXT, output: TEXT }),
+  description:
+    'when broken, each command you ran on the commit you judge, with what it printed, that shows the defect still there or something that worked now broken. Empty when you ran none: the remark then goes with the piece, which goes on',
+};
 const grades = (ids) =>
   record(
     Object.fromEntries(
@@ -72,6 +78,7 @@ const grades = (ids) =>
           grade: { type: 'string', enum: ['holds', 'broken', 'not-judged'] },
           line: { type: 'string', description: 'the line of the piece that holds or breaks it' },
           ask: { type: 'string', description: 'when broken, the question its author must answer' },
+          failingRuns: RUNS,
         }),
       ]),
     ),
@@ -82,50 +89,27 @@ const WHY = record({
   otherCause: { type: 'string', description: 'what else could have made the upper point happen' },
   ruledOutBy: { type: 'string', description: 'what you read or ran, empty when nothing does' },
 });
-const chainGrades = record(
-  Object.fromEntries(
-    CHAIN.map((id) => [
-      id,
-      record({
-        grade: { type: 'string', enum: ['holds', 'broken'] },
-        line: { type: 'string', description: 'the line of the piece that holds or breaks it' },
-        ask: { type: 'string', description: 'when broken, the question its author must answer' },
-        solutionThatChanges: {
-          type: 'string',
-          description:
-            'when broken, what must be repaired or made impossible instead of what the piece proposes, and empty when the solution stays the same',
-        },
-      }),
-    ]),
-  ),
-);
 const REVIEW = record({
   whys: { type: 'array', items: WHY },
   whyUnderTheRoot: TEXT,
-  chain: chainGrades,
-  checkpoints: grades([...FACTS, ...SOLUTION]),
+  checkpoints: grades([...CHAIN, ...FACTS, ...SOLUTION]),
   notes: LINES,
 });
 
-function listBroken(checkpoints, ids) {
-  return ids
-    .filter((id) => checkpoints[id].grade !== 'holds')
-    .map((id) => ({ checkpoint: id, line: checkpoints[id].line, ask: checkpoints[id].ask }));
+const NOT_BROKEN = { review: ['holds', 'not-judged'], test: ['holds'] };
+
+function listBroken({ checkpoints }, station) {
+  return Object.entries(checkpoints)
+    .filter(([, { grade }]) => !NOT_BROKEN[station].includes(grade))
+    .map(([checkpoint, { line, ask: question, failingRuns }]) => ({
+      checkpoint,
+      line,
+      ask: question,
+      failingRuns,
+    }));
 }
 
-function listRefused({ chain, checkpoints }) {
-  const broken = listBroken(chain, CHAIN).filter(
-    ({ checkpoint }) => chain[checkpoint].solutionThatChanges.trim() !== '',
-  );
-  return broken.length > 0 ? broken : listBroken(checkpoints, SOLUTION);
-}
-
-const listToPutRight = ({ chain, checkpoints }) => [
-  ...listBroken(checkpoints, FACTS),
-  ...listBroken(chain, CHAIN).filter(
-    ({ checkpoint }) => chain[checkpoint].solutionThatChanges.trim() === '',
-  ),
-];
+const isShownByARun = ({ failingRuns }) => failingRuns.length > 0;
 
 const words = operatorWords.map((said) => `- « ${said} »`).join('\n') || '- nothing yet';
 const COMMON = `What the operator said, his words win over everything else:
@@ -214,7 +198,7 @@ const DIED = 'no answer';
 function challenge(subject, commit, label) {
   return ask(
     `${describe(subject, commit)}${ONLY_WORK_DIR} ${GIVE_BACK}\n\nYou did not write ${subject.piece}. Read it with its pictures and its diffs, and grade each checkpoint of *Causal chain*, *Facts* and *Correction and eradication*.
-Your work is the causal chain. Fill \`whys\` with every pair of points: ask « pourquoi ? » from the upper one, look in the code and the history for another cause that would explain it as well, and say what rules it out. Then ask why once more under the root, and write what you found in \`whyUnderTheRoot\`. A cause you found refuses the piece only when it asks for another solution: write that solution in \`solutionThatChanges\`. When the solution stays the same, leave it empty, and the point is put right on the way. When you grade a chain that no solution hangs on as broken, you send its author back into the archives for nothing. A detail of a figure, a time or a source is a fact: correct it, and spend no round on it. When a cause you found asks for another solution, grade the S ones not-judged. Otherwise judge the solutions as an experienced tech lead: look yourself for a better countermeasure, and check that the one chosen removes the root that was found.
+Your work is the causal chain. Fill \`whys\` with every pair of points: ask « pourquoi ? » from the upper one, look in the code and the history for another cause that would explain it as well, and say what rules it out. Then ask why once more under the root, and write what you found in \`whyUnderTheRoot\`. No grade stops the piece: each broken point goes to the one who builds. So look for the cause that asks for another solution, and write that solution in its \`ask\`. A detail of a figure, a time or a source is a fact: correct it. When a cause you found asks for another solution, grade the S ones not-judged. Once the solution is built, a cause it misses shows by a run: plant the defect that cause predicts on this commit, and give the command with what it printed in \`failingRuns\`. Otherwise judge the solutions as an experienced tech lead: look yourself for a better countermeasure, and check that the one chosen removes the root that was found.
 It answers these frictions: ${subject.frictions.join(', ')}. Write your review in ${workDir}/${subject.slug}, as review-<the first number not taken>.md.`,
     {
       label,
@@ -231,7 +215,7 @@ async function analyse(opened) {
   const about = () => `${describe(subject, branch)}${ONLY_WORK_DIR} ${GIVE_BACK}\n\n`;
   let studies = [];
   const settle = async (result) => [
-    { subject, refused: [], facts: [], ...result },
+    { subject, refused: [], ...result },
     ...(await Promise.all(studies)).flat(),
   ];
   if (!subject.isWritten) {
@@ -258,23 +242,22 @@ When some of these frictions turn out to have another cause, analyse one cause a
   }
   const review = await challenge(subject, branch, `Challenge ${subject.slug}`);
   if (review === null) return settle({ reason: DIED });
-  const refused = listRefused(review);
+  const refused = listBroken(review, 'review');
   log(`${subject.slug}: ${refused.map((one) => one.checkpoint).join(' ') || 'accepted'}`);
-  return settle({ refused, facts: listToPutRight(review) });
+  return settle({ refused });
 }
 
-async function build({ subject, refused, facts }, head) {
+async function build({ subject, refused }, head) {
   let start = head;
-  const wasChainRefused = [...refused, ...facts].some(({ checkpoint }) =>
-    CHAIN.includes(checkpoint),
-  );
+  const wasChainRefused = refused.some(({ checkpoint }) => CHAIN.includes(checkpoint));
+  let judged = [];
   let broken = [];
   let disagreements = [];
   for (let round = 1; round <= BUILDS; round += 1) {
     const brief =
       round > 1
-        ? `What stands on this commit was refused. Repair the cause of each point:\n${show(broken)}`
-        : `Its challenger refused these checkpoints. Go and see again, then correct the piece, once:\n${show(refused)}\nPut these facts right in it too:\n${show(facts)}${wasChainRefused ? '\nAnother agent challenges your causal chain again once you are done.' : ''}\nWhen you went to see and still disagree, keep your version and write the remark and your answer in \`disagreements\`, in what you return and in the piece: the operator settles it on the page. Then implement its solution, correction and eradication, from the diff of its prototype.`;
+        ? `What stands on this commit was refused. Run the commands of each point that carries some, then repair its cause. Put the others right on the way:\n${show(judged)}`
+        : `Its challenger refused these checkpoints. Go and see again, then correct the piece, once:\n${show(refused)}${wasChainRefused ? '\nAnother agent challenges your causal chain again once you are done.' : ''}\nWhen you went to see and still disagree, keep your version and write the remark and your answer in \`disagreements\`, in what you return and in the piece: the operator settles it on the page. Then implement its solution, correction and eradication, from the diff of its prototype.`;
     const isBuiltEarlier = round === 1 && subject.builtSha !== undefined;
     const built = isBuiltEarlier
       ? { sha: subject.builtSha, disagreements: [] }
@@ -297,6 +280,7 @@ ${EACH_CHECK_ONCE} Yours are the tests of the files you change, their types and 
     const [verdict, secondReview] = await Promise.all([
       ask(
         `${COMMON}\n${startFrom(start)} Commit nothing. ${GIVE_BACK}\n\nYou built none of this. Test and challenge the solution of ${subject.piece} on commit ${start}, against the checkpoints of *Test*. Replay its gestures on the version its chain shows failing and on ${start}, plant the defect again in another file and in another application, and look for the way through it. ${EACH_CHECK_ONCE} Yours is the replay, so trust the tests its author ran. What the challenge refused before the code was written:\n${show(refused)}
+A checkpoint sends the code back only by a command you ran on ${start}, in \`failingRuns\`. A missing picture or a wrong word is yours to put right in the piece. What you find broken without a run is read beside it on the page.
 Put the pictures and the final diffs beside the piece, name them in it, and check it with \`pnpm exec tsx scripts/kaizen/kaizen-page.ts check ${subject.piece}\`.`,
         {
           label: `Test ${subject.slug} ${round}`,
@@ -310,14 +294,15 @@ Put the pictures and the final diffs beside the piece, name them in it, and chec
         : undefined,
     ]);
     if (verdict === null || secondReview === null) return { reason: DIED, broken, disagreements };
-    broken = [
-      ...listBroken(verdict.checkpoints, TEST),
-      ...(secondReview ? listRefused(secondReview) : []),
+    judged = [
+      ...listBroken(verdict, 'test'),
+      ...(secondReview ? listBroken(secondReview, 'review') : []),
     ];
+    broken = judged.filter(isShownByARun);
     log(
       `${subject.slug}, test ${round}: ${broken.map((one) => one.checkpoint).join(' ') || start}`,
     );
-    if (broken.length === 0) return { sha: start, disagreements };
+    if (broken.length === 0) return { sha: start, disagreements, remarks: judged };
   }
   return { reason: 'refused twice', broken, disagreements };
 }
@@ -338,8 +323,9 @@ async function buildFrom(study, head) {
     log(`${subject.slug} set aside: ${result.reason}`);
     return head;
   }
-  ready.push({ piece: subject.piece, sha: result.sha, disagreements: result.disagreements });
-  return result.sha;
+  const { sha, disagreements, remarks } = result;
+  ready.push({ piece: subject.piece, sha, disagreements, remarks });
+  return sha;
 }
 
 function buildInTurn(study) {

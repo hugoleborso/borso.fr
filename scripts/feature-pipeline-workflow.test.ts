@@ -55,8 +55,7 @@ async function loadWorkflow(): Promise<WorkflowModule> {
 const workflow = await loadWorkflow();
 
 const START = {
-  ready: true,
-  reason: '',
+  failingRuns: [],
   branch: 'claude/topic',
   headSha: 'h0',
   checkout: '/repository',
@@ -84,6 +83,7 @@ function fail(report: string, extra: Readonly<Record<string, unknown>> = {}): An
     report,
     disclosures: [],
     findings: [],
+    failingRuns: [{ command: 'A01: POST /api/members', output: '500 instead of 201' }],
     ...extra,
   };
 }
@@ -116,6 +116,7 @@ function answerByDefault(label: string, count: number): Answer {
       report: `${label}.md`,
       disclosures: [],
       findings: [],
+      failingRuns: [],
     });
   }
   if (label.startsWith('open-pr')) {
@@ -234,15 +235,15 @@ describe('the feature-pipeline workflow script', () => {
     );
   });
 
-  it('runs a fix round and a second run on a PASS that leaves a finding, and keeps it out of the body', async () => {
+  it('fixes the finding of a PASS before the next validation, and has the fix reviewed once', async () => {
     const run = await replay(SPEC, {
-      start: { ...START, isUiInScope: false },
       'technical-validation-01-record': finish({
         sha: 'reviewed',
         verdict: 'PASS',
         report: 'round-1.md',
         disclosures: ['row 9 unverifiable in round 1'],
         findings: ['B03 a type written twice'],
+        failingRuns: [],
       }),
     });
 
@@ -250,9 +251,13 @@ describe('the feature-pipeline workflow script', () => {
       'technical-validation-01-record',
       'implementation-04',
       'integrate-02',
+      'visual-validation-01-setup',
+      'visual-validation-01',
+      'visual-validation-01-record',
+      'integrate-03',
       'technical-validation-02',
       'technical-validation-02-record',
-      'integrate-03',
+      'integrate-04',
       'open-pr-01',
     ]);
     expect(find(run, 'implementation-04').prompt).toContain('each question of the report');
@@ -458,23 +463,57 @@ describe('the feature-pipeline workflow script', () => {
     expect(untouched.labels).not.toContain('technical-validation-02');
   });
 
-  it('hands the run to the main session when the review of the last changes fails, or never ends', async () => {
-    const visual = { 'visual-validation-01-record': fail('visual-1.md') };
-    const finding = finish({ verdict: 'PASS', report: 'r.md', findings: ['B01'], sha: 's' });
-    const failed = await replay(SPEC, {
-      ...visual,
+  it('hands the run to the main session when the review of the last changes fails', async () => {
+    const run = await replay(SPEC, {
+      'visual-validation-01-record': fail('visual-1.md'),
       'technical-validation-02-record': fail('last.md'),
     });
-    const endless = await replay(SPEC, {
-      ...visual,
+
+    expect(run.outcome).toMatchObject({ outcome: 'needs-main-session', report: 'last.md' });
+  });
+
+  it('opens the pull request after a last review that only leaves a finding, and says who read its fix', async () => {
+    const finding = finish({
+      verdict: 'PASS',
+      report: 'last.md',
+      disclosures: [],
+      findings: ['B01'],
+      failingRuns: [],
+      sha: 's',
+    });
+    const run = await replay(SPEC, {
+      'visual-validation-01-record': fail('visual-1.md'),
       'technical-validation-02-record': finding,
-      'technical-validation-03-record': finding,
     });
 
-    expect(failed.outcome).toMatchObject({ outcome: 'needs-main-session', report: 'last.md' });
-    expect(endless.outcome).toMatchObject({ outcome: 'needs-main-session', report: 'r.md' });
-    expect(endless.labels).not.toContain('technical-validation-04');
-    expect(endless.labels).not.toContain('open-pr-01');
+    expect(run.outcome).toMatchObject({ outcome: 'pr-opened' });
+    expect(run.labels).not.toContain('technical-validation-03');
+    expect(find(run, 'open-pr-01').prompt).toContain(
+      '- last.md: no reviewer read the fix of its last non-blocking findings',
+    );
+  });
+
+  it('never stops on a FAIL that shows no failing run', async () => {
+    const remark = { failingRuns: [] };
+    const run = await replay(SPEC, {
+      'technical-validation-01-record': fail('round-1.md', remark),
+      'technical-validation-02-record': fail('round-2.md', remark),
+    });
+
+    expect(run.outcome).toMatchObject({ outcome: 'pr-opened' });
+    expect(find(run, 'implementation-05').prompt).toContain('Previous report: round-2.md');
+  });
+
+  it('still reviews the fix of a finding when the run resumes before that review', async () => {
+    const run = await replay(SPEC, {
+      start: {
+        ...START,
+        stage: 'visual',
+        technical: { runs: 1, verdict: 'PASS', report: 'round-1.md', findings: [], fixed: true },
+      },
+    });
+
+    expect(run.labels).toContain('technical-validation-01');
   });
 
   it.each([
@@ -577,7 +616,7 @@ describe('the feature-pipeline workflow script', () => {
     [
       'a spec that is not ready',
       SPEC,
-      { start: { ...START, ready: false, reason: 'a perspective is open' } },
+      { start: { ...START, failingRuns: [{ command: 'grep', output: 'a perspective is open' }] } },
       1,
     ],
   ])('refuses to start when it gets %s', async (_shape, args, answers, dispatched) => {

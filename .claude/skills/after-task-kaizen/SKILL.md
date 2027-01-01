@@ -38,12 +38,12 @@ A decision after the go is a row, caused in the spec. A cause in a log is a hypo
 
 Each row becomes a friction, `{ id, what, source }`: what was seen and where, never its cause. Run the saved workflow `kaizen` on all at once, with the operator's words in `operatorWords`. It analyses each group to its root, builds and tests the solutions, and challenges each station against [`stations.md`](../dantotsu/stations.md).
 
-It ends in two ways:
+It ends as:
 
-- `ready-for-the-operator`, with the last commit, one `kaizen.json` and commit per group, and the groups set aside in `stuck`. Bring it onto the branch with `git merge --ff-only`.
+- `ready-for-the-operator`, with the last commit, one `kaizen.json` and commit per group, and the groups set aside in `stuck`. Bring it onto the branch with `git merge --ff-only`. Correct its `remarks` in the piece, or answer them in `disagreements`.
 - `stopped`, when no group is left or an agent gave no answer. Run it again with `resumeFromRunId`. When the script changed since, pass the `groups` of its journal instead, with `isWritten` and `refused`. Pass one group at a time when he watches the tokens.
 
-A group is set aside when its tester or second challenge refuses it twice. Then rename the session « [Bloqué] <reason> », and tell him which checkpoint broke. Log it as friction.
+On a group set aside, rename the session « [Bloqué] <reason> », and tell him which checkpoint broke. Log it as friction.
 
 A solution as large as a feature goes through `/route`, for every application.
 

@@ -70,6 +70,14 @@ function verdictSchema(properties, required) {
 }
 
 const LINES = { type: 'array', items: { type: 'string' } };
+const RUNS = {
+  type: 'array',
+  items: {
+    type: 'object',
+    properties: { command: { type: 'string' }, output: { type: 'string' } },
+    required: ['command', 'output'],
+  },
+};
 const REVIEW_STATE = {
   runs: { type: 'integer' },
   verdict: { type: 'string' },
@@ -77,13 +85,13 @@ const REVIEW_STATE = {
   fixed: { type: 'boolean' },
   disclosures: LINES,
   findings: LINES,
+  failingRuns: RUNS,
 };
 
 const START_SCHEMA = {
   type: 'object',
   properties: {
-    ready: { type: 'boolean' },
-    reason: { type: 'string' },
+    failingRuns: RUNS,
     branch: { type: 'string' },
     headSha: { type: 'string' },
     checkout: { type: 'string' },
@@ -106,8 +114,7 @@ const START_SCHEMA = {
     hasDesignBundle: { type: 'boolean' },
   },
   required: [
-    'ready',
-    'reason',
+    'failingRuns',
     'branch',
     'headSha',
     'checkout',
@@ -149,8 +156,9 @@ const REVIEW_SCHEMA = verdictSchema(
     report: { type: 'string' },
     disclosures: LINES,
     findings: LINES,
+    failingRuns: RUNS,
   },
-  ['sha', 'verdict', 'report', 'disclosures', 'findings'],
+  ['sha', 'verdict', 'report', 'disclosures', 'findings', 'failingRuns'],
 );
 const SHIP_SCHEMA = verdictSchema({ url: { type: 'string' } }, ['url']);
 
@@ -163,7 +171,6 @@ const NO_VERDICT = {
 const ADR_TRIGGER = 'adr-trigger';
 const STAGES = ['plan', 'implement', 'technical', 'visual', 'ship'];
 const TWO_RUNS = 2;
-const MOST_TECHNICAL_RUNS = 4;
 
 function exitFor(verdict, whenBlocked) {
   const next = verdict.next || {};
@@ -190,7 +197,7 @@ const start = await agent(
   [
     `Read the state of the feature pipeline for ${specPath}. Write nothing and change no file.`,
     '',
-    'Check, and answer ready: false with the first failure as reason:',
+    'Check each of these, and return in failingRuns the command that shows the first failure and what it printed. An empty failingRuns says the spec is ready:',
     `- ${specPath} exists, every perspective checkbox is ticked, and it carries no "> ⚠️ Missing" flag;`,
     '- its Needs from the operator section has a proof on every row, or says there is none, its Success table holds a query, a baseline, a threshold and a delay, and its Go section holds a dated answer;',
     '- every ADR its Architectural choices section names exists under docs/adr/;',
@@ -208,13 +215,19 @@ const start = await agent(
 );
 if (!start)
   return { outcome: 'needs-main-session', report: '', summary: 'the start agent returned nothing' };
-if (!start.ready) return { outcome: 'spec-not-ready', reason: start.reason };
+if (start.failingRuns.length > 0) {
+  return { outcome: 'spec-not-ready', reason: start.failingRuns[0].output };
+}
 
 const runDir = start.runDir;
 const counts = { ...start.counts };
 const reviews = { technical: start.technical || {}, visual: start.visual || {} };
 const firstStage = STAGES.indexOf(start.stage);
-const work = { head: start.headSha, slices: start.slices, isReviewed: !reviews.visual.fixed };
+const work = {
+  head: start.headSha,
+  slices: start.slices,
+  isReviewed: !reviews.technical.fixed && !reviews.visual.fixed,
+};
 
 function labelFor(skill) {
   counts[skill] = (counts[skill] || 0) + 1;
@@ -450,7 +463,7 @@ async function review(kind, run, previousReport) {
       '',
       `Where it is: ${found}`,
       "Copy each file `git status --porcelain -- docs/kaizen` prints in the validator's worktree to the same path in yours, and commit it with the report. It holds the friction the validator logged, and the worktree is thrown away.",
-      `Return verdict (PASS, PASS_EXCEPT_UNVERIFIABLE or FAIL), report (its repository path), disclosures (each UNVERIFIABLE row) and findings (each non-blocking finding, and each defect or question its Notes hold), each as one line with its row number, its text and the report path. When no report exists, return verdict FAIL, status failed and next.kind escalate with reason "validator-crash".`,
+      `Return verdict (PASS, PASS_EXCEPT_UNVERIFIABLE or FAIL), report (its repository path), disclosures (each UNVERIFIABLE row) and findings (each non-blocking finding, and each defect or question its Notes hold), each as one line with its row number, its text and the report path. Return in failingRuns what each blocking FAIL row shows: as command its row number with the command, the gesture, the request or the file:line to open, and as output the wrong result it gives. A FAIL row that shows none is a finding. When no report exists, return verdict FAIL, status failed and next.kind escalate with reason "validator-crash".`,
       `Map the verdict to status and next with the table "Verdict émis" of .claude/skills/technical-validation/SKILL.md.`,
       '',
       record(label, skill, {
@@ -461,12 +474,11 @@ async function review(kind, run, previousReport) {
           fixed: false,
           disclosures: '<the disclosures you return>',
           findings: '<the findings you return>',
+          failingRuns: '<the failingRuns you return>',
         },
         stage: `<${nextStage} when the verdict is not FAIL, else ${kind}>`,
       }),
-      ...(isLastRun
-        ? []
-        : ['A FAIL or a finding here starts one fix round and one more run, the last.']),
+      ...(isLastRun ? [] : ['A FAIL here starts one fix round and one more run, the last.']),
     ].join('\n'),
     {
       label: `${label}-record`,
@@ -475,9 +487,25 @@ async function review(kind, run, previousReport) {
       effort: 'low',
       isolation: 'worktree',
     },
-  )) || { ...NO_VERDICT, verdict: 'FAIL', report: '', disclosures: [], findings: [] };
+  )) || {
+    ...NO_VERDICT,
+    verdict: 'FAIL',
+    report: '',
+    disclosures: [],
+    findings: [],
+    failingRuns: [],
+  };
   if (closed.sha) work.head = closed.sha;
   return closed;
+}
+
+const isForTheMainSession = ({ next }) => ['escalate', 'replan'].includes(next?.kind);
+
+function isHeldBack(reviewed) {
+  return (
+    reviewed.verdict === 'FAIL' &&
+    (isForTheMainSession(reviewed) || reviewed.failingRuns?.length !== 0)
+  );
 }
 
 function hasOpenWork(reviewed) {
@@ -501,7 +529,7 @@ async function validate(kind) {
   let last = reviews[kind];
   let runs = last.runs || 0;
   while (runs < TWO_RUNS) {
-    if (runs === 1 && !hasOpenWork(last)) break;
+    if (runs === 1 && last.verdict !== 'FAIL') break;
     if (runs === 1 && !last.fixed) {
       const fixExit = await fix(kind, last, { fixed: true });
       if (fixExit) return leave(fixExit, phaseTitle);
@@ -510,8 +538,7 @@ async function validate(kind) {
     last = await review(kind, runs, runs === 1 ? '' : last.report);
     log(`${kind} validation, run ${runs}: ${last.verdict || last.status}, ${last.summary}`);
     if (!last.verdict) return exitFor(last, 'needs-main-session');
-    const next = last.next || {};
-    if (last.verdict === 'FAIL' && (next.kind === 'escalate' || next.kind === 'replan')) break;
+    if (last.verdict === 'FAIL' && isForTheMainSession(last)) break;
   }
   return conclude(kind, last);
 }
@@ -519,14 +546,14 @@ async function validate(kind) {
 async function conclude(kind, last) {
   const { phaseTitle } = VALIDATIONS[kind];
   reviews[kind] = last;
-  if (last.verdict === 'FAIL') {
+  if (isHeldBack(last)) {
     return leave(
       { outcome: 'needs-main-session', report: last.report, summary: last.summary },
       phaseTitle,
     );
   }
   if (!hasOpenWork(last)) return null;
-  const closeExit = await fix(kind, last, { findings: [] });
+  const closeExit = await fix(kind, last, { findings: [], fixed: true });
   return closeExit && leave(closeExit, phaseTitle);
 }
 
@@ -540,12 +567,8 @@ if (start.isUiInScope && firstStage <= STAGES.indexOf('visual')) {
   if (exit) return exit;
 }
 
-for (let run = TWO_RUNS + 1; !work.isReviewed; run += 1) {
-  if (run > MOST_TECHNICAL_RUNS) {
-    const summary = 'each review of the last changes left more to fix';
-    return { outcome: 'needs-main-session', report: reviews.technical.report, summary };
-  }
-  const last = await review('technical', run, reviews.technical.report);
+if (!work.isReviewed) {
+  const last = await review('technical', TWO_RUNS + 1, reviews.technical.report);
   if (!last.verdict) return exitFor(last, 'needs-main-session');
   const exit = await conclude('technical', last);
   if (exit) return exit;
@@ -559,6 +582,9 @@ if (integrated.status !== 'done') {
 const disclosures = [
   ...(reviews.technical.disclosures || []),
   ...(reviews.visual.disclosures || []),
+  ...(work.isReviewed
+    ? []
+    : [`${reviews.technical.report}: no reviewer read the fix of its last non-blocking findings`]),
 ];
 const shipLabel = labelFor('open-pr');
 const shipped =

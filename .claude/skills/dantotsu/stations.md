@@ -1,6 +1,6 @@
 # The checkpoints of a kaizen
 
-[`.claude/workflows/kaizen.js`](../../workflows/kaizen.js) runs the stations. Each review grades every checkpoint of its station by its number, with the line of the piece that holds it or breaks it. One broken checkpoint, a fact aside, sends the piece back once with a question, never with the answer. A remark that breaks no checkpoint is a note and sends nothing back. What its author still refuses to change goes on the page, for the operator to settle. A chain with a broken point is challenged again once corrected. A solution refused twice after it is built is set aside, and the others go on.
+[`.claude/workflows/kaizen.js`](../../workflows/kaizen.js) runs the stations. Each review grades every checkpoint of its station by its number, with the line of the piece that holds it or breaks it. A broken checkpoint is a question, never the answer, for the one who builds, who puts it right once on the way. What he still refuses to change goes on the page, for the operator to settle. A chain with a broken point is challenged again once corrected. Only a failing run sends a built piece back: the command its judge ran on that commit, with what it printed. A remark without one goes with the piece. A solution that two failing runs refuse is set aside, and the others go on.
 
 [The tab bar of Pragma](../../../docs/dantotsus/the-tab-bar-moved-by-the-script-that-placed-it.md) is the piece the operator validated. Read it for its depth: each cause with its code, from the bar down to one false idea, then an eradication on that idea.
 
@@ -12,7 +12,7 @@
 
 ## Causal chain, graded before anything else
 
-This is what a challenge is for. The challenger answers « Pourquoi ? » between every two points, with the other cause that could have made the upper one happen, then asks it once more under the root. One more why always has an answer, so an answer alone breaks nothing. It breaks a checkpoint when it changes what must be repaired or what must become impossible to write, and the challenger names that change. Otherwise it is a note, and the chain stands. A broken checkpoint leaves the solution ungraded, because it would answer the wrong cause.
+This is what a challenge is for. The challenger answers « Pourquoi ? » between every two points, with the other cause that could have made the upper one happen, then asks it once more under the root. One more why always has an answer, so an answer alone breaks nothing. It breaks a checkpoint when it changes what must be repaired or what must become impossible to write, and the challenger writes that other solution in its question. Otherwise it is a note, and the chain stands. On a built piece, he plants the defect that cause predicts and shows the run. A broken checkpoint leaves the solution ungraded, because it would answer the wrong cause.
 
 - **C1** The points cascade. « Parce que », said between every two points from the symptom down, is true: the lower one makes the upper one happen, alone or with the neighbour drawn beside it. A chain is causes, never what happened one day after another. « La PR 331 est fusionnée, parce que l'essai Chromium était vert » tells a story: the trial goes to C7. No other cause explains the upper one as well and asks for another solution.
 - **C2** Each point is a state of the code, the machine or the author that was there and did its work, with its value. The absence of a solution is never one: « no test », « nothing forced », « nobody removed it ».
@@ -24,7 +24,7 @@ This is what a challenge is for. The challenger answers « Pourquoi ? » between
 
 ## Facts, corrected on the way
 
-A wrong or missing fact never sends a piece back. It is written with its correction, and whoever takes the piece next puts it right. A fact whose correction changes a point of the chain or the root is a broken C1 or C6, and the line says which point falls.
+A wrong or missing fact is written with its correction, and whoever takes the piece next puts it right. A fact whose correction changes a point of the chain or the root is a broken C1 or C6, and the line says which point falls.
 
 - **F1** The impact shows what the user saw beside what they should have seen, with the gestures that led there and the figures, each with who measured it. No solution in it.
 - **F2** Each point shows its real code, by path, lines and commit, with the value obtained, the value expected and the tool that read them. What nobody observed is written « hypothèse », with what would settle it.
