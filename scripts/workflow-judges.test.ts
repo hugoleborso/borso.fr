@@ -241,7 +241,19 @@ interface Scene {
   readonly args: object;
   readonly facts: Case['facts'];
   readonly asked: Set<string>;
-  readonly schemas: Set<string>;
+  readonly schemas: Map<string, Schema>;
+}
+
+const shapes = new WeakMap<object, Schema>();
+
+function readShape(schema: object, schemas: Map<string, Schema>): Schema {
+  const known = shapes.get(schema);
+  if (known !== undefined) return known;
+  const written = JSON.stringify(schema);
+  const shape = schemas.get(written) ?? schemaShape.parse(schema);
+  schemas.set(written, shape);
+  shapes.set(schema, shape);
+  return shape;
 }
 
 async function replay({ workflow, source, args, facts, asked, schemas }: Scene, voice: Voice) {
@@ -249,9 +261,9 @@ async function replay({ workflow, source, args, facts, asked, schemas }: Scene, 
   const agent: Agent = (_prompt, { schema, label = 'unnamed' } = {}) => {
     if (labels.length >= MOST_DISPATCHES) throw new Error('the remarks never let it end');
     const speaker = labels.length < TALKATIVE_DISPATCHES ? voice : silence;
-    const shape = schema === undefined ? { type: 'string' } : schemaShape.parse(schema);
+    const shape =
+      schema === undefined || schema === null ? { type: 'string' } : readShape(schema, schemas);
     labels.push(String(label));
-    schemas.add(JSON.stringify(shape));
     const said = say(shape, speaker);
     const known = facts[listWords(String(label)).join(' ')];
     return Promise.resolve(known && typeof said === 'object' ? { ...said, ...known } : said);
@@ -325,7 +337,7 @@ async function listDefects(source: string, cases: readonly Case[] = ANY_ORDER) {
     ...words.texts.map((text, index) => speakFrom(index, { ...words, texts: [text] })),
     ...Array.from({ length: DRAWS }, (_, seed) => speakFrom(seed, words)),
   ];
-  const schemas = new Set<string>();
+  const schemas = new Map<string, Schema>();
   const defects = new Set<string>();
   for (const { facts, mayAdd } of cases) {
     const asked = new Set<string>();
@@ -338,7 +350,7 @@ async function listDefects(source: string, cases: readonly Case[] = ANY_ORDER) {
       }
     }
   }
-  const longest = Math.max(...[...schemas].map((schema) => schema.length));
+  const longest = Math.max(...[...schemas.values()].map((shape) => JSON.stringify(shape).length));
   if (longest > MOST_SCHEMA_CHARACTERS) defects.add(`a schema holds ${String(longest)} characters`);
   return [...defects];
 }
