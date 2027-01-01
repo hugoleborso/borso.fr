@@ -1,26 +1,20 @@
 #!/usr/bin/env bash
-# An application's tests that need no database, with the per-file coverage gate.
-# Every argument after the application goes to Vitest.
-#
-# An application whose component tests are heavy splits them off as
-# `core-ungated`, which no threshold reads. That project runs without coverage,
-# because V8 counts in every test of the run. Any other `test:core` runs whole
-# under coverage, so a project added there is never left out. The second run
-# starts even when the first fails, to name every failure. See
+# The `test:core` of an application whose component tests are heavy and split
+# off as `core-ungated`, run from its folder. No coverage threshold reads that
+# project, and V8 counts in every test of a run, so `--coverage` goes to `core`
+# alone. Every other argument goes to both. The second run starts even when the
+# first fails, to name every failure. See
 # docs/dantotsus/the-coverage-counted-where-no-threshold-reads.md.
 #
-# Usage: scripts/app-core-tests.sh <app> [--changed <base>] [--reporter=verbose]
+# Usage: pnpm --filter @borso-app/<app> run test:core [--coverage] [--changed <base>]
 set -euo pipefail
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-app="${1#@borso-app/}"
-shift
-cd "$root/apps/$app"
-
-if ! grep -qF '"test:core": "vitest run --project core --project core-ungated"' package.json; then
-  exec pnpm run test:core "$@" --coverage
-fi
+coverage=()
+words=()
+for word in "$@"; do
+  if [ "$word" = --coverage ]; then coverage=(--coverage); else words+=("$word"); fi
+done
 status=0
-pnpm exec vitest run --project core "$@" --coverage || status=1
-pnpm exec vitest run --project core-ungated "$@" || status=1
+pnpm exec vitest run --project core "${words[@]}" "${coverage[@]}" || status=1
+pnpm exec vitest run --project core-ungated "${words[@]}" || status=1
 exit "$status"

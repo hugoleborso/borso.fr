@@ -27,6 +27,7 @@ import {
   selectEditionNeedingFinish,
   selectEditionPanelTab,
   selectOpeningAdminTab,
+  selectOrganisedEditionSlug,
   selectTabState,
 } from '../components/organisms/admin-tabs.core';
 import { CorrectionPanel } from '../components/organisms/CorrectionPanel';
@@ -123,7 +124,7 @@ export function AdminPage() {
   const currentEdition = useCurrentEdition();
   const edition = currentEdition.data?.edition ?? null;
   const tab = chosenTab ?? selectOpeningAdminTab(edition);
-  const standings = useStandings(edition?.slug ?? '');
+  const standings = useStandings(selectOrganisedEditionSlug(edition, isOrganiser));
   const ranked = standings.data?.standings.ranked ?? EMPTY_RANKED;
   const relayRanked = standings.data?.standings.relayRanked ?? EMPTY_RANKED;
   const rankedWithRelays = [...ranked, ...relayRanked];

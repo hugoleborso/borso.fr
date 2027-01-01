@@ -132,8 +132,9 @@ statement, branch, function, and line coverage. Every `vitest.config.ts` takes
 its coverage block from `coverageGate()` in `scripts/vitest-coverage-gate.ts`,
 whose `GATED_FILE_SUFFIXES` is also the list `borso/test-file-has-sibling-source`
 reads. Pre-push and CI pass `--coverage` to every Vitest run that holds a gated
-file; no package script carries it. `scripts/app-core-tests.sh <app>` makes that
-choice for an application, so call it rather than `test:core --coverage`.
+file; no package script carries it. `test:core --coverage` is right for every
+application, because one that splits its tests calls `scripts/app-core-tests.sh`,
+which gives the flag to `core` alone.
 
 The first two are pure. The third is not, and it is on the list anyway: an
 adapter is the one file in a bounded context that leaves the process
@@ -306,6 +307,19 @@ one to copy.
   the page. Import the text from the French locale, or select by role when one
   selector covers them all. `isFailed` marks a screen walked for one, and
   every screen whose own answers fail a read with a 5xx.
+- `isLive` marks a screen that shows what an exchange with the API brings while
+  nobody touches it, whatever its form: a socket, an event stream, a held read or
+  a repeated one. On a screen without the mark, the command refuses any
+  connection, and any request to the API the page sends again in two of four
+  waits of its clock, of 4 minutes, 4 minutes, 1 hour and 1 hour. A read repeated
+  less than once an hour is not seen. The command refuses a marked screen that
+  keeps no exchange, and a walk that marks every screen. A screen marked
+  `isFailed` may ask again.
+- `isOpenedByMember` opens a public page in the browser of someone signed in, on
+  the answers of `member`. The page opens after `opensFirst`, an address of the
+  application whose own code keeps the session. The command refuses the screen
+  when the query cache of the page does not read him signed in. A page the design
+  leaves unmeasured is still opened for it, with `conditions: []`.
 - `banner` holds the `steps` that raise every banner and what it `shows`. The
   command fails when it shows on no screen. The walk then measures again offline.
 - `has3dDecorOnly` opens the site without 3D, which a machine without a graphics

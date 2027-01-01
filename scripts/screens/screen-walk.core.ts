@@ -4,6 +4,7 @@ import type {
   Condition,
   ScreenData,
   ScreenWalk,
+  WalkedMember,
   WalkedScreen,
   WalkStep,
 } from './screen-walk.types';
@@ -17,6 +18,8 @@ export interface Visit {
   readonly shows: string | null;
   readonly isLoading: boolean;
   readonly isFailed: boolean;
+  readonly isLive: boolean;
+  readonly member: WalkedMember | null;
   readonly answers: Answers;
   readonly device: Readonly<Record<string, string>>;
   readonly data: ScreenData;
@@ -79,6 +82,23 @@ export function listRouteFaults(
   ];
 }
 
+export function listLiveFaults({ screens }: Pick<ScreenWalk, 'screens'>): readonly string[] {
+  const isEveryScreenLive = screens.length > 0 && screens.every(({ isLive }) => isLive === true);
+  return isEveryScreenLive
+    ? ['the walk marks every screen isLive, so its connection follows no screen']
+    : [];
+}
+
+export function listMemberFaults({
+  screens,
+  member,
+}: Pick<ScreenWalk, 'screens' | 'member'>): readonly string[] {
+  if (member !== undefined) return [];
+  return screens
+    .filter(({ isOpenedByMember }) => isOpenedByMember === true)
+    .map(({ name }) => `${name} is opened by a member, and the walk describes no member`);
+}
+
 export function selectVisits(
   visits: readonly Visit[],
   { only = '', shard }: { readonly only?: string | undefined; readonly shard: string },
@@ -94,6 +114,7 @@ function planScreen(walk: ScreenWalk, screen: WalkedScreen): readonly Visit[] {
   const conditions = (screen.conditions ?? EVERY_CONDITION).filter(
     (condition) => condition !== 'banner' || walk.banner !== undefined,
   );
+  const member = (screen.isOpenedByMember === true ? walk.member : null) ?? null;
   const opened = {
     name: screen.name,
     address: screen.address,
@@ -103,7 +124,9 @@ function planScreen(walk: ScreenWalk, screen: WalkedScreen): readonly Visit[] {
     shows: screen.shows ?? null,
     isLoading: screen.isLoading ?? false,
     isFailed: screen.isFailed ?? false,
-    answers: { ...walk.answers, ...screen.answers },
+    isLive: screen.isLive ?? false,
+    member,
+    answers: { ...walk.answers, ...member?.answers, ...screen.answers },
     device: { ...walk.device, ...screen.device },
     keptFull: [...(walk.keptFull ?? []), ...(screen.keptFull ?? [])],
   };

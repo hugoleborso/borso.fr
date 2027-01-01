@@ -35,6 +35,10 @@ export function isLeftBlank(field: TypedField | null): boolean {
   return required === true && written === '';
 }
 
+export function isWritten(value: unknown): boolean {
+  return typeof value === 'string' && value.trim() !== '';
+}
+
 export function listBlankNames(
   controls: ReadonlyMap<string, TypedField | null>,
 ): readonly string[] {

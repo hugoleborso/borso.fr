@@ -18,6 +18,28 @@ const DATA_WORDS: Readonly<Record<ScreenData, string>> = {
   none: 'no data',
 };
 
+type Described = Pick<FoundDefect, 'kind' | 'element' | 'measure'>;
+
+export function describeExchanges(
+  kept: ReadonlySet<string>,
+  isLive: boolean,
+): readonly Described[] {
+  if (isLive && kept.size === 0)
+    return [
+      {
+        kind: 'keeps no exchange',
+        element: 'the page',
+        measure: 'while its walk marks the screen isLive',
+      },
+    ];
+  if (isLive) return [];
+  return [...kept].map((element) => ({
+    kind: 'keeps an exchange',
+    element,
+    measure: 'while nobody touches the screen, which its walk does not mark isLive',
+  }));
+}
+
 function describeOthers(found: readonly FoundDefect[], first: FoundDefect): string {
   const facets = [
     ['sizes', new Set(found.map(({ size }) => size))],

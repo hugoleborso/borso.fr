@@ -137,6 +137,9 @@ jobs:
       # Every request that carries two bounds refuses them the wrong way round.
       # Mirrors the pre-commit hook.
       - run: pnpm exec tsx scripts/quality/check-schema-bounds.ts
+      # Every test file is in the suite of a Vitest configuration. Mirrors the
+      # pre-commit hook.
+      - run: pnpm exec tsx scripts/quality/check-tests-nobody-runs.ts
       - run: pnpm exec tsx scripts/standards/convention-drift.ts --check
       # Every @DependsOnExternal tag names a system its app's architecture
       # manifest declares, and every declared system is tagged. The wiki run
@@ -355,21 +358,14 @@ jobs:
       # scripts/vitest-coverage-gate.ts, and the last reporter fails on one test
       # file the other workers wait for.
       #
-      # Archipel and pragma collect coverage over their `core` project alone,
-      # the tests of the gated files. Their other pure tests are the
-      # `core-ungated` project, which runs without it: V8 counting blocks nearly
-      # doubled the time of archipel's tests, and no threshold needs them.
+      # An application that splits off `core-ungated` counts coverage on `core`
+      # alone, through scripts/app-core-tests.sh. Pragma's other project runs in
+      # a job of its own, on several machines.
       - name: Pure suites and the per-file coverage gate
         run: >-
           pnpm --filter "@borso-app/$APP"
-          ${{ contains(fromJson('["archipel", "pragma"]'), matrix.app) && 'exec vitest run --project core' || 'run test:core' }}
+          ${{ matrix.app == 'pragma' && 'exec vitest run --project core' || 'run test:core' }}
           --coverage
-          --reporter=default --reporter=github-actions
-          --reporter=../../scripts/test-file-share.setup.ts
-      - name: Pure suites that hold no gated file
-        if: matrix.app == 'archipel'
-        run: >-
-          pnpm --filter "@borso-app/$APP" exec vitest run --project core-ungated
           --reporter=default --reporter=github-actions
           --reporter=../../scripts/test-file-share.setup.ts
       # Of pragma's two database suites, the assistants' one (the OAuth server,

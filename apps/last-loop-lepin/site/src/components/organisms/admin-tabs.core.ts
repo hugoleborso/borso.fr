@@ -78,6 +78,14 @@ export function selectEditionNeedingFinish(
   return edition;
 }
 
+export function selectOrganisedEditionSlug(
+  edition: Pick<RaceEditionDto, 'slug'> | null,
+  isOrganiser: boolean,
+): string {
+  if (edition === null || !isOrganiser) return '';
+  return edition.slug;
+}
+
 const TABS_READING_STANDINGS: ReadonlySet<EditionPanelTab> = new Set(['punch', 'did-not-finish']);
 
 export function isPanelRead(tab: EditionPanelTab, areStandingsRead: boolean): boolean {

@@ -7,7 +7,9 @@ import { TEST_FILE_PATTERN } from '../test-file.core';
 import { describeDefects } from './defect-report.core';
 import {
   listDeclaredRoutes,
+  listLiveFaults,
   listLoadingTexts,
+  listMemberFaults,
   listRouteFaults,
   planVisits,
   selectVisits,
@@ -87,6 +89,8 @@ const isBannerLost =
   bannersSeen.size === 0;
 const lines = [
   ...listRouteFaults(declared, screenWalk),
+  ...listLiveFaults(screenWalk),
+  ...listMemberFaults(screenWalk),
   ...(isBannerLost ? ['the banner of the walk shows on no screen'] : []),
   ...describeDefects(found),
 ];

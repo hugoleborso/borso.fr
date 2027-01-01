@@ -50,9 +50,9 @@ export function RunnerProfilePage({ editionSlug, runnerSlug }: RunnerProfilePage
   );
   const edition = useEdition(profileSlug);
   const runner = useRunner(profileSlug, runnerSlug);
-  const standings = useStandings(profileSlug);
   const punches = useRunnerPunches(profileSlug, runnerSlug);
   const liveSlug = selectLiveEditionSlug(edition.data?.edition);
+  const standings = useStandings(profileSlug, liveSlug !== '');
   const settings = usePublicRegistrationSettings(liveSlug);
   const passages = useEditionPassages(liveSlug);
   const followed = useFollowedRunners(liveSlug);

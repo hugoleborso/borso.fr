@@ -25,6 +25,8 @@ export interface WalkedScreen {
   readonly shows?: string;
   readonly isLoading?: boolean;
   readonly isFailed?: boolean;
+  readonly isLive?: boolean;
+  readonly isOpenedByMember?: boolean;
   readonly landsOn?: string;
   readonly now?: string;
   readonly answers?: Answers;
@@ -72,6 +74,13 @@ export interface WalkedSocket {
   readonly reply?: (message: string, data: ScreenData) => readonly unknown[];
 }
 
+export interface WalkedMember {
+  readonly opensFirst?: string;
+  readonly answers?: Answers;
+  readonly query: readonly string[];
+  readonly isSignedIn: (read: unknown) => boolean;
+}
+
 export interface ScreenWalk {
   readonly has3dDecorOnly?: boolean;
   readonly now: string;
@@ -82,6 +91,7 @@ export interface ScreenWalk {
   readonly batch?: BatchedReads;
   readonly socket?: WalkedSocket;
   readonly device?: Readonly<Record<string, string>>;
+  readonly member?: WalkedMember;
   readonly banner?: { readonly steps: readonly WalkStep[]; readonly shows: string };
   readonly longestTexts: Readonly<Record<string, number>>;
   readonly keptFull?: readonly string[];

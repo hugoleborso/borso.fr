@@ -75,6 +75,25 @@ function EditionTypedWithoutAField({ onSend }: BarProps): ReactElement {
   );
 }
 
+function AddressPastedInOneTap({ onSend }: BarProps): ReactElement {
+  const form = useForm({ defaultValues: { address: '' }, onSubmit: onSend });
+  const pasteAndSend = async () => {
+    await Promise.resolve();
+    form.setFieldValue('address', 'https://calendar.example/basic.ics');
+    await form.handleSubmit();
+  };
+  return (
+    <>
+      <form.Field name="address">
+        {(field) => <input aria-label="address" required readOnly value={field.state.value} />}
+      </form.Field>
+      <button type="button" onClick={() => void pasteAndSend()}>
+        Paste and send
+      </button>
+    </>
+  );
+}
+
 const getField = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
 const pressSubmit = () => fireEvent.click(screen.getByRole('button'));
 
@@ -97,6 +116,13 @@ describe('useForm', () => {
     pressSubmit();
     await waitFor(() => expect(getField('name').validationMessage).toBe('Fill this in'));
     fireEvent.change(getField('name'), { target: { value: 'Le Supersonic' } });
+    pressSubmit();
+    await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
+  });
+
+  it('sends a value the code wrote in the same tap, before the screen shows it', async () => {
+    const onSend = vi.fn();
+    render(<AddressPastedInOneTap onSend={onSend} />);
     pressSubmit();
     await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
   });

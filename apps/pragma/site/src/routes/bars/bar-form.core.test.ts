@@ -51,7 +51,11 @@ describe('barFormValuesSchema', () => {
 
   it('refuses the capacity the API refuses, and says up to which figure', () => {
     expect(readCapacityRefusal('100000')).toBeUndefined();
-    expect(readCapacityRefusal('100001')).toMatchObject({ code: 'too_big', maximum: 100_000 });
+    expect(readCapacityRefusal('100001')).toMatchObject({
+      code: 'too_big',
+      origin: 'number',
+      maximum: 100_000,
+    });
     expect(readCapacityRefusal('300 p')).toMatchObject({ code: 'invalid_format' });
   });
 });

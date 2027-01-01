@@ -3,6 +3,8 @@ import {
   emptyLists,
   findAnswer,
   listDeclaredRoutes,
+  listLiveFaults,
+  listMemberFaults,
   listLoadingTexts,
   listRouteFaults,
   planVisits,
@@ -92,6 +94,23 @@ describe('listRouteFaults for a site without <Route>', () => {
   });
 });
 
+describe('listLiveFaults', () => {
+  const live = { name: 'race', address: '/live', isLive: true };
+
+  it('refuses a walk that marks every screen, whatever the connection follows', () => {
+    expect(listLiveFaults({ screens: [live, { ...live, name: 'privacy' }] })).toEqual([
+      'the walk marks every screen isLive, so its connection follows no screen',
+    ]);
+  });
+
+  it('accepts a walk with a screen that needs no connection, or with no screen', () => {
+    expect(listLiveFaults({ screens: [live, { name: 'privacy', address: '/privacy' }] })).toEqual(
+      [],
+    );
+    expect(listLiveFaults({ screens: [] })).toEqual([]);
+  });
+});
+
 describe('selectVisits', () => {
   const visits = planVisits({
     ...WALK,
@@ -134,9 +153,40 @@ describe('planVisits', () => {
       shows: null,
       isLoading: false,
       isFailed: false,
+      isLive: false,
+      member: null,
       device: { session: '1' },
       keptFull: [],
     });
+  });
+
+  it('opens as the member, on his answers, only the screens marked for him', () => {
+    const member = {
+      opensFirst: '/app',
+      answers: { 'GET /api/me': () => 'member', 'GET /api/songs': () => 'member' },
+      query: ['session'],
+      isSignedIn: () => true,
+    };
+    const answers = { 'GET /api/songs': () => 'screen' };
+    const home = { name: 'home', address: '/', data: ['usual'], answers } as const;
+    const screens = [home, { ...home, isOpenedByMember: true }];
+    const [visitor, opened] = planVisits({ ...WALK, member, screens });
+    const asked = { params: {}, query: new URLSearchParams(), body: null, data: 'usual' } as const;
+    expect(visitor?.member).toBeNull();
+    expect(visitor?.answers['GET /api/me']).toBeUndefined();
+    expect(opened?.member).toBe(member);
+    expect(opened?.answers['GET /api/me']?.(asked)).toBe('member');
+    expect(opened?.answers['GET /api/songs']?.(asked)).toBe('screen');
+  });
+
+  it('names a screen opened by a member the walk does not describe', () => {
+    const screens = [{ name: 'home', address: '/', isOpenedByMember: true }];
+    expect(listMemberFaults({ screens })).toEqual([
+      'home is opened by a member, and the walk describes no member',
+    ]);
+    const member = { opensFirst: '/app', query: ['session'], isSignedIn: () => true };
+    expect(listMemberFaults({ screens, member })).toEqual([]);
+    expect(listMemberFaults({ screens: [{ name: 'home', address: '/' }] })).toEqual([]);
   });
 
   it('keeps full the routes the walk and the screen name', () => {
@@ -164,6 +214,7 @@ describe('planVisits', () => {
           shows: 'h1',
           isLoading: true,
           isFailed: true,
+          isLive: true,
           steps: ['tab'],
           data: ['usual'],
           conditions: ['plain'],
@@ -184,6 +235,7 @@ describe('planVisits', () => {
       shows: '[role=dialog], [role=alertdialog], dialog[open]',
       isLoading: true,
       isFailed: true,
+      isLive: true,
       device: { session: '1', theme: 'dark' },
       data: 'usual',
       conditions: ['plain'],

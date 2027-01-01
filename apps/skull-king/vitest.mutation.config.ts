@@ -7,6 +7,7 @@ export default defineConfig({
   test: {
     projects: [
       {
+        server: { fs: { strict: false } },
         resolve: {
           alias: {
             '@site': fromHere('./site/src'),

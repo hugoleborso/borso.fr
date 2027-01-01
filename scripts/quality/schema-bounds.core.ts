@@ -150,8 +150,8 @@ function listObjects(schema: z.ZodType): readonly z.ZodObject[] {
 function listOwnFields(schema: z.ZodObject | z.ZodTuple): readonly Field[] {
   const fields = schema instanceof z.ZodTuple ? { ...schema.def.items } : schema.shape;
   return Object.entries(fields).flatMap(([name, field]: readonly [string, unknown]) =>
-    // Stryker disable next-line ConditionalExpression,ArrayDeclaration: equivalent mutant, every field of a ZodObject is a schema, and the test only types it
-    isSchema(field) ? [{ path: [name], name, schema: field }] : [],
+    // Stryker disable next-line MethodExpression: equivalent mutant, every field of a ZodObject is a schema, and the test only types it
+    [field].filter(isSchema).map((own) => ({ path: [name], name, schema: own })),
   );
 }
 
@@ -208,8 +208,11 @@ function listUnorderedFields(
 }
 
 function listFieldsOfSide(side: unknown): readonly Field[] {
-  // Stryker disable next-line ArrayDeclaration,ConditionalExpression: equivalent mutant, each side is a schema, and the test only types it
-  return isSchema(side) ? listObjects(side).flatMap((object) => listDeepFields(object)) : [];
+  // Stryker disable next-line MethodExpression: equivalent mutant, each side is a schema, and the test only types it
+  return [side]
+    .filter(isSchema)
+    .flatMap(listObjects)
+    .flatMap((object) => listDeepFields(object));
 }
 
 function listUnorderedAcross(

@@ -50,8 +50,12 @@ edit are lint, 4.7 to 5.5 s, and the four tests of the component, 5.5 s.
 
     - because the option that keeps the work of the last run was taken out on
       2026-12-23. It had answered « no error » on a tree that held some.
-      - because the repair stopped at the option. Which edit it missed was
-        written down as unknown, and the compiler had the defect.
+      - because the repair took out the option and kept neither the edits nor
+        the state that had lied, so nobody could look for the cause.
+        - TypeScript 7.0.2 misses a change of a global type (measured).
+          **Hypothesis:** the December errors came from it. One does not fit, an
+          export removed from `due-work.core.ts`. Replayed on 7.0.2, that
+          change is seen.
 
 **Trigger.** In `apps/pragma`, add a line to
 `site/src/components/organisms/ConcertFriendsCard.tsx`, then `pnpm run typecheck`.
@@ -65,6 +69,10 @@ its turn moves the wait and removes none of it (six copies, two trials).
 *Thought a check that keeps its last run cannot be trusted, actually TypeScript
 7.0.2 did not follow one kind of change, a global type, and 7.1.2 follows it.*
 (Machine)
+
+This is the one defect of 7.0.2 anyone has shown. On random edits of a small
+project, the state hid an error in 28 states of 120 with global types, and in 0
+of 180 without. 7.1.2 hid none in 480.
 
 Replay in Last Loop, 4 errors planted on a global type. 7.0.2 gives 0 errors with
 the state kept and 4 without. 7.1.2 gives 4 and 4.
@@ -101,6 +109,10 @@ state of `tsc` in the checkout, out of git.
 | The same one again | 23.0, 24.8 | 8.8, 6.7 | 12.0, 13.3 | 5.1, 4.8 |
 | An error in it | 27.7, 34.8 | 26.3, 21.3 | 14.8, 14.7 | 12.6, 13.2 |
 
+These figures add two changes. On 7.1.2 alone, from nothing, one component costs
+22.3 and 17.9 s. So the state saves about 10 s, and loses a few when there is an
+error, because the check then runs twice.
+
 **Where it saves nothing.** When an exported type changes, or at the first edit
 of a file many others import, `tsc` checks what depends on it, up to everything.
 On 105 states made of real commits and planted errors, keeping the state changed
@@ -131,7 +143,13 @@ no staged file imports. The push finds it.
 
 An application has no `tsc` line of its own to get wrong, and the script starts
 from nothing whenever the compiler, the lockfile or the configurations change.
-The push and CI always start from nothing, so a hole nobody knows is caught there.
+The push and CI always start from nothing, so a hole nobody knows is caught
+there. When the push finds an error the kept state hides, the script saves that
+state, the commit and the edits, and logs it. The December edits were lost, and
+the next ones will not be.
+
+The push does not check the types of `scripts/`, `.claude/skills/` and
+`lint-rules/`. The commit does, with the state, then CI without.
 
 **Reference:** the commit that adds `scripts/typecheck-workspace.sh`.
 
@@ -140,9 +158,10 @@ The push and CI always start from nothing, so a hole nobody knows is caught ther
 + "typecheck": "../../scripts/typecheck-workspace.sh tsconfig.cdk.json tsconfig.json"
 ```
 
-**Success check.** On 2027-01-07, in `apps/pragma`, add a line to
-`ConcertFriendsCard.tsx` after a first check, then `time pnpm run typecheck`.
-23.7 and 27.8 s before, 12 s or less expected at a load under 27.
+**Success check.** On 2027-01-07, read the median wait of `pnpm run typecheck`
+in Pragma in the transcripts of the agents of the week. 23.7 and 27.8 s before,
+12 s or less expected. `node_modules/.cache/typecheck-hidden-errors` is empty, or
+each of its folders has its cause written here.
 
 | Way | Run | Result |
 | --- | --- | --- |
@@ -158,4 +177,6 @@ The push and CI always start from nothing, so a hole nobody knows is caught ther
 | follows a switch of branch, both ways | `scripts/typecheck-workspace.test.ts` | refused |
 | starts from nothing when a dependency is installed, whose global types tsc does not follow | `scripts/typecheck-workspace.test.ts` | refused |
 | answers each of several checks at once, and keeps one whole state | `scripts/typecheck-workspace.test.ts` | refused |
+| keeps what shows that its state hid an error, when a check from nothing finds it | `scripts/typecheck-workspace.test.ts` | refused |
+| A staged file reads a type that only a dependency widens | `scripts/lint-staged-files.sh` answers clean, and the push refuses | passes |
 | is what every workspace calls, so none types tsc by hand | `scripts/typecheck-workspace.test.ts` | refused |

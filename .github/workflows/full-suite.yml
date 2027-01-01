@@ -76,7 +76,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: Pure suites and the per-file coverage gate
-        run: scripts/app-core-tests.sh "$APP"
+        run: pnpm --filter "@borso-app/$APP" run test:core --coverage
 
       # `back-e2e-*` picks up a database suite an app split out of `back-e2e`,
       # such as pragma's `back-e2e-assistants`, which `ci.yml` runs as a job of

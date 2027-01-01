@@ -20,4 +20,15 @@ describe('the tests of a site', () => {
       expect(readFileSync(config, 'utf8')).toContain('@borso/shared/build/waits-counted-in-turns');
     },
   );
+
+  it.each(globSync('apps/*/vitest.mutation.config.ts'))(
+    'load that setup file from the copy a mutation run makes of %s, which Vite refuses by default',
+    (config) => {
+      const [before, after] = readFileSync(config, 'utf8').split(
+        '@borso/shared/build/waits-counted-in-turns',
+      );
+      expect(after).toBeDefined();
+      expect(before?.split('server: { fs: { strict: false } }')).toHaveLength(2);
+    },
+  );
 });

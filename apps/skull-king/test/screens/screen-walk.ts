@@ -147,6 +147,7 @@ const HOME_SCREENS: readonly WalkedScreen[] = [
   screen('unknown code', '/?game=NONE', {
     steps: [{ run: 'new Promise((resolve) => setTimeout(resolve, 9000))' }],
     shows: 'role=alert',
+    isLive: true,
     data: AS_WRITTEN,
   }),
 ];
@@ -155,6 +156,7 @@ const game = (name: string, address: string, screen: Partial<WalkedScreen> = {})
   name,
   address,
   data: WITH_ROWS,
+  isLive: true,
   ...screen,
 });
 

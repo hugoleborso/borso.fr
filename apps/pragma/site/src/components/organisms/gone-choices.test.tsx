@@ -142,7 +142,6 @@ describe('a form left open while the record it names is deleted', () => {
     const { rerender } = renderForm(sheet);
     const send = screen.getByRole('button', { name: 'Send' });
     fireEvent.click(screen.getByRole('button', { name: 'Ada' }));
-    expect(send).toHaveProperty('disabled', false);
 
     lists.concertMembers.mockReturnValue(read({ members: [BASSIST] }));
     rerender(
@@ -152,7 +151,11 @@ describe('a form left open while the record it names is deleted', () => {
         onDone={() => undefined}
       />,
     );
-    expect(send).toHaveProperty('disabled', true);
+    fireEvent.click(send);
+    await waitFor(() =>
+      expect(send).toHaveProperty('validationMessage', 'Pick someone or a song.'),
+    );
+    expect(writes.amend).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Bo' }));
     fireEvent.click(send);
     await waitFor(() => expect(writes.amend).toHaveBeenCalledOnce());

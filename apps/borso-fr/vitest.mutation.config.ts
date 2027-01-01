@@ -5,6 +5,7 @@ export default defineConfig({
   test: {
     projects: [
       {
+        server: { fs: { strict: false } },
         test: {
           name: 'pure',
           environment: 'jsdom',

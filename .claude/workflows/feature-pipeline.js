@@ -35,7 +35,7 @@ const workspace = WORKSPACES[app] || `@borso-app/${app}`;
 const testsChangedSince = (base) =>
   WORKSPACES[app]
     ? `pnpm --filter ${workspace} exec vitest run --changed ${base} --coverage`
-    : `scripts/app-core-tests.sh ${app} --changed ${base}`;
+    : `pnpm --filter @borso-app/${app} run test:core --coverage --changed ${base}`;
 
 if (featureDir === specPath || app === '') {
   return {

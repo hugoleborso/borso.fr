@@ -4,6 +4,7 @@ import {
   createLiveInvalidation,
   type LiveInvalidationSettings,
   type LiveSocketListeners,
+  type OpenSocket,
 } from './live-invalidation.setup';
 import { authKeys, type SessionProbeResult } from './queries/auth.queries';
 import type { RealtimeTicketGrant } from './queries/realtime.queries';
@@ -16,7 +17,12 @@ interface FakeSocket {
   isClosed: boolean;
 }
 
-function buildHarness(options: { readonly grant?: RealtimeTicketGrant | null } = {}) {
+interface HarnessOptions {
+  readonly grant?: RealtimeTicketGrant | null;
+  readonly isOnPublicPage?: boolean;
+}
+
+function buildHarness(options: HarnessOptions = {}) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const sockets: FakeSocket[] = [];
   const visibilityListeners: (() => void)[] = [];
@@ -28,20 +34,20 @@ function buildHarness(options: { readonly grant?: RealtimeTicketGrant | null } =
     Promise.resolve(options.grant === undefined ? GRANT : options.grant),
   );
   const onLiveConnectionLost = vi.fn<() => void>();
+  const openSocket: OpenSocket = (address, listeners) => {
+    const socket: FakeSocket = { address, listeners, isClosed: false };
+    sockets.push(socket);
+    return {
+      close: () => {
+        socket.isClosed = true;
+      },
+    };
+  };
   const settings: LiveInvalidationSettings = {
     queryClient,
     onLiveConnectionLost,
     clientId: 'tab-1',
     requestTicket,
-    openSocket: (address, listeners) => {
-      const socket: FakeSocket = { address, listeners, isClosed: false };
-      sockets.push(socket);
-      return {
-        close: () => {
-          socket.isClosed = true;
-        },
-      };
-    },
     isPageVisible: () => page.isVisible,
     onPageVisibilityChange: (listener) => {
       visibilityListeners.push(listener);
@@ -63,8 +69,12 @@ function buildHarness(options: { readonly grant?: RealtimeTicketGrant | null } =
       };
     },
   };
-  createLiveInvalidation(settings);
+  const live = createLiveInvalidation(settings);
+  const screen = {
+    leave: options.isOnPublicPage === true ? () => undefined : live.keepLive(openSocket),
+  };
   return {
+    leaveMemberScreen: () => screen.leave(),
     queryClient,
     sockets,
     waits,
@@ -111,6 +121,25 @@ describe('the live invalidation of one tab', () => {
     harness.setVisible(true);
     await Promise.resolve();
     expect(harness.requestTicket).not.toHaveBeenCalled();
+  });
+
+  it('asks for no ticket on a public page, although the browser is signed in', async () => {
+    const harness = buildHarness({ isOnPublicPage: true });
+    harness.signIn();
+    harness.setVisible(true);
+    await Promise.resolve();
+    expect(harness.requestTicket).not.toHaveBeenCalled();
+  });
+
+  it('closes the socket when the last member screen leaves the page', async () => {
+    const harness = buildHarness();
+    harness.signIn();
+    await vi.waitFor(() => {
+      expect(harness.sockets).toHaveLength(1);
+    });
+    lastSocket(harness.sockets).listeners.onOpen();
+    harness.leaveMemberScreen();
+    expect(lastSocket(harness.sockets).isClosed).toBe(true);
   });
 
   it('opens the socket the ticket names once a visible tab is signed in', async () => {

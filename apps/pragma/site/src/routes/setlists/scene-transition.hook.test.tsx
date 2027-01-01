@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, renderHook } from '@testing-library/react';
 import type { JSX, ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createIsolatedQueryClient,
   deferred,
@@ -92,7 +92,9 @@ describe('useSceneTransitionPreview', () => {
     const content = await preview({}, false);
     expect(content).toMatchObject({ nextTitle: 'Two', note: '' });
     expect(content?.transition?.members).toEqual([]);
-    await expect.poll(listNotesAsked).toEqual([expect.stringMatching(/\/transition-comments$/)]);
+    await vi.waitFor(() =>
+      expect(listNotesAsked()).toEqual([expect.stringMatching(/\/transition-comments$/)]),
+    );
   });
 
   it.each([

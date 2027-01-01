@@ -170,9 +170,34 @@ describe('a type check that keeps its state', () => {
     expect(await check()).toBe('clean');
   });
 
+  it('keeps what shows that its state hid an error, when a check from nothing finds it', async () => {
+    write({
+      [LIBRARY]: GLOBAL_COUNT,
+      'src/imports.ts': "import type {} from 'library';\n",
+      'src/user.ts': 'export const count = (row: Library.Row): number => row.count;\n',
+    });
+    expect(await check()).toBe('clean');
+    write({ [LIBRARY]: GLOBAL_TEXT });
+    expect(await check()).toBe('clean');
+
+    const answer = await check({ TYPECHECK_FROM_NOTHING: '1' });
+
+    expect(answer).toContain('src/user.ts(1,52): error TS2322');
+    expect(answer).toContain('The state kept here hides this error');
+    const witnesses = join(root, 'apps/demo/node_modules/.cache/typecheck-hidden-errors');
+    const [witness = ''] = readdirSync(witnesses);
+    expect(readdirSync(join(witnesses, witness))).toContain('state.tsbuildinfo');
+  });
+
+  it('accuses no state that sees the error too', async () => {
+    expect(await check()).toBe('clean');
+    write({ 'src/price.ts': PRICE_AS_TEXT });
+    expect(await check({ TYPECHECK_FROM_NOTHING: '1' })).not.toContain('hides this error');
+  });
+
   it('keeps no state when asked to check from nothing', async () => {
     expect(await check({ TYPECHECK_FROM_NOTHING: '1' })).toBe('clean');
-    expect(readdirSync(join(root, 'apps/demo'))).not.toContain('node_modules');
+    expect(readdirSync(join(root, 'apps/demo/node_modules/.cache/typecheck'))).toEqual([]);
     write({ 'src/price.ts': PRICE_AS_TEXT });
     expect(await check({ TYPECHECK_FROM_NOTHING: '1' })).toContain('error TS2322');
   });

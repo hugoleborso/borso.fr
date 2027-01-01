@@ -1,4 +1,4 @@
-import { useForm as useLibraryForm } from '@tanstack/react-form';
+import { getBy, useForm as useLibraryForm } from '@tanstack/react-form';
 import { createElement, Fragment, useMemo, useState } from 'react';
 import { describeBlank, listRefusals } from './refusal-text.core';
 import {
@@ -7,13 +7,13 @@ import {
   readEditedControl,
   readPressedButton,
 } from './refused-field.adapter';
-import { buildFieldMarker } from './refused-field.core';
+import { buildFieldMarker, isWritten } from './refused-field.core';
 
 /**
  * @Blueprint hook-form-that-names-its-refusals
  * @BlueprintName Hook Form That Names Its Refusals
  * @BlueprintUsage Use for every form of every site, in place of `useForm` from `@tanstack/react-form`.
- * @BlueprintDescription Wraps the library's `useForm`. `canSubmit` stays true on a refused value, so a submit button copied from the library's guide stays pressable, and pressing it shows the browser's message on the first refused field. The message finds its field by the empty `template` each `form.Field` draws beside it, or by the control the person typed in when `form.setFieldValue` was called, and stands on the pressed button when the field is not on the screen. A `required` field that holds only spaces is refused too, which the browser alone accepts. A second press while the first one is being sent does nothing.
+ * @BlueprintDescription Wraps the library's `useForm`. `canSubmit` stays true on a refused value, so a submit button copied from the library's guide stays pressable, and pressing it shows the browser's message on the first refused field. The message finds its field by the empty `template` each `form.Field` draws beside it, or by the control the person typed in when `form.setFieldValue` was called, and stands on the pressed button when the field is not on the screen. A `required` field that holds only spaces is refused too, which the browser alone accepts. The value the code just wrote counts before the screen shows it, so a button that pastes and sends in one tap works. A second press while the first one is being sent does nothing.
  */
 export const useForm: typeof useLibraryForm = (options) => {
   const [screen] = useState(() => ({
@@ -59,10 +59,9 @@ export const useForm: typeof useLibraryForm = (options) => {
       screen.pressed = readPressedButton();
       const onScreen = { formId: form.formId, ...screen };
       const text = describeBlank(document.documentElement.lang);
-      const [blank, ...others] = listBlankFields(onScreen).map((fieldName) => ({
-        fieldName,
-        text,
-      }));
+      const [blank, ...others] = listBlankFields(onScreen)
+        .filter((fieldName) => !isWritten(getBy(form.state.values, fieldName)))
+        .map((fieldName) => ({ fieldName, text }));
       if (blank !== undefined) {
         await nameRefusedField(onScreen, [blank, ...others]);
         return;

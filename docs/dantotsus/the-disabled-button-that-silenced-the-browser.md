@@ -174,6 +174,7 @@ applications.
 | `<Button type="button" disabled={isTooLong} onClick={…}>` under the shared `useForm` | `lint-rules/submit-names-what-it-refuses.test.js` | refused |
 | `disabled={!canJoin}` on a join code held by `useState`, with no form | `lint-rules/submit-names-what-it-refuses.test.js` | refused |
 | names the field typed without a form.Field when it holds | `packages/shared/form/form.hook.test.tsx` | refused |
+| sends a value the code wrote in the same tap, before the screen shows it | `packages/shared/form/form.hook.test.tsx` | refused |
 | names the button a typed value greys, whatever draws it | `scripts/screens/typed-value-scan.browser.test.ts` | refused |
 | names the button a too long value greys in a field of type | `scripts/screens/typed-value-scan.browser.test.ts` | refused |
 | `disabled={!canSave}` from a hook of another file holding `z.string().max(32)`, in `ContactDetailsForm.tsx` of Pragma | `pnpm screens pragma --typed` | refused |

@@ -32,11 +32,11 @@ async function fetchLiveEvents(editionSlug: string) {
   return response.json();
 }
 
-export function useStandings(editionSlug: string) {
+export function useStandings(editionSlug: string, isChanging = true) {
   return useQuery({
     queryKey: standingKeys.forEdition(editionSlug),
     queryFn: async () => fetchStandings(editionSlug),
-    refetchInterval: LIVE_STATUS_POLL_INTERVAL_MS,
+    refetchInterval: isChanging && LIVE_STATUS_POLL_INTERVAL_MS,
     enabled: editionSlug !== '',
   });
 }

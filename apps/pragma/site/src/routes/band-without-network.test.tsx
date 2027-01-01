@@ -147,11 +147,7 @@ function openBand(): void {
 function openApp(address: string): void {
   history.replaceState(null, '', address);
   render(
-    <PersistQueryClientProvider
-      client={queryClient}
-      persistOptions={queryCachePersistOptions}
-      onSuccess={openBand}
-    >
+    <PersistQueryClientProvider client={queryClient} persistOptions={queryCachePersistOptions}>
       <App />
     </PersistQueryClientProvider>,
   );
