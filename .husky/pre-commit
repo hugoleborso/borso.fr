@@ -283,6 +283,15 @@ queue_node_check schema-bounds \
   '^. (apps/[^/]+/(api/src/.*\.schema|domain/.*)\.ts|scripts/quality/(check-)?schema-bounds.*)$' \
   scripts/quality/check-schema-bounds.ts
 
+# Each test file the commit adds is in the suite of a Vitest configuration, and
+# each one of the repository when a configuration changes. See
+# docs/dantotsus/the-test-that-no-suite-ran.md.
+# Earning the run: it would have run on 25 of the last 100 commits of main
+# (measured 2027-01-01). It takes 1.1 s for one file and 3.3 s for all.
+queue_node_check tests-nobody-runs \
+  '^(A .*\.test\.[cm]?[jt]sx?|. (.*/)?vitest\.[a-z.]*config\.ts|. scripts/quality/(check-)?tests-nobody-runs.*)$' \
+  scripts/quality/check-tests-nobody-runs.ts --staged
+
 # One version per dependency lives in pnpm-workspace.yaml.
 queue_node_check dependency-catalog '^. ((.*/)?package\.json|pnpm-workspace\.yaml)$' \
   scripts/dependencies/check-dependency-catalog.ts

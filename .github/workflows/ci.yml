@@ -137,6 +137,9 @@ jobs:
       # Every request that carries two bounds refuses them the wrong way round.
       # Mirrors the pre-commit hook.
       - run: pnpm exec tsx scripts/quality/check-schema-bounds.ts
+      # Every test file is in the suite of a Vitest configuration. Mirrors the
+      # pre-commit hook.
+      - run: pnpm exec tsx scripts/quality/check-tests-nobody-runs.ts
       - run: pnpm exec tsx scripts/standards/convention-drift.ts --check
       # Every @DependsOnExternal tag names a system its app's architecture
       # manifest declares, and every declared system is tagged. The wiki run
