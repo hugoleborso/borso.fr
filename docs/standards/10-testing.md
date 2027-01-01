@@ -275,8 +275,10 @@ control that is cut, covered or past the side of the screen, a list that shows
 no whole row, a text wider than its box, a field too small for its text, and a screen that did not open.
 
 It then types in every field at the first phone size, nothing, a space, a letter,
-two digits and a full value. It names the button one of them disables while
-another frees it, unless its `aria-describedby` points at a line on the screen.
+two digits, a usual value and one as long as the field takes, 70,000 characters
+where no `maxLength` stops it. A number, a date and a time get their two extremes.
+It names the button one of them disables while another frees it, unless its
+`aria-describedby` points at a line on the screen.
 It presses each submit with a space in a field, and names the one that sends
 nothing and says nothing. `--typed` runs this part alone. It never presses a
 `type="button"`, because it may delete.

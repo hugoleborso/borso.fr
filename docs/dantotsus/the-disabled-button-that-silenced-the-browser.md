@@ -50,10 +50,10 @@ browser.
       empty field.
 
       - because its author believed that a disabled button only blocks the
-        sending, and that the browser still names the field. `Login.tsx` keeps
-        `required` and `minLength={8}` beside its disabled button, and the bar
-        keeps `required` on Nom. This belief is a hypothesis: neither commit
-        carries a link to its conversation.
+        sending, and that the browser still names the field. This belief is a
+        hypothesis. 3fd1e8aac adds `maxLength`, which only the browser reads, to
+        Nom and Notes with the disabled button, and keeps `required` on Nom.
+        Neither commit carries a link to its conversation.
 
 **Trigger.** Type 33 characters or more in Téléphone, or « 300 p » in Capacité.
 The 36 characters grey the button since 9514a2ffb lowered the limit of the form
@@ -115,19 +115,35 @@ places hold it, each for what the one before cannot see.
 - **The lint, while the author writes.** It refuses the library's `useForm`, a
   submit button disabled by anything but a send in flight, and any button
   disabled by a value typed in the same file, whatever its `type` and handler.
-- **The walk, on every pull request.** `pnpm screens` types nothing, a space, a
-  letter, two digits and a full value in every field of every screen. It refuses
-  a button one of them greys with no line saying why, and a submit that sends
-  nothing and says nothing.
+- **The walk, on every pull request, for the applications it changes.**
+  `pnpm screens` types nothing, a space, a letter, two digits, a usual value and
+  one as long as the field takes in every field it opens. Where no `maxLength`
+  stops it, that last one holds 70,000 characters, above the longest limit of a
+  field, the 64,000 of the chords of Pragma. A number, a date and a time get
+  their two extremes. A limit above 70,000 on a field with no `maxLength` would need
+  that number raised. It refuses a button one of them greys with no line saying
+  why, and a submit that sends nothing and says nothing on one space.
 
 A button may stay grey when its `aria-describedby` points at a line that says
 why. The walk reads that line.
 
 The lint does not follow a condition computed in another file, nor one named like
-a send, such as `isPending`. The walk sees both, on the screens
-`apps/<app>/test/screens/screen-walk.ts` opens. It never presses a
-`type="button"`, which may delete, so nothing sees a handler that returns in
-silence there, unless it goes through the shared form.
+a send, such as `isPending`. The walk sees both. A tester proved the first walk
+too short: with the limit of 32 in a hook of another file, « Enregistrer » of the
+account went grey and every gate passed, because the walk typed 10 digits in a
+phone and 40 characters in a text.
+
+What nothing sees:
+
+- A screen or a sheet `apps/<app>/test/screens/screen-walk.ts` does not open, and
+  a field that appears only after something was typed.
+- A choice that is not typed, such as a list, a box or a slider.
+- A button that none of the typed values frees, such as one waiting for a code of
+  an exact format. The walk cannot tell it from a button closed for another reason.
+- A `type="button"` whose handler returns in silence, unless it goes through the
+  shared form. The walk never presses one, because it may delete.
+- A submit that stays pressable and is silent on a too long value, outside the
+  shared form. The walk presses with one space only.
 
 **Reference:** the commit adding this file.
 
@@ -146,6 +162,8 @@ silence there, unless it goes through the shared form.
 printed 17 buttons before the repair and none after it, on 1053 screens and sheets.
 One of them is « Proposer » of Mois des darons, whose condition sits in another
 file.
+The longer values found no other silent button, on 1100 screens and sheets of 9
+applications.
 
 | Way | Run | Result |
 | --- | --- | --- |
@@ -157,4 +175,7 @@ file.
 | `disabled={!canJoin}` on a join code held by `useState`, with no form | `lint-rules/submit-names-what-it-refuses.test.js` | refused |
 | names the field typed without a form.Field when it holds | `packages/shared/form/form.hook.test.tsx` | refused |
 | names the button a typed value greys, whatever draws it | `scripts/screens/typed-value-scan.browser.test.ts` | refused |
+| names the button a too long value greys in a field of type | `scripts/screens/typed-value-scan.browser.test.ts` | refused |
+| `disabled={!canSave}` from a hook of another file holding `z.string().max(32)`, in `ContactDetailsForm.tsx` of Pragma | `pnpm screens pragma --typed` | refused |
+| `isDisabled={!canImport}` from a hook of another file holding `z.string().max(64)`, in `GameImportForm.tsx` of Borsouvertures | `pnpm screens borsouvertures --typed` | refused |
 | a `disabled` computed from a value but named `isPending` | `lint-rules/submit-names-what-it-refuses.test.js` | passes |

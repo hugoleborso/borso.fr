@@ -10,6 +10,7 @@ const CODE = '<input aria-label="Code" maxlength="5" oninput="judge(this.value)"
 async function scan(html: string): Promise<readonly TypedValueDefect[]> {
   const { page } = opened;
   if (page === undefined) throw new Error('no page');
+  await page.goto('about:blank');
   await page.setContent(`<!doctype html>${html}`);
   return await page.evaluate(TYPED_VALUE_SCAN);
 }
@@ -35,6 +36,64 @@ describe('scanTypedValues', () => {
         measure: 'cannot be pressed and says nothing when "Code" holds "" or " " or "a" or "12"',
       },
     ]);
+  });
+
+  it.each([
+    ['text', '', '70000 characters'],
+    ['tel', '', '70000 characters'],
+    ['email', '', '70000 characters'],
+    ['text', 'maxlength="50"', '50 characters'],
+  ])(
+    'names the button a too long value greys in a field of type %s %s',
+    async (type, attributes, held) => {
+      const defects = await scan(
+        `<input aria-label="Phone" type="${type}" ${attributes} oninput="judge(this.value)"><button type="button">Save</button><script>const judge = (phone) => { document.querySelector('button').disabled = phone.length > 45 }</script>`,
+      );
+      expect(defects).toEqual([
+        {
+          kind: 'greyed by a typed value',
+          element: 'button "Save"',
+          measure: `cannot be pressed and says nothing when "Phone" holds ${held}`,
+        },
+      ]);
+    },
+  );
+
+  it.each([
+    ['number', 'Number(value) > 100000', '"999999999999"'],
+    ['number', "value !== '' && Number(value) < 0", '"-1"'],
+    ['date', "value > '2100-01-01'", '"9999-12-31"'],
+    ['date', "value !== '' && value < '2000-01-01'", '"0001-01-01"'],
+    ['time', "value > '22:00'", '"23:59"'],
+    ['datetime-local', "value > '2100-01-01'", '"9999-12-31T23:59"'],
+  ])('names the button a %s field greys when %s', async (type, condition, held) => {
+    const defects = await scan(
+      `<input aria-label="Limit" type="${type}" oninput="judge(this.value)"><button type="button">Save</button><script>const judge = (value) => { document.querySelector('button').disabled = ${condition} }</script>`,
+    );
+    expect(defects.map(({ measure }) => measure)).toEqual([
+      `cannot be pressed and says nothing when "Limit" holds ${held}`,
+    ]);
+  });
+
+  it('types a number too high in a text field that asks for digits', async () => {
+    const defects = await scan(
+      `<input aria-label="Capacity" inputmode="numeric" oninput="judge(this.value)"><button type="button">Save</button><script>const judge = (seats) => { document.querySelector('button').disabled = Number(seats) > 100000 }</script>`,
+    );
+    expect(defects).toHaveLength(1);
+  });
+
+  it('types a long address in a text that asks for one, which Chromium judges at once', async () => {
+    const defects = await scan(
+      `<textarea aria-label="Email" inputmode="email" oninput="judge(this.value)"></textarea><button type="button">Save</button><script>const judge = (address) => { const field = document.createElement('input'); field.type = 'email'; field.value = address; document.querySelector('button').disabled = address.length > 45 && field.validationMessage === '' }</script>`,
+    );
+    expect(defects).toHaveLength(1);
+  });
+
+  it('names the button that only a second filled field frees', async () => {
+    const defects = await scan(
+      `<input aria-label="Name"><input aria-label="Code"><button type="button" disabled>Join</button><script>addEventListener('input', () => { const [name, code] = document.querySelectorAll('input'); document.querySelector('button').disabled = name.value === '' || code.value === '' })</script>`,
+    );
+    expect(defects).toHaveLength(1);
   });
 
   it.each([
