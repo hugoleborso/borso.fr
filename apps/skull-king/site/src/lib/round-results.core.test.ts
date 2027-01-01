@@ -165,6 +165,7 @@ describe('hasUnbalancedClosedRound', () => {
     players: [],
     rounds: [balanced, unbalanced],
     revision: 1,
+    hasExpansion: false,
     readAt: '2026-11-22T10:00:00.000Z',
   };
 

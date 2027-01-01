@@ -2,7 +2,7 @@ import { getTableConfig } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 import { suggestAvatar } from '@domain/pirate-avatar.core';
 import { MAXIMUM_PLAYERS, ROUND_COUNT } from '@domain/round.core';
-import { BONUS_KINDS, MAXIMUM_BONUS_COUNT } from '@domain/scoring.core';
+import { BONUS_KINDS, selectMaximumBonusCount } from '@domain/scoring.core';
 import {
   accountGameTable,
   createGameSchema,
@@ -144,7 +144,7 @@ describe('writeEntrySchema', () => {
 
   it('bounds every bonus kind by its own maximum', () => {
     for (const kind of BONUS_KINDS) {
-      const maximum = MAXIMUM_BONUS_COUNT[kind];
+      const maximum = selectMaximumBonusCount(kind, false);
       expect(writeEntrySchema.safeParse({ bonuses: { [kind]: maximum } }).success).toBe(true);
       expect(writeEntrySchema.safeParse({ bonuses: { [kind]: maximum + 1 } }).success).toBe(false);
     }

@@ -35,6 +35,7 @@ const facts = (overrides: Partial<Parameters<typeof refuseEntryWrite>[0]> = {}) 
   roundNumber: 3,
   currentRound: 3,
   seatedPlayerIds: SEATED,
+  hasExpansion: false,
   playerId: 'p2',
   changes: {},
   roundEntries: UNTOUCHED_ROUND,

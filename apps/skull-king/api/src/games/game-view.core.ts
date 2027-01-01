@@ -20,6 +20,7 @@ export interface GameFacts {
   readonly currentRound: number;
   readonly rematchJoinCode: string | null;
   readonly revision: number | null;
+  readonly hasExpansion: boolean | null;
 }
 
 export interface RoundFacts {
@@ -28,7 +29,16 @@ export interface RoundFacts {
   readonly isWhiteWhaleDiscard: boolean | null;
 }
 
-export interface EntryFacts extends BonusCounts {
+type ExpansionCounts = Pick<
+  BonusCounts,
+  'expansionEight' | 'expansionSeven' | 'firstMateCaptured' | 'seaMonsterByDavyJones'
+>;
+
+type StoredBonusCounts = Omit<BonusCounts, keyof ExpansionCounts> & {
+  readonly [Kind in keyof ExpansionCounts]: number | null;
+};
+
+export interface EntryFacts extends StoredBonusCounts {
   readonly roundNumber: number;
   readonly playerId: string;
   readonly bid: number | null;
@@ -54,6 +64,8 @@ function entryKey(roundNumber: number, playerId: string): string {
   return `${roundNumber}:${playerId}`;
 }
 
+const NO_CARD = 0;
+
 export function readBonuses(entry: EntryFacts): BonusCounts {
   return {
     standardFourteen: entry.standardFourteen,
@@ -62,6 +74,10 @@ export function readBonuses(entry: EntryFacts): BonusCounts {
     pirateBySkullKing: entry.pirateBySkullKing,
     skullKingByMermaid: entry.skullKingByMermaid,
     loot: entry.loot,
+    expansionEight: entry.expansionEight ?? NO_CARD,
+    expansionSeven: entry.expansionSeven ?? NO_CARD,
+    firstMateCaptured: entry.firstMateCaptured ?? NO_CARD,
+    seaMonsterByDavyJones: entry.seaMonsterByDavyJones ?? NO_CARD,
   };
 }
 
@@ -110,9 +126,14 @@ function listRoundNumbers(currentRound: number): readonly number[] {
   return Array.from({ length: currentRound }, (_, index) => FIRST_ROUND + index);
 }
 
+export function isStoredWithExpansion(stored: boolean | null): boolean {
+  return stored ?? false;
+}
+
 // @FollowsBlueprint core-projection
 export function buildGameView(input: BuildGameViewInput): GameView {
   const players = input.players.toSorted((first, second) => first.seat - second.seat);
+  const hasExpansion = isStoredWithExpansion(input.game.hasExpansion);
   const roundByNumber = new Map(input.rounds.map((round) => [round.roundNumber, round]));
   const entryByKey = new Map(
     input.entries.map((entry) => [entryKey(entry.roundNumber, entry.playerId), entry]),
@@ -120,7 +141,7 @@ export function buildGameView(input: BuildGameViewInput): GameView {
   const rounds: readonly RoundView[] = listRoundNumbers(input.game.currentRound).map(
     (roundNumber) => ({
       number: roundNumber,
-      cardCount: selectCardCount(roundNumber, players.length),
+      cardCount: selectCardCount(roundNumber, players.length, hasExpansion),
       isKrakenPlayed: roundByNumber.get(roundNumber)?.isKrakenPlayed ?? false,
       isWhiteWhaleDiscard: roundByNumber.get(roundNumber)?.isWhiteWhaleDiscard ?? false,
       entries: players.map((player) =>
@@ -134,6 +155,7 @@ export function buildGameView(input: BuildGameViewInput): GameView {
     currentRound: input.game.currentRound,
     rematchJoinCode: input.game.rematchJoinCode,
     revision: input.game.revision ?? UNWRITTEN_REVISION,
+    hasExpansion,
     players: players.map((player) => ({
       id: player.id,
       seat: player.seat,

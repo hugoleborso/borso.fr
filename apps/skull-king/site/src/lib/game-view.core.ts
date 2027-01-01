@@ -15,6 +15,8 @@ import {
 } from '@domain/scoring.core';
 import { z } from 'zod';
 
+const NO_CARD = 0;
+
 const bonusCountsSchema = z.object({
   standardFourteen: z.number(),
   blackFourteen: z.number(),
@@ -22,6 +24,10 @@ const bonusCountsSchema = z.object({
   pirateBySkullKing: z.number(),
   skullKingByMermaid: z.number(),
   loot: z.number(),
+  expansionEight: z.number().default(NO_CARD),
+  expansionSeven: z.number().default(NO_CARD),
+  firstMateCaptured: z.number().default(NO_CARD),
+  seaMonsterByDavyJones: z.number().default(NO_CARD),
 });
 
 const gameViewSchema = z.object({
@@ -59,6 +65,7 @@ const gameViewSchema = z.object({
     }),
   ),
   revision: z.number(),
+  hasExpansion: z.boolean().default(false),
   readAt: z.string(),
   rematchJoinCode: z.string().nullish(),
 });
@@ -101,6 +108,7 @@ export interface GameView {
   readonly players: readonly GamePlayer[];
   readonly rounds: readonly GameRound[];
   readonly revision: number;
+  readonly hasExpansion: boolean;
   readonly readAt: string;
   readonly rematchJoinCode?: string | null;
 }

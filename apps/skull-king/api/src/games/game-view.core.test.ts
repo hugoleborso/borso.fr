@@ -37,7 +37,14 @@ const LEA = {
 } as const;
 
 const input = (overrides: Partial<BuildGameViewInput> = {}): BuildGameViewInput => ({
-  game: { joinCode: 'BRIG', phase: 'scoring', currentRound: 2, rematchJoinCode: null, revision: 7 },
+  game: {
+    joinCode: 'BRIG',
+    phase: 'scoring',
+    currentRound: 2,
+    rematchJoinCode: null,
+    revision: 7,
+    hasExpansion: null,
+  },
   players: [LEA, HUGO],
   rounds: [],
   entries: [],
@@ -75,6 +82,7 @@ describe('buildGameView', () => {
       currentRound: 10,
       rematchJoinCode: 'KRAK',
       revision: 7,
+      hasExpansion: null,
     } as const;
 
     expect(buildGameView(input({ game: finished })).rematchJoinCode).toBe('KRAK');
@@ -114,6 +122,66 @@ describe('buildGameView', () => {
         bonuses: NO_BONUS,
       },
     ]);
+  });
+
+  it('reads a game stored before the expansion as one without it, and its missing counts as none', () => {
+    const view = buildGameView(
+      input({
+        entries: [
+          {
+            roundNumber: 1,
+            playerId: 'hugo',
+            bid: 1,
+            bidAdjustment: 0,
+            rascalBet: 0,
+            isMissed: false,
+            tricks: null,
+            ...NO_BONUS,
+            loot: 2,
+            expansionEight: null,
+            expansionSeven: null,
+            firstMateCaptured: null,
+            seaMonsterByDavyJones: null,
+          },
+        ],
+      }),
+    );
+
+    expect(view.hasExpansion).toBe(false);
+    expect(view.rounds[0]?.entries[0]?.bonuses).toStrictEqual({ ...NO_BONUS, loot: 2 });
+  });
+
+  it('carries the expansion of the game, its cards and its larger deck', () => {
+    const counts = {
+      expansionEight: 4,
+      expansionSeven: 3,
+      firstMateCaptured: 1,
+      seaMonsterByDavyJones: 2,
+    };
+    const players = Array.from({ length: 9 }, (_, seat) => ({ ...LEA, id: `p${seat}`, seat }));
+    const view = buildGameView(
+      input({
+        game: { ...input().game, currentRound: 10, hasExpansion: true },
+        players,
+        entries: [
+          {
+            roundNumber: 10,
+            playerId: 'p0',
+            bid: 1,
+            bidAdjustment: 0,
+            rascalBet: 0,
+            isMissed: false,
+            tricks: null,
+            ...NO_BONUS,
+            ...counts,
+          },
+        ],
+      }),
+    );
+
+    expect(view.hasExpansion).toBe(true);
+    expect(view.rounds[9]?.cardCount).toBe(10);
+    expect(view.rounds[9]?.entries[0]?.bonuses).toStrictEqual({ ...NO_BONUS, ...counts });
   });
 
   it('places each written entry and round in its own cell', () => {

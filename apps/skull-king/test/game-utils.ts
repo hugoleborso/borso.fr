@@ -12,6 +12,10 @@ const bonusesSchema = z
     pirateBySkullKing: z.number(),
     skullKingByMermaid: z.number(),
     loot: z.number(),
+    expansionEight: z.number(),
+    expansionSeven: z.number(),
+    firstMateCaptured: z.number(),
+    seaMonsterByDavyJones: z.number(),
   })
   .strict();
 
@@ -22,6 +26,7 @@ export const gameViewSchema = z
     currentRound: z.number(),
     rematchJoinCode: z.string().nullable(),
     revision: z.number(),
+    hasExpansion: z.boolean(),
     players: z.array(
       z
         .object({

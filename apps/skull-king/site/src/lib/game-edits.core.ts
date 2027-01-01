@@ -87,7 +87,7 @@ export function applyRoundEdit(game: GameView, roundNumber: number, edit: RoundE
 function openRound(game: GameView, roundNumber: number): GameRound {
   return {
     number: roundNumber,
-    cardCount: selectCardCount(roundNumber, game.players.length),
+    cardCount: selectCardCount(roundNumber, game.players.length, game.hasExpansion),
     isKrakenPlayed: false,
     isWhiteWhaleDiscard: false,
     entries: game.players.map((player) => ({

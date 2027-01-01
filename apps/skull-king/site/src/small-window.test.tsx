@@ -45,6 +45,10 @@ const FULL_BONUSES = {
   pirateBySkullKing: 6,
   skullKingByMermaid: 1,
   loot: 2,
+  expansionEight: 0,
+  expansionSeven: 0,
+  firstMateCaptured: 0,
+  seaMonsterByDavyJones: 0,
 };
 
 const stage = prepareStage();
@@ -268,7 +272,13 @@ describe('a small phone in Safari, its bars shown', () => {
     const [player] = game.players;
     if (round === undefined || player === undefined) throw new Error('the fixture played nothing');
     stage.show(
-      <EntryCorrectionSheet joinCode="BRIG" round={round} player={player} onClose={vi.fn()} />,
+      <EntryCorrectionSheet
+        joinCode="BRIG"
+        round={round}
+        hasExpansion={false}
+        player={player}
+        onClose={vi.fn()}
+      />,
       { game },
     );
     const sheetGap = measure('dialog > div', 'gap');
@@ -400,7 +410,13 @@ describe('a small phone in Safari, its bars shown', () => {
     const [player] = game.players;
     if (round === undefined || player === undefined) throw new Error('the fixture played nothing');
     stage.show(
-      <EntryCorrectionSheet joinCode="BRIG" round={round} player={player} onClose={vi.fn()} />,
+      <EntryCorrectionSheet
+        joinCode="BRIG"
+        round={round}
+        hasExpansion={false}
+        player={player}
+        onClose={vi.fn()}
+      />,
       { game },
     );
     const strip = getNamed('[role="group"]', 'Bonus').className;

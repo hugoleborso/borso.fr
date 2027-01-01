@@ -35,6 +35,10 @@ export const BONUS_KEYS = {
   pirateBySkullKing: 'cards.pirateBySkullKing',
   skullKingByMermaid: 'cards.skullKingByMermaid',
   loot: 'cards.loot',
+  expansionEight: 'cards.expansionEight',
+  expansionSeven: 'cards.expansionSeven',
+  firstMateCaptured: 'cards.firstMateCaptured',
+  seaMonsterByDavyJones: 'cards.seaMonsterByDavyJones',
 } as const satisfies Record<BonusKind, string>;
 
 const ERROR_KEYS = {

@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   type BonusCounts,
+  BONUS_KINDS,
   isBidMade,
+  listBonusKinds,
   selectFinalBid,
+  selectMaximumBonusCount,
   NO_BONUS,
   type ScoredEntry,
   scoreEntry,
@@ -65,6 +68,41 @@ describe('scoreEntry', () => {
   });
 });
 
+describe('the cards of the expansion', () => {
+  it.each([
+    { kind: 'expansionEight', points: 5 },
+    { kind: 'expansionSeven', points: -5 },
+    { kind: 'firstMateCaptured', points: 30 },
+    { kind: 'seaMonsterByDavyJones', points: 20 },
+  ] as const)('count $points for $kind on a made bid, and nothing on a missed one', (card) => {
+    const bonuses = withBonus({ [card.kind]: 1 });
+    expect(scoreEntry(anEntry({ bid: 2, bonuses }), 5)).toBe(40 + card.points);
+    expect(scoreEntry(anEntry({ bid: 0, bonuses }), 5)).toBe(50 + card.points);
+    expect(scoreEntry(anEntry({ bid: 2, isMissed: true, tricks: 1, bonuses }), 5)).toBe(-10);
+    expect(scoreEntry(anEntry({ bid: 0, isMissed: true, tricks: 1, bonuses }), 5)).toBe(-50);
+  });
+
+  it('follow the loot, in a game with the expansion only', () => {
+    expect(listBonusKinds(false)).toEqual(BONUS_KINDS.slice(0, 6));
+    expect(listBonusKinds(true).slice(5)).toEqual([
+      'loot',
+      'expansionEight',
+      'expansionSeven',
+      'firstMateCaptured',
+      'seaMonsterByDavyJones',
+    ]);
+  });
+
+  it('have the maximum of their pack, and add a seventh pirate', () => {
+    expect(BONUS_KINDS.map((kind) => selectMaximumBonusCount(kind, false))).toEqual([
+      3, 1, 2, 6, 1, 2, 0, 0, 0, 0,
+    ]);
+    expect(BONUS_KINDS.map((kind) => selectMaximumBonusCount(kind, true))).toEqual([
+      3, 1, 2, 7, 1, 2, 4, 4, 1, 3,
+    ]);
+  });
+});
+
 describe('the bid Harry the Giant moved', () => {
   it('scores against the bid after the adjustment, never below zero', () => {
     expect(selectFinalBid(anEntry({ bidAdjustment: 1, bid: 2 }))).toBe(3);
@@ -103,8 +141,12 @@ describe('the bonus and trick helpers', () => {
         pirateBySkullKing: 1,
         skullKingByMermaid: 1,
         loot: 1,
+        expansionEight: 2,
+        expansionSeven: 3,
+        firstMateCaptured: 1,
+        seaMonsterByDavyJones: 2,
       }),
-    ).toBe(20 + 20 + 20 + 30 + 40 + 20);
+    ).toBe(20 + 20 + 20 + 30 + 40 + 20 + 10 - 15 + 30 + 40);
   });
 
   it('takes the tricks of a missed bid and the final bid of a made one', () => {

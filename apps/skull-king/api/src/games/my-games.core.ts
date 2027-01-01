@@ -7,6 +7,7 @@ import {
   readBidAdjustment,
   readBonuses,
   isStoredMissed,
+  isStoredWithExpansion,
   readRascalBet,
 } from './game-view.core';
 
@@ -24,6 +25,7 @@ export interface MyGameFacts {
   readonly phase: RoundPhase;
   readonly currentRound: number;
   readonly openedAt: Date;
+  readonly hasExpansion: boolean | null;
   readonly players: readonly MyGamePlayerFacts[];
   readonly entries: readonly EntryFacts[];
 }
@@ -50,10 +52,11 @@ const NO_POINTS = 0;
 const FIRST_RANK = 1;
 
 function sumPoints(game: MyGameFacts, playerId: string): number {
+  const hasExpansion = isStoredWithExpansion(game.hasExpansion);
   return game.entries
     .filter((entry) => entry.playerId === playerId && entry.roundNumber <= game.currentRound)
     .reduce((total, entry) => {
-      const cardCount = selectCardCount(entry.roundNumber, game.players.length);
+      const cardCount = selectCardCount(entry.roundNumber, game.players.length, hasExpansion);
       const points = scoreEntry(
         {
           bid: entry.bid,

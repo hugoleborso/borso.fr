@@ -55,14 +55,18 @@ export function makeFixtureGame(phase: RoundPhase, playedRounds: number): GameVi
     players,
     rounds: Array.from({ length: playedRounds }, (_, index) => ({
       number: index + 1,
-      cardCount: selectCardCount(index + 1, NAMES.length),
+      cardCount: selectCardCount(index + 1, NAMES.length, false),
       isKrakenPlayed: false,
       isWhiteWhaleDiscard: false,
       entries: players.map((player, seat) =>
-        makeFixtureEntry(player.id, seat === 0 ? selectCardCount(index + 1, NAMES.length) : 0),
+        makeFixtureEntry(
+          player.id,
+          seat === 0 ? selectCardCount(index + 1, NAMES.length, false) : 0,
+        ),
       ),
     })),
     revision: 1,
+    hasExpansion: false,
     readAt: '2026-12-23T10:00:00.000Z',
   };
 }

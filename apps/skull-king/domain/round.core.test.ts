@@ -32,14 +32,26 @@ const missedWithoutTricks = (bid: number) => ({ ...entry(bid), isMissed: true })
 // @FollowsBlueprint test-pure-unit
 describe('selectCardCount', () => {
   it('deals as many cards as the round number', () => {
-    expect(selectCardCount(1, 4)).toBe(1);
-    expect(selectCardCount(10, 7)).toBe(10);
+    expect(selectCardCount(1, 4, false)).toBe(1);
+    expect(selectCardCount(10, 7, false)).toBe(10);
   });
 
   it('repeats the largest even deal when the deck runs short for eight players', () => {
-    expect(selectCardCount(8, 8)).toBe(8);
-    expect(selectCardCount(9, 8)).toBe(8);
-    expect(selectCardCount(10, 8)).toBe(8);
+    expect(selectCardCount(8, 8, false)).toBe(8);
+    expect(selectCardCount(9, 8, false)).toBe(8);
+    expect(selectCardCount(10, 8, false)).toBe(8);
+  });
+
+  it('deals ten cards in round ten up to nine players with the expansion', () => {
+    expect(selectCardCount(10, 8, true)).toBe(10);
+    expect(selectCardCount(10, 9, true)).toBe(10);
+  });
+
+  it('repeats the largest even deal of the expansion deck above nine players', () => {
+    expect(selectCardCount(10, 10, true)).toBe(9);
+    expect([6, 7, 8, 9, 10].map((round) => selectCardCount(round, 12, true))).toEqual([
+      6, 7, 7, 7, 7,
+    ]);
   });
 });
 

@@ -28,6 +28,7 @@ const game = (overrides: Partial<MyGameFacts> = {}): MyGameFacts => ({
   phase: 'bidding',
   currentRound: 2,
   openedAt: OPENED_AT,
+  hasExpansion: null,
   players: [
     { id: 'lea', seat: 1, icon: 'bird', color: 'ice', avatar: null, accountId: null },
     {
@@ -78,6 +79,23 @@ describe('selectMyRank', () => {
   it('counts the round the game is playing now', () => {
     const playingSecond = game({ currentRound: 2, entries: [entry(2, 'lea', 2)] });
     expect(selectMyRank(playingSecond, MY_ACCOUNT_ID)).toBe(2);
+  });
+
+  it('scores a round of nine players on the deck of its game', () => {
+    const [lea, hugo] = game().players;
+    if (lea === undefined || hugo === undefined) throw new Error('the fixture seats nobody');
+    const others = Array.from({ length: 7 }, (_, index) => ({
+      ...lea,
+      id: `other-${index}`,
+      seat: index + 2,
+    }));
+    const tenth = game({
+      currentRound: 10,
+      players: [lea, hugo, ...others],
+      entries: [entry(10, 'hugo', 0), entry(10, 'lea', 4)],
+    });
+    expect(selectMyRank(tenth, MY_ACCOUNT_ID)).toBe(2);
+    expect(selectMyRank({ ...tenth, hasExpansion: true }, MY_ACCOUNT_ID)).toBe(1);
   });
 
   it('leaves out a round the game has moved back from', () => {

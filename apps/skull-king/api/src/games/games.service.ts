@@ -195,6 +195,7 @@ export async function writeEntry(
       roundNumber: address.roundNumber,
       currentRound: game.currentRound,
       seatedPlayerIds: before.players.map((player) => player.id),
+      hasExpansion: before.hasExpansion,
       playerId: address.playerId,
       changes,
       roundEntries:

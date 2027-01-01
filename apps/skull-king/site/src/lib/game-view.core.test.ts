@@ -33,6 +33,7 @@ function aGame(readAt: string): GameView {
       },
     ],
     revision: 1,
+    hasExpansion: false,
     readAt,
   };
 }
@@ -42,6 +43,41 @@ describe('parseBroadcast', () => {
   it('reads the game out of a well formed broadcast', () => {
     const game = aGame(EARLIER);
     expect(parseBroadcast(JSON.stringify({ kind: 'game', game }))).toEqual(game);
+  });
+
+  it('reads the expansion of the game and the counts of its cards', () => {
+    const game = aGame(EARLIER);
+    const bonuses = {
+      ...NO_BONUS,
+      expansionEight: 4,
+      expansionSeven: 3,
+      firstMateCaptured: 1,
+      seaMonsterByDavyJones: 2,
+    };
+    const expanded: GameView = {
+      ...game,
+      hasExpansion: true,
+      rounds: game.rounds.map((round) => ({
+        ...round,
+        entries: round.entries.map((entry) => ({ ...entry, bonuses })),
+      })),
+    };
+    expect(parseBroadcast(JSON.stringify({ kind: 'game', game: expanded }))).toEqual(expanded);
+  });
+
+  it('reads a game sent before the expansion existed as one without it', () => {
+    const added = new Set([
+      'hasExpansion',
+      'expansionEight',
+      'expansionSeven',
+      'firstMateCaptured',
+      'seaMonsterByDavyJones',
+    ]);
+    const message = JSON.stringify({ kind: 'game', game: aGame(EARLIER) }, (key, value: unknown) =>
+      added.has(key) ? undefined : value,
+    );
+    expect(message).not.toContain('xpansion');
+    expect(parseBroadcast(message)).toEqual(aGame(EARLIER));
   });
 
   it('answers null for a message of another kind', () => {

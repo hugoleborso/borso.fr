@@ -84,7 +84,11 @@
     "mermaidByPirate": "Mermaid captured by a pirate",
     "pirateBySkullKing": "Pirate captured by the Skull King",
     "skullKingByMermaid": "Skull King captured by a mermaid",
-    "loot": "Loot"
+    "loot": "Loot",
+    "expansionEight": "Expansion 8 captured",
+    "expansionSeven": "Expansion 7 captured",
+    "firstMateCaptured": "First Mate captured by the Skull King or a Mermaid",
+    "seaMonsterByDavyJones": "Sea Monster captured by Davy Jones"
   },
   "marks": {
     "colors": {

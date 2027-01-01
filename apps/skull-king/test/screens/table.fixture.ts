@@ -2,7 +2,7 @@ import type { InferResponseType } from 'hono/client';
 import { suggestAvatar } from '@domain/pirate-avatar.core';
 import { suggestMark } from '@domain/player-mark.core';
 import { ROUND_COUNT, type RoundPhase, selectCardCount } from '@domain/round.core';
-import { MAXIMUM_BONUS_COUNT, NO_BONUS } from '@domain/scoring.core';
+import { type BonusCounts, NO_BONUS, selectMaximumBonusCount } from '@domain/scoring.core';
 import type { api } from '@site/lib/api.client';
 import type { Regular } from '@site/lib/roster.core';
 
@@ -62,6 +62,19 @@ function makePlayers(count: number, areWide: boolean): Game['players'] {
   }));
 }
 
+const FULL_BONUSES: BonusCounts = {
+  standardFourteen: selectMaximumBonusCount('standardFourteen', false),
+  blackFourteen: selectMaximumBonusCount('blackFourteen', false),
+  mermaidByPirate: selectMaximumBonusCount('mermaidByPirate', false),
+  pirateBySkullKing: selectMaximumBonusCount('pirateBySkullKing', false),
+  skullKingByMermaid: selectMaximumBonusCount('skullKingByMermaid', false),
+  loot: selectMaximumBonusCount('loot', false),
+  expansionEight: selectMaximumBonusCount('expansionEight', false),
+  expansionSeven: selectMaximumBonusCount('expansionSeven', false),
+  firstMateCaptured: selectMaximumBonusCount('firstMateCaptured', false),
+  seaMonsterByDavyJones: selectMaximumBonusCount('seaMonsterByDavyJones', false),
+};
+
 function makeEntry(playerId: string, seat: number, cardCount: number): Entry {
   const isMissed = seat % 3 === 1;
   const bid = seat === 0 ? cardCount : 0;
@@ -72,7 +85,7 @@ function makeEntry(playerId: string, seat: number, cardCount: number): Entry {
     rascalBet: seat === 0 ? 20 : 0,
     isMissed,
     tricks: isMissed ? cardCount : null,
-    bonuses: seat === 0 ? MAXIMUM_BONUS_COUNT : NO_BONUS,
+    bonuses: seat === 0 ? FULL_BONUSES : NO_BONUS,
   };
 }
 
@@ -121,7 +134,7 @@ export function makeGame(table: Table): Game {
   const players = makePlayers(table.seats, table.areWide === true);
   const rounds = Array.from({ length: Math.min(table.round, ROUND_COUNT) }, (_, index) => {
     const number = index + 1;
-    const cardCount = selectCardCount(number, players.length);
+    const cardCount = selectCardCount(number, players.length, false);
     const isCurrent = number === table.round;
     const isWrong = table.entries === 'unbalanced' && number === 2;
     const roundEntries = isCurrent
@@ -141,6 +154,7 @@ export function makeGame(table: Table): Game {
     currentRound: table.round,
     rematchJoinCode: null,
     revision: 1,
+    hasExpansion: false,
     readAt: TODAY,
     players,
     rounds,

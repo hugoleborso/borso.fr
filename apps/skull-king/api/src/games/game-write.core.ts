@@ -28,6 +28,7 @@ export interface EntryWriteFacts {
   readonly roundNumber: number;
   readonly currentRound: number;
   readonly seatedPlayerIds: readonly string[];
+  readonly hasExpansion: boolean;
   readonly playerId: string;
   readonly changes: EntryChanges;
   readonly roundEntries: readonly RoundEntryFacts[];
@@ -78,7 +79,11 @@ export function refuseEntryWrite(facts: EntryWriteFacts): GameErrorCode | null {
   const roundRefusal = refuseRoundWrite(facts.roundNumber, facts.currentRound);
   if (roundRefusal !== null) return roundRefusal;
   if (!facts.seatedPlayerIds.includes(facts.playerId)) return 'player-not-found';
-  const cardCount = selectCardCount(facts.roundNumber, facts.seatedPlayerIds.length);
+  const cardCount = selectCardCount(
+    facts.roundNumber,
+    facts.seatedPlayerIds.length,
+    facts.hasExpansion,
+  );
   if (
     isAboveCardCount(facts.changes.bid, cardCount) ||
     isAboveCardCount(facts.changes.tricks, cardCount)

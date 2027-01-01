@@ -47,6 +47,7 @@ function aGame(
       },
     ],
     revision,
+    hasExpansion: false,
     readAt,
   };
 }

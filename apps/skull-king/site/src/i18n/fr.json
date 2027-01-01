@@ -84,7 +84,11 @@
     "mermaidByPirate": "Sirène capturée par un pirate",
     "pirateBySkullKing": "Pirate capturé par le Skull King",
     "skullKingByMermaid": "Skull King capturé par une sirène",
-    "loot": "Butin"
+    "loot": "Butin",
+    "expansionEight": "8 de l'extension capturé",
+    "expansionSeven": "7 de l'extension capturé",
+    "firstMateCaptured": "Second capturé par le Skull King ou une sirène",
+    "seaMonsterByDavyJones": "Monstre marin capturé par Davy Jones"
   },
   "marks": {
     "colors": {

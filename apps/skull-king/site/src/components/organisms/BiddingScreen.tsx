@@ -29,7 +29,8 @@ export function BiddingScreen({ game, moveFailure, onMovePhase, onScores }: Bidd
   const readLatestEntry = useReadLatestEntry(game.joinCode);
   const roundNumber = game.currentRound;
   const round = selectRound(game, roundNumber);
-  const cardCount = round?.cardCount ?? selectCardCount(roundNumber, game.players.length);
+  const cardCount =
+    round?.cardCount ?? selectCardCount(roundNumber, game.players.length, game.hasExpansion);
   const bidSum = round === null ? 0 : sumBids(round);
   const canPlay = round !== null && isEveryBidPlaced(round.entries);
 

@@ -51,6 +51,7 @@ function aGame(): GameView {
       ],
     })),
     revision: 4,
+    hasExpansion: false,
     readAt: READ_AT,
   };
 }
@@ -149,6 +150,16 @@ describe('applyPhaseEdit', () => {
         },
       ],
     });
+  });
+
+  it('deals the next round from the deck of the game', () => {
+    const [player] = aGame().players;
+    if (player === undefined) throw new Error('the fixture seats nobody');
+    const players = Array.from({ length: 9 }, (_, seat) => ({ ...player, id: `p${seat}`, seat }));
+    const readCardCount = (hasExpansion: boolean) =>
+      applyPhaseEdit({ ...aGame(), players, hasExpansion }, 10, 'bidding').rounds.at(-1)?.cardCount;
+    expect(readCardCount(true)).toBe(10);
+    expect(readCardCount(false)).toBe(7);
   });
 
   it('drops the rounds after the one it moves back to', () => {

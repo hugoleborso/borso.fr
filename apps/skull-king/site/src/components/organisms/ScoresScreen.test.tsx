@@ -46,6 +46,20 @@ describe('ScoresScreen', () => {
     expect(players?.className).toContain('sticky');
   });
 
+  it('corrects ten bonus cards in a game with the expansion, and six without', async () => {
+    const openCorrection = async (hasExpansion: boolean) => {
+      showScores({ ...makeFixtureGame('finished', 10), hasExpansion });
+      await press('Manches');
+      const cell = document.querySelector<HTMLElement>('[data-score-cell]');
+      if (cell === null) throw new Error('the grid shows no score');
+      await press(cell.getAttribute('aria-label') ?? '');
+      return listNamed('dialog [aria-label="Bonus"] button').length;
+    };
+    expect(await openCorrection(true)).toBe(10);
+    await press('Terminé');
+    expect(await openCorrection(false)).toBe(6);
+  });
+
   it('crowns the tile of each winner once the game is finished', () => {
     showScores(makeFixtureGame('finished', 10));
     expect(findNamed('section', 'Vainqueur')).toBeNull();

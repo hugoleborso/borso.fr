@@ -152,6 +152,7 @@ export function ScoresScreen({ game, moveFailure, onContinue, onRematch }: Score
         <EntryCorrectionSheet
           joinCode={game.joinCode}
           round={openRound}
+          hasExpansion={game.hasExpansion}
           player={openPlayer}
           onClose={() => {
             setOpenCell(null);

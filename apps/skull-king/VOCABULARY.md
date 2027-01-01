@@ -73,8 +73,9 @@ Lives in: `site/src/lib/roster.core.ts`, `site/src/lib/roster.store.ts`
 ## Round
 
 One deal of the game, numbered 1 to 10. Round N deals
-`min(N, floor(70 / players))` cards, which `selectCardCount` in
-`domain/round.core.ts` holds.
+`min(N, floor(deck / players))` cards, which `selectCardCount` in
+`domain/round.core.ts` holds. The deck is `selectDeckSize`, larger with the
+expansion.
 
 Lives in: `api/src/games/`, `domain/round.core.ts`
 
@@ -112,7 +113,7 @@ Lives in: `api/src/games/`, `domain/scoring.core.ts`
 Points a player earns with a made bid for a capture or a loot alliance,
 counted per kind. A tap adds one card up to the kind's maximum, and the `−`
 under the card removes one (`site/src/lib/bonus-count.core.ts`). The kinds, their points and their maximum counts are
-`BONUS_KINDS`, `BONUS_POINTS` and `MAXIMUM_BONUS_COUNT` in
+`listBonusKinds`, `BONUS_POINTS` and `selectMaximumBonusCount` in
 `domain/scoring.core.ts`.
 
 Lives in: `domain/scoring.core.ts`

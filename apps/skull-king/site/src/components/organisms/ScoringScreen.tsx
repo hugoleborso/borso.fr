@@ -53,7 +53,7 @@ export function ScoringScreen({
   const roundNumber = game.currentRound;
   const round = selectRound(game, roundNumber) ?? {
     number: roundNumber,
-    cardCount: selectCardCount(roundNumber, game.players.length),
+    cardCount: selectCardCount(roundNumber, game.players.length, game.hasExpansion),
     isKrakenPlayed: false,
     isWhiteWhaleDiscard: false,
     entries: [],
@@ -97,6 +97,7 @@ export function ScoringScreen({
                 player={player}
                 entry={entry}
                 cardCount={round.cardCount}
+                hasExpansion={game.hasExpansion}
                 isHarryLocked={isHarryLocked(roundEntries, entry)}
                 isRascalLocked={isRascalLocked(roundEntries, entry)}
                 onToggle={() => {
@@ -121,7 +122,13 @@ export function ScoringScreen({
                   writeEntry.mutate({
                     roundNumber,
                     playerId: player.id,
-                    edit: { bonuses: addBonus(readLatest(player.id, entry).bonuses, kind) },
+                    edit: {
+                      bonuses: addBonus(
+                        readLatest(player.id, entry).bonuses,
+                        kind,
+                        game.hasExpansion,
+                      ),
+                    },
                   });
                 }}
                 onRemoveBonus={(kind) => {

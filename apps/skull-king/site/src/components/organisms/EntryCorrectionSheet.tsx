@@ -29,6 +29,7 @@ import { DiscardToggles } from '../molecules/DiscardToggles';
 export interface EntryCorrectionSheetProps {
   readonly joinCode: string;
   readonly round: GameRound;
+  readonly hasExpansion: boolean;
   readonly player: GamePlayer;
   readonly onClose: () => void;
 }
@@ -39,6 +40,7 @@ const NO_POINTS = '–';
 export function EntryCorrectionSheet({
   joinCode,
   round,
+  hasExpansion,
   player,
   onClose,
 }: EntryCorrectionSheetProps) {
@@ -109,8 +111,9 @@ export function EntryCorrectionSheet({
       <div className="flex flex-col gap-2 short:grid short:grid-cols-[1fr_auto] short:content-start short:gap-1">
         <BonusStrip
           bonuses={entry.bonuses}
+          hasExpansion={hasExpansion}
           onAdd={(kind) => {
-            write({ bonuses: addBonus(readLatest(entry).bonuses, kind) });
+            write({ bonuses: addBonus(readLatest(entry).bonuses, kind, hasExpansion) });
           }}
           onRemove={(kind) => {
             write({ bonuses: removeBonus(readLatest(entry).bonuses, kind) });
