@@ -20,7 +20,7 @@ const OPEN_REPORTS =
 const REPORT = /^\{"id":"([0-9a-f]{8})"\}$/gmu;
 
 interface SentryAnswers {
-  readonly statuses: ReadonlyMap<string, 'closed' | 'open'>;
+  readonly closed: ReadonlySet<string>;
   readonly erased: ReadonlySet<string>;
   readonly newest: readonly string[] | null;
 }
@@ -34,7 +34,7 @@ function isEveryIssue({ input }: ToolCall): boolean {
 }
 
 function readSentryAnswers(transcript: string): SentryAnswers {
-  const statuses = new Map<string, 'closed' | 'open'>();
+  const closed = new Set<string>();
   const erased = new Set<string>();
   let newest: readonly string[] | null = null;
   for (const call of listToolCalls(readRows(transcript))) {
@@ -49,9 +49,10 @@ function readSentryAnswers(transcript: string): SentryAnswers {
     }
     const status = isReading ? LATEST_STATUS.exec(call.answer)?.[1] : call.input['status'];
     if (!isReading && status === undefined) continue;
-    statuses.set(issue, RESOLVED.test(String(status)) ? 'closed' : 'open');
+    if (RESOLVED.test(String(status))) closed.add(issue);
+    else closed.delete(issue);
   }
-  return { statuses, erased, newest };
+  return { closed, erased, newest };
 }
 
 function findOpenReports(world: HookWorld): readonly string[] | null {
@@ -62,7 +63,7 @@ function findOpenReports(world: HookWorld): readonly string[] | null {
 
 function listFaults(
   rows: ReadonlyMap<string, string>,
-  { statuses, erased, newest }: SentryAnswers,
+  { closed, erased, newest }: SentryAnswers,
   reports: readonly string[] | null,
 ): readonly string[] {
   const issues = [...rows.keys()].filter((record) => ISSUE.test(record));
@@ -74,9 +75,7 @@ function listFaults(
   const stillOpen = [...rows]
     .filter(([, status]) => status !== 'open')
     .map(([record]) => record)
-    .filter((record) =>
-      ISSUE.test(record) ? statuses.get(record) !== 'closed' : reports?.includes(record),
-    );
+    .filter((record) => (ISSUE.test(record) ? !closed.has(record) : reports?.includes(record)));
   return [
     ...(newest === null
       ? [

@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readAnswerShapes } from '@borso/shared/build/answer-shapes';
 import { type BatchedAnswer, READ_BATCH_PATH, type ReadBatch } from '@domain/read-batch.core';
 import { FakeBandServer } from '@site/lib/band/fake-band-server.test-utils';
 import type { BrowserContext, Page } from 'playwright';
@@ -35,6 +36,7 @@ async function buildPage(outDir: string): Promise<void> {
     root: fromHere('.'),
     logLevel: 'error',
     define: { __BUILD_VERSION__: JSON.stringify('test') },
+    plugins: [readAnswerShapes(fromHere('../'))],
     resolve: {
       alias: {
         '@site': fromHere('../site/src'),

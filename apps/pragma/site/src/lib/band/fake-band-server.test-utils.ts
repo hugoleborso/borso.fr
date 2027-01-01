@@ -1,4 +1,5 @@
 import type { ApiRoot } from '@domain/stale-scope.core';
+import type { InferResponseType } from 'hono/client';
 import { api } from '../api.client';
 import type { BandChangeRequests } from './change-runner.setup';
 
@@ -31,11 +32,40 @@ export interface SentChange {
   readonly waited: string | null;
 }
 
-export interface FakeSong {
-  readonly id: string;
-  readonly title: string;
-  readonly notes: string;
-}
+type SongRow = InferResponseType<typeof api.api.songs.$get>['songs'][number];
+type WrittenField = 'id' | 'notes' | 'title';
+
+export type FakeSong = Readonly<Pick<SongRow, WrittenField> & Partial<SongRow>>;
+
+type Members = InferResponseType<typeof api.api.members.$get>;
+type Me = InferResponseType<typeof api.api.me.$get>;
+
+const SONG_ROW: Omit<SongRow, WrittenField> = {
+  status: 'idea',
+  origin: 'cover',
+  links: [],
+  charts: [],
+  defaultLineup: {},
+  isrcs: [],
+  tags: [],
+  sourceTracks: [],
+  structureNotes: '',
+  gimmickNotes: '',
+  album: null,
+  artist: 'Radiohead',
+  baseEnergy: null,
+  createdAt: '2026-12-01T20:00:00.000Z',
+  deezerAlbumId: null,
+  deezerTrackId: null,
+  durationSeconds: null,
+  spotifyCheckedAt: null,
+  spotifyTrackId: null,
+  tonalityEnd: null,
+  tonalityStart: null,
+};
+const ANNA = { firstName: 'Anna', color: '#c026d3', phone: null, email: null } as const;
+const MEMBERS: Members = { members: [{ ...ANNA, id: MEMBER_ID, avatarS3Key: null }] };
+const MY_ACCOUNT: Me = { ...ANNA, memberId: MEMBER_ID, username: 'anna', calendarFeeds: [] };
 
 export const EMPTY_BAND_ANSWERS: Readonly<Record<string, object>> = {
   '/api/sessions': { sessions: [] },
@@ -45,7 +75,7 @@ export const EMPTY_BAND_ANSWERS: Readonly<Record<string, object>> = {
   '/api/setlists/votes': { votes: [] },
   '/api/songs': { songs: [] },
   '/api/transition-comments': { comments: [] },
-  '/api/members': { members: [{ id: MEMBER_ID, firstName: 'Anna' }] },
+  '/api/members': MEMBERS,
   '/api/members/instruments': { memberInstruments: [] },
   '/api/instruments': { instruments: [] },
   '/api/mastery/defaults': { defaults: [] },
@@ -64,8 +94,8 @@ export const EMPTY_BAND_ANSWERS: Readonly<Record<string, object>> = {
   '/api/takes/comments': { comments: [] },
   '/api/concert-registrations/announcements': { announcements: [] },
   '/api/concert-registrations/fan-wishes': { songIds: [] },
-  '/api/outreach/template': { subject: '', body: '' },
-  '/api/me': { memberId: MEMBER_ID, firstName: 'Anna' },
+  '/api/outreach/template': { body: null },
+  '/api/me': MY_ACCOUNT,
   '/api/streaks': { streaks: [] },
   '/api/studies/overview': { studies: [] },
   '/api/notifications/preferences': { preferences: [] },
@@ -89,7 +119,8 @@ export class FakeBandServer {
     const { pathname } = new URL(request.url);
     if (request.method !== 'GET') return await this.write(request, pathname);
     this.reads.push(request);
-    const body = pathname === '/api/songs' ? { songs: this.songs } : this.answers[pathname];
+    const songs = this.songs.map((song): SongRow => ({ ...SONG_ROW, ...song }));
+    const body = pathname === '/api/songs' ? { songs } : this.answers[pathname];
     return body === undefined
       ? Response.json({ error: 'not-found' }, { status: 404 })
       : this.read(request, body);

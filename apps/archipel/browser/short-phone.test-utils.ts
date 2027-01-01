@@ -1,4 +1,6 @@
 import type { PlayerColour, SeatIndex } from '@domain/game-settings.types';
+import { createInitialState } from '@domain/rules/initial-state.core';
+import type { ReplayView } from '@domain/views/replay-view.types';
 import { makeFixtureSettings } from '@site/components/organisms/board-fixtures.core';
 import type { PlayerView } from '@site/lib/account/account.queries';
 import type { StatisticsAnswer } from '@site/lib/history/history.queries';
@@ -67,17 +69,18 @@ const STATISTICS: StatisticsAnswer = {
   },
 };
 
+const REPLAY: ReplayView = {
+  revision: 0,
+  state: createInitialState(makeFixtureSettings('base')),
+  records: [],
+};
+
 const ANSWERS: Readonly<Record<string, { readonly status?: number; readonly json: unknown }>> = {
   '/api/config': { json: { websocketUrl: null } },
   '/api/accounts/config': { json: { googleClientId: 'client' } },
   '/api/accounts/sign-up': { status: REFUSED_STATUS, json: { error: 'email-taken' } },
   '/api/games/KX7PQ/statistics': { json: STATISTICS },
-  '/api/games/KX7PQ/replay': {
-    json: {
-      code: 'KX7PQ',
-      replay: { state: { settings: makeFixtureSettings('base') }, records: [] },
-    },
-  },
+  '/api/games/KX7PQ/replay': { json: { code: 'KX7PQ', replay: REPLAY } },
 };
 
 const pressUntilGone = async (page: Page, name: string) => {

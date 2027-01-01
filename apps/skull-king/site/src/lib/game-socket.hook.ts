@@ -1,4 +1,4 @@
-import { type Connect, connectWhileRead } from '@borso/shared/realtime/connect-while-read';
+import { connectWhileRead } from '@borso/shared/realtime/connect-while-read';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { type GameCache, receiveBroadcast } from './game-cache.core';
@@ -23,29 +23,30 @@ export function useGameSocket(socketUrl: string | null, joinCode: string): void 
     const read = { queryClient, updates: gameKeys.detail(joinCode) };
     return connectWhileRead(read, (connect) => {
       let isClosed = false;
-      let socket: ReturnType<Connect> | null = null;
-      let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+      let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
 
-      const open = () => {
-        if (isClosed) return;
-        socket = connect(buildSocketAddress(socketUrl, joinCode));
-        socket.addEventListener('message', (event: MessageEvent<unknown>) => {
+      const open = (): WebSocket => {
+        const opened = connect(buildSocketAddress(socketUrl, joinCode));
+        opened.addEventListener('message', (event: MessageEvent<unknown>) => {
           queryClient.setQueryData<GameCache>(gameKeys.detail(joinCode), (cache) =>
             receiveBroadcast(cache, event.data, joinCode),
           );
         });
-        socket.addEventListener('close', () => {
+        opened.addEventListener('close', () => {
           if (isClosed) return;
-          reconnectTimer = setTimeout(open, RECONNECT_DELAY_MS);
+          reconnectTimer = setTimeout(() => {
+            socket = open();
+          }, RECONNECT_DELAY_MS);
         });
+        return opened;
       };
 
-      open();
+      let socket = open();
 
       return () => {
         isClosed = true;
-        if (reconnectTimer !== null) clearTimeout(reconnectTimer);
-        socket?.close();
+        clearTimeout(reconnectTimer);
+        socket.close();
       };
     });
   }, [socketUrl, joinCode, queryClient]);

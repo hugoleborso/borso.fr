@@ -756,9 +756,16 @@ const BOARD_SCREENS: readonly WalkedScreen[] = [
 const CRASH_SCREEN = screen({
   name: 'crash',
   isFailed: true,
-  address: '/?ecran=taches',
+  address: FEED,
   shows: 'text=Recharger',
-  answers: { 'GET /api/tasks': () => ({ tasks: [{ id: 'unreadable' }] }) },
+  answers: {
+    'GET /api/successes': () => ({
+      successes: SUCCESSES.successes.map((success) => ({
+        ...success,
+        declaredAt: 'no readable day',
+      })),
+    }),
+  },
   data: ['usual'],
 });
 

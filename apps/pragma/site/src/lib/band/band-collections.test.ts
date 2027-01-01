@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { selectOpeningWait } from '../../components/organisms/session-gate.core';
 import {
   createIsolatedQueryClient,
+  deferred,
   type FetchStub,
   stubFetch,
 } from '../queries/queries.test-utils';
@@ -207,15 +208,33 @@ describe('the collections of the band', () => {
     });
   });
 
-  it('keep the answered fields when a read that left before them arrives after', async () => {
+  it('keep the answered fields and what another member wrote when a read left before them arrives after', async () => {
     const queryClient = createBandClient();
     opened = startBandCollections(queryClient, ignoreStreaksUnread);
     await whenEveryListIsRead(queryClient);
+    const arrival = deferred<null>();
+    network.restore();
+    network = stubFetch(async (request) => {
+      const answer = await server.answer(request);
+      await arrival.promise;
+      return answer;
+    });
+    server.songs = server.songs.map((song) => ({ ...song, notes: 'from another member' }));
+    const readCount = server.reads.length;
     const reading = queryClient.refetchQueries({ queryKey: bandListKey('songs') });
+    await vi.waitFor(() => expect(server.reads).toHaveLength(readCount + 1));
     const answer = { id: 'song-1', spotifyTrackId: 'track-1' };
+    server.songs = server.songs.map((song) =>
+      song.id === answer.id ? { ...song, ...answer } : song,
+    );
     await opened.rowsByName.get('songs')?.mergeAnswered([answer]);
+    arrival.resolve(null);
     await reading;
-    expect(opened.collections.songs.get('song-1')).toMatchObject(answer);
+    await vi.waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    expect(opened.collections.songs.get('song-1')).toMatchObject({
+      ...answer,
+      notes: 'from another member',
+    });
   });
 
   it('leave nothing behind when they close', async () => {

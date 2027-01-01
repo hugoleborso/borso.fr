@@ -205,6 +205,11 @@ describe('kaizenJudgesOpenIssues', () => {
     },
   );
 
+  it('names each record written closed that nobody closed', () => {
+    const inventory = INVENTORY.replaceAll('| open |', '| closed |');
+    expect(readFaults({ inventory })).toBe(`${NOT_SAID} BORSOFR-3, ${REPORT}.`);
+  });
+
   it.each([
     ['no call', ''],
     ['a refused call', callTool(UPDATE, { issueId: 'BORSOFR-2', status: 'resolved' }, 'no', true)],
@@ -214,6 +219,11 @@ describe('kaizenJudgesOpenIssues', () => {
       'another tool',
       callTool('mcp__Sentry__get_issue_details', { issueId: 'BORSOFR-2' }, 'set_resolved'),
     ],
+    [
+      'a tool of another service',
+      callTool('mcp__Linear__update_ticket', { issueId: 'BORSOFR-2', status: 'resolved' }, 'ok'),
+    ],
+    ['a call that names no issue', close({ issueUrl: 'https://x/issues/9/' })],
     ['a pull request not merged yet', read('BORSOFR-2', '{"type":"set_resolved_in_pull_request"}')],
     ['a silenced one', read('BORSOFR-2', '{"type":"set_ignored"}')],
     [
@@ -260,9 +270,12 @@ describe('kaizenJudgesOpenIssues', () => {
   });
 
   it('counts a production read that failed as no reading', () => {
-    expect(readFaults({ reports: { status: 1, stdout: '' } })).toBe(
-      '[kaizen-judges-open-issues] production did not list the open reports of Pragma. Run scripts/db-read.sh to see why.',
-    );
+    const reports = { status: 1, stdout: '' };
+    const notRead =
+      '[kaizen-judges-open-issues] production did not list the open reports of Pragma. Run scripts/db-read.sh to see why.';
+    const inventory = INVENTORY.replace(`| ${REPORT} | open |`, `| ${REPORT} | repaired |`);
+    expect(readFaults({ reports })).toBe(notRead);
+    expect(readFaults({ reports, inventory })).toBe(notRead);
   });
 
   it('reads the kaizen of several pull requests, and one renamed after it was opened', () => {
