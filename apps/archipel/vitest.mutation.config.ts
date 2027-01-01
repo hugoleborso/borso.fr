@@ -52,6 +52,7 @@ export default defineConfig({
         },
       },
       {
+        server: { fs: { strict: false } },
         resolve: { alias: workspaceAliases },
         test: {
           name: 'dom',

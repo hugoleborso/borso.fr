@@ -151,5 +151,6 @@ component test that then passes alone. 1 on 2026-12-31, with 7 files. 0 expected
 | not by the clock of a busy machine | `scripts/vitest-coverage-gate.test.ts` | refused |
 | all that it shows with the network | `apps/pragma/site/src/routes/band-without-network.test.tsx` | refused |
 | which reads the clock | `packages/shared/build/waits-counted-in-turns.setup.test.ts` | refused |
+| which Vite refuses by default | `scripts/vitest-coverage-gate.test.ts` | refused |
 | A module never finishes loading | `findByText` beside an `import()` that never settles, under a limit of 3 s: « Test timed out in 3000ms » | passes |
 | A test takes `expect` from its context and calls `poll` | `it('…', ({ expect }) => expect.poll(() => 1).toBe(1))` passes, because the setup file refuses the imported one alone | passes |

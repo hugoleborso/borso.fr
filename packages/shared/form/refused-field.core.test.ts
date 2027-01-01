@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  isWritten,
   buildFieldMarker,
   isLeftBlank,
   composeRefusalLine,
@@ -44,5 +45,17 @@ describe('isLeftBlank', () => {
     [{ isConnected: true, type: 'button', value: '' }, false],
   ])('reads %j as left blank: %s', (field, isBlank) => {
     expect(isLeftBlank(field)).toBe(isBlank);
+  });
+});
+
+describe('isWritten', () => {
+  it.each([
+    ['https://calendar.example/basic.ics', true],
+    [' ', false],
+    ['', false],
+    [undefined, false],
+    [3, false],
+  ])('reads %j', (value, expected) => {
+    expect(isWritten(value)).toBe(expected);
   });
 });
