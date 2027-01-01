@@ -7,6 +7,9 @@ const OLDEST_ENGINE = 'ES2022';
 const OWN_KEYS = new Set(['extends', 'compilerOptions']);
 const OWN_OPTIONS = new Set(['paths', 'types']);
 const TYPES_OF_A_BUNDLER = /\/client$/u;
+const ROUTER_TYPE = '@api/app';
+const API_CODE = /(?:^|\/)api(?:\/|$)/u;
+const API_FOLDER_IN_A_BUNDLE = /\bapi\/src\b/u;
 
 interface Program {
   readonly file: string;
@@ -24,19 +27,34 @@ const PROGRAMS: readonly Program[] = [
       target: OLDEST_ENGINE,
       lib: [OLDEST_ENGINE, 'DOM', 'DOM.Iterable'],
       types: ['vite/client'],
+      strict: true,
+      noImplicitAny: undefined,
     },
   },
   {
     file: 'tsconfig.sw.json',
     shared: 'worker-program.tsconfig.json',
     code: /^apps\/[^/]+\/site\/src\/.+\.worker\.ts$/u,
-    engine: { target: undefined, lib: [OLDEST_ENGINE, 'WebWorker'], types: [] },
+    engine: {
+      target: undefined,
+      lib: [OLDEST_ENGINE, 'WebWorker'],
+      types: [],
+      strict: undefined,
+      noImplicitAny: undefined,
+    },
   },
   {
     file: 'tsconfig.sw.json',
     shared: 'public-worker-program.tsconfig.json',
-    code: /^apps\/[^/]+\/site\/public\/[^/]+\.js$/u,
-    engine: { target: undefined, lib: undefined, types: undefined },
+    code: /^apps\/[^/]+\/site\/public\/(?!stockfish\/).+\.m?js$/u,
+    engine: {
+      target: undefined,
+      lib: undefined,
+      types: undefined,
+      checkJs: true,
+      strict: undefined,
+      noImplicitAny: undefined,
+    },
   },
 ];
 
@@ -60,7 +78,7 @@ function listEngineFindings(options: Readonly<Record<string, unknown>>, { engine
   return Object.entries(engine)
     .filter(([name, value]) => JSON.stringify(options[name]) !== JSON.stringify(value))
     .map(([name, value]) => ({
-      why: `${name} is ${JSON.stringify(options[name]) ?? 'absent'} where the oldest browser served has ${JSON.stringify(value) ?? 'none'}`,
+      why: `${name} is ${JSON.stringify(options[name]) ?? 'absent'} where the code of a browser needs ${JSON.stringify(value) ?? 'none'}`,
     }));
 }
 
@@ -70,6 +88,10 @@ function listOwnFindings(app: string, { file, shared }: Program, repository: Rep
   const own = readIfThere(`${app}/${file}`);
   const options = readObject(own.compilerOptions);
   const types = Array.isArray(options.types) ? options.types.map(String) : [];
+  const paths = Object.entries(readObject(options.paths));
+  const bundle = repository.has(`${app}/vite.config.ts`)
+    ? repository.read(`${app}/vite.config.ts`)
+    : '';
   const typecheck = String(readObject(readIfThere(`${app}/package.json`).scripts).typecheck);
   const findings: readonly (Finding | false)[] = [
     own.extends !== `../../${SHARED_FOLDER}${shared}` && {
@@ -85,6 +107,19 @@ function listOwnFindings(app: string, { file, shared }: Program, repository: Rep
           why: `reads the types of ${name}, no browser has them`,
         },
     ),
+    ...paths.map(
+      ([name, targets]) =>
+        name !== ROUTER_TYPE &&
+        [targets]
+          .flat()
+          .map(String)
+          .some((target) => API_CODE.test(target)) && {
+          why: `gives ${name} the types of the API, so its code enters the site unread. Only ${ROUTER_TYPE} may`,
+        },
+    ),
+    API_FOLDER_IN_A_BUNDLE.test(bundle) && {
+      why: `${app}/vite.config.ts names api/src, so the build puts the code of the API in the site`,
+    },
     !typecheck.split(/\s+/u).includes(file) && {
       why: `the typecheck script of ${app}/package.json never reads it`,
     },
@@ -95,7 +130,7 @@ function listOwnFindings(app: string, { file, shared }: Program, repository: Rep
 export const gate = defineGate({
   judgedOn: 'tree',
   scope:
-    /^. (?:apps\/[^/]+\/(?:package\.json$|tsconfig\.(?:site|sw)\.json$|site\/(?:src\/.+\.tsx?|public\/[^/]+\.js)$)|packages\/shared\/build\/[^/]+-program\.tsconfig\.json$)/u,
+    /^. (?:apps\/[^/]+\/(?:package\.json$|vite\.config\.ts$|tsconfig\.(?:site|sw)\.json$|site\/(?:src\/.+\.tsx?|public\/.+\.m?js)$)|packages\/shared\/build\/[^/]+-program\.tsconfig\.json$)/u,
   subjects: listJudgedPrograms,
   judge: ({ at, program, app }, repository) =>
     judgeFindings(

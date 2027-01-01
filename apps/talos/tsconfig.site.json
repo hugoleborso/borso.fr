@@ -4,7 +4,7 @@
     "paths": {
       "@site/*": ["./site/src/*"],
       "@domain/*": ["./domain/*"],
-      "@api/*": ["./node_modules/.cache/api-types/apps/talos/api/src/*"]
+      "@api/app": ["./node_modules/.cache/api-types/apps/talos/api/src/app"]
     }
   }
 }

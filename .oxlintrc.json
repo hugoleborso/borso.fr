@@ -620,6 +620,27 @@
       "plugins": ["typescript"]
     },
     {
+      "files": ["apps/*/site/**/*.{js,mjs}"],
+      "rules": {
+        "no-warning-comments": [
+          "error",
+          {
+            "terms": [
+              "@ts-nocheck",
+              "@ts-ignore",
+              "@ts-expect-error",
+              "<reference lib",
+              "<reference types"
+            ],
+            "location": "anywhere"
+          }
+        ],
+        "typescript/no-unsafe-call": "error",
+        "typescript/no-unsafe-member-access": "error"
+      },
+      "plugins": ["typescript"]
+    },
+    {
       "files": ["apps/*/{site,domain}/**/*.{ts,tsx,js}", "packages/shared/**/*.{ts,tsx,js}"],
       "rules": {
         "borso/no-browser-storage-outside-adapter": "error"
@@ -712,14 +733,7 @@
             ],
             "patterns": [
               {
-                "group": [
-                  "@api/*",
-                  "../api/*",
-                  "../../api/*",
-                  "@site/*",
-                  "../site/*",
-                  "../../site/*"
-                ],
+                "group": ["@api/**", "**/api/**", "@site/**", "**/site/**"],
                 "message": "A domain rule reaches into neither side. See ADR-2026-08-13T0026: the folder exists because both sides read it."
               },
               {
@@ -930,7 +944,7 @@
       }
     },
     {
-      "files": ["apps/*/site/**/*.js"],
+      "files": ["apps/*/site/**/*.{js,mjs}"],
       "env": {
         "browser": true,
         "serviceworker": true,

@@ -22,7 +22,6 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': fromHere('./site/src'),
-      '@api': fromHere('./api/src'),
       '@domain': fromHere('./domain'),
     },
   },

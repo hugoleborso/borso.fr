@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#389'
 fix-commits: [self]
 eradication-kind: structure
-eradication-paths: [packages/shared/build/site-program.tsconfig.json, packages/shared/build/worker-program.tsconfig.json, packages/shared/build/public-worker-program.tsconfig.json, packages/shared/build/api-program.tsconfig.json, packages/shared/package.json, scripts/gates/browser-programs.gate.ts, .oxlintrc.json]
+eradication-paths: [packages/shared/build/site-program.tsconfig.json, packages/shared/build/worker-program.tsconfig.json, packages/shared/build/public-worker-program.tsconfig.json, packages/shared/build/api-program.tsconfig.json, packages/shared/package.json, scripts/gates/browser-programs.gate.ts, lint-rules/browser-code.test.js, .oxlintrc.json]
 time-to-detect: days
 tags: [frontend, typescript, browser-support, skull-king]
 zone: apps/skull-king/tsconfig.json
@@ -125,6 +125,20 @@ types of Node are gone from the sites, and the `site` condition in the `exports`
 of `packages/shared` closes three server modules to them. What is left to him is
 to rewrite his line.
 
+`tsc` judges only the code it reads, with the types it knows. Two ways gave it
+neither, and both are closed.
+
+- A rule of `domain/` took a sort from `@api/games/…`, and `@api/*` led to the
+  types of the API without its code. `tsconfig.site.json` now knows `@api/app`
+  alone, the type of the router, and the `vite.config.ts` of each site no longer
+  finds the folder of the API. The seven builds come out byte for byte the same
+  (measured). oxlint had a rule against that import, whose group `@api/*` stops
+  at one folder. It reads `@api/**` now.
+- A parameter with no type is `any` in `site/public/*.js`, and `any` accepts each
+  method. That program is now strict, so the author writes the type. What the
+  browser itself types `any`, such as `event.data`, oxlint refuses to call
+  (`no-unsafe-call`), with the types of a service worker.
+
 **Reference:** the commit adding this file.
 
 ```diff
@@ -141,6 +155,17 @@ found 211 calls outside tests, all rewritten.
 | the same sort, in the rules a site shares with its API | `scripts/gates/browser-programs.gate.test.ts` | refused |
 | the same sort, in a service worker | `scripts/gates/browser-programs.gate.test.ts` | refused |
 | the same sort, in a service worker written in the public folder | `scripts/gates/browser-programs.gate.test.ts` | refused |
+| the same sort, in a script deeper in the public folder | `scripts/gates/browser-programs.gate.test.ts` | refused |
+| the same sort on a list whose type nobody wrote, in the public folder | `scripts/gates/browser-programs.gate.test.ts` | refused |
+| the public folder checked without the types its author left out | `scripts/gates/planted-defects.test.ts` | refused |
+| a service worker sorts what a message brings, whose type is any | `lint-rules/browser-code.test.js` | refused |
+| a service worker sorts a list its author typed any | `lint-rules/browser-code.test.js` | refused |
+| a service worker takes the functions of a newer engine | `lint-rules/browser-code.test.js` | refused |
+| a service worker that tsc is told to skip | `lint-rules/browser-code.test.js` | refused |
+| the rules of a game take a sort from the API | `lint-rules/browser-code.test.js` | refused |
+| the same rules, deeper, reach the API by its folder | `lint-rules/browser-code.test.js` | refused |
+| a site given the types of the whole API, whose code tsc then never reads | `scripts/gates/planted-defects.test.ts` | refused |
+| a build that finds the code of the API | `scripts/gates/planted-defects.test.ts` | refused |
 | a function of Node, in a site | `scripts/gates/browser-programs.gate.test.ts` | refused |
 | a module of Node, in a site | `scripts/gates/browser-programs.gate.test.ts` | refused |
 | a server module of the shared package, in a site | `scripts/gates/browser-programs.gate.test.ts` | refused |

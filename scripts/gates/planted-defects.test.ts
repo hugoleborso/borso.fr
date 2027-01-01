@@ -27,7 +27,9 @@ const SPEC_TABLE = '# Songs\n\nCREATE TABLE "song" ("id" text);\n\n### Records\n
 const RECORD_ROW = '| song | its own record | the song page | yes, 2026-12-01 |\n';
 const SITE_PROGRAM = 'packages/shared/build/site-program.tsconfig.json';
 const WORKER_PROGRAM = 'packages/shared/build/worker-program.tsconfig.json';
+const PUBLIC_WORKER_PROGRAM = 'packages/shared/build/public-worker-program.tsconfig.json';
 const DEMO_PROGRAM = 'apps/demo/tsconfig.site.json';
+const API_TYPES = './node_modules/.cache/api-types/apps/demo/api/src';
 const NEWER_LIB = { lib: ['ES2024', 'DOM', 'DOM.Iterable'] };
 const PUBLIC = 'apps/demo/site/public';
 const PAGE =
@@ -67,6 +69,7 @@ function writeSharedProgram(changed: object): string {
     target: 'ES2022',
     lib: ['ES2022', 'DOM', 'DOM.Iterable'],
     types: ['vite/client'],
+    strict: true,
     ...changed,
   };
   return JSON.stringify({ compilerOptions });
@@ -289,7 +292,12 @@ const PLANTED_DEFECTS: Readonly<Record<string, Plant>> = {
       }),
       'apps/demo/site/src/main.tsx': 'export {};\n',
       'apps/demo/site/src/sw/main.worker.ts': 'export {};\n',
-      [DEMO_PROGRAM]: writeProgram({ paths: {}, types: ['vite-plugin-pwa/client'] }),
+      [DEMO_PROGRAM]: writeProgram({
+        paths: { '@domain/*': ['./domain/*'], '@api/app': [`${API_TYPES}/app`] },
+        types: ['vite-plugin-pwa/client'],
+      }),
+      'apps/demo/vite.config.ts': "const alias = { '@domain': fromHere('./domain') };\n",
+      [PUBLIC_WORKER_PROGRAM]: '{ "compilerOptions": { "checkJs": true } }',
       'apps/demo/tsconfig.sw.json': writeProgram({}, WORKER_PROGRAM),
       [SITE_PROGRAM]: writeSharedProgram({}),
       [WORKER_PROGRAM]: JSON.stringify({
@@ -344,7 +352,29 @@ const PLANTED_DEFECTS: Readonly<Record<string, Plant>> = {
             compilerOptions: { target: 'ES2024', lib: ['ES2022', 'WebWorker'], types: [] },
           }),
         },
-        names: 'target is "ES2024" where the oldest browser served has none',
+        names: 'target is "ES2024" where the code of a browser needs none',
+      },
+      'a site given the types of the whole API, whose code tsc then never reads': {
+        tree: { [DEMO_PROGRAM]: writeProgram({ paths: { '@api/*': [`${API_TYPES}/*`] } }) },
+        names: 'gives @api/* the types of the API',
+      },
+      'a site given the code of the API under another name': {
+        tree: { [DEMO_PROGRAM]: writeProgram({ paths: { '@server/*': ['./api/src/*'] } }) },
+        names: 'gives @server/* the types of the API',
+      },
+      'a build that finds the code of the API': {
+        tree: { 'apps/demo/vite.config.ts': "const alias = { '@api': fromHere('./api/src') };\n" },
+        names: 'puts the code of the API in the site',
+      },
+      'the public folder checked without the types its author left out': {
+        tree: {
+          [PUBLIC_WORKER_PROGRAM]: '{ "compilerOptions": { "checkJs": true, "strict": false } }',
+        },
+        names: 'strict is false',
+      },
+      'the public folder read without being checked': {
+        tree: { [PUBLIC_WORKER_PROGRAM]: '{ "compilerOptions": {} }' },
+        names: 'checkJs is absent',
       },
       'a service worker with no program of its own': {
         tree: { 'apps/demo/tsconfig.sw.json': null },
@@ -352,7 +382,7 @@ const PLANTED_DEFECTS: Readonly<Record<string, Plant>> = {
       },
       'a service worker in the public folder that no program reads': {
         tree: {
-          'apps/other/site/public/sw.js': 'self.skipWaiting();\n',
+          'apps/other/site/public/workers/sw.js': 'self.skipWaiting();\n',
           'apps/other/package.json': '{}',
         },
         names: 'does not extend ../../packages/shared/build/public-worker-program.tsconfig.json',

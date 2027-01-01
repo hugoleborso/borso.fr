@@ -1,3 +1,4 @@
+/// <reference path="../../../../packages/shared/build/public-worker-globals.d.ts" />
 const CACHE_VERSION = 'pragma-v4';
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const ENTRY_POINT_URL = '/index.html';
@@ -11,6 +12,7 @@ const SERVER_PATH_PATTERN =
   /^\/(?:api|mcp|\.well-known|oauth\/(?:authorize|token|register|revoke))(?:\/|$)/;
 const ENTRY_POINT_ASSET_PATTERN = /(?:src|href)="(\/assets\/[^"]+)"/g;
 
+/** @type {(contentType: string | null) => boolean} */
 function isHtmlContentType(contentType) {
   if (contentType === null) return false;
   const separatorIndex = contentType.indexOf(CONTENT_TYPE_PARAMETER_SEPARATOR);
@@ -18,14 +20,17 @@ function isHtmlContentType(contentType) {
   return mediaType.trim().toLowerCase() === HTML_CONTENT_TYPE;
 }
 
+/** @type {(response: Response) => boolean} */
 function isHtmlResponse(response) {
   return isHtmlContentType(response.headers.get('content-type'));
 }
 
+/** @type {(html: string) => string[]} */
 function listEntryPointAssets(html) {
   return [...new Set(Array.from(html.matchAll(ENTRY_POINT_ASSET_PATTERN), (match) => match[1]))];
 }
 
+/** @type {(shellCache: Cache, assetPath: string) => Promise<void>} */
 async function keepAsset(shellCache, assetPath) {
   const kept = await shellCache.match(assetPath);
   if (kept !== undefined && !isHtmlResponse(kept)) return;
@@ -34,6 +39,7 @@ async function keepAsset(shellCache, assetPath) {
   await shellCache.put(assetPath, response);
 }
 
+/** @type {(response: Response) => Promise<void>} */
 async function keepEntryPoint(response) {
   if (!response.ok || !isHtmlResponse(response)) return;
   const entryPoint = response.clone();
@@ -49,6 +55,7 @@ async function precacheShell() {
   await shellCache.addAll(SHELL_ASSETS.filter((path) => path !== ENTRY_POINT_URL));
 }
 
+/** @type {(loading: Promise<Response>) => Promise<Response>} */
 async function loadWholeEntryPoint(loading) {
   const response = await loading;
   if (response.status >= FIRST_SERVER_ERROR_STATUS) throw new Error('the site did not answer');
@@ -62,6 +69,7 @@ function waitForEntryPoint() {
   });
 }
 
+/** @type {(loading: Promise<Response>, loadedWhole: Promise<Response>) => Promise<Response>} */
 async function openEntryPoint(loading, loadedWhole) {
   const kept = (await caches.match(ENTRY_POINT_URL)) ?? (await caches.match('/'));
   if (kept === undefined) return loading;
@@ -84,18 +92,22 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+/** @type {(request: Request) => boolean} */
 function isMutation(request) {
   return request.method !== READ_METHOD;
 }
 
+/** @type {(url: URL) => boolean} */
 function isShellRequest(url) {
   return SHELL_ASSETS.includes(url.pathname);
 }
 
+/** @type {(pathname: string) => boolean} */
 function isFingerprintedAssetPath(pathname) {
   return pathname.startsWith('/assets/') || pathname.startsWith('/icons/');
 }
 
+/** @type {(request: Request) => Promise<Response>} */
 async function networkFirstFallingBackToCache(request) {
   try {
     const response = await fetch(request);
@@ -111,6 +123,7 @@ async function networkFirstFallingBackToCache(request) {
   }
 }
 
+/** @type {(request: Request) => Promise<Response>} */
 function cacheFirst(request) {
   return caches.match(request).then(async (cached) => {
     if (cached !== undefined && !isHtmlResponse(cached)) return cached;

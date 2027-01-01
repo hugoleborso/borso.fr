@@ -1,3 +1,4 @@
+/// <reference path="../../../../packages/shared/build/public-worker-globals.d.ts" />
 const NOTIFICATION_ICON = '/icons/icon-192.png';
 const DEFAULT_NOTIFICATION_URL = '/app';
 const FRENCH_LANGUAGE_PREFIX = 'fr';
@@ -5,6 +6,7 @@ const DEFAULT_DEVICE_LANGUAGE = 'en';
 const BAND_TIME_ZONE = 'Europe/Paris';
 const PARAMETER_PATTERN = /\{(\w+)\}/g;
 
+/** @type {Record<'en' | 'fr', { someone: string, fallback: string, titles: Record<string, string>, templates: Record<string, string> }>} */
 const NOTIFICATION_TEXT = {
   en: {
     someone: 'Someone',
@@ -75,10 +77,12 @@ const NOTIFICATION_TEXT = {
   },
 };
 
+/** @type {(value: unknown, fallback: string) => string} */
 function readText(value, fallback) {
   return typeof value === 'string' && value.length > 0 ? value : fallback;
 }
 
+/** @type {(data: PushMessageData | null) => Record<string, unknown>} */
 function readPushPayload(data) {
   if (data === null || data === undefined) return {};
   try {
@@ -89,10 +93,12 @@ function readPushPayload(data) {
   }
 }
 
+/** @type {(deviceLanguage: string) => 'en' | 'fr'} */
 function selectLanguage(deviceLanguage) {
   return deviceLanguage.toLowerCase().startsWith(FRENCH_LANGUAGE_PREFIX) ? 'fr' : 'en';
 }
 
+/** @type {(value: string, deviceLanguage: string) => string} */
 function formatSessionDate(value, deviceLanguage) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
@@ -106,33 +112,37 @@ function formatSessionDate(value, deviceLanguage) {
   });
 }
 
-function readParameters(payload, deviceLanguage, text) {
+/** @type {(payload: Record<string, unknown>, deviceLanguage: string, someone: string) => Record<string, string>} */
+function readParameters(payload, deviceLanguage, someone) {
   const raw =
     payload.parameters !== null && typeof payload.parameters === 'object' ? payload.parameters : {};
+  /** @type {Record<string, string>} */
   const parameters = {};
   for (const [name, value] of Object.entries(raw)) {
     if (typeof value === 'string') parameters[name] = value;
   }
-  parameters.actorName = readText(parameters.actorName, text.someone);
+  parameters.actorName = readText(parameters.actorName, someone);
   if (parameters.sessionDate !== undefined) {
     parameters.sessionDate = formatSessionDate(parameters.sessionDate, deviceLanguage);
   }
   return parameters;
 }
 
+/** @type {(template: string, parameters: Record<string, string>) => string} */
 function fillParameters(template, parameters) {
-  return template.replace(PARAMETER_PATTERN, (placeholder, name) =>
+  return template.replace(PARAMETER_PATTERN, (placeholder, /** @type {string} */ name) =>
     readText(parameters[name], placeholder),
   );
 }
 
+/** @type {(payload: Record<string, unknown>, deviceLanguage: string) => { title: string, body: string }} */
 function renderNotification(payload, deviceLanguage) {
   const text = NOTIFICATION_TEXT[selectLanguage(deviceLanguage)];
   const messageKey = readText(payload.messageKey, '');
   if (!Object.hasOwn(text.templates, messageKey)) {
     return { title: text.titles.fallback, body: text.fallback };
   }
-  const parameters = readParameters(payload, deviceLanguage, text);
+  const parameters = readParameters(payload, deviceLanguage, text.someone);
   return {
     title: fillParameters(text.titles[messageKey], parameters),
     body: fillParameters(text.templates[messageKey], parameters),
@@ -155,6 +165,7 @@ self.addEventListener('push', (event) => {
   );
 });
 
+/** @type {(targetUrl: string) => Promise<WindowClient | null>} */
 async function focusOrOpen(targetUrl) {
   const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
   const existing = windows.find((client) => 'focus' in client);
@@ -166,6 +177,7 @@ async function focusOrOpen(targetUrl) {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  /** @type {Record<string, unknown>} */
   const data = event.notification.data ?? {};
   event.waitUntil(focusOrOpen(readText(data.url, DEFAULT_NOTIFICATION_URL)));
 });

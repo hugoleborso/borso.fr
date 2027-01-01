@@ -3,9 +3,12 @@
   "compilerOptions": {
     "allowJs": true,
     "checkJs": true,
-    "strict": false,
     "noUncheckedIndexedAccess": false,
     "isolatedModules": false
   },
-  "include": ["./public-worker-globals.d.ts", "${configDir}/site/public/*.js"]
+  "include": [
+    "./public-worker-globals.d.ts",
+    "${configDir}/site/public/**/*.js",
+    "${configDir}/site/public/**/*.mjs"
+  ]
 }

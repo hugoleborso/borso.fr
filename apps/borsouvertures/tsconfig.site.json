@@ -5,7 +5,7 @@
     "paths": {
       "@/*": ["./site/src/*"],
       "@domain/*": ["./domain/*"],
-      "@api/*": ["./node_modules/.cache/api-types/apps/borsouvertures/api/src/*"]
+      "@api/app": ["./node_modules/.cache/api-types/apps/borsouvertures/api/src/app"]
     }
   }
 }

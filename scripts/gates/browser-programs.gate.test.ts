@@ -42,6 +42,18 @@ const REFUSED: Readonly<Record<string, Planted>> = {
     code: "self.addEventListener('install', () => [3, 1].toSorted());",
     names: "Property 'toSorted' does not exist",
   },
+  'the same sort, in a script deeper in the public folder': {
+    shared: 'public-worker-program',
+    at: 'site/public/workers/order.mjs',
+    code: '[3, 1].toSorted();',
+    names: "Property 'toSorted' does not exist",
+  },
+  'the same sort on a list whose type nobody wrote, in the public folder': {
+    shared: 'public-worker-program',
+    at: PUBLIC_WORKER,
+    code: 'function listNewestFirst(entries) { return entries.toSorted(); }\nlistNewestFirst([3, 1]);',
+    names: "Parameter 'entries' implicitly has an 'any' type",
+  },
   'a function of Node, in a site': {
     shared: 'site-program',
     at: MODULE,
