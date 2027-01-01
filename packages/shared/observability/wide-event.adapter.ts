@@ -20,9 +20,14 @@ export type { WideEventFields, WideEventValue } from './wide-event.core';
 
 interface WideEventScope {
   fields: WideEventFields;
+  readonly outsideWrites: string[];
 }
 
 const openScopes = new AsyncLocalStorage<WideEventScope>();
+
+export function findOpenWideEvent(): WideEventScope | undefined {
+  return openScopes.getStore();
+}
 
 export interface WideEventReporting {
   readonly serviceName: string;
@@ -42,6 +47,7 @@ export function buildWideEventRun(reporting: WideEventReporting): RunInWideEvent
     const isFirstEventOfInstance = isColdStart;
     isColdStart = false;
     const scope: WideEventScope = {
+      outsideWrites: [],
       fields: buildOpeningFields(
         {
           service: { name: reporting.serviceName, ...readDeployedVersion() },
@@ -85,7 +91,7 @@ function recordOutboundCall(call: OutboundCall): void {
   scope.fields = addOutboundCall(scope.fields, call);
 }
 
-export async function measureOutboundCall<Answer>(
+export async function measureOutboundRead<Answer>(
   dependency: string,
   call: () => Promise<Answer>,
   isFailedAnswer?: (answer: Answer) => boolean,
@@ -103,4 +109,17 @@ export async function measureOutboundCall<Answer>(
       hasFailed,
     });
   }
+}
+
+export function noteOutsideWrite(dependency: string): void {
+  openScopes.getStore()?.outsideWrites.push(dependency);
+}
+
+export async function measureOutboundCall<Answer>(
+  dependency: string,
+  call: () => Promise<Answer>,
+  isFailedAnswer?: (answer: Answer) => boolean,
+): Promise<Answer> {
+  noteOutsideWrite(dependency);
+  return await measureOutboundRead(dependency, call, isFailedAnswer);
 }

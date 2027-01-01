@@ -9,7 +9,7 @@ import {
   mapNominatimToBarSearchHits,
 } from './bar-search.core';
 import { computeRateWaitMs } from '../helpers/rate-slot/rate-slot.utils';
-import { addWideEventFields, measureOutboundCall } from '@borso/shared/observability/wide-event';
+import { addWideEventFields, measureOutboundRead } from '@borso/shared/observability/wide-event';
 
 const NOMINATIM_BASE_URL = 'https://nominatim.openstreetmap.org/search';
 const NOMINATIM_USER_AGENT = 'Pragma/1.0 (https://pragma-music.fr)';
@@ -82,7 +82,7 @@ export async function searchPlacesForBars(
   if (cached !== undefined) return { kind: 'ok', hits: [...cached.value] };
   await waitForRateSlot(state, now);
   state.lastCallAt = now();
-  const response = await measureOutboundCall(
+  const response = await measureOutboundRead(
     'nominatim',
     async () =>
       await fetcher(buildSearchUrl(trimmed), {

@@ -103,6 +103,7 @@ There is no cache: the whole repository takes under a minute.
 | `borso/request-schema-in-schema-file`                  | [04](./04-backend-architecture.md)                         |
 | `borso/api-slice-adds-wide-event-fields`               | [04](./04-backend-architecture.md)                         |
 | `borso/entrypoint-runs-in-wide-event`                  | [04](./04-backend-architecture.md)                         |
+| `borso/outside-call-is-measured     `                  | [04](./04-backend-architecture.md)                         |
 | `borso/no-database-client-outside-repository`          | [04](./04-backend-architecture.md), [11](./11-database.md) |
 | `borso/atomic-design-composition`                      | [05](./05-frontend-architecture.md)                        |
 | `borso/atomic-design-import-direction`                 | [05](./05-frontend-architecture.md)                        |

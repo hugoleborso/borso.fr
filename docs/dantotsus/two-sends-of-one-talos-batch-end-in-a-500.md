@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#184'
 fix-commits: [e01b5493b, self]
 eradication-kind: structure
-eradication-paths: [apps/talos/api/src/memory/memory-change-batch.repository.ts, apps/talos/api/src/memory/memory-changes.service.ts, scripts/gates/key-is-taken-first.core.ts, scripts/gates/key-is-taken-first.gate.ts]
+eradication-paths: [packages/shared/persistence/database/key-order.core.ts, packages/shared/persistence/database/key-order.adapter.ts, packages/shared/persistence/database/database-reader.client.ts, apps/talos/api/src/memory/memory-change-batch.repository.ts, lint-rules/outside-call-is-measured.js]
 time-to-detect: months
 tags: [talos, dsql, concurrency]
 zone: apps/talos/api/src/memory/memory-changes.service.ts
@@ -17,8 +17,9 @@ recurs: none (the seats of five-monkeys-at-a-three-seat-table had no key at all,
 
 ## User impact
 
-Two Talos sessions opened in the same second sent the same 22 operations. The
-second announced a failed publication while its 21 documents were written. On
+Two Talos sessions opened in the same second sent the same 22 operations. One of
+them, the first to send, announced a failed publication while its 21 documents
+were written. On
 2026-12-21 at 00:23:58 UTC, 1 send of `/api/agent/changes` out of 426 in 14 days
 answered 500 (Sentry, `BORSOFR-18`, read on 2026-12-30).
 
@@ -29,7 +30,7 @@ answered 500 (Sentry, `BORSOFR-18`, read on 2026-12-30).
 
 ## Causal chain
 
-- The second session reads « publication en échec (500 Erreur inattendue.) ».
+- One of the two sessions reads « publication en échec (500 Erreur inattendue.) ».
   - because Postgres refuses the key `session:locale-a7988f662ba704ae` in
     `insertChangeBatch` with 23505 on `memory_change_batch_pkey`: the other send
     has inserted it.
@@ -104,7 +105,7 @@ version answers 500.
 | Option | Seen at | Result |
 | --- | --- | --- |
 | The key inserted first, updated with the answer | [Brandur Leach, on the Stripe design](https://brandur.org/idempotency-keys) | 200 and 200, 42 events, note written once, in both isolations |
-| The read of the key moved inside the transaction, the key still last | ours | 500 in read committed, and the note written twice |
+| The read of the key moved inside the transaction, the key still last | ours | Batch of two transactions: the note written twice in both isolations. Batch of one: 500 in read committed, 200 and 200 in repeatable read |
 | The read kept, error 23505 caught and the answer read again | ours | 200 and 200, and the note written twice. Sentry goes silent, the double write stays |
 | Only delete the read before `BEGIN` | ours | 200 and 500, even when the second send follows the end of the first. The note written twice |
 
@@ -122,10 +123,21 @@ key, then hands the work a transaction that carries a `TakenKey`. `OperationCont
 requires that `TakenKey`, and only the repository makes one. The transaction open to
 anyone, `runInMemoryTransaction`, is gone, and so is the exported insert of the key.
 
-In every API, `key-is-taken-first` refuses the function that returns what the row of
-a key holds, then works, then inserts that row. It follows the calls down to the
-repository. It names no false alarm on the tree of this commit, and on the two
-faulty commits `d98a860d8` and `8e059ad17` it names `applyChanges` alone.
+In every API, the database client refuses a key inserted last. It reads the SQL it
+sends during one request, socket message or scheduled run, whatever the code that
+wrote it. A row looked for under a unique key and not found must be inserted before
+another table is written and before `measureOutboundCall` runs. Otherwise
+`KeyTakenLastError` stops the insert before it leaves. It takes one send and no
+race, so the author meets it in the first test that runs his feature, and the
+feature answers 500 on every send until the key comes first.
+
+The client is the only way to the database (`one-client-of-dsql`), and the keys are
+read from `schema.ts`. `outside-call-is-measured` refuses a `fetch` or a vendor
+`send` that the client would not hear of, and `deliverWebPush` declares itself.
+
+This replaces the gate `key-is-taken-first`, which read the source: 5 of 7 ordinary
+spellings passed it. The gate refused at the commit, without running anything. The
+client needs one run of the code.
 
 **Reference:** the commit adding this file.
 
@@ -145,14 +157,32 @@ faulty commits `d98a860d8` and `8e059ad17` it names `applyChanges` alone.
  }
 ```
 
+The tests of the 8 APIs send nothing the client refuses: 2,103 tests on a real
+Postgres (measured). The defect was then written again in each of the 8 APIs, under 10
+spellings, and sent once on a real Postgres: 80 refusals out of 80.
+
 | Way | Run | Result |
 | --- | --- | --- |
+| The key inserted after the 22 operations again, in `runTakingBatchKey` of Talos, where `TakenKey` is made | `pnpm --filter @borso-app/talos exec vitest run --project back-e2e api/src/agent` | refused |
 | Operations applied in a transaction that took no key, in `applyChanges` of Talos | `pnpm --filter @borso-app/talos run typecheck` | refused |
-| The handler run before the key is inserted, in `buildIdempotentWriteGate` of Pragma | `node --import ./scripts/typescript-resolve.mjs scripts/gates/run.ts key-is-taken-first` | refused |
-| A new table of payment notices in Last Loop Lépin, its column named `reference` | `node --import ./scripts/typescript-resolve.mjs scripts/gates/run.ts key-is-taken-first` | refused |
-| the key written once the work is done, its refusal read by nobody | `scripts/gates/planted-defects.test.ts` | refused |
-| the work and the key inside the branch of an unknown key | `scripts/gates/planted-defects.test.ts` | refused |
-| the key written last by an arrow function | `scripts/gates/planted-defects.test.ts` | refused |
-| the key written last by a route | `scripts/gates/planted-defects.test.ts` | refused |
-| the key written by a middleware after the handler behind it | `scripts/gates/planted-defects.test.ts` | refused |
-| Work that writes no table, such as a push sent before its key is inserted. The gate run with the calls to adapters counted as work names none in the tree today (measured) | `node --import ./scripts/typescript-resolve.mjs scripts/gates/run.ts key-is-taken-first` | passes |
+| The handler run before the key is inserted, in `buildIdempotentWriteGate` of Pragma | `pnpm --filter @borso-app/pragma exec vitest run --project back-e2e api/src/idempotent-writes` | refused |
+| the answer returned from an if | `packages/shared/persistence/database/key-order.adapter.test.ts` | refused |
+| the answer destructured before its return | `packages/shared/persistence/database/key-order.adapter.test.ts` | refused |
+| the row destructured as it is read | `packages/shared/persistence/database/key-order.adapter.test.ts` | refused |
+| a ternary instead of an if | `packages/shared/persistence/database/key-order.adapter.test.ts` | refused |
+| one repository function that owns its transaction | `packages/shared/persistence/database/key-order.adapter.test.ts` | refused |
+| the key under unique beside an id | `packages/shared/persistence/database/key-order.adapter.test.ts` | refused |
+| the relational query of Drizzle | `packages/shared/persistence/database/key-order.adapter.test.ts` | refused |
+| the key inserted in SQL written by hand | `packages/shared/persistence/database/key-order.adapter.test.ts` | refused |
+| the refusal of the key ignored | `packages/shared/persistence/database/key-order.adapter.test.ts` | refused |
+| the refusal of the key read after the work | `packages/shared/persistence/database/key-order.adapter.test.ts` | refused |
+| the key read before the transaction that does the work | `packages/shared/persistence/database/key-order.adapter.test.ts` | refused |
+| the work committed by an earlier transaction | `packages/shared/persistence/database/key-order.adapter.test.ts` | refused |
+| the work done in a nested transaction | `packages/shared/persistence/database/key-order.adapter.test.ts` | refused |
+| a notification sent before the key is inserted | `packages/shared/persistence/database/key-order.adapter.test.ts` | refused |
+| a web push its application measures nowhere | `packages/shared/persistence/database/key-order.adapter.test.ts` | refused |
+| a notification sent by a transaction that failed | `packages/shared/persistence/database/key-order.adapter.test.ts` | refused |
+| An outside call that no measure wraps | `lint-rules/outside-call-is-measured.test.js` | refused |
+| a first write under on conflict do nothing, in another table than the key. The client takes it for the key, because Talos inserts its todos that way under the key of a batch. `TakenKey` holds this way in Talos | `packages/shared/persistence/database/key-order.adapter.test.ts` | passes |
+| a key inserted last that nobody looked for. An author who believes that the row keeps an answer looks for that answer first | `packages/shared/persistence/database/key-order.adapter.test.ts` | passes |
+| a key column the schema does not declare unique. Postgres then refuses no second send, and the same SQL inserts the first child of a parent row, such as `setlist_vote` | `packages/shared/persistence/database/key-order.adapter.test.ts` | passes |

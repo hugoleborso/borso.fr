@@ -5,7 +5,7 @@
 import type { FeedFailure } from './calendar-feeds.types';
 import { judgeFeedAddress } from './feed-address.core';
 import { classifyFeedStatus, isOverSizeLimit } from './feed-response.core';
-import { measureOutboundCall } from '@borso/shared/observability/wide-event';
+import { measureOutboundRead } from '@borso/shared/observability/wide-event';
 
 export const FEED_TIMEOUT_MS = 4_000;
 const FEED_MAX_MEGABYTES = 5;
@@ -90,7 +90,7 @@ async function followToTheFeed(
   request: FeedRequest,
   hopsLeft: number,
 ): Promise<FeedReadOutcome> {
-  const response = await measureOutboundCall(
+  const response = await measureOutboundRead(
     'calendar_host',
     async () => await request.fetcher(address, { redirect: 'manual', signal: request.signal }),
   );

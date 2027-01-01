@@ -59,6 +59,7 @@ import testFileHasSiblingSource from './test-file-has-sibling-source.js';
 import verbPromisesMatchReturnType from './verb-promises-match-return-type.js';
 import apiSliceAddsWideEventFields from './api-slice-adds-wide-event-fields.js';
 import entrypointRunsInWideEvent from './entrypoint-runs-in-wide-event.js';
+import outsideCallIsMeasured from './outside-call-is-measured.js';
 import noHandKeptWait from './no-hand-kept-wait.js';
 import requestSchemaInSchemaFile from './request-schema-in-schema-file.js';
 import rowWaitsForItself from './row-waits-for-itself.js';
@@ -70,6 +71,7 @@ export const borsoPlugin = {
   rules: {
     'api-slice-adds-wide-event-fields': apiSliceAddsWideEventFields,
     'entrypoint-runs-in-wide-event': entrypointRunsInWideEvent,
+    'outside-call-is-measured': outsideCallIsMeasured,
     'atomic-design-composition': atomicDesignComposition,
     'atomic-design-import-direction': atomicDesignImportDirection,
     'conditions-live-in-pure-functions': conditionsLiveInPureFunctions,

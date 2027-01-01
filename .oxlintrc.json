@@ -561,6 +561,13 @@
       }
     },
     {
+      "files": ["apps/*/api/src/**/*.ts", "packages/shared/**/*.ts"],
+      "excludeFiles": ["**/*.test.ts", "packages/shared/**/browser/**"],
+      "rules": {
+        "borso/outside-call-is-measured": "error"
+      }
+    },
+    {
       "files": ["apps/*/site/**/*.{ts,tsx}"],
       "rules": {
         "borso/no-use-effect": "error",

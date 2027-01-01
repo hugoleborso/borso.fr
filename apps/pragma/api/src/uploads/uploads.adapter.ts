@@ -12,7 +12,7 @@ import {
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import type { UploadsBucketSource } from './uploads.types';
-import { measureOutboundCall } from '@borso/shared/observability/wide-event';
+import { measureOutboundCall, measureOutboundRead } from '@borso/shared/observability/wide-event';
 
 let cachedClient: S3Client | null = null;
 
@@ -89,7 +89,7 @@ export function hasProductionUploadsBucket(): boolean {
 export async function isStoredInOwnBucket(objectKey: string): Promise<boolean> {
   const bucket = readBucketOf('own');
   try {
-    await measureOutboundCall(
+    await measureOutboundRead(
       'object_store',
       async () => await getClient().send(new HeadObjectCommand({ Bucket: bucket, Key: objectKey })),
     );

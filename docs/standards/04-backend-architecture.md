@@ -128,8 +128,12 @@ winner's write.
 
 The row of a key a caller sends, such as an idempotency key, reserves the key
 before it holds an answer. It is inserted before the work and updated with the
-answer after. `scripts/gates/key-is-taken-first.gate.ts` refuses the function
-that returns what such a row holds, then does the work, then inserts the row.
+answer after. The database client refuses the other order with
+`KeyTakenLastError`, on the first send and before the insert leaves
+(`packages/shared/persistence/database/key-order.core.ts`). It reads the
+statements of a request, whatever the code that sent them: a row looked for
+under a unique key and not found is inserted before another table is written and
+before `measureOutboundCall` runs.
 
 No lint rule holds the rest of this section. A read followed by an insert in
 one function also matches every service that reads inside a transaction it has
@@ -293,7 +297,7 @@ line: `account_handling.failure_types`, `.failure_codes`, `.failed_queries` and
 `.failure_stacks` hold the same facts. One it logs as texts leaves only the type
 `FailureLoggedAsText` and the frames of its log call. `recordWideEvents` and `runInWideEvent` come from
 the application's `helpers/observability/wide-event.setup.ts`, which gives the shared
-module its name and its Sentry. Three functions of
+module its name and its Sentry. These functions of
 `@borso/shared/observability/wide-event` add the business context:
 
 - `addWideEventFields` merges facts, and appends when both values are lists.
@@ -301,7 +305,9 @@ module its name and its Sentry. Three functions of
 - `countInWideEvent` adds to a number, for what happens several times.
 - `measureOutboundCall('<dependency>', call)` wraps a call that leaves the
   process and adds `<dependency>.calls`, `.duration_ms` and `.failures`. The
-  database client already does it for every query.
+  database client already does it for every query. A call that changes nothing
+  outside, such as a page read from a vendor, goes through `measureOutboundRead`,
+  which the order of the keys above does not count as work.
 
 ```ts
 export async function removeSong(id: string): Promise<DeletionOutcome> {
@@ -346,6 +352,9 @@ is checked, or the preview's stack withholds the secret the call needs.
 - `oxlint:borso/entrypoint-runs-in-wide-event` rejects an `app.ts` that does not
   mount `recordWideEvents` on `*` before its first route, and a Lambda `handler`
   with a branch that goes through neither `runInWideEvent` nor `handle(app)`.
+- `oxlint:borso/outside-call-is-measured` rejects a `fetch` or a vendor
+  `client.send(new ...)` that neither `measureOutboundCall` nor
+  `measureOutboundRead` wraps.
 - `reviewer` checks that no wide-event field can identify a person or open a
   door.
 - `reviewer` checks that an adapter that writes outside the application cannot do

@@ -5,7 +5,7 @@
 
 import { selectResolvableIsrc } from '@domain/isrc.core';
 import { describeThrownValue, listKnownTexts } from '@borso/shared/observability/thrown-value';
-import { addWideEventFields, measureOutboundCall } from '@borso/shared/observability/wide-event';
+import { addWideEventFields, measureOutboundRead } from '@borso/shared/observability/wide-event';
 import { readSecureParameter } from '@borso/shared/secrets/parameter-store';
 import { readSpotifyAccountsOrigin, readSpotifyApiOrigin } from '../spotify/spotify.environment';
 import {
@@ -90,7 +90,7 @@ async function mintToken(
   const credentials = await readSpotifyCredentials(options);
   if (credentials === null) return null;
   const fetcher = options.fetcher ?? fetch;
-  const response = await measureOutboundCall(
+  const response = await measureOutboundRead(
     'spotify',
     async () =>
       await fetcher(`${readSpotifyAccountsOrigin()}${TOKEN_PATH}`, {
@@ -148,7 +148,7 @@ async function askSpotifyForTrack(
   const token = await readUsableToken(options);
   if (token === null) return { kind: 'unanswered' };
   const fetcher = options.fetcher ?? fetch;
-  const response = await measureOutboundCall(
+  const response = await measureOutboundRead(
     'spotify',
     async () =>
       await fetcher(

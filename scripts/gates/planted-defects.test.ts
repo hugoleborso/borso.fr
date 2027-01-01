@@ -49,35 +49,6 @@ const NAMING_STANDARD =
   '## A file name says what the file contains\n\n| `.core.ts` | a decision |\n\n## Next\n';
 const GLOSSARY = '# Vocabulary\n\n## Song\n\nA song.\n\nLives in: `api/src/songs/`\n';
 
-const ORDER_TABLE = 'apps/demo/api/src/orders/orders.schema.ts';
-const ORDER_REPOSITORY = 'apps/demo/api/src/orders/orders.repository.ts';
-const ORDER_SERVICE = 'apps/demo/api/src/orders/orders.service.ts';
-const ORDER_CONTROLLER = 'apps/demo/api/src/orders/orders.controller.ts';
-const ORDER_MIDDLEWARE = 'apps/demo/api/src/orders/orders.middleware.ts';
-const ORDER_TABLES = `export const answerTable = pgTable('answer', { key: text('key').primaryKey() });
-export const orderTable = pgTable('order', { id: uuid('id').primaryKey() });
-`;
-const ORDER_QUERIES = `export async function findAnswer(key) {
-  return await getDatabase().select().from(answerTable).where(eq(answerTable.key, key));
-}
-export async function didTakeKey(values) {
-  return await getDatabase().insert(answerTable).values(values).onConflictDoNothing().returning();
-}
-export async function keepAnswer(key, body) {
-  await getDatabase().update(answerTable).set({ body }).where(eq(answerTable.key, key));
-}
-export async function insertOrder(order) {
-  await getDatabase().insert(orderTable).values(order);
-}
-`;
-const ANSWER_OF_A_KNOWN_KEY = `  const stored = await findAnswer(order.key);
-  if (stored !== null) return stored.body;
-`;
-
-function buildOrders(path: string, source: string): Tree {
-  return { [ORDER_TABLE]: ORDER_TABLES, [ORDER_REPOSITORY]: ORDER_QUERIES, [path]: source };
-}
-
 const PLANTED_DEFECTS: Readonly<Record<string, Plant>> = {
   'adr-criteria': {
     clean: {
@@ -306,85 +277,6 @@ const PLANTED_DEFECTS: Readonly<Record<string, Plant>> = {
       'a workspace that does not exist': {
         tree: { '.claude/skills/a/SKILL.md': 'Run `pnpm --filter @borso/demo2 test`.\n' },
         names: 'filters on `@borso/demo2`',
-      },
-    },
-  },
-  'key-is-taken-first': {
-    clean: buildOrders(
-      ORDER_SERVICE,
-      `export async function placeOrder(order) {
-${ANSWER_OF_A_KNOWN_KEY}  const work = async () => {
-    await insertOrder(order);
-    await keepAnswer(order.key, 'done');
-  };
-  if (!(await didTakeKey(order, work))) return await findAnswer(order.key);
-}
-`,
-    ),
-    defects: {
-      'the key written once the work is done, its refusal read by nobody': {
-        tree: buildOrders(
-          ORDER_SERVICE,
-          `export async function placeOrder(order) {
-${ANSWER_OF_A_KNOWN_KEY}  await runInTransaction(async () => {
-    await insertOrder(order);
-    await didTakeKey(order);
-  });
-}
-`,
-        ),
-        names: 'orders.service.ts:6 placeOrder answers from the row of answerTable',
-      },
-      'the work and the key inside the branch of an unknown key': {
-        tree: buildOrders(
-          ORDER_SERVICE,
-          `export async function placeOrder(order) {
-  const stored = await findAnswer(order.key);
-  if (stored === null) {
-    await insertOrder(order);
-    await didTakeKey(order);
-  }
-  return stored?.body ?? 'done';
-}
-`,
-        ),
-        names: 'orders.service.ts:5 placeOrder answers from the row of answerTable',
-      },
-      'the key written last by an arrow function': {
-        tree: buildOrders(
-          ORDER_SERVICE,
-          `export const placeOrder = async (order) => {
-${ANSWER_OF_A_KNOWN_KEY}  await insertOrder(order);
-  await didTakeKey(order);
-};
-`,
-        ),
-        names: 'placeOrder answers from the row of answerTable',
-      },
-      'the key written last by a route': {
-        tree: buildOrders(
-          ORDER_CONTROLLER,
-          `export const router = new Hono().post('/', async (context) => {
-  const order = context.req.valid('json');
-${ANSWER_OF_A_KNOWN_KEY}  await insertOrder(order);
-  await didTakeKey(order);
-});
-`,
-        ),
-        names: 'the route answers from the row of answerTable',
-      },
-      'the key written by a middleware after the handler behind it': {
-        tree: buildOrders(
-          ORDER_MIDDLEWARE,
-          `export function buildGate() {
-  return async (order, next) => {
-${ANSWER_OF_A_KNOWN_KEY}    await next();
-    await didTakeKey(order);
-  };
-}
-`,
-        ),
-        names: 'buildGate answers from the row of answerTable',
       },
     },
   },

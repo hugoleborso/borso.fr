@@ -4,7 +4,7 @@
 
 import { describeThrownValue } from '../observability/thrown-value.core';
 import { GetParameterCommand, SSMClient } from '@aws-sdk/client-ssm';
-import { addWideEventFields, measureOutboundCall } from '../observability/wide-event.adapter';
+import { addWideEventFields, measureOutboundRead } from '../observability/wide-event.adapter';
 
 const DEFAULT_REGION = 'eu-west-3';
 
@@ -19,7 +19,7 @@ function openClient(): SSMClient {
 
 export async function readSecureParameter(parameterName: string): Promise<string | undefined> {
   try {
-    const answer = await measureOutboundCall(
+    const answer = await measureOutboundRead(
       'parameter_store',
       async () =>
         await openClient().send(

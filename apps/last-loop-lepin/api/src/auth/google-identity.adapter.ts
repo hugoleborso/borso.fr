@@ -3,7 +3,7 @@
  */
 
 import { type Certificates, OAuth2Client } from 'google-auth-library';
-import { measureOutboundCall } from '@borso/shared/observability/wide-event';
+import { measureOutboundRead } from '@borso/shared/observability/wide-event';
 
 const GOOGLE_DEPENDENCY = 'google';
 const GOOGLE_ISSUERS = ['accounts.google.com', 'https://accounts.google.com'];
@@ -32,7 +32,7 @@ function getClient(): OAuth2Client {
 }
 
 export async function fetchGoogleCertificates(): Promise<Certificates> {
-  const response = await measureOutboundCall(
+  const response = await measureOutboundRead(
     GOOGLE_DEPENDENCY,
     async () => await getClient().getFederatedSignonCertsAsync(),
   );

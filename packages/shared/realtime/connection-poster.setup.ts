@@ -20,6 +20,7 @@ export function useConnectionPoster(poster: ConnectionPoster | null): void {
 function buildAwsPoster(endpoint: string): ConnectionPoster {
   const client = new ApiGatewayManagementApiClient({ endpoint });
   return {
+    // eslint-disable-next-line borso/outside-call-is-measured -- broadcast.adapter.ts, its one caller, measures each post
     postToConnection: async (input) => await client.send(new PostToConnectionCommand(input)),
   };
 }

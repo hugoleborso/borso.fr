@@ -10,7 +10,7 @@ import {
   S3Client,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { measureOutboundCall } from '@borso/shared/observability/wide-event';
+import { measureOutboundCall, measureOutboundRead } from '@borso/shared/observability/wide-event';
 import { PHOTO_CONTENT_TYPE, type PhotoStore } from './photo.types';
 
 const DEFAULT_REGION = 'eu-west-3';
@@ -46,18 +46,22 @@ export function openS3PhotoStore(bucket: string): PhotoStore {
         { expiresIn: expiresInSeconds },
       ),
     save: async (objectKey, bytes) => {
-      await client.send(
-        new PutObjectCommand({
-          Bucket: bucket,
-          Key: objectKey,
-          Body: bytes,
-          ContentType: PHOTO_CONTENT_TYPE,
-        }),
+      await measureOutboundCall(
+        'photo_store',
+        async () =>
+          await client.send(
+            new PutObjectCommand({
+              Bucket: bucket,
+              Key: objectKey,
+              Body: bytes,
+              ContentType: PHOTO_CONTENT_TYPE,
+            }),
+          ),
       );
     },
     isStored: async (objectKey) => {
       try {
-        await measureOutboundCall(
+        await measureOutboundRead(
           'photo_store',
           async () => await client.send(new HeadObjectCommand({ Bucket: bucket, Key: objectKey })),
         );

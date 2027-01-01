@@ -14,7 +14,7 @@ import {
 } from './deezer.core';
 import { rankExternalHits } from './search-ranking.core';
 import { computeRateWaitMs } from '../helpers/rate-slot/rate-slot.utils';
-import { addWideEventFields, measureOutboundCall } from '@borso/shared/observability/wide-event';
+import { addWideEventFields, measureOutboundRead } from '@borso/shared/observability/wide-event';
 
 const DEEZER_SEARCH_URL = 'https://api.deezer.com/search';
 const DEEZER_TRACK_URL = 'https://api.deezer.com/track/';
@@ -78,7 +78,7 @@ async function readDeezer(
   options: SearchExternalOptions,
 ): Promise<DeezerRead | typeof REFUSED> {
   const fetcher = options.fetcher ?? fetch;
-  const response = await measureOutboundCall(
+  const response = await measureOutboundRead(
     'deezer',
     async () => await fetcher(url, { headers: { Accept: 'application/json' } }),
   );

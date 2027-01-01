@@ -11,7 +11,7 @@ import {
   type ExportPageSummary,
   summariseExportPage,
 } from './export-archive.core';
-import { addWideEventFields, measureOutboundCall } from '@borso/shared/observability/wide-event';
+import { addWideEventFields, measureOutboundRead } from '@borso/shared/observability/wide-event';
 
 export type ExportFetcher = (url: string, init: RequestInit) => Promise<Response>;
 
@@ -64,7 +64,7 @@ async function fetchPage(
   request: RequestInit,
   pageNumber: number,
 ): Promise<FetchedPage> {
-  const { response, body } = await measureOutboundCall('talos_api', async () => {
+  const { response, body } = await measureOutboundRead('talos_api', async () => {
     const answered = await fetcher(url, request);
     return { response: answered, body: await answered.text() };
   });
