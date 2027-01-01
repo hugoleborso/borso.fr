@@ -112,7 +112,10 @@ None. No secret, console, right or dispatch: the change is one migration and the
 
 ## Go
 
-Not given.
+« Oui go » (operator, 2027-01-01), to: « Go ? Je construis, je merge la pull
+request, je déploie Skull King en production, je lance le kaizen dans une autre
+session et je programme la vérification du succès 30 jours après, sans te
+reparler. »
 
 ## Decided after the go
 
