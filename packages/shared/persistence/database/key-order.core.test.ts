@@ -150,11 +150,17 @@ describe('the order of a key and its work', () => {
   it('refuses the key inserted after the work, and names the table, the key and the work', () => {
     expect(judge(MISSED, WORK, TAKEN)).toThrow(KeyTakenLastError);
     expect(judge(MISSED, WORK, TAKEN)).toThrow(
-      expect.objectContaining({ name: 'KeyTakenLastError' }),
+      expect.objectContaining({ name: 'KeyTakenLastError', code: 'KEY_TAKEN_LAST' }),
     );
     expect(judge(MISSED, WORK, TAKEN)).toThrow(
       /^receipt \(key\) was asked for a key it did not hold, then bonus was written/u,
     );
+  });
+
+  it('counts an update that changed a row as work', () => {
+    const renamed: Sent = ['update "session" set "name" = $1 where "id" = $2', ['n', 's'], ONE_ROW];
+
+    expect(judge(MISSED, renamed, TAKEN)).toThrow(/then session was written/u);
   });
 
   it.each<[string, readonly Sent[]]>([

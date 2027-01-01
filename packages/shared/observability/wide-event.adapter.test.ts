@@ -7,6 +7,7 @@ import {
   addWideEventFields,
   buildWideEventRun,
   countInWideEvent,
+  findOpenWideEvent,
   measureOutboundCall,
   type RunInWideEvent,
 } from './wide-event.adapter';
@@ -207,6 +208,23 @@ describe('countInWideEvent', () => {
     countInWideEvent('conflict_retries', 1);
 
     expect(write).not.toHaveBeenCalled();
+  });
+});
+
+describe('findOpenWideEvent', () => {
+  it('gives the open event with each write made outside since it opened, and none outside any event', async () => {
+    captureWrittenLines();
+    const runInWideEvent = buildFreshRun();
+
+    const [before, after] = await runInWideEvent({}, async () => {
+      const writesBefore = [...(findOpenWideEvent()?.outsideWrites ?? ['no event'])];
+      await measureOutboundCall('push_service', () => Promise.resolve(201));
+      return [writesBefore, findOpenWideEvent()?.outsideWrites];
+    });
+
+    expect(before).toEqual([]);
+    expect(after).toEqual(['push_service']);
+    expect(findOpenWideEvent()).toBeUndefined();
   });
 });
 

@@ -4,6 +4,7 @@ import {
   buildFieldMarker,
   isLeftBlank,
   composeRefusalLine,
+  listBlankNames,
   selectShownRefusal,
 } from './refused-field.core';
 
@@ -45,6 +46,19 @@ describe('isLeftBlank', () => {
     [{ isConnected: true, type: 'button', value: '' }, false],
   ])('reads %j as left blank: %s', (field, isBlank) => {
     expect(isLeftBlank(field)).toBe(isBlank);
+  });
+});
+
+describe('listBlankNames', () => {
+  it('names the required fields left blank, in the order of the form', () => {
+    const blank = { isConnected: true, required: true, type: 'text', value: '' };
+    const controls = new Map([
+      ['name', blank],
+      ['city', { ...blank, value: 'Lyon' }],
+      ['phone', null],
+      ['email', blank],
+    ]);
+    expect(listBlankNames(controls)).toEqual(['name', 'email']);
   });
 });
 
