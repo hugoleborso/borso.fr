@@ -18,23 +18,26 @@ const DATA_WORDS: Readonly<Record<ScreenData, string>> = {
   none: 'no data',
 };
 
-export function describeConnections(
-  opened: ReadonlySet<string>,
+type Described = Pick<FoundDefect, 'kind' | 'element' | 'measure'>;
+
+export function describeExchanges(
+  kept: ReadonlySet<string>,
   isLive: boolean,
-): Pick<FoundDefect, 'kind' | 'element' | 'measure'> | null {
-  if (isLive === opened.size > 0) return null;
-  return isLive
-    ? {
-        kind: 'opens no connection',
+): readonly Described[] {
+  if (isLive && kept.size === 0)
+    return [
+      {
+        kind: 'keeps no exchange',
         element: 'the page',
         measure: 'while its walk marks the screen isLive',
-      }
-    : {
-        kind: 'opens a connection',
-        element: [...opened].join(' '),
-        measure:
-          'on a screen its walk does not mark isLive, so it shows nothing the messages change',
-      };
+      },
+    ];
+  if (isLive) return [];
+  return [...kept].map((element) => ({
+    kind: 'keeps an exchange',
+    element,
+    measure: 'while nobody touches the screen, which its walk does not mark isLive',
+  }));
 }
 
 function describeOthers(found: readonly FoundDefect[], first: FoundDefect): string {

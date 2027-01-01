@@ -137,6 +137,24 @@ screen at its address and refuses a connection on one its walk does not mark
 `connectWhileRead` announces each opening, so a connection whose ticket the walk
 does not grant is seen as well.
 
+The same belief can be written as a read. A public page that repeats one every 5 s
+for a signed-in member took the ten places again (replayed with ten tabs and ten
+simulated places). oxlint, tsc, `main.test.ts` and the walk accepted it, for two
+reasons. The walk opened `/` with the marker of a session and no session, so
+`isSignedIn` was false there. And it looked at sockets alone.
+
+- The walk opens each public page of Pragma after `/app`, in the same browser, so
+  the application itself keeps the session. It refuses the page when its query
+  cache does not read the member signed in.
+- The walk lets the clock of the page pass, 4 minutes twice then 1 hour twice,
+  while nobody touches it. A request to the API sent in two of the four waits is
+  an exchange the page keeps, and a screen not marked `isLive` may keep none.
+
+This observation found one defect in Last Loop Lépin. Before the race, its home
+page read the standings every 2 s and showed none of them. The page of an archived
+runner and the organiser page of a visitor did the same. The three now ask only
+for what they show.
+
 **Reference:** the commit adding this file.
 
 ```diff
@@ -158,10 +176,18 @@ does not grant is seen as well.
 | `updates: authKeys.signedInAccount()` in `live-race.store.ts` of Last Loop Lépin, started from `main.tsx` | `pnpm screens last-loop-lepin` | refused |
 | `updates: editionKeys.current()`, which the navigation bar reads on every page too | `pnpm screens last-loop-lepin` | refused |
 | `const { WebSocket: Socket } = globalThis`, which `no-restricted-globals` does not see | `pnpm screens last-loop-lepin` | refused |
+| a socket opened in `main.tsx` of Pragma once `isSignedIn` and visible | `pnpm screens pragma` | refused |
+| a read repeated every 5 s from `main.tsx` of Pragma for a signed-in member | `pnpm screens pragma` | refused |
+| the same read every 5 min | `pnpm screens pragma` | refused |
+| the same read held, and asked again as soon as it answers | `pnpm screens pragma` | refused |
+| a read of the account repeated every second from `main.tsx` of Last Loop Lépin | `pnpm screens last-loop-lepin` | refused |
+| a page that reads the member signed out | `scripts/screens/walk-screens.browser.test.ts` | refused |
 | a walk that marks every screen, whatever the connection follows | `scripts/screens/screen-walk.core.test.ts` | refused |
 
-The walk of Pragma opens `/` with the session of a member, the page and the state
-of this defect. It was left out of the walk until now.
+**What the walk does not see.** A read repeated less than once an hour, one that
+starts only after a gesture, and one kept on a screen marked `isLive`, where the
+mark accepts every exchange. A read `main.tsx` starts for every page is still
+refused, because it runs on the unmarked screens too.
 
 **Similar instances:** `grep -rnE "new (window\.|globalThis\.)?(WebSocket|EventSource)\(" apps/*/site packages/shared --include=*.ts --include=*.tsx`
 finds the shared function alone.

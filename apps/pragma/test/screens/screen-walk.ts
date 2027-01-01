@@ -364,8 +364,13 @@ const ACCOUNT_SCREENS: readonly Listed[] = [
     address: '/account?view=sign-in',
     steps: [`text=/^${part}$/`],
   })),
-  { route: '/login', device: SIGNED_OUT },
-  { route: '/recover', device: SIGNED_OUT },
+];
+
+const PUBLIC_SCREENS: readonly Listed[] = [
+  { route: '/' },
+  { route: '/login' },
+  { route: '/recover' },
+  { route: '/vote/:sessionId', address: '/vote/:concertId' },
 ];
 
 const SCREENS: readonly Listed[] = [
@@ -384,10 +389,19 @@ const SCREENS: readonly Listed[] = [
   ...BAND_SCREENS,
   ...STATE_SCREENS,
   ...ACCOUNT_SCREENS,
-  { route: '/vote/:sessionId', address: '/vote/:concertId', device: SIGNED_OUT },
-  { route: '/', name: 'opened by a member, not measured', conditions: [] },
+  ...PUBLIC_SCREENS.filter(({ route }) => route !== '/').map((screen) => ({
+    ...screen,
+    device: SIGNED_OUT,
+  })),
+  ...PUBLIC_SCREENS.map((screen) => ({
+    ...screen,
+    name: 'opened by a member, not measured',
+    isOpenedByMember: true,
+    conditions: [],
+  })),
 ];
-const isOfTheBand = ({ route, device }: Listed): boolean => route !== '/' && device !== SIGNED_OUT;
+const isOfTheBand = ({ route }: Listed): boolean =>
+  !PUBLIC_SCREENS.some((screen) => screen.route === route);
 
 /**
  * @Blueprint test-screen-walk
@@ -422,6 +436,11 @@ export const screenWalk: ScreenWalk = {
     }),
   },
   device: { 'pragma.session-seen': '1', 'pragma.session-member': viewer.memberId },
+  member: {
+    opensFirst: '/app',
+    query: ['auth', 'session'],
+    isSignedIn: (read) => z.object({ authenticated: z.literal(true) }).safeParse(read).success,
+  },
   banner: {
     steps: [
       {

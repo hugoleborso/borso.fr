@@ -5,6 +5,7 @@ import {
   selectEditionNeedingFinish,
   selectEditionPanelTab,
   selectOpeningAdminTab,
+  selectOrganisedEditionSlug,
   isRaceOverInPractice,
   isTabBlockedByMissingEdition,
   selectTabState,
@@ -145,5 +146,13 @@ describe('isPanelRead', () => {
   it('opens at once a tab that reads its own data', () => {
     expect(isPanelRead('runners', false)).toBe(true);
     expect(isPanelRead('config', false)).toBe(true);
+  });
+});
+
+describe('selectOrganisedEditionSlug', () => {
+  it('reads the standings of the edition for its organiser alone', () => {
+    expect(selectOrganisedEditionSlug({ slug: 'lepin-2027' }, true)).toBe('lepin-2027');
+    expect(selectOrganisedEditionSlug({ slug: 'lepin-2027' }, false)).toBe('');
+    expect(selectOrganisedEditionSlug(null, true)).toBe('');
   });
 });

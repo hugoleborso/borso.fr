@@ -9,6 +9,7 @@ import {
   MAXIMUM_WERO_HANDLE_LENGTH,
 } from '@domain/registration-limits.core';
 import { MAXIMUM_RUNNER_NAME_LENGTH } from '@domain/runner-limits.core';
+import { z } from 'zod';
 import {
   screen,
   type Answers,
@@ -59,6 +60,8 @@ import {
 type Me = Answer<Api['auth']['me']['$get']>;
 type MyRegistration = Answer<Api['me']['registration']['$get']>['registration'];
 type Settings = Answer<Api['editions'][':slug']['registration']['$get']>['registration'];
+
+const signedInRead = z.object({ account: z.object({}) });
 
 const RACING = '2027-09-18T09:25:00.000Z';
 const BEFORE_OPENING = '2027-03-01T10:00:00.000Z';
@@ -197,6 +200,7 @@ const live = (name: string, rest: Partial<WalkedScreen>): WalkedScreen => ({
   name: `live, ${name}`,
   address: '/',
   now: RACING,
+  isLive: true,
   ...rest,
 });
 
@@ -300,13 +304,16 @@ const PUNCH_SCREENS: readonly WalkedScreen[] = [
         data: WITH_ROWS,
         steps: [
           PUNCH_BUTTON,
-          { run: "window.fetch = () => Promise.reject(new TypeError('offline'))" },
+          {
+            run: "const ask = window.fetch; window.fetch = (...asked) => new Request(...asked).method === 'POST' ? Promise.reject(new TypeError('offline')) : ask(...asked)",
+          },
           CONFIRM_PUNCH,
         ],
       },
     ],
   }),
   screen('live, runner already punched', '/', {
+    isLive: true,
     now: '2027-09-18T08:25:00.000Z',
     answers: runnerAt(RUNNER_SLUG),
     sheets: [dialogOf('punch', PUNCH_BUTTON)],
@@ -330,7 +337,11 @@ const SHEET_STAR = 'css=dialog li button[aria-pressed=false] >> nth=0';
 
 const LIVE_SCREENS: readonly WalkedScreen[] = [
   live('map', { device: FOLLOWING, sheets: COURSE_SHEETS }),
-  screen('live, spectator address', '/spectator', { now: RACING, data: ['usual'] }),
+  screen('live, spectator address', '/spectator', {
+    now: RACING,
+    isLive: true,
+    data: ['usual'],
+  }),
   live('profile', { steps: [courseView('Dénivelé')] }),
   live('runner card', { steps: [courseView('Coureur')] }),
   live('runners', {
@@ -358,6 +369,7 @@ const LIVE_SCREENS: readonly WalkedScreen[] = [
   }),
   live('organiser', { answers: answerAccount(ORGANISER), data: PRESENT }),
   screen('live, race over', '/', {
+    isLive: true,
     now: '2027-09-19T09:25:00.000Z',
     answers: { ...currentEdition(buildEdition('finished')), ...standings(FINAL_STANDINGS) },
   }),
@@ -380,7 +392,7 @@ const shotgun = (name: string, rest: Partial<WalkedScreen>): WalkedScreen => ({
 
 const SHOTGUN_SCREENS: readonly WalkedScreen[] = [
   shotgun('no edition', { answers: currentEdition(null), data: ['usual'] }),
-  shotgun('before opening', { now: BEFORE_OPENING, answers: openShotgun() }),
+  shotgun('before opening', { isLive: true, now: BEFORE_OPENING, answers: openShotgun() }),
   shotgun('visitor', { answers: openShotgun() }),
   shotgun('visitor relay', { answers: openShotgun(), steps: [RELAY_CHOICE] }),
   shotgun('visitor refused', {
@@ -413,8 +425,15 @@ const SHOTGUN_SCREENS: readonly WalkedScreen[] = [
   }),
   shotgun('already registered', { answers: openShotgun(signedIn(HELD)) }),
   shotgun('profile to complete', { answers: openShotgun({ ...signedIn(HELD), ...EMPTY_PROFILE }) }),
-  shotgun('clicks to claim by visitor', { device: CLICKED, answers: openShotgun(LOOKED_UP) }),
+  shotgun('clicks to claim by visitor', {
+    isLive: true,
+    device: CLICKED,
+    answers: openShotgun(LOOKED_UP),
+    data: WITH_ROWS,
+  }),
   shotgun('clicks to claim', {
+    isLive: true,
+    data: WITH_ROWS,
     device: CLICKED,
     answers: openShotgun({ ...signedIn(), ...LOOKED_UP }),
   }),
@@ -429,6 +448,7 @@ const SHOTGUN_SCREENS: readonly WalkedScreen[] = [
     data: ['usual'],
   }),
   shotgun('clicks expired', {
+    isLive: true,
     now: '2027-03-02T11:00:00.000Z',
     device: CLICKED,
     answers: openShotgun(LOOKED_UP),
@@ -610,16 +630,18 @@ const ARCHIVE_SCREENS: readonly WalkedScreen[] = [
     data: ['usual'],
   },
   failedScreen('archived race', `/archives/${EMPTY_SLUG}`, 'standings/:editionSlug'),
-  { name: 'runner, live', address: `/r/${RUNNER_SLUG}`, now: RACING, device: FOLLOWING },
+  screen('runner, live', `/r/${RUNNER_SLUG}`, { isLive: true, now: RACING, device: FOLLOWING }),
   screen('runner, follow refused', `/r/${RUNNER_SLUG}`, {
+    isLive: true,
     now: RACING,
     answers: FOLLOW_REFUSED,
     steps: ['css=main header button[aria-pressed=false]'],
     shows: 'css=main header [role=alert]',
     data: PRESENT,
   }),
-  { name: 'runner, out', address: `/r/${OUT_SLUG}`, now: RACING },
+  screen('runner, out', `/r/${OUT_SLUG}`, { isLive: true, now: RACING }),
   screen('runner, out and tied, in English', `/r/${OUT_SLUG}`, {
+    isLive: true,
     now: RACING,
     answers: TIED,
     steps: [IN_ENGLISH],
@@ -643,6 +665,29 @@ const ARCHIVE_SCREENS: readonly WalkedScreen[] = [
   { name: 'waiver', address: '/reglement', data: ['usual'] },
   { name: 'privacy', address: '/confidentialite', data: ['usual'] },
   { name: 'not found', isFailed: true, address: '/nulle-part', data: ['usual'] },
+];
+
+const PUBLIC_ADDRESSES = [
+  '/reglement',
+  '/confidentialite',
+  '/archives',
+  `/archives/${ARCHIVE_SLUG}`,
+  `/r/${ARCHIVE_SLUG}/${RUNNER_SLUG}`,
+] as const;
+const MEMBER_SCREENS: readonly WalkedScreen[] = [
+  screen('home, opened by a member, not measured', '/', {
+    now: BEFORE_OPENING,
+    answers: currentEdition(buildEdition('setup')),
+    isOpenedByMember: true,
+    conditions: [],
+  }),
+  ...PUBLIC_ADDRESSES.map((address) =>
+    screen(`${address}, opened by a member, not measured`, address, {
+      answers: standings(FINAL_STANDINGS),
+      isOpenedByMember: true,
+      conditions: [],
+    }),
+  ),
 ];
 
 const organiser = (edition: Edition | null): Answers => ({
@@ -674,6 +719,7 @@ function admin(
     name: `admin, ${name}`,
     address: '/admin',
     now: RACING,
+    isLive: true,
     answers: RACING_ORGANISER,
     steps,
     ...rest,
@@ -871,6 +917,7 @@ const ADMIN_SCREENS: readonly WalkedScreen[] = [
   }),
   admin('registrations without edition', [adminTab('Inscrits')], {
     answers: organiser(null),
+    isLive: false,
     data: ['usual'],
   }),
   admin('config shotgun', [adminTab('Inscriptions')], {
@@ -908,9 +955,14 @@ const ADMIN_SCREENS: readonly WalkedScreen[] = [
   }),
   admin('setup, first edition', [adminTab('Configuration')], {
     answers: organiser(null),
+    isLive: false,
     data: ['usual'],
   }),
-  admin('no edition', [adminTab('Pointage')], { answers: organiser(null), data: ['usual'] }),
+  admin('no edition', [adminTab('Pointage')], {
+    answers: organiser(null),
+    isLive: false,
+    data: ['usual'],
+  }),
 ];
 
 export const screenWalk: ScreenWalk = {
@@ -924,6 +976,7 @@ export const screenWalk: ScreenWalk = {
     ...TEAM_SCREENS,
     ...ACCOUNT_SCREENS,
     ...ARCHIVE_SCREENS,
+    ...MEMBER_SCREENS,
     ...ADMIN_SCREENS,
     ...FAILED_SCREENS,
   ],
@@ -948,6 +1001,11 @@ export const screenWalk: ScreenWalk = {
     } satisfies Record<RouteName, string>),
   },
   leftOut: [],
+  member: {
+    answers: signedIn(CONFIRMED),
+    query: ['auth', 'me'],
+    isSignedIn: (read) => signedInRead.safeParse(read).success,
+  },
   answers: ANSWERS,
   longestTexts: {
     displayName: MAXIMUM_RUNNER_NAME_LENGTH,

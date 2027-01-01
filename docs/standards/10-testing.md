@@ -307,10 +307,19 @@ one to copy.
   the page. Import the text from the French locale, or select by role when one
   selector covers them all. `isFailed` marks a screen walked for one, and
   every screen whose own answers fail a read with a 5xx.
-- `isLive` marks a screen that shows what a live connection updates. The command
-  refuses a connection on any other screen, however the site opened it, a marked
-  screen that opens none, and a walk that marks every screen. An unmeasured page
-  is still opened for it, with `conditions: []`.
+- `isLive` marks a screen that shows what an exchange with the API brings while
+  nobody touches it, whatever its form: a socket, an event stream, a held read or
+  a repeated one. On a screen without the mark, the command refuses any
+  connection, and any request to the API the page sends again in two of four
+  waits of its clock, of 4 minutes, 4 minutes, 1 hour and 1 hour. A read repeated
+  less than once an hour is not seen. The command refuses a marked screen that
+  keeps no exchange, and a walk that marks every screen. A screen marked
+  `isFailed` may ask again.
+- `isOpenedByMember` opens a public page in the browser of someone signed in, on
+  the answers of `member`. The page opens after `opensFirst`, an address of the
+  application whose own code keeps the session. The command refuses the screen
+  when the query cache of the page does not read him signed in. A page the design
+  leaves unmeasured is still opened for it, with `conditions: []`.
 - `banner` holds the `steps` that raise every banner and what it `shows`. The
   command fails when it shows on no screen. The walk then measures again offline.
 - `has3dDecorOnly` opens the site without 3D, which a machine without a graphics

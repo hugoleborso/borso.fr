@@ -221,8 +221,8 @@ connection asks for none.
 
 `updates` names the data the messages change. A query every page reads, such as
 the account the navigation bar shows, would hold the connection on every page,
-so `pnpm screens` opens each screen and refuses a connection on one its walk does
-not mark `isLive`. See [10](./10-testing.md), *Every screen fits*.
+so `pnpm screens` opens each screen and refuses a connection, or a read asked again
+and again, on one its walk does not mark `isLive`. See [10](./10-testing.md), *Every screen fits*.
 
 ## A background exchange no component renders
 

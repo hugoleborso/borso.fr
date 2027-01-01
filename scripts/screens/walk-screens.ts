@@ -1,16 +1,16 @@
 import { cpus } from 'node:os';
 import { join } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
-import type { Browser, Page } from 'playwright';
+import type { Browser, Page, Request } from 'playwright';
 import { LIVE_CONNECTION_EVENT } from '../../packages/shared/realtime/browser/connect-while-read.core';
 import { launchChromium, WITHOUT_3D } from '../browser/chromium.setup';
 import { SCREENS, SCROLL_SCAN } from '../hooks/checks/screen-fits.core';
 import { startAnswerServer, type AnswerServer } from './answer-server';
-import { describeConnections, type FoundDefect } from './defect-report.core';
+import { describeExchanges, type FoundDefect } from './defect-report.core';
 import { LAYOUT_SCAN } from './layout-scan-script';
 import type { LayoutDefect } from './layout-scan';
 import type { Visit } from './screen-walk.core';
-import type { Condition, ScreenWalk, WalkStep } from './screen-walk.types';
+import type { Condition, ScreenWalk, WalkedMember, WalkStep } from './screen-walk.types';
 import { TYPED_VALUE_SCAN } from './typed-value-scan-script';
 import type { TypedValueDefect } from './typed-value-scan';
 
@@ -22,6 +22,8 @@ const LEAVES = 'freezes, crashes or reloads on its own';
 const FRAME_LIMIT_MS = 500;
 const VISIT_LIMIT_MS = 120_000;
 const CLOSE_LIMIT_MS = 5000;
+const UNTOUCHED_WAITS_MS = [4, 4, 60, 60].map((minutes) => minutes * 60_000);
+const KEPT_BY_DEVICE_MS = 5000;
 const PAGES_PER_CORE = 2;
 const PHONE_WIDTH_LIMIT = 1000;
 const LAUNCH_ARGUMENTS = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'];
@@ -64,13 +66,31 @@ const MEASURE_SCREEN = `window.measureScreen = async (shouldFit) => {
   return quick.scrolls.length + quick.layout.length === 0 ? quick : await measure(300);
 }`;
 
-const START_CLOCK_AT = `((fixed) => {
-  const RealDate = Date;
-  const readNow = () => fixed + Math.floor(performance.now());
-  window.Date = class extends RealDate {
-    constructor(...parts) { super(...(parts.length === 0 ? [readNow()] : parts)); }
-    static now() { return readNow(); }
+const KEEP_REAL_FRAMES = `(() => {
+  const ask = window.requestAnimationFrame.bind(window);
+  const cancel = window.cancelAnimationFrame.bind(window);
+  window.realFrames = { ask, cancel };
+})()`;
+const MOVE_TIMERS_ALONE = `(() => {
+  window.requestAnimationFrame = window.realFrames.ask;
+  window.cancelAnimationFrame = window.realFrames.cancel;
+  for (const name of ['setTimeout', 'setInterval']) {
+    const wait = window[name];
+    window[name] = (run, ...rest) => wait((...given) => {
+      try { run(...given); } catch (error) { reportError(error); }
+    }, ...rest);
+  }
+})()`;
+
+const READ_QUERY = `((key) => {
+  const root = document.getElementById('root');
+  const container = Object.keys(root ?? {}).find((name) => name.startsWith('__reactContainer$'));
+  const read = (fiber) => {
+    if (!fiber) return undefined;
+    const { client } = fiber.memoizedProps ?? {};
+    return client?.getQueryData === undefined ? (read(fiber.child) ?? read(fiber.sibling)) : client;
   };
+  return read(root?.[container]?.stateNode.current)?.getQueryData(key);
 })`;
 
 const BLANK_TEST = `document.body.innerText.trim() === '' && document.querySelector('img,svg,canvas,video,input') === null`;
@@ -96,10 +116,10 @@ interface OpenedVisit extends Pick<WalkOptions, 'walk' | 'shots' | 'loadingTexts
   readonly server: AnswerServer;
   readonly sizes: typeof SCREENS;
   readonly visitLimitMs: number;
-  readonly isTypedOnly: boolean;
+  readonly isTyped: boolean;
   readonly walked: Walked;
   readonly wrong: string[];
-  readonly connections: Set<string>;
+  readonly exchanges: Set<string>;
 }
 
 async function takeSteps(page: Page, steps: readonly WalkStep[]): Promise<void> {
@@ -211,20 +231,20 @@ async function measure(
 
 async function watchConnections(
   page: Page,
-  { visit, walk: { socket: walked }, connections }: OpenedVisit,
+  { visit, walk: { socket: walked }, exchanges }: OpenedVisit,
 ): Promise<void> {
   await page.exposeFunction('noteLiveRead', (updates: string) => {
-    connections.add(`updating ${updates}`);
+    exchanges.add(`updating ${updates}`);
   });
   await page.addInitScript(
     `addEventListener('${LIVE_CONNECTION_EVENT}', ({ detail }) => window.noteLiveRead(JSON.stringify(detail)))`,
   );
   page.on('request', (request) => {
-    if (request.resourceType() === 'eventsource') connections.add(request.url());
+    if (request.resourceType() === 'eventsource') exchanges.add(request.url());
   });
   await page.routeWebSocket(/^/u, (socket) => {
     const { origin, pathname } = new URL(socket.url());
-    connections.add(`${origin}${pathname}`);
+    exchanges.add(`${origin}${pathname}`);
     if (walked === undefined || pathname !== walked.path) return;
     for (const said of walked.greet(visit.data, socket.url())) socket.send(JSON.stringify(said));
     socket.onMessage((message) => {
@@ -232,6 +252,52 @@ async function watchConnections(
         socket.send(JSON.stringify(said));
     });
   });
+}
+
+async function leaveUntouched(page: Page, opened: OpenedVisit): Promise<void> {
+  const { visit, server, exchanges } = opened;
+  if (visit.isFailed || exchanges.size > 0) return;
+  await page.context().setOffline(false);
+  await settle(page);
+  const askedOnce = new Set<string>();
+  for (const waitMs of UNTOUCHED_WAITS_MS) {
+    const asked = new Set<string>();
+    const note = (request: Request): void => {
+      const { origin, pathname } = new URL(request.url());
+      if (origin === server.url && pathname.startsWith('/api/'))
+        asked.add(`${request.method()} ${pathname}`);
+    };
+    page.on('request', note);
+    await page.clock.fastForward(waitMs);
+    await settle(page);
+    page.off('request', note);
+    for (const request of asked) (askedOnce.has(request) ? exchanges : askedOnce).add(request);
+  }
+}
+
+async function isReadByMember(page: Page, { isSignedIn, query }: WalkedMember): Promise<boolean> {
+  return isSignedIn(await page.evaluate(`${READ_QUERY}(${JSON.stringify(query)})`));
+}
+
+async function openAddress(page: Page, opened: OpenedVisit): Promise<void> {
+  const { visit, server, exchanges, wrong } = opened;
+  const { member } = visit;
+  const deadline = Date.now() + STEP_TIMEOUT_MS;
+  for (;;) {
+    if (member?.opensFirst !== undefined) {
+      await page.goto(`${server.url}${member.opensFirst}`);
+      await settle(page);
+      await page.clock.fastForward(KEPT_BY_DEVICE_MS);
+      await settle(page, SETTLED_AGAIN_MS);
+      exchanges.clear();
+    }
+    await page.goto(`${server.url}${visit.address}`);
+    await settle(page);
+    if (member === null || (await isReadByMember(page, member))) return;
+    if (Date.now() < deadline) continue;
+    wrong.push(`reads no signed-in member in ${JSON.stringify(member.query)}`);
+    return;
+  }
 }
 
 async function openVisit(page: Page, opened: OpenedVisit): Promise<void> {
@@ -254,10 +320,11 @@ async function openVisit(page: Page, opened: OpenedVisit): Promise<void> {
     sessionStorage.setItem('walk-kept', '1');
     for (const [name, value] of Object.entries(kept)) localStorage.setItem(name, value);
   }, visit.device);
-  await page.addInitScript(`${START_CLOCK_AT}(${String(Date.parse(visit.now))})`);
+  await page.context().addInitScript(KEEP_REAL_FRAMES);
+  await page.clock.install({ time: visit.now });
+  await page.addInitScript(MOVE_TIMERS_ALONE);
   await watchConnections(page, opened);
-  await page.goto(`${server.url}${visit.address}`);
-  await settle(page);
+  await openAddress(page, opened);
   await takeSteps(page, visit.steps);
   const readPath = (address: string): string => new URL(address, server.url).pathname;
   if (readPath(page.url()) !== readPath(visit.landsOn))
@@ -277,7 +344,7 @@ async function openVisit(page: Page, opened: OpenedVisit): Promise<void> {
     if (isShown) await settle(page);
     else wrong.push(`does not show ${visit.shows}`);
   }
-  for (const condition of opened.isTypedOnly ? [] : visit.conditions) {
+  for (const condition of opened.isTyped ? [] : visit.conditions) {
     if (condition === 'banner' && walk.banner !== undefined) {
       await takeSteps(page, walk.banner.steps);
       if (await page.locator(walk.banner.shows).first().isVisible())
@@ -287,6 +354,10 @@ async function openVisit(page: Page, opened: OpenedVisit): Promise<void> {
     if (condition !== 'plain') await settle(page);
     await measure(page, opened, condition);
   }
+  if (!opened.isTyped) {
+    await leaveUntouched(page, opened);
+    return;
+  }
   isTyping = true;
   await measureTypedValues(page, opened);
 }
@@ -294,7 +365,7 @@ async function openVisit(page: Page, opened: OpenedVisit): Promise<void> {
 async function measureTypedValues(page: Page, opened: OpenedVisit): Promise<void> {
   const { visit, sizes, shots, walked } = opened;
   const [phone] = sizes;
-  if (phone === undefined || phone.width >= PHONE_WIDTH_LIMIT) return;
+  if (phone === undefined) return;
   const { width, height } = phone;
   await page.context().setOffline(false);
   await page.route('**/api/**', async (route) => route.abort());
@@ -349,10 +420,9 @@ async function walkOnce(browser: Browser, opened: OpenedVisit): Promise<void> {
     (await isDoneWithin(page.evaluate('undefined'), STEP_TIMEOUT_MS));
   const faults = new Set([...(isAnswering ? wrong : [LEAVES]), ...describeUnanswered(server)]);
   const { name, data } = visit;
-  const connected = isAnswering ? describeConnections(opened.connections, visit.isLive) : null;
   const described = [
     ...[...faults].map((measure) => ({ kind: 'did not open', element: name, measure })),
-    ...(connected === null ? [] : [connected]),
+    ...(isAnswering && !opened.isTyped ? describeExchanges(opened.exchanges, visit.isLive) : []),
   ];
   walked.found.push(
     ...described.map((defect) => ({
@@ -376,11 +446,13 @@ export async function walkScreens(options: WalkOptions): Promise<Readonly<Walked
     ...LAUNCH_ARGUMENTS,
     ...(walk.has3dDecorOnly === true ? [WITHOUT_3D] : []),
   ]);
-  const groups = [
-    SCREENS.filter(({ width }) => width < PHONE_WIDTH_LIMIT),
-    ...(isTypedOnly ? [] : [SCREENS.filter(({ width }) => width >= PHONE_WIDTH_LIMIT)]),
+  const phones = SCREENS.filter(({ width }) => width < PHONE_WIDTH_LIMIT);
+  const wide = SCREENS.filter(({ width }) => width >= PHONE_WIDTH_LIMIT);
+  const passes = [
+    ...(isTypedOnly ? [] : [phones, wide].map((sizes) => ({ sizes, isTyped: false }))),
+    { sizes: phones, isTyped: true },
   ];
-  const queue = visits.flatMap((visit) => groups.map((sizes) => ({ visit, sizes })));
+  const queue = visits.flatMap((visit) => passes.map((pass) => ({ visit, ...pass })));
   const work = async (): Promise<void> => {
     for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
       const server = await startAnswerServer(folder, walk, next.visit);
@@ -391,10 +463,9 @@ export async function walkScreens(options: WalkOptions): Promise<Readonly<Walked
         shots,
         loadingTexts,
         visitLimitMs,
-        isTypedOnly,
         walked,
         wrong: [],
-        connections: new Set(),
+        exchanges: new Set(),
       });
       server.close();
     }

@@ -74,9 +74,9 @@ export function SpectatorPage() {
   const currentEdition = useCurrentEdition();
   const edition = currentEdition.data?.edition ?? null;
   const editionSlug = edition?.slug ?? '';
-  const standings = useStandings(editionSlug);
   const registrationSettings = usePublicRegistrationSettings(editionSlug);
   const racingSlug = selectRacingEdition(edition)?.slug ?? '';
+  const standings = useStandings(racingSlug);
   const passages = useEditionPassages(racingSlug);
   const events = useLiveEvents(racingSlug);
   const followed = useFollowedRunners(racingSlug);

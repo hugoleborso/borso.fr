@@ -9,6 +9,7 @@ import {
   listDeclaredRoutes,
   listLiveFaults,
   listLoadingTexts,
+  listMemberFaults,
   listRouteFaults,
   planVisits,
   selectVisits,
@@ -89,6 +90,7 @@ const isBannerLost =
 const lines = [
   ...listRouteFaults(declared, screenWalk),
   ...listLiveFaults(screenWalk),
+  ...listMemberFaults(screenWalk),
   ...(isBannerLost ? ['the banner of the walk shows on no screen'] : []),
   ...describeDefects(found),
 ];
