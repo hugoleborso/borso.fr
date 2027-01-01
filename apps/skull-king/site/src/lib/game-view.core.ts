@@ -124,21 +124,21 @@ export interface GameChangedNotice {
   readonly revision: number;
 }
 
-function readMessageBody(rawMessage: unknown): unknown {
+function readMessage<Message>(rawMessage: unknown, schema: z.ZodType<Message>): Message | null {
   try {
     const messageBody: unknown = JSON.parse(String(rawMessage));
-    return messageBody;
+    const message = schema.safeParse(messageBody);
+    return message.success ? message.data : null;
   } catch {
     return null;
   }
 }
 
 export function parseBroadcast(rawMessage: unknown): GameView | null {
-  const broadcast = broadcastSchema.safeParse(readMessageBody(rawMessage));
-  return broadcast.success ? broadcast.data.game : null;
+  return readMessage(rawMessage, broadcastSchema)?.game ?? null;
 }
 
 export function parseChangeNotice(rawMessage: unknown): GameChangedNotice | null {
-  const notice = changeNoticeSchema.safeParse(readMessageBody(rawMessage));
-  return notice.success ? { joinCode: notice.data.joinCode, revision: notice.data.revision } : null;
+  const notice = readMessage(rawMessage, changeNoticeSchema);
+  return notice === null ? null : { joinCode: notice.joinCode, revision: notice.revision };
 }

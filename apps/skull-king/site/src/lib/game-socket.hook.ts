@@ -29,11 +29,10 @@ export function useGameSocket(socketUrl: string | null, joinCode: string): void 
     if (socketUrl === null || joinCode.length === 0) return;
 
     let isClosed = false;
-    let socket: WebSocket | null = null;
-    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let socket: WebSocket;
+    let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
 
     const open = () => {
-      if (isClosed) return;
       socket = new WebSocket(buildSocketAddress(socketUrl, joinCode));
       socket.addEventListener('message', (event: MessageEvent<unknown>) => {
         const key = gameKeys.detail(joinCode);
@@ -56,8 +55,8 @@ export function useGameSocket(socketUrl: string | null, joinCode: string): void 
 
     return () => {
       isClosed = true;
-      if (reconnectTimer !== null) clearTimeout(reconnectTimer);
-      socket?.close();
+      clearTimeout(reconnectTimer);
+      socket.close();
     };
   }, [socketUrl, joinCode, queryClient]);
 }

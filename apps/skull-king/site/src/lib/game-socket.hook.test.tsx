@@ -19,8 +19,9 @@ type Listener = (event: { readonly data?: unknown }) => void;
 class FakeSocket {
   static readonly opened: FakeSocket[] = [];
   readonly listeners = new Map<string, Listener>();
+  isClosed = false;
 
-  constructor() {
+  constructor(readonly address: string) {
     FakeSocket.opened.push(this);
   }
 
@@ -29,7 +30,8 @@ class FakeSocket {
   }
 
   close(): void {
-    this.listeners.clear();
+    this.isClosed = true;
+    this.listeners.get('close')?.({});
   }
 }
 
@@ -100,14 +102,50 @@ async function receive(message: unknown): Promise<void> {
 
 const noticeOf = (revision: number) => ({ kind: 'game-changed', joinCode: 'BRIG', revision });
 
-function GameProbe() {
-  useGameSocket('wss://live.example/socket', 'BRIG');
-  const game = useGame('BRIG').data;
-  return <output>{game?.rounds[0]?.entries[0]?.bonuses.loot ?? 'no game'}</output>;
+const SOCKET_URL = 'wss://live.example/socket';
+const RECONNECT_DELAY_MS = 1_500;
+
+function LootOf({ joinCode }: { readonly joinCode: string }) {
+  const game = useGame(joinCode).data;
+  return (
+    <output data-code={joinCode}>{game?.rounds[0]?.entries[0]?.bonuses.loot ?? 'no game'}</output>
+  );
 }
 
-const stage: { root: Root | null } = { root: null };
-const readShown = () => document.querySelector('output')?.textContent;
+interface ProbeProps {
+  readonly socketUrl?: string | null;
+  readonly joinCode?: string;
+  readonly otherCode?: string;
+}
+
+function GameProbe({ socketUrl = SOCKET_URL, joinCode = 'BRIG', otherCode }: ProbeProps) {
+  useGameSocket(socketUrl, joinCode);
+  return (
+    <>
+      <LootOf joinCode={joinCode} />
+      {otherCode !== undefined && <LootOf joinCode={otherCode} />}
+    </>
+  );
+}
+
+const stage: { root: Root | null; client: QueryClient } = {
+  root: null,
+  client: new QueryClient(),
+};
+const readShown = (joinCode = 'BRIG') =>
+  document.querySelector(`output[data-code="${joinCode}"]`)?.textContent;
+const readAddresses = () => FakeSocket.opened.map((socket) => socket.address);
+
+async function show(probe: ProbeProps): Promise<void> {
+  act(() => {
+    stage.root?.render(
+      <QueryClientProvider client={stage.client}>
+        <GameProbe {...probe} />
+      </QueryClientProvider>,
+    );
+  });
+  await settle();
+}
 
 // @FollowsBlueprint test-query-hook
 describe('useGameSocket', () => {
@@ -119,21 +157,14 @@ describe('useGameSocket', () => {
     vi.stubGlobal('fetch', fetchStub);
     const container = document.createElement('div');
     document.body.append(container);
-    const root = createRoot(container);
-    stage.root = root;
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    act(() => {
-      root.render(
-        <QueryClientProvider client={client}>
-          <GameProbe />
-        </QueryClientProvider>,
-      );
-    });
-    await settle();
+    stage.root = createRoot(container);
+    stage.client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await show({});
   });
 
   afterEach(() => {
     act(() => stage.root?.unmount());
+    vi.useRealTimers();
     document.body.replaceChildren();
     vi.unstubAllGlobals();
   });
@@ -170,5 +201,64 @@ describe('useGameSocket', () => {
 
     expect(readShown()).toBe('1');
     expect(fetchStub).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves another game alone on a notice, whether it is read or being read', async () => {
+    await answerRead(0, aGame(1, 0));
+    await show({ otherCode: 'ROSE' });
+    await receive(noticeOf(2));
+    expect(fetchStub).toHaveBeenCalledTimes(3);
+    await answerRead(1, { ...aGame(1, 3), joinCode: 'ROSE' });
+    expect(readShown('ROSE')).toBe('3');
+
+    await answerRead(2, aGame(2, 1));
+    await receive(noticeOf(3));
+    expect(fetchStub).toHaveBeenCalledTimes(4);
+  });
+
+  it('opens one socket on the code of the game', () => {
+    expect(readAddresses()).toEqual(['wss://live.example/socket?code=BRIG']);
+  });
+
+  it('opens no socket without an address or without a code', async () => {
+    await show({ socketUrl: null });
+    await show({ joinCode: '' });
+
+    expect(FakeSocket.opened).toHaveLength(1);
+  });
+
+  it('closes the socket of a game and opens one on the next', async () => {
+    await show({ joinCode: 'ROSE' });
+
+    expect(FakeSocket.opened.map((socket) => socket.isClosed)).toEqual([true, false]);
+    expect(readAddresses().at(-1)).toBe('wss://live.example/socket?code=ROSE');
+  });
+
+  it('opens a new socket a moment after the connection drops', () => {
+    vi.useFakeTimers();
+    FakeSocket.opened[0]?.close();
+
+    vi.advanceTimersByTime(RECONNECT_DELAY_MS - 1);
+    expect(FakeSocket.opened).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    expect(FakeSocket.opened).toHaveLength(2);
+  });
+
+  it('closes the socket for good when the screen goes away', () => {
+    vi.useFakeTimers();
+    act(() => stage.root?.unmount());
+
+    expect(FakeSocket.opened[0]?.isClosed).toBe(true);
+    vi.advanceTimersByTime(RECONNECT_DELAY_MS);
+    expect(FakeSocket.opened).toHaveLength(1);
+  });
+
+  it('opens no socket when the screen goes away while it waits to reconnect', () => {
+    vi.useFakeTimers();
+    FakeSocket.opened[0]?.close();
+    act(() => stage.root?.unmount());
+
+    vi.advanceTimersByTime(RECONNECT_DELAY_MS);
+    expect(FakeSocket.opened).toHaveLength(1);
   });
 });
