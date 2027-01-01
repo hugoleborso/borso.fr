@@ -1,5 +1,7 @@
 # A table playing with the expansion counts its cards
 
+Page: https://claude.ai/artifact/Lhv6LqAcXQWepBJ7B3qEhZ
+
 ## Perspectives confronted
 
 - [x] **Client / business** — the operator set the success figure, one finished game with the expansion within 30 days (2027-01-01).
@@ -21,14 +23,16 @@ the home screen, and four more bonus kinds in the games that turned it on.
 
 ## Result
 
-Home, results and correction sheet, as on the mockup the operator saw on
-2027-01-01 (a picture sent in the chat). Anyone who opens the app sees it.
+Mockups: https://claude.ai/artifact/Lhv6LqAcXQWepBJ7B3qEhZ, tab "Résultat". Home with the switch on, and a
+results card with the four cards lit. Anyone who opens the app sees the result.
 
 - **Home.** A square left of `Jouer`, with the Lucide `compass` and the word
   "Extension", off on a new phone. `aria-pressed` carries its state.
 - **Results and correction.** The 8, the 7, First Mate Con and Davy Jones follow
   the loot, only in a game with the expansion. They behave as the six others.
-  The badge of the 7 reads `−5`, then `2×−5`.
+  The badge of the 7 reads `−5`, then `2×−5`. Lit, each has the `−` button under
+  it, which the mockup leaves out. The 8 is green and the 7 red. At 320 px the
+  ten cards take three rows (computed, not measured).
 - **Scores.** The ranking scrolls in its tab above eight players.
 
 ## Behaviours
@@ -49,7 +53,16 @@ Home, results and correction sheet, as on the mockup the operator saw on
    pirate and the name tell two players of one colour apart.
 9. Every game stored before the change reads as a game without the expansion.
 10. Two phones counting two different cards of one player at the same instant
-    both land, so a bonus write carries only the kind it changes.
+    both land. Today they do not: the site sends all six counts
+    (`bonus-count.core.ts`, `ScoringScreen.tsx`, `EntryCorrectionSheet.tsx`), so
+    the later write erases the other. A bonus write now carries only its kind.
+11. Two phones changing the same card of one player at the same instant: the
+    first lands, the second is refused and its author is told. A bonus write
+    carries the count its author saw, and a mismatch answers a new error code
+    with its French and English text. Tests play both orders.
+12. The expansion is remembered on the tap. Turned off with more players seated
+    than the base deck holds, it keeps them and disables `Jouer`; the API refuses
+    that game too. The phone remembers at least the whole last table.
 
 ## Rules
 
@@ -75,7 +88,8 @@ Maximum counts are derived from the pack contents it lists.
   players reach 9 cards, twelve reach 7. Above nine players, the rulebook still
   plays ten rounds and repeats the highest card count (p. 3).
 - A trick holding only non-winning special cards is discarded (p. 11). The
-  existing discard toggle removes that trick.
+  White Whale toggle removes that trick. When such a trick and a White Whale
+  discard both happen in one round, the Kraken toggle removes the second.
 
 ## Questions, Options and Decisions
 
@@ -86,7 +100,7 @@ Maximum counts are derived from the pack contents it lists.
 | What happens when the deck runs out before ten growing rounds? | Stop at the last growing round, such as 7 rounds at twelve players: it leaves the rulebook, and shortens today's eight-player game from 10 rounds to 8. | Ten rounds, as the rulebook: the highest card count repeats. Twelve players with the expansion play rounds 7 to 10 at 7 cards (2027-01-01) | operator |
 | Where does the switch sit on the home screen? | A full-width row above `Jouer`: clearer the first time, but it takes a row from the player list. | A square with a compass and the word "Extension", left of `Jouer`, lit in gold when on (2027-01-01, on a mockup at 375 px) | operator |
 | Where do the four new cards sit on a player's results card? | A second strip or a sheet: both lengthen the card or hide the bonuses. | After the loot, in the row the sixth bonus already opens. At 375 px ten cards fill two rows of five and the card keeps its height (measured on the mockup) | session, shown to the operator |
-| What does the ranking do above eight players? | Leave it: at twelve players `Rejouer` is cut at 375x667 (measured). | The ranking becomes the one scrolling list of its tab, with the footer always in view | session |
+| What does the ranking do above eight players? | Leave it: at twelve players `Rejouer` is cut at 375x667 (measured). | The ranking becomes the one scrolling list of its tab, with the footer always in view. The invite screen's players get the same treatment. The round grid keeps its sideways scroll, with the round number held in view | session |
 | Which deck size when a table leaves some optional cards out? | Ask which cards were added: a second setting for a case that changes one round at nine players or more. | 93, every playable card of the pack | session, shown to the operator |
 
 **Out of scope:** the pirate powers, Mary Thorne's included, which never change a
@@ -123,6 +137,28 @@ hasExpansion: boolean;
 hasExpansion?: boolean; // missing reads as false
 ```
 
+- `selectCardCount` requires `hasExpansion`, so the compiler finds every caller,
+  the account's list of games included.
+- The site's view schema reads a missing `hasExpansion` as false and a missing
+  count as 0, and a broadcast test holds the new fields.
+- The request schema allows seven pirates. `refuseEntryWrite` refuses what the
+  game does not allow, and `bonuses: null` clears only the kinds of that game.
+- Conflict retries stay at 7, as a constant no longer tied to the player limit.
+- `VOCABULARY.md` and `api/src/games/INVARIANTS.md` gain the rules above, each
+  invariant with its test.
+- Draft PR #633 rewrites several of the same files. Whichever merges second
+  rebases.
+
+### Labels
+
+| Kind | French | English |
+| --- | --- | --- |
+| switch | Extension | Expansion |
+| `expansionEight` | 8 de l'extension capturé | Expansion 8 captured |
+| `expansionSeven` | 7 de l'extension capturé | Expansion 7 captured |
+| `firstMateCaptured` | Second capturé par le Skull King ou une sirène | First Mate captured by the Skull King or a Mermaid |
+| `seaMonsterByDavyJones` | Monstre marin capturé par Davy Jones | Sea Monster captured by Davy Jones |
+
 ### Database changes
 
 Every column is nullable, because DSQL adds no column with a constraint. `null`
@@ -150,16 +186,17 @@ source.
 ### Test strategy
 
 - **Unit tests.** One per behaviour 2 and 4 to 9 on the domain and site cores.
-- **API tests.** Behaviours 1, 3, 5, 9 and 10, in `games.controller.test.ts`.
+- **API tests.** Behaviours 1, 3, 5 and 9 to 12, in `games.controller.test.ts`.
 - **Screen walk.** `pnpm screens skull-king` gains a home with the switch on, and
-  results, correction and scores at twelve players with the expansion.
+  invite, bids, results, correction, ranking and round grid at twelve players with
+  the expansion, every card lit.
 - **Visual validation.** Each bullet of *Result*. It proves no output metric.
 
 ## Production strategy
 
 ### Analytics
 
-The wide event of a game's creation carries `hasExpansion` and the player count.
+The wide event of a game's creation carries `game.has_expansion`, beside the existing `game.players`.
 
 ### Success
 
@@ -169,5 +206,7 @@ The wide event of a game's creation carries `hasExpansion` and the player count.
 
 ### Zero-defect strategy
 
-A refused bonus answers the existing `value-out-of-range`. Unexpected errors reach
+A bonus the game does not allow answers the existing `value-out-of-range`, and a
+same-card conflict its own code. Validation never finishes an expansion game in
+production, because one would meet the success threshold. Unexpected errors reach
 the app's existing error reporting. No new alert.
