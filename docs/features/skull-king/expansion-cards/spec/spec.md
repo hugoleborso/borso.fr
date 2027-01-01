@@ -127,6 +127,8 @@ reparler. »
 | A refused write stays shown until the next tap, and the phone reads the game again. It also shows once the correction sheet is closed | Show the error of the last tap only | Two quick taps hide the refusal of the first, and behaviour 11 says its author is told |
 | A refused round write also shows when it lands after the player left the results, such as a card tapped just before the round is validated. Opening another screen or another score counts as the next tap | Keep the refusal in the screen that sent the write | The results close at that tap, so the refusal would be dropped and behaviour 11 says its author is told |
 | Above eight players the round grid keeps the column width it has at eight, and scrolls sideways | Leave the grid as it is | The spec says it keeps its sideways scroll, but its columns shrink to fit instead (read in `ScoreGrid.tsx`): 29 px each at twelve players on 375 px, computed |
+| In the correction of an expansion game, the two ability cards sit right of the bonuses at every height, and an open one shows its two buttons under them | Keep the abilities on a row of their own | With ten cards lit and an ability open, the sheet ran 17 px over at 375x553 and 14 px over at 375x667 (measured). The ten cards always take two rows, which leaves that column free |
+| A refused correction shows above the sheet, in every game, as it does on the pirate sheet | Leave it inside the sheet | Ten lit cards leave it no room inside on the smallest phone |
 | Every other bonus maximum stays as it is with the expansion | Raise others with the pirate one | The rulebook adds one pirate and no mermaid or Skull King |
 
 ## Architectural choices

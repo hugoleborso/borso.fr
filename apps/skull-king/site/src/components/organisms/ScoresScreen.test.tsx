@@ -35,6 +35,24 @@ async function countCorrectedCards(hasExpansion: boolean): Promise<number> {
   return listNamed('dialog [aria-label="Bonus"] button').length;
 }
 
+function seatTwelve(game: GameView): GameView {
+  const late = game.players.slice(0, 4).map((player, index) => ({
+    ...player,
+    id: `late-${String(index)}`,
+    seat: game.players.length + index,
+  }));
+  return { ...game, players: [...game.players, ...late] };
+}
+
+async function showGrid(game: GameView): Promise<HTMLElement> {
+  showScores(game);
+  await press('Manches');
+  return getNamed('section', 'Détail par manche');
+}
+
+const readColumns = (grid: HTMLElement): string =>
+  grid.querySelector<HTMLElement>('li')?.style.gridTemplateColumns ?? '';
+
 describe('ScoresScreen', () => {
   it('opens on the ranking and keeps the rounds behind their tab', async () => {
     showScores(makeFixtureGame('scoring', 9));
@@ -59,6 +77,26 @@ describe('ScoresScreen', () => {
     const players = rounds?.previousElementSibling;
     expect(players?.textContent).toContain('Hugo');
     expect(players?.className).toContain('sticky');
+  });
+
+  it('scrolls the ranking of twelve players above a footer that stays out of it', () => {
+    showScores(seatTwelve(makeFixtureGame('finished', 10)));
+    const ranking = document.querySelector('[role="tabpanel"] ol');
+    expect(ranking?.children).toHaveLength(12);
+    expect(ranking?.className).toContain('overflow-y-auto');
+    expect(getNamed('button', 'Rejouer').closest('ol')).toBeNull();
+  });
+
+  it('scrolls the grid sideways above eight players, at the column width of eight', async () => {
+    const eight = await showGrid(makeFixtureGame('finished', 10));
+    expect(eight.hasAttribute('data-scrolls-sideways')).toBe(false);
+    const width = /minmax\(.*\)/u.exec(readColumns(eight))?.[0];
+    expect(width).toContain('12.5vw');
+
+    const twelve = await showGrid(seatTwelve(makeFixtureGame('finished', 10)));
+    expect(twelve.hasAttribute('data-scrolls-sideways')).toBe(true);
+    expect(readColumns(twelve)).toBe(`1.25rem repeat(12, ${width ?? ''}`);
+    expect(twelve.querySelector('li > span')?.className).toContain('sticky left-0');
   });
 
   it('corrects ten bonus cards in a game with the expansion, and six without', async () => {

@@ -13,10 +13,12 @@ import type { GameView } from '@site/lib/game-view.core';
 import { saveRegulars } from '@site/lib/roster.store';
 import {
   getNamed,
+  holdWrites,
   makeFixtureGame,
   makeFixturePlayers,
   prepareStage,
   press,
+  refuseWrite,
 } from '@site/lib/screen-stage.test-utils';
 import {
   measureClassLength,
@@ -294,6 +296,40 @@ describe('a small phone in Safari, its bars shown', () => {
     expect(height + measureFailure(sheetGap)).toBeLessThanOrEqual(TALLEST_SHEET);
   });
 
+  it('opens an ability beside two rows of bonuses, and tells of a refusal above the sheet', async () => {
+    const game = { ...makeFullGame('finished'), hasExpansion: true };
+    const [round] = game.rounds;
+    const [player] = game.players;
+    if (round === undefined || player === undefined) throw new Error('the fixture played nothing');
+    stage.show(
+      <EntryCorrectionSheet
+        joinCode="BRIG"
+        round={round}
+        hasExpansion
+        player={player}
+        onClose={vi.fn()}
+      />,
+      { game },
+    );
+    const network = holdWrites();
+    await press('Butin, en retirer un');
+    await network.answerWrite(0, refuseWrite('bonus-changed'));
+    await press(
+      document.querySelector('button[aria-label^="Harry"]')?.getAttribute('aria-label') ?? '',
+    );
+    const rows = 2 * (CARD_RATIO * STEP + measure('[aria-label="Bonus"] > div', 'gap') + STEP);
+    const gaps = 4 * measure(PANEL, 'gap') + measure('[aria-label="Bonus"]', 'gap');
+    const around = HAIRLINE + measure(PANEL, 'pt') + measure(PANEL, 'pb');
+    const height = around + 3 * STEP + rows + 64 + gaps;
+    const abilities = document.querySelector('div:has(> button[aria-label^="Harry"])');
+    expect(abilities?.nextElementSibling?.querySelectorAll('button')).toHaveLength(2);
+    expect(abilities?.parentElement?.className).toContain('flex-col');
+    expect(height).toBeLessThanOrEqual(TALLEST_SHEET);
+    expect(document.querySelector(`${PANEL} [role="alert"]`)).toBeNull();
+    const underFailure = measure('dialog > div:has(> [role="alert"])', 'pb');
+    expect(height + measureFailure(underFailure)).toBeLessThanOrEqual(SAFARI);
+  });
+
   it('shows two rows of players on home while a name is typed', async () => {
     saveRegulars(makeFixturePlayers());
     stage.show(<HomeScreen />);
@@ -336,6 +372,8 @@ describe('a small phone in Safari, its bars shown', () => {
       measure('button.w-full', 'h') +
       3 * measure(screen, 'gap') +
       measure(screen, 'pb');
+    expect(getClassNames(screen).split(' ')).toContain('h-svh');
+    expect(getNamed('button', 'Manche 1').closest('ul')).toBeNull();
     expect(height + measureFailure(actionsGap)).toBeLessThanOrEqual(SAFARI);
   });
 

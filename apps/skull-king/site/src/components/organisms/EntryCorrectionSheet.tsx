@@ -58,6 +58,7 @@ export function EntryCorrectionSheet({
   if (entry === null) return null;
   const points = scoreEntry(entry, round.cardCount);
   const check = selectRoundCheck(round);
+  const refusalCode = readRejectionCode(refusal.failure);
 
   const readLatest = (rendered: GameEntry): GameEntry =>
     readLatestEntry(round.number, player.id) ?? rendered;
@@ -70,6 +71,7 @@ export function EntryCorrectionSheet({
     <Sheet
       label={t('scores.correction', { name: player.name, round: round.number })}
       closeLabel={t('common.close')}
+      notice={refusalCode === null ? null : <ErrorNote code={refusalCode} />}
       onClose={onClose}
     >
       <div className="flex items-center gap-2.5">
@@ -114,7 +116,13 @@ export function EntryCorrectionSheet({
           }}
         />
       </div>
-      <div className="flex flex-col gap-2 short:grid short:grid-cols-[1fr_auto] short:content-start short:gap-1">
+      <div
+        className={
+          hasExpansion
+            ? 'grid grid-cols-[1fr_auto] content-start gap-2 short:gap-1'
+            : 'flex flex-col gap-2 short:grid short:grid-cols-[1fr_auto] short:content-start short:gap-1'
+        }
+      >
         <BonusStrip
           bonuses={entry.bonuses}
           hasExpansion={hasExpansion}
@@ -127,7 +135,7 @@ export function EntryCorrectionSheet({
         />
         <AbilityStrip
           entry={entry}
-          placement="besideBonusesWhenShort"
+          placement={hasExpansion ? 'besideTwoRowsOfBonuses' : 'besideBonusesWhenShort'}
           isHarryLocked={isHarryLocked(round.entries, entry)}
           isRascalLocked={isRascalLocked(round.entries, entry)}
           onAdjustBid={(picked) => {
@@ -140,7 +148,6 @@ export function EntryCorrectionSheet({
           }}
         />
       </div>
-      <ErrorNote code={readRejectionCode(refusal.failure)} />
       <div className="flex items-center gap-2">
         <TrickTally
           counted={check.counted}

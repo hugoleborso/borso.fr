@@ -23,6 +23,7 @@ export interface ScoreGridProps {
 
 const NO_POINTS = '–';
 const ROUND_COLUMN_ID = 'round';
+const COLUMNS_IN_VIEW = 8;
 
 function RoundNumberCell({ round }: { readonly round: GameRound }) {
   const { t } = useTranslation();
@@ -35,7 +36,7 @@ function RoundNumberCell({ round }: { readonly round: GameRound }) {
         expected: check.expected,
       })}
       className={clsx(
-        'flex flex-col items-center justify-center gap-1 text-sm font-bold',
+        'sticky left-0 z-1 flex flex-col items-center justify-center gap-1 bg-panel text-sm font-bold',
         check.isBalanced ? 'text-muted-2' : 'text-accent',
       )}
     >
@@ -53,7 +54,7 @@ export function ScoreGrid({ players, rounds, onOpenCell }: ScoreGridProps) {
     () => [
       {
         id: ROUND_COLUMN_ID,
-        header: () => <span />,
+        header: () => <span className="sticky left-0 z-1 bg-panel" />,
         cell: ({ row }) => <RoundNumberCell round={row.original} />,
       },
       ...players.map((player): ColumnDef<GameRound> => ({
@@ -97,13 +98,14 @@ export function ScoreGrid({ players, rounds, onOpenCell }: ScoreGridProps) {
     getRowId: (round) => String(round.number),
   });
   const layout = {
-    gridTemplateColumns: `1.25rem repeat(${String(players.length)}, minmax(min(2.75rem, calc((100vw - 1.5rem) / ${String(players.length)})), 1fr))`,
+    gridTemplateColumns: `1.25rem repeat(${String(players.length)}, minmax(min(2.75rem, calc((100vw - 1.5rem) / ${String(Math.min(players.length, COLUMNS_IN_VIEW))})), 1fr))`,
   };
   return (
     <section
       aria-label={t('scores.detail')}
+      data-scrolls-sideways={players.length > COLUMNS_IN_VIEW ? true : undefined}
       // eslint-disable-next-line borso/no-vertical-scroll-container -- holds the one list of the rounds tab, the rounds, under the row of players that stays in view
-      className="min-h-0 overflow-auto panel sm:rounded-tile"
+      className="min-h-0 scroll-pl-5 overflow-auto panel sm:rounded-tile"
     >
       <div className="min-w-fit">
         {table.getHeaderGroups().map((headerGroup) => (

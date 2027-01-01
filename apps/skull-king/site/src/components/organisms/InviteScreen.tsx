@@ -10,6 +10,7 @@ import { saveLastPirate } from '@site/lib/roster.store';
 import { Button } from '../atoms/Button';
 import { ErrorNote } from '../atoms/ErrorNote';
 import { Glyph } from '../atoms/Glyph';
+import { ScrollList } from '../atoms/ScrollList';
 import { RosterMark } from '../molecules/RosterMark';
 import { ShareButton } from '../molecules/ShareButton';
 import { PirateSheet } from './PirateSheet';
@@ -32,7 +33,7 @@ export function InviteScreen({ game, onPlay }: InviteScreenProps) {
   const isEditedChangedLast = changePlayer.variables?.playerId === editedId;
 
   return (
-    <div className="mx-auto flex min-h-svh w-full max-w-lg flex-col gap-7 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-6">
+    <div className="mx-auto flex h-svh w-full max-w-lg flex-col gap-7 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-6">
       <Button
         variant="quiet"
         aria-label={t('common.back')}
@@ -53,7 +54,7 @@ export function InviteScreen({ game, onPlay }: InviteScreenProps) {
         <ShareButton joinCode={game.joinCode} variant="tile" />
       </section>
 
-      <ul className="m-0 grid list-none grid-cols-4 gap-x-2 gap-y-4 p-0">
+      <ScrollList className="-m-1.25 grid grid-cols-4 content-start gap-x-2 gap-y-4 p-1.25">
         {game.players.map((player) => (
           <RosterMark
             key={player.id}
@@ -65,7 +66,7 @@ export function InviteScreen({ game, onPlay }: InviteScreenProps) {
             }}
           />
         ))}
-      </ul>
+      </ScrollList>
 
       <div className="mt-auto flex flex-col gap-4">
         <ErrorNote code={readRejectionCode(changePlayer.error ?? claimSeat.error)} />

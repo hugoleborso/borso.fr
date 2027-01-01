@@ -17,6 +17,7 @@ import { Button } from '../atoms/Button';
 import { ErrorNote } from '../atoms/ErrorNote';
 import { Glyph } from '../atoms/Glyph';
 import { ScreenHeader } from '../atoms/ScreenHeader';
+import { ScrollList } from '../atoms/ScrollList';
 import { SectionTabs } from '../atoms/SectionTabs';
 import { RankingTile } from '../molecules/RankingTile';
 import { ScoreGrid } from '../molecules/ScoreGrid';
@@ -83,8 +84,15 @@ export function ScoresScreen({ game, moveFailure, onContinue, onRematch }: Score
       </div>
 
       {isRankingShown ? (
-        <div role="tabpanel" aria-label={t('scores.ranking')} className="flex-1 pt-3">
-          <ol className="m-0 grid list-none grid-cols-4 gap-2 px-4 pb-4 short:pb-2">
+        <div
+          role="tabpanel"
+          aria-label={t('scores.ranking')}
+          className="flex min-h-0 flex-1 flex-col pt-3"
+        >
+          <ScrollList
+            isOrdered
+            className="grid grid-cols-4 content-start gap-2 px-4 pb-4 short:pb-2"
+          >
             {standings.map((standing) => (
               <RankingTile
                 key={standing.player.id}
@@ -99,7 +107,7 @@ export function ScoresScreen({ game, moveFailure, onContinue, onRematch }: Score
                 }}
               />
             ))}
-          </ol>
+          </ScrollList>
         </div>
       ) : (
         <div

@@ -36,6 +36,11 @@ const TABLES: readonly Table[] = [
   { code: 'DONW', phase: 'finished', seats: 8, round: 10, areWide: true },
   { code: 'DONS', phase: 'finished', seats: 3, round: 10 },
   { code: 'NEWB', phase: 'bidding', seats: 8, round: 1 },
+  { code: 'INVX', phase: 'bidding', seats: 12, round: 1, hasExpansion: true },
+  { code: 'BIDX', phase: 'bidding', seats: 12, round: 10, entries: 'unbid', hasExpansion: true },
+  { code: 'SCOX', phase: 'scoring', seats: 12, round: 10, entries: 'mixed', hasExpansion: true },
+  { code: 'RANX', phase: 'bidding', seats: 12, round: 8, hasExpansion: true },
+  { code: 'DONX', phase: 'finished', seats: 12, round: 10, hasExpansion: true },
 ];
 const GAMES = new Map(TABLES.map((table) => [table.code, makeGame(table)]));
 const LONGEST_TEXTS = { name: PLAYER_NAME_MAX_LENGTH };
@@ -138,6 +143,10 @@ const HOME_SCREENS: readonly WalkedScreen[] = [
       failure('creation failed', { 'POST /api/games': () => refuse(FAILED, {}) }, button('Jouer')),
     ],
   }),
+  screen('home, expansion on', '/', {
+    device: regulars(16),
+    steps: [button('Extension'), ...seatRegulars(12)],
+  }),
   screen('home, signed in', '/', {
     answers: SIGNED_IN,
     device: regulars(16),
@@ -174,6 +183,7 @@ const INVITE_SCREENS: readonly WalkedScreen[] = [
     ],
   }),
   game('invite, three wide', '/?game=WWWW&view=invite'),
+  game('invite, twelve', '/?game=INVX&view=invite'),
   game('invite, signed in', '/?game=INVA&view=invite', {
     answers: SIGNED_IN,
     sheets: [
@@ -207,6 +217,7 @@ const BIDDING_SCREENS: readonly WalkedScreen[] = [
     ],
   }),
   game('bidding, three', '/?game=BIDB'),
+  game('bidding, twelve', '/?game=BIDX'),
   game('bidding, eight wide', '/?game=BIDW', { data: AS_WRITTEN }),
 ];
 
@@ -229,6 +240,12 @@ const SCORING_SCREENS: readonly WalkedScreen[] = [
   game('scoring, three', '/?game=SCOB', {
     sheets: [{ name: 'harry', steps: [OPEN_HARRY], shows: STEP_SHOWN, data: WITH_ROWS }],
   }),
+  game('scoring, twelve', '/?game=SCOX', {
+    sheets: [
+      { name: 'harry', steps: [OPEN_HARRY], shows: STEP_SHOWN, data: WITH_ROWS },
+      { name: 'rascal', steps: [OPEN_RASCAL], shows: STEP_SHOWN, data: WITH_ROWS },
+    ],
+  }),
   game('scoring, eight wide', '/?game=SCOW', { data: AS_WRITTEN }),
 ];
 
@@ -242,6 +259,17 @@ const roundsTab = (data: readonly ScreenData[] = WITH_ROWS): WalkedSheet => ({
   data,
 });
 
+const CORRECTION_REFUSED = failure(
+  'correction refused',
+  {
+    'PUT /api/games/:code/rounds/:round/entries/:playerId': () =>
+      refuse(REFUSED, { error: 'round-not-played' }),
+  },
+  ROUNDS,
+  CELL,
+  'role=dialog >> role=button[name="Un de moins"][disabled=false] >> nth=0',
+);
+
 const SCORES_SCREENS: readonly WalkedScreen[] = [
   game('ranking, running', '/?game=RANK&view=scores', {
     sheets: [
@@ -249,16 +277,7 @@ const SCORES_SCREENS: readonly WalkedScreen[] = [
       sheet('correction', ROUNDS, CELL),
       sheet('correction, harry', ROUNDS, CELL, `role=dialog >> ${OPEN_HARRY}`),
       sheet('correction, rascal', ROUNDS, CELL, `role=dialog >> ${OPEN_RASCAL}`),
-      failure(
-        'correction refused',
-        {
-          'PUT /api/games/:code/rounds/:round/entries/:playerId': () =>
-            refuse(REFUSED, { error: 'round-not-played' }),
-        },
-        ROUNDS,
-        CELL,
-        'role=dialog >> role=button[name="Un de moins"][disabled=false] >> nth=0',
-      ),
+      CORRECTION_REFUSED,
     ],
   }),
   game('ranking, mid round', '/?game=SCOA&view=scores', {
@@ -283,6 +302,16 @@ const SCORES_SCREENS: readonly WalkedScreen[] = [
     data: AS_WRITTEN,
     sheets: [roundsTab(AS_WRITTEN)],
   }),
+  game('ranking, running, twelve', '/?game=RANX&view=scores', {
+    sheets: [
+      roundsTab(),
+      sheet('correction', ROUNDS, CELL),
+      sheet('correction, harry', ROUNDS, CELL, `role=dialog >> ${OPEN_HARRY}`),
+      sheet('correction, rascal', ROUNDS, CELL, `role=dialog >> ${OPEN_RASCAL}`),
+      CORRECTION_REFUSED,
+    ],
+  }),
+  game('ranking, finished, twelve', '/?game=DONX', { sheets: [roundsTab()] }),
   game('ranking, finished, three', '/?game=DONS', {
     sheets: [roundsTab(), sheet('correction', ROUNDS, CELL)],
   }),
