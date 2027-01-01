@@ -120,10 +120,10 @@ function refuseCellWrite(
 ): GameErrorCode | null {
   const written = ENTRY_CELLS.filter((cell) => changes[cell] !== undefined);
   if (written.some((cell) => seen[cell] === undefined)) return 'value-out-of-range';
-  const conflict = written.find(
+  const conflicts = written.filter(
     (cell) => stored[cell] !== seen[cell] && stored[cell] !== changes[cell],
   );
-  return conflict === undefined ? null : CHANGED_CELL_CODES[conflict];
+  return conflicts.map((cell) => CHANGED_CELL_CODES[cell]).at(0) ?? null;
 }
 
 function refuseBonusWrite(facts: EntryWriteFacts, stored: BonusCounts): GameErrorCode | null {
