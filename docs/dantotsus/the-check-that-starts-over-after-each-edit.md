@@ -145,11 +145,13 @@ An application has no `tsc` line of its own to get wrong, and the script starts
 from nothing whenever the compiler, the lockfile or the configurations change.
 The push and CI always start from nothing, so a hole nobody knows is caught
 there. When the push finds an error the kept state hides, the script saves that
-state, the commit and the edits, and logs it. The December edits were lost, and
-the next ones will not be.
+state, the commit and the edits, and logs it. The December edits were lost.
+The next ones stay until the checkout is removed, and the friction log says
+where they are.
 
 The push does not check the types of `scripts/`, `.claude/skills/` and
-`lint-rules/`. The commit does, with the state, then CI without.
+`lint-rules/`. The commit does, with the state, then CI without. Nor does it check
+those of `infra/`, which CI alone checks.
 
 **Reference:** the commit that adds `scripts/typecheck-workspace.sh`.
 
@@ -158,10 +160,11 @@ The push does not check the types of `scripts/`, `.claude/skills/` and
 + "typecheck": "../../scripts/typecheck-workspace.sh tsconfig.cdk.json tsconfig.json"
 ```
 
-**Success check.** On 2027-01-07, read the median wait of `pnpm run typecheck`
-in Pragma in the transcripts of the agents of the week. 23.7 and 27.8 s before,
-12 s or less expected. `node_modules/.cache/typecheck-hidden-errors` is empty, or
-each of its folders has its cause written here.
+**Success check.** On 2027-01-07, read the median of the lines
+« [typecheck] … s in apps/pragma » in the transcripts of a session that changed
+Pragma, its agents included. The script prints one at each run. 23.7 and 27.8 s
+before, 12 s or less expected. `git log -S'the kept state of tsc answers clean' --
+docs/kaizen` prints nothing, or each hidden error it names has its cause here.
 
 | Way | Run | Result |
 | --- | --- | --- |

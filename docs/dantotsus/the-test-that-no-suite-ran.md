@@ -6,7 +6,7 @@ severity: low
 related-pr: '#633'
 fix-commits: [self]
 eradication-kind: check
-eradication-paths: [scripts/quality/check-tests-nobody-runs.ts, .husky/pre-commit, .github/workflows/ci.yml]
+eradication-paths: [scripts/quality/check-tests-nobody-runs.ts, .husky/pre-commit, .github/workflows/ci.yml, scripts/app-core-tests.test.ts]
 time-to-detect: six hours
 tags: [vitest, tests, shared, gates, ci]
 zone: packages/shared/vitest.mutation.config.ts
@@ -71,6 +71,9 @@ The two cases expect the text of today.
 its files and refuses a tracked test file none of them takes. The commit asks for
 the files it adds, and for all when it changes a configuration. CI asks for all.
 
+It does not ask whether a command runs that configuration. For the applications,
+`scripts/app-core-tests.test.ts` refuses a project whose name CI never runs.
+
 **Reference:** the commit that adds `scripts/quality/check-tests-nobody-runs.ts`.
 
 ```diff
@@ -87,3 +90,5 @@ names no file on `main`. It named 1 of 2,697 before.
 | The pattern of `packages/shared` goes back to `.test.ts` | that pattern staged, then `scripts/quality/check-tests-nobody-runs.ts --staged`, which names the test of the form | refused |
 | A commit adds a `.test.tsx` to a package that takes `.test.ts` | an empty one staged in `infra/shared`, then `scripts/quality/check-tests-nobody-runs.ts --staged`, which names it | refused |
 | A test file is named `.spec.ts` or `-test.ts` | `git ls-files '*.spec.ts' '*-test.ts'`, which the check does not read | passes |
+| a project that CI never runs | `scripts/app-core-tests.test.ts` | refused |
+| A new package has a configuration of its own that no command names | `scripts/quality/check-tests-nobody-runs.ts` exits 0 | passes |

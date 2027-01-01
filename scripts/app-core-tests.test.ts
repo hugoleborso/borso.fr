@@ -16,6 +16,12 @@ import { z } from 'zod';
 const SCRIPT = 'scripts/app-core-tests.sh';
 const packageSchema = z.object({ scripts: z.record(z.string(), z.string()) });
 
+const RUN_IN_CI = ['core', 'core-ungated', 'back-e2e'];
+const RUN_IN_CI_FOR_ONE_APP: Readonly<Record<string, readonly string[]>> = {
+  pragma: ['back-e2e-assistants'],
+};
+const PROJECT_NAME = /^\s+name: '([^']+)'/gmu;
+
 const APPS = readdirSync('apps').filter((app) => existsSync(`apps/${app}/vitest.config.ts`));
 
 describe('the tests of an application that need no database', () => {
@@ -73,5 +79,11 @@ describe('the tests of an application that need no database', () => {
     );
     const isSplit = readFileSync(`apps/${app}/vitest.config.ts`, 'utf8').includes("'core-ungated'");
     expect(scripts['test:core'] === `../../${SCRIPT}`).toBe(isSplit);
+  });
+  it.each(APPS)('refuses a project that CI never runs, in %s', (app) => {
+    const config = readFileSync(`apps/${app}/vitest.config.ts`, 'utf8');
+    const names = [...config.matchAll(PROJECT_NAME)].map(([, name]) => name);
+    const known = new Set([...RUN_IN_CI, ...(RUN_IN_CI_FOR_ONE_APP[app] ?? [])]);
+    expect(names.filter((name) => name === undefined || !known.has(name))).toEqual([]);
   });
 });

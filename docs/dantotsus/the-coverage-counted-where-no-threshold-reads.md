@@ -6,7 +6,7 @@ severity: low
 related-pr: '#610'
 fix-commits: [self]
 eradication-kind: structure
-eradication-paths: [scripts/app-core-tests.sh, .husky/pre-push, .github/workflows/full-suite.yml]
+eradication-paths: [scripts/app-core-tests.sh, .husky/pre-push, .github/workflows/ci.yml]
 time-to-detect: four days
 tags: [coverage, vitest, pre-push, gates, ci]
 zone: .husky/pre-push
@@ -74,7 +74,7 @@ second starts even when the first fails.
 
 `test:core --coverage` was the line every author wrote, and it was wrong in two
 applications. It is now right in all of them, wherever it is written, because the
-application's own script makes the choice. The push, the suite of `main`,
+application's own script makes the choice. The push, `ci.yml`,
 `/route`, the technical validator and the feature pipeline call that line.
 `ci.yml` keeps one exception, Pragma, whose second project runs on several
 machines.
@@ -97,4 +97,4 @@ shows coverage on the run of `core` and none on the run of `core-ungated`.
 | --- | --- | --- |
 | counts coverage on the gated project alone | `scripts/app-core-tests.test.ts` | refused |
 | splits its tests, and only then | `scripts/app-core-tests.test.ts` | refused |
-| `main` counts it on `core-ungated` after a merge | `full-suite.yml` calls `test:core --coverage` | refused |
+| `main` counts it on `core-ungated` after a merge | `.github/workflows/ci.yml` runs on `main` too, with `test:core --coverage`, and `--project core` for Pragma | refused |

@@ -35,6 +35,8 @@ const LIBRARY = 'node_modules/library/index.d.ts';
 const GLOBAL_COUNT = 'export as namespace Library;\nexport interface Row { count: number }\n';
 const GLOBAL_TEXT = GLOBAL_COUNT.replace('number', 'string');
 
+const SECONDS_WAITED = /^\[typecheck\] \d+ s in .+\n/mu;
+
 describe('a type check that keeps its state', () => {
   let root = '';
 
@@ -50,7 +52,7 @@ describe('a type check that keeps its state', () => {
     writeFileSync(join(root, 'node_modules/.pnpm/lock.yaml'), content);
   }
 
-  async function check(environment = {}): Promise<string> {
+  async function readCheck(environment = {}): Promise<{ status: unknown; output: string }> {
     const run = spawn(join(root, SCRIPT), [], {
       cwd: join(root, 'apps/demo'),
       env: { ...process.env, CI: '', ...environment },
@@ -59,7 +61,13 @@ describe('a type check that keeps its state', () => {
     run.stdout.on('data', (chunk) => (output += String(chunk)));
     run.stderr.on('data', (chunk) => (output += String(chunk)));
     const status = await new Promise((done) => run.on('close', done));
-    return status === 0 ? `clean${output}` : output;
+    return { status, output };
+  }
+
+  async function check(environment = {}): Promise<string> {
+    const { status, output } = await readCheck(environment);
+    const answer = output.replace(SECONDS_WAITED, '');
+    return status === 0 ? `clean${answer}` : answer;
   }
 
   beforeEach(() => {
@@ -119,6 +127,11 @@ describe('a type check that keeps its state', () => {
     write(after);
     expect(await check()).toContain(expected);
     expect(await check()).toContain(expected);
+  });
+
+  it('tells the seconds the caller waited', async () => {
+    const { output } = await readCheck();
+    expect(output).toMatch(/^\[typecheck\] \d+ s in apps\/demo\n$/u);
   });
 
   it('sees a file that is gone', async () => {

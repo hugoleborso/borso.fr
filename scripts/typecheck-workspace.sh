@@ -20,7 +20,8 @@
 # code that leaves this checkout is always checked in full. When such a check
 # finds an error that the state kept here hides, the state, the commit and the
 # edits are saved, because the two earlier removals lost what would have shown
-# their cause.
+# their cause. The last line tells the seconds the caller waited, so the wait of
+# an agent can be read in its transcript.
 #
 # Usage: scripts/typecheck-workspace.sh [tsconfig…] [-- tsc options]
 set -euo pipefail
@@ -41,7 +42,7 @@ mkdir -p "$states"
 key="$(cat "$root/node_modules/typescript/package.json" "$root/node_modules/.pnpm/lock.yaml" \
   tsconfig*.json "${BASH_SOURCE[0]}" | sha256sum | cut -c1-16)"
 own="$(mktemp "$states/own.XXXXXX")"
-trap 'rm -f "$own"' EXIT
+trap 'rm -f "$own"; echo "[typecheck] $SECONDS s in ${PWD#"$root"/}" >&2' EXIT
 
 check() { "$tsc" -p "$configuration" --noEmit --incremental --tsBuildInfoFile "$own" "$@"; }
 
