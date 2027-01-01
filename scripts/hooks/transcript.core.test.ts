@@ -12,14 +12,19 @@ const row = (...content: readonly unknown[]): Record<string, unknown> => ({ mess
 // @FollowsBlueprint test-pure-unit
 describe('a session transcript', () => {
   it('reads one row a line, whatever the line ends with', () => {
-    expect(readRows('{"a":1}\r\n\n  {"b":2}\r{"c":3}\n')).toEqual([{ a: 1 }, { b: 2 }, { c: 3 }]);
-    expect(() => readRows('[1]')).toThrow(NotATranscript);
+    expect(readRows('{"a":1}\r\n\n  \n  {"b":2}\r{"c":3}\n')).toEqual([
+      { a: 1 },
+      { b: 2 },
+      { c: 3 },
+    ]);
+    expect(() => readRows('{"a":1}\n[1]')).toThrow(NotATranscript);
   });
 
   it('refuses a message or a content of an unknown shape', () => {
     expect(() => readBlocks({ message: 1 })).toThrow(NotATranscript);
     expect(() => readBlocks({ message: { content: 1 } })).toThrow(NotATranscript);
     expect(readBlocks({})).toEqual([]);
+    expect(readBlocks({ message: { content: 'a prompt typed as text' } })).toEqual([]);
   });
 
   it('lists the tool calls in order, and nothing else', () => {
@@ -39,9 +44,10 @@ describe('a session transcript', () => {
     ]);
   });
 
-  it('gives each call its answer, and marks the one that failed', () => {
+  it('gives each call its answer, marks the one that failed, and leaves one still running empty', () => {
     const rows = [
       row({ type: 'tool_use', id: 'a', name: 'A' }, { type: 'tool_use', id: 'b', name: 'B' }),
+      row({ type: 'tool_use', id: 'c', name: 'C' }),
       row({ type: 'tool_result', tool_use_id: 'a', is_error: false, content: 'done' }),
       row({ type: 'tool_result', tool_use_id: 'b', is_error: true, content: [{ text: 'no' }] }),
       row({ type: 'web_search_tool_result', tool_use_id: 'a', is_error: true, content: 'other' }),
@@ -50,6 +56,7 @@ describe('a session transcript', () => {
     expect(listToolCalls(rows).map(({ answer, hasFailed }) => [answer, hasFailed])).toEqual([
       ['"done"', false],
       ['[{"text":"no"}]', true],
+      ['""', false],
     ]);
   });
 });

@@ -47,6 +47,12 @@ describe('judgeFindings', () => {
   });
 });
 
+describe('refuseAs', () => {
+  it('is broken by the one reason it is given', () => {
+    expect(refuseAs('refused')).toStrictEqual({ kind: 'broken', findings: [{ why: 'refused' }] });
+  });
+});
+
 describe('a gate that recognises nothing', () => {
   it('is refused, and says what to repair', () => {
     const report = defineGate(nothing).run(repository, { kind: 'all' });

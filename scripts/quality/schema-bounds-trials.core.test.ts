@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { type BoundKind, listTriedPairs, readBoundKind } from './schema-bounds-trials.core';
+import {
+  type BoundKind,
+  listInnerSchemas,
+  listTriedPairs,
+  readBoundKind,
+} from './schema-bounds-trials.core';
 
 const hour = z.string().regex(/^\d{2}:\d{2}$/u);
 const hourWithSeconds = z.string().regex(/^\d{2}:\d{2}:\d{2}$/u);
@@ -19,6 +24,13 @@ function countValuesTried(schema: z.ZodType, kind: BoundKind): number {
 function readRank({ rank }: { readonly rank: number }): number {
   return rank;
 }
+
+describe('listInnerSchemas', () => {
+  it('opens a schema written later, before anything has read it', () => {
+    const instant = z.iso.datetime();
+    expect(listInnerSchemas(z.lazy(() => instant))).toEqual([instant]);
+  });
+});
 
 describe('readBoundKind', () => {
   it.each<[string, z.ZodType, BoundKind | undefined]>([
@@ -153,6 +165,18 @@ describe('listTriedPairs', () => {
       { rank: 1, value: '20h30' },
     ];
     expect(listTriedPairs(dated, dated, 'date')).toEqual([
+      { low: trials, high: trials },
+      { low: trials, high: trials },
+    ]);
+  });
+
+  it('tries the examples alone when nothing says what the bounds are', () => {
+    const named = z.string().meta({ examples: ['low', 'high'] });
+    const trials = [
+      { rank: 0, value: 'low' },
+      { rank: 1, value: 'high' },
+    ];
+    expect(listTriedPairs(named, named, 'unknown')).toEqual([
       { low: trials, high: trials },
       { low: trials, high: trials },
     ]);

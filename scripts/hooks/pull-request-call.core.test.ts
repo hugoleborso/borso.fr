@@ -193,6 +193,12 @@ describe('readPullRequestCall on gh pr', () => {
     ).toMatchObject({ body: { text: 'P' } });
   });
 
+  it('takes the body alone from a --body-file, and the title from its own flag', () => {
+    expect(
+      read('gh pr create --title T --body-file body.md', { '/work/body.md': 'B' }),
+    ).toMatchObject({ title: { text: 'T' }, body: { text: 'B' } });
+  });
+
   it('reads a --body-file of - from the heredoc of the same command', () => {
     expect(read("gh pr create --body-file - <<'EOF'\nFrom stdin.\nEOF")).toMatchObject({
       body: { text: 'From stdin.\n' },
