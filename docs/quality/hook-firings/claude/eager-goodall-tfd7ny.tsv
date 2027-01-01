@@ -71,3 +71,7 @@
 2027-01-01	knowledge-triggers	context	1
 2027-01-01	knowledge-triggers	context	1
 2027-01-01	no-discarding-reset	refuse	1
+2027-01-01	agent-runs-in-worktree	refuse	1
+2027-01-01	agent-work-folder	acted	2
+2027-01-01	no-discarding-reset	refuse	1
+2027-01-01	worktree-dependencies	context	1

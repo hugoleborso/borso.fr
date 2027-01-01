@@ -53,7 +53,7 @@ const editionSchema = z.object({ slug: z.string().regex(/^[a-z-]*$/u, 'Lowercase
 function EditionTypedWithoutAField({ onSend }: BarProps): ReactElement {
   const form = useForm({
     defaultValues: { slug: '', isRelay: false },
-    validators: { onSubmit: editionSchema.extend({ isRelay: z.literal(true, 'Relay only') }) },
+    validators: { onSubmit: editionSchema.extend({ isRelay: z.literal(true) }) },
     onSubmit: onSend,
   });
   return (
@@ -118,7 +118,7 @@ describe('useForm', () => {
   });
 
   it.each([
-    ['La Boucle!', 'Lowercase only'],
+    ['La Boucle!', 'Correct this · Lowercase only'],
     [' ', 'Fill this in'],
   ])('names the field typed without a form.Field when it holds %j', async (typed, text) => {
     const onSend = vi.fn();
@@ -134,6 +134,6 @@ describe('useForm', () => {
     fireEvent.change(getField('slug'), { target: { value: 'lepin' } });
     pressSubmit();
     const button = screen.getByRole<HTMLButtonElement>('button');
-    await waitFor(() => expect(button.validationMessage).toBe('Relay only'));
+    await waitFor(() => expect(button.validationMessage).toBe('Correct this'));
   });
 });

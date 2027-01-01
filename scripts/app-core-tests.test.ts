@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+const SCRIPT = 'scripts/app-core-tests.sh';
+
 describe('the tests of an application that need no database', () => {
   let folder = '';
 
@@ -21,7 +23,7 @@ describe('the tests of an application that need no database', () => {
       `#!/usr/bin/env bash\necho "$*" >>"${calls}"\ncase "$*" in ${exitsWhen}) exit 1 ;; esac\n`,
     );
     chmodSync(pnpm, 0o755);
-    const { status } = spawnSync('scripts/app-core-tests.sh', words, {
+    const { status } = spawnSync(SCRIPT, words, {
       env: { ...process.env, PATH: `${folder}:${process.env.PATH}` },
     });
     return { status, calls: readFileSync(calls, 'utf8').trim().split('\n') };

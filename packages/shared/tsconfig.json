@@ -10,8 +10,9 @@
     "skipLibCheck": true,
     "isolatedModules": true,
     "noEmit": true,
-    "lib": ["ES2023", "DOM"],
+    "lib": ["ES2024", "DOM"],
+    "jsx": "react-jsx",
     "types": ["node"]
   },
-  "include": ["**/*.ts"]
+  "include": ["**/*.ts", "**/*.tsx"]
 }

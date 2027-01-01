@@ -53,19 +53,20 @@ function findDrawnControl(formId: string, fieldName: string): Control | null {
 }
 
 function findSubmitButton(form: HTMLFormElement | null | undefined): HTMLButtonElement | null {
-  const buttons = document.querySelectorAll<HTMLButtonElement>('button[type="submit"]');
-  return [...buttons].find((button) => button.form === form) ?? null;
+  const submitting = [...document.querySelectorAll('button')].filter(
+    (button) => button.type === 'submit',
+  );
+  return submitting.find((button) => button.form === form) ?? null;
 }
 
 function sayRefusal(speaker: Control | HTMLButtonElement, text: string): void {
   const typeOutsideARefusal = speaker.getAttribute('type');
   const release = () => {
     speaker.setCustomValidity('');
-    if (speaker instanceof HTMLButtonElement && typeOutsideARefusal !== null)
-      speaker.setAttribute('type', typeOutsideARefusal);
+    if (typeOutsideARefusal !== null) speaker.setAttribute('type', typeOutsideARefusal);
     for (const act of ACTS_AFTER_A_REFUSAL) document.removeEventListener(act, release, true);
   };
-  if (speaker instanceof HTMLButtonElement) speaker.setAttribute('type', 'submit');
+  if (speaker instanceof HTMLButtonElement) speaker.removeAttribute('type');
   speaker.setCustomValidity(text);
   for (const act of ACTS_AFTER_A_REFUSAL) document.addEventListener(act, release, true);
   speaker.reportValidity();

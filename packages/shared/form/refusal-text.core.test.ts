@@ -31,6 +31,12 @@ describe('describeRefusal', () => {
     expect(describeRefusal(readRefusal(schema, value), 'en')).toBe(text);
   });
 
+  it('writes a large limit as the country of the page does', () => {
+    const refusal = readRefusal(z.number().max(100_000), 100_001);
+    expect(describeRefusal(refusal, 'fr-FR')).toBe(`${(100_000).toLocaleString('fr-FR')} au plus`);
+    expect(describeRefusal(refusal, 'de')).toBe('At most 100.000');
+  });
+
   it('keeps the sentence a form wrote itself', () => {
     expect(describeRefusal('Il faut un blaze.', 'fr')).toBe('Il faut un blaze.');
   });
