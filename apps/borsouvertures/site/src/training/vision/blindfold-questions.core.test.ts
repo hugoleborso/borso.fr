@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildLine } from '@/openings-lookup/openings.test-utils';
+import type { ChoiceStep } from '../training-card.types';
 import { type HiddenMoves, type PlayedLine, playHiddenMoves } from './blindfold-lines.core';
 import {
   askCaptures,
@@ -32,9 +33,13 @@ function isEverySquareWritten(hidden: HiddenMoves): boolean {
   return isAnswerWritten(question.step, hidden);
 }
 
-function listChoiceIds(question: BlindfoldQuestion | null): string[] {
+function getChoices(question: BlindfoldQuestion | null): ChoiceStep['choices'] {
   if (question?.step.kind !== 'choice') throw new Error('the question asks no choice');
-  return question.step.choices.map(({ id }) => id);
+  return question.step.choices;
+}
+
+function listChoiceIds(question: BlindfoldQuestion | null): string[] {
+  return getChoices(question).map(({ id }) => id);
 }
 
 describe('isAnswerWritten', () => {
@@ -168,10 +173,9 @@ describe('askCheckingMove', () => {
     const ids = listChoiceIds(question);
     expect(new Set(ids).size).toBe(4);
     expect(ids.filter((san) => !['Bb4+', 'Ba3', 'Bc5', 'Bd6', 'Be7'].includes(san))).toEqual([]);
-    expect(question?.step).toMatchObject({
-      choices: expect.arrayContaining([
-        { id: 'Bb4+', label: { kind: 'content', text: { en: 'Bb4', fr: 'Fb4' } } },
-      ]) as unknown,
+    expect(getChoices(question)).toContainEqual({
+      id: 'Bb4+',
+      label: { kind: 'content', text: { en: 'Bb4', fr: 'Fb4' } },
     });
   });
 

@@ -7,7 +7,7 @@ triggers:
 
 # A `Held by` test can pass for a reason its rule never names
 
-`scripts/check-vocabulary-paths.sh` fails a `Held by` line whose file or title
+`scripts/gates/vocabulary-paths.gate.ts` fails a `Held by` line whose file or title
 is gone. It cannot read what the test asserts. On PR #478, four tests were
 cited under a rule, or under a gate case, and stayed green with that rule
 broken:
@@ -45,5 +45,5 @@ each new test, the change that turned it red.
 ## Related
 
 - [`a-race-test-must-prove-the-race-happened.md`](./a-race-test-must-prove-the-race-happened.md)
-- [`the-shell-gates-are-only-ever-run-where-they-pass.md`](./the-shell-gates-are-only-ever-run-where-they-pass.md)
+- [`a-gate-is-only-ever-run-where-it-passes.md`](./a-gate-is-only-ever-run-where-it-passes.md)
 - [`../dantotsus/a-voided-punch-still-held-its-loop.md`](../dantotsus/a-voided-punch-still-held-its-loop.md)

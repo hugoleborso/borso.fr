@@ -14,9 +14,14 @@ on:
   pull_request:
   push:
     branches: [main]
+  # A merge made with GITHUB_TOKEN starts no push workflow, so kaizen-merge.yml
+  # dispatches this one, and every application is tested.
+  workflow_dispatch:
 
+# A push to a pull request replaces the run before it. Each commit of main keeps
+# its own run, because it alone tests the applications that commit changed.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 permissions:
@@ -64,21 +69,13 @@ jobs:
       # pre-commit hook so a bypass via `git push --no-verify` still
       # gets caught before merge. Rung-2 eradication (paired with the
       # hook) of docs/dantotsus/dsql-alter-table-only-add-column.md.
-      # AWS's @aws/dsql-lint runs first; the local script holds what it
-      # passes (docs/adr/2026-12-19T1235-aws-dsql-lint-gates-migrations.md).
+      # AWS's @aws/dsql-lint runs first; the gate
+      # migration-sql-dsql-compat below holds what it passes (docs/adr/2026-12-19T1235-aws-dsql-lint-gates-migrations.md).
       - run: pnpm exec tsx scripts/check-migration-sql-dsql-lint.ts
-      - run: ./scripts/check-migration-sql-dsql-compat.sh
-      # And that no number in a numbered sequence — a migrations folder, the
-      # ADRs — is claimed twice. The collision is invisible to git: two
-      # branches add differently named files, so the commit hook never sees
-      # both sides and only the merge does.
-      - run: ./scripts/check-numbered-sequences.sh
-      # And that no ADR heading states a number other than its filename's, which
-      # is what a renumber leaves behind when it moves the file only.
-      - run: ./scripts/check-adr-numbers-resolve.sh
-      # And that no skill, agent or standard tells an agent to run a command
-      # this repository does not install. Prose has no build step.
-      - run: ./scripts/check-instructions-name-installed-tools.sh
+      # The gates of scripts/gates/, on the whole tree. Each one prints how many
+      # things it read, and refuses to pass when it recognised none. Mirrors the
+      # pre-commit hook, so a push made with hooks skipped still gets caught.
+      - run: node --import ./scripts/typescript-resolve.mjs scripts/gates/run.ts
       # And that no skill of our own outgrows the size a session loads whole.
       - run: pnpm exec tsx scripts/docs/check-skill-size.ts
       # And, on a kaizen sweep, that every wall of the working-conditions board
@@ -89,80 +86,19 @@ jobs:
           (startsWith(github.head_ref, 'claude/lessons-from-pr-') ||
           startsWith(github.event.pull_request.title, 'docs: lessons from PR'))
         run: pnpm exec tsx scripts/quality/working-conditions.ts
-      # And that a document a script, hook or workflow cites is there. The
-      # markdown link check does not read them, so their citations went unread.
-      - run: ./scripts/check-named-paths-exist.sh
-      # One stylesheet per application, mirroring the pre-commit hook so a push
-      # made with hooks skipped still gets caught.
-      - run: ./scripts/check-stylesheet-contents.sh
-      # Every directory under apps/ has a path-filters key and a commitlint
-      # scope. Without the first the app never gets a preview deploy and no
-      # workflow reports it; without the second the first commit naming the app
-      # is rejected by a hook talking about an enum.
-      - run: ./scripts/check-app-registration.sh
-      # Every app page declares interactive-widget=resizes-content, so the
-      # keyboard shrinks what fixed, % and dvh measure. Mirrors pre-commit.
-      - run: ./scripts/check-viewport-follows-keyboard.sh
+      # Every hook is the one TypeScript entry, and every tool a check reads reaches it.
+      - run: node scripts/hooks/check-settings.ts
       # One version per dependency, written in pnpm-workspace.yaml. Nothing
       # else here reads a version field, so two workspaces drifting onto
       # different majors passes every other gate.
-      # A NUL byte inside a string literal is legal, invisible in every editor
-      # and diff, and accepted by ESLint, Prettier and tsc. It surfaces much
-      # later as an argument execFileSync refuses or a separator that stops
-      # matching.
-      # Each term in a glossary names the folder that owns it, and each
-      # invariant beside the code names the test that holds it; both get
-      # renamed by changes with no reason to open either file.
-      - run: ./scripts/check-vocabulary-paths.sh
-      - run: ./scripts/check-no-null-bytes.sh
-      # Every hook is the one TypeScript entry, and every tool a check reads reaches it.
-      - run: node scripts/hooks/check-settings.ts
       - run: pnpm exec tsx scripts/dependencies/check-dependency-catalog.ts
       # A package every Lambda bundles resolves to one version in the
       # lockfile. Two resolutions put both copies in each bundle, and pragma's
       # API carried the AWS SDK core twice that way until PR 298.
       - run: pnpm exec tsx scripts/dependencies/check-single-resolutions.ts
-      # Every `VITE_` variable a site reads is set by a workflow or written
-      # down as deliberately unset, mirroring the pre-commit hook so a push
-      # made with hooks skipped still gets caught.
-      - run: ./scripts/check-frontend-env-vars.sh
-      # Every icon a web app manifest names resolves to a file that ships,
-      # mirroring the pre-commit hook so a push made with hooks skipped still
-      # gets caught. A broken icon path installs a grey square and fails
-      # nothing else here.
-      - run: ./scripts/check-pwa-assets.sh
-      # A "this tool does not work" note with no date steers every future agent
-      # away from the tool and fails silently forever, because nobody runs the
-      # command it warned them off. Mirrors the pre-commit hook.
-      - run: ./scripts/check-negative-claims-are-dated.sh
-      # No living document states a moment. Mirrors the pre-commit hook.
-      - run: ./scripts/check-docs-state-no-moment.sh
-      # Every knowledge entry declares the paths, commands or output it applies
-      # to, so a hook can deliver it. Mirrors the pre-commit hook.
-      - run: ./scripts/check-knowledge-triggers.sh
-      # Every ADR, spec and plan main does not hold yet is written in English.
-      # Mirrors the pre-commit hook, so a commit that skipped it still fails.
-      - run: ./scripts/check-docs-are-english.sh
-      # Two lists that have to say the same thing — the generator's trigger
-      # paths, and the suffixes the coverage gate and the sibling-test rule both
-      # name. Each half reads correctly alone; only the pair is wrong.
-      - run: ./scripts/check-coupled-lists.sh
       - run: pnpm exec tsx scripts/docs/check-doc-links.ts
-      # A pure module reached only from its own test passes coverage and
-      # mutation at full marks while running nowhere, and knip cannot see it.
-      - run: ./scripts/check-pure-modules-have-callers.sh
-      # A non-module <script src> tag ships un-bundled and 404s in preview and
-      # production. Mirrors the pre-commit hook, which was the only place it
-      # ran, so `--no-verify` disabled it for good.
-      - run: ./scripts/check-non-module-scripts.sh
-      # A directory walk piped into `head` or `grep -q` is a race, and `pipefail`
-      # turns the losing side into a failing script — which is how this one was
-      # found, green locally and red here on the same commit.
-      - run: ./scripts/check-no-racy-pipelines.sh
-      # The whole-tree runs of the checks the commit hook reads only a slice of.
-      - run: ./scripts/check-no-comments-in-styles-and-markup.sh
+      # Every Tailwind class yields a rule, over every site.
       - run: node --import ./scripts/typescript-resolve.mjs scripts/check-tailwind-classes-generate.ts
-      - run: ./scripts/check-package-scripts-are-commands.sh
       - run: pnpm exec tsx scripts/pr/check-pr-body.ts .claude/skills/open-pr/template.md
       # `deploy`, `destroy`, `install`, `update`, `sync`, `fetch` and `publish`
       # are pnpm built-ins: without `run`, pnpm shadows the package's scripts
@@ -200,6 +136,15 @@ jobs:
       # Every module packages/shared exports is imported by two apps or more,
       # outside their tests. Mirrors the pre-commit hook.
       - run: pnpm exec tsx scripts/quality/check-shared-package-admission.ts
+      # No application holds a copy of another one's file, or of a module of
+      # packages/shared. Mirrors the pre-commit hook.
+      - run: pnpm exec tsx scripts/quality/check-repeated-modules.ts
+      # Every request that carries two bounds refuses them the wrong way round.
+      # Mirrors the pre-commit hook.
+      - run: pnpm exec tsx scripts/quality/check-schema-bounds.ts
+      # Every test file is in the suite of a Vitest configuration. Mirrors the
+      # pre-commit hook.
+      - run: pnpm exec tsx scripts/quality/check-tests-nobody-runs.ts
       - run: pnpm exec tsx scripts/standards/convention-drift.ts --check
       # Every @DependsOnExternal tag names a system its app's architecture
       # manifest declares, and every declared system is tagged. The wiki run
@@ -246,6 +191,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v4
         id: filter
+        if: github.event_name != 'workflow_dispatch'
         with:
           filters: .github/path-filters.yml
           list-files: json
@@ -263,7 +209,7 @@ jobs:
           node-version-file: .nvmrc
       - id: compute
         env:
-          CHANGES: ${{ steps.filter.outputs.changes }}
+          CHANGES: ${{ steps.filter.outputs.changes || '["infra"]' }}
           SHARED_FILES: ${{ steps.filter.outputs.shared_files }}
         run: |
           # App slugs are the directory names under apps/, which is exactly what
@@ -354,6 +300,8 @@ jobs:
               - 'scripts/browser/{chromium.setup.ts,fonts.conf}'
               - 'vitest.screens.config.ts'
               - 'packages/shared/fitted-text/**'
+              - 'closed-network.setup.js'
+              - 'patches/vitest/**'
       - uses: pnpm/action-setup@v6
         if: steps.filter.outputs.measure == 'true'
       - uses: actions/setup-node@v7
@@ -370,7 +318,6 @@ jobs:
 
   # One job per changed app, in parallel, rather than one job running all four
   # in sequence. A pull request touching a single app now pays for that app.
-  # The unscoped run over every app lives in full-suite.yml, on main.
   app-tests:
     needs: detect
     if: needs.detect.outputs.apps != '[]'
@@ -416,21 +363,14 @@ jobs:
       # scripts/vitest-coverage-gate.ts, and the last reporter fails on one test
       # file the other workers wait for.
       #
-      # Archipel and pragma collect coverage over their `core` project alone,
-      # the tests of the gated files. Their other pure tests are the
-      # `core-ungated` project, which runs without it: V8 counting blocks nearly
-      # doubled the time of archipel's tests, and no threshold needs them.
+      # An application that splits off `core-ungated` counts coverage on `core`
+      # alone, through scripts/app-core-tests.sh. Pragma's other project runs in
+      # a job of its own, on several machines.
       - name: Pure suites and the per-file coverage gate
         run: >-
           pnpm --filter "@borso-app/$APP"
-          ${{ contains(fromJson('["archipel", "pragma"]'), matrix.app) && 'exec vitest run --project core' || 'run test:core' }}
+          ${{ matrix.app == 'pragma' && 'exec vitest run --project core' || 'run test:core' }}
           --coverage
-          --reporter=default --reporter=github-actions
-          --reporter=../../scripts/test-file-share.setup.ts
-      - name: Pure suites that hold no gated file
-        if: matrix.app == 'archipel'
-        run: >-
-          pnpm --filter "@borso-app/$APP" exec vitest run --project core-ungated
           --reporter=default --reporter=github-actions
           --reporter=../../scripts/test-file-share.setup.ts
       # Of pragma's two database suites, the assistants' one (the OAuth server,
@@ -552,7 +492,7 @@ jobs:
       # only the mutants whose source or tests moved since the last complete
       # run. mutate-changed.sh names each file after the inputs Stryker cannot
       # diff, and starts empty when one of them moved. The key carries the
-      # toolchain, as full-suite.yml's does, so a Vitest or Stryker bump starts
+      # toolchain, so a Vitest or Stryker bump starts
       # from an empty cache.
       - uses: actions/cache@v6
         with:
@@ -561,12 +501,38 @@ jobs:
             reports/mutation/incremental-*.json
             infra/cdk/reports/mutation/incremental-*.json
             packages/*/reports/mutation/incremental-*.json
-          key: stryker-pr-${{ github.event.pull_request.number }}-${{ strategy.job-index }}-${{ strategy.job-total }}-${{ hashFiles('pnpm-lock.yaml', 'stryker.shared.js', 'stryker-zero-test-guard.js', 'patches/**') }}-${{ github.sha }}
+          key: stryker-pr-${{ github.event.pull_request.number }}-${{ strategy.job-index }}-${{ strategy.job-total }}-${{ hashFiles('pnpm-lock.yaml', 'stryker.shared.js', 'stryker-zero-test-guard.js', 'closed-network.setup.js', 'patches/**') }}-${{ github.sha }}
           restore-keys: |
-            stryker-pr-${{ github.event.pull_request.number }}-${{ strategy.job-index }}-${{ strategy.job-total }}-${{ hashFiles('pnpm-lock.yaml', 'stryker.shared.js', 'stryker-zero-test-guard.js', 'patches/**') }}-
+            stryker-pr-${{ github.event.pull_request.number }}-${{ strategy.job-index }}-${{ strategy.job-total }}-${{ hashFiles('pnpm-lock.yaml', 'stryker.shared.js', 'stryker-zero-test-guard.js', 'closed-network.setup.js', 'patches/**') }}-
       - run: scripts/mutate-changed.sh "origin/${{ github.base_ref }}"
         env:
           MUTATION_SHARD: ${{ matrix.shard }}
+
+  # The five minutes a pull request may take, read off the last green runs of
+  # this workflow rather than off one run, whose jobs move by a fifth from runner
+  # to runner. It warns past the budget and fails a fifth above it. It judges no
+  # pull request: the one that would fail is rarely the one that made the job
+  # slow. See docs/standards/14-tool-runtime-budgets.md.
+  pull-request-times:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec tsx scripts/quality/check-ci-job-times.ts
+        env:
+          GH_TOKEN: ${{ github.token }}
 
   # The 3S board's page, rendered in a real Chromium. It ships to a dashboard
   # artifact rather than to a site, so no preview deploy, dev server or visual
@@ -627,6 +593,9 @@ jobs:
               - 'apps/archipel/browser/**'
               - 'apps/archipel/*.config.ts'
               - 'apps/archipel/package.json'
+              - 'closed-network.setup.js'
+              - 'patches/vitest/**'
+              - 'scripts/browser/{chromium.setup.ts,fonts.conf}'
       - uses: pnpm/action-setup@v6
         if: steps.filter.outputs.table == 'true'
       - uses: actions/setup-node@v7
@@ -666,6 +635,9 @@ jobs:
               - 'apps/pragma/*.config.ts'
               - 'apps/pragma/package.json'
               - 'pnpm-workspace.yaml'
+              - 'closed-network.setup.js'
+              - 'patches/vitest/**'
+              - 'scripts/browser/{chromium.setup.ts,fonts.conf}'
       - uses: pnpm/action-setup@v6
         if: steps.filter.outputs.band == 'true'
       - uses: actions/setup-node@v7
@@ -729,22 +701,17 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - if: github.event_name == 'pull_request'
         run: pnpm exec commitlint --from origin/${{ github.base_ref }} --to HEAD --verbose
-      # A dated validation report is true as of the day in
-      # its own file name, so a repository-wide rename reaching into one
-      # destroys the record rather than correcting it. This job rather than
-      # `build`, because it is the one with the whole history and the base ref:
-      # the check reads a range, and `build` checks out at depth 1, where a
-      # `--cached` read would be a gate that always passes.
+      # The gates that judge a change, over every commit of the branch. A dated
+      # record is not edited, because it is true as of the day in its file name.
+      # An image added then deleted still lands, because a merge keeps each
+      # branch commit in main's history. This job rather than `build`, because
+      # the range exists only on a pull request.
       - if: github.event_name == 'pull_request'
-        run: ./scripts/check-dated-records-are-append-only.sh "origin/${{ github.base_ref }}"
+        run: node --import ./scripts/typescript-resolve.mjs scripts/gates/run.ts --since "origin/${{ github.base_ref }}"
       # No interface text the branch adds or edits is longer than the limit.
       # Older long texts pass until someone edits them. Mirrors pre-commit.
       - if: github.event_name == 'pull_request'
         run: pnpm exec tsx scripts/pr/check-copy-length.ts "origin/${{ github.base_ref }}"
-      # Every commit of the range, not the final diff: a merge keeps each branch
-      # commit in main's history, so an image added then deleted still lands.
-      - if: github.event_name == 'pull_request'
-        run: ./scripts/check-no-media-in-docs.sh "origin/${{ github.base_ref }}"
       # A pull request that changes an app's API or site carries the spec and
       # the validation report(s) of that change, and its newest
       # technical report reviewed a commit of this branch. The Claude hook
@@ -763,7 +730,6 @@ jobs:
       # The two package suites took more than a minute of each pull request,
       # and most change nothing they read. `apps/*/package.json` and
       # `infra/shared` are read by `infra/cdk/test/unit/eradication-checks.test.ts`.
-      # `full-suite.yml` runs both on every push to main.
       - uses: dorny/paths-filter@v4
         id: packages
         if: ${{ !cancelled() }}

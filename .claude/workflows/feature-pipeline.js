@@ -32,6 +32,10 @@ const directives = input.directives || [];
 const app = featureDir.split('/')[2] || '';
 const WORKSPACES = { infra: '@borso/infra', meta: '<the workspace of the files you change>' };
 const workspace = WORKSPACES[app] || `@borso-app/${app}`;
+const testsChangedSince = (base) =>
+  WORKSPACES[app]
+    ? `pnpm --filter ${workspace} exec vitest run --changed ${base} --coverage`
+    : `pnpm --filter @borso-app/${app} run test:core --coverage --changed ${base}`;
 
 if (featureDir === specPath || app === '') {
   return {
@@ -40,8 +44,18 @@ if (featureDir === specPath || app === '') {
   };
 }
 
+const RUNS = {
+  type: 'array',
+  items: {
+    type: 'object',
+    properties: { command: { type: 'string' }, output: { type: 'string' } },
+    required: ['command', 'output'],
+  },
+  description:
+    'empty once your work is done. Otherwise what stops it: each command you ran with what it printed, or its exit code when it printed nothing. A run with an empty field counts for nothing. For a question, a plan flaw or a spec gap, the reads that print the two lines that disagree. Nothing else you write stops the run',
+};
 const VERDICT_FIELDS = {
-  status: { type: 'string', enum: ['done', 'question', 'blocked', 'failed'] },
+  failingRuns: RUNS,
   summary: { type: 'string' },
   artifacts: { type: 'array', items: { type: 'string' } },
   next: {
@@ -55,7 +69,7 @@ const VERDICT_FIELDS = {
     },
   },
 };
-const VERDICT_REQUIRED = ['status', 'summary', 'artifacts'];
+const VERDICT_REQUIRED = ['failingRuns', 'summary', 'artifacts'];
 
 function verdictSchema(properties, required) {
   return {
@@ -73,13 +87,13 @@ const REVIEW_STATE = {
   fixed: { type: 'boolean' },
   disclosures: LINES,
   findings: LINES,
+  failingRuns: RUNS,
 };
 
 const START_SCHEMA = {
   type: 'object',
   properties: {
-    ready: { type: 'boolean' },
-    reason: { type: 'string' },
+    failingRuns: RUNS,
     branch: { type: 'string' },
     headSha: { type: 'string' },
     checkout: { type: 'string' },
@@ -102,8 +116,7 @@ const START_SCHEMA = {
     hasDesignBundle: { type: 'boolean' },
   },
   required: [
-    'ready',
-    'reason',
+    'failingRuns',
     'branch',
     'headSha',
     'checkout',
@@ -151,7 +164,7 @@ const REVIEW_SCHEMA = verdictSchema(
 const SHIP_SCHEMA = verdictSchema({ url: { type: 'string' } }, ['url']);
 
 const NO_VERDICT = {
-  status: 'blocked',
+  failingRuns: [{ command: 'agent()', output: 'null, the agent died or was stopped' }],
   summary: 'the agent returned no verdict',
   artifacts: [],
   next: { kind: 'escalate', reason: 'no-verdict' },
@@ -159,12 +172,15 @@ const NO_VERDICT = {
 const ADR_TRIGGER = 'adr-trigger';
 const STAGES = ['plan', 'implement', 'technical', 'visual', 'ship'];
 const TWO_RUNS = 2;
-const MOST_TECHNICAL_RUNS = 4;
+
+const listShown = ({ failingRuns = [] }) =>
+  failingRuns.filter(({ command, output }) => command.trim() !== '' && output.trim() !== '');
+const isStopped = (answer) => listShown(answer).length > 0;
 
 function exitFor(verdict, whenBlocked) {
   const next = verdict.next || {};
-  if (verdict.status === 'done') return null;
-  if (verdict.status === 'question') {
+  if (!isStopped(verdict)) return null;
+  if (next.kind === 'answer-needed') {
     return {
       outcome: 'needs-decision',
       question: next.question || verdict.summary,
@@ -186,7 +202,7 @@ const start = await agent(
   [
     `Read the state of the feature pipeline for ${specPath}. Write nothing and change no file.`,
     '',
-    'Check, and answer ready: false with the first failure as reason:',
+    'Check each of these, and return in failingRuns the command that shows the first failure and what it printed. An empty failingRuns says the spec is ready:',
     `- ${specPath} exists, every perspective checkbox is ticked, and it carries no "> ⚠️ Missing" flag;`,
     '- its Needs from the operator section has a proof on every row, or says there is none, its Success table holds a query, a baseline, a threshold and a delay, and its Go section holds a dated answer;',
     '- every ADR its Architectural choices section names exists under docs/adr/;',
@@ -204,13 +220,19 @@ const start = await agent(
 );
 if (!start)
   return { outcome: 'needs-main-session', report: '', summary: 'the start agent returned nothing' };
-if (!start.ready) return { outcome: 'spec-not-ready', reason: start.reason };
+if (isStopped(start)) {
+  return { outcome: 'spec-not-ready', reason: listShown(start)[0].output };
+}
 
 const runDir = start.runDir;
 const counts = { ...start.counts };
 const reviews = { technical: start.technical || {}, visual: start.visual || {} };
 const firstStage = STAGES.indexOf(start.stage);
-const work = { head: start.headSha, slices: start.slices, isReviewed: !reviews.visual.fixed };
+const work = {
+  head: start.headSha,
+  slices: start.slices,
+  isReviewed: !reviews.technical.fixed && !reviews.visual.fixed,
+};
 
 function labelFor(skill) {
   counts[skill] = (counts[skill] || 0) + 1;
@@ -230,8 +252,7 @@ function standing(previousReport) {
 
 function inWorktree() {
   return [
-    `You run in your own git worktree, which may start on main. Before you read or change anything, run \`git reset --hard ${work.head}\`.`,
-    'Run each git command alone in its Bash call, with no pipe, loop, heredoc or second command, and put multi-step git work in a script file you run with `bash <file>`.',
+    `You run in your own git worktree. Before you read or change anything, run \`git reset --hard ${work.head}\`.`,
     'Run `scripts/ensure-installed.sh worktree` before the first command that reads node_modules.',
     'Commit what you write in this worktree, with conventional commits. Never push. Return as sha the SHA of your last commit, or the one you started from when you committed nothing.',
   ].join('\n');
@@ -243,7 +264,7 @@ function record(label, skill, patch) {
     `- when you start, append to journal.md.jsonl one line {"event":"dispatch","agent":"${label}","at":"<date -u +%Y-%m-%dT%H:%M:%SZ>"};`,
     `- when you finish, write agents/${label}.md opening with the block of "Verdict front matter" in .claude/commands/feature-pipeline.md, append {"event":"verdict","agent":"${label}","status":"<status>","at":"<same clock>"} and, when the stage changes, {"event":"transition","to":"<stage>"};`,
     `- then merge into state.json: ${JSON.stringify({ ...patch, counts: { [skill]: counts[skill] } })}.`,
-    'Return the same status, summary, artifacts and next as your structured output.',
+    'Return the same summary, artifacts and next as your structured output. The status goes in the files alone: the run stops on failingRuns, never on a status.',
     `Scratch files go in <scratchpad>/${label}/. Log friction as you meet it with \`scripts/kaizen.sh log --from ${label} --where "<command, URL or file:line>" "<what you saw>"\`.`,
   ].join('\n');
 }
@@ -255,14 +276,14 @@ async function integrate(phaseTitle) {
       `Bring branch ${start.branch}, in the shared checkout ${start.checkout}, onto commit ${work.head}, then push it.`,
       '',
       `- Run \`git merge --ff-only ${work.head}\`. When it refuses because the branch moved, cherry-pick onto the branch the commits of ${work.head} it lacks, oldest first.`,
-      '- Run `git push -u origin HEAD` alone in its Bash call and read what pre-push prints. A refused push is status failed, with the gate and its message as summary. Fix nothing yourself.',
+      '- Run `git push -u origin HEAD` alone in its Bash call and read what pre-push prints. Return a refused push in failingRuns, with the gate and its message, and as summary. Fix nothing yourself.',
       '- Return sha (`git rev-parse HEAD`) and stamp (`date -u +%Y-%m-%d-%H%M`, printed, never typed).',
       'Add, commit and change no file.',
     ].join('\n'),
     { label, phase: phaseTitle, schema: INTEGRATE_SCHEMA, effort: 'low' },
   );
   const verdict = result || NO_VERDICT;
-  if (verdict.status === 'done') work.head = verdict.sha;
+  if (!isStopped(verdict)) work.head = verdict.sha;
   return verdict;
 }
 
@@ -280,7 +301,7 @@ async function implement(task, previousReport, patch, gradedFrom) {
       '- before writing code, name the goal, the smallest change that meets it, and the data shape with its organising structure;',
       '- before a new file, run `scripts/blueprint.sh show <id>` with the blueprint id the plan names for it, copy that shape and mark the code `// @FollowsBlueprint <id>`. The commit refuses a new unmarked file under apps/ in a layer whose files mostly carry a marker;',
       '- a hook checks the page after each `agent-browser screenshot` of changed UI. When it prints `[page-health]`, the slice is not done;',
-      `- test only what changed, with \`pnpm --filter ${workspace} run test:core --changed ${work.head} --coverage\`, for an api/ or domain/ change \`pnpm --filter ${workspace} run test:e2e --changed ${work.head}\`, and for a screen that a file of the app's browser/ folder measures, \`pnpm --filter ${workspace} run test:browser <that file>\`;`,
+      `- test only what changed, with \`${testsChangedSince(work.head)}\`, for an api/ or domain/ change \`pnpm --filter ${workspace} run test:e2e --changed ${work.head}\`, and for a screen that a file of the app's browser/ folder measures, \`pnpm --filter ${workspace} run test:browser <that file>\`;`,
       '- to pick a number, such as a size, a scale or a weight, compute what every candidate gives in one script, then run the test once, on the one you keep;',
       ...(gradedFrom
         ? [
@@ -288,7 +309,7 @@ async function implement(task, previousReport, patch, gradedFrom) {
           ]
         : []),
       '',
-      `A structural decision the spec does not hold stops you, because the main session writes its ADR first: a new external service, a new secret, a new obligation to a third party visible in prod, or a schema column driven by an external service. Commit what is done, write the trigger to state.json as pendingAdr, and return status blocked with next.kind escalate and next.reason "${ADR_TRIGGER}: <the decision>".`,
+      `A structural decision the spec does not hold stops you, because the main session writes its ADR first: a new external service, a new secret, a new obligation to a third party visible in prod, or a schema column driven by an external service. Commit what is done, write the trigger to state.json as pendingAdr, and return next.kind escalate, next.reason "${ADR_TRIGGER}: <the decision>", and in failingRuns the read of the line that needs it and the search of docs/adr/ that finds no ADR.`,
       'A library the spec did not foresee does not stop you. Code of our own for a problem a library already solves is what needs a reason, in an ADR. Pick the library, check it against the threshold of docs/standards/13-dependencies.md, add it, and write its ADR from `scripts/adr.sh new <slug>` and its row under "Decided after the go" in the spec. Never add one under the threshold.',
       'The operator has left, so a product call the spec leaves open is yours. Take the option closest to the spec, its mockup and the standards, add it as a row under "Decided after the go" in the spec, and go on. Add no scope the spec does not hold.',
       '',
@@ -322,7 +343,7 @@ if (firstStage <= STAGES.indexOf('plan')) {
         '',
         start.blueprints,
         '',
-        'The operator has left. Decide an ambiguous spec decision yourself, by the option closest to the spec, its mockup and the standards, and add it as a row under "Decided after the go" in the spec. A spec too thin to plan from returns status blocked.',
+        'The operator has left. Decide an ambiguous spec decision yourself, by the option closest to the spec, its mockup and the standards, and add it as a row under "Decided after the go" in the spec. For a spec too thin to plan from, return in failingRuns the read of each line that leaves the plan open.',
         'Return as slices the titles of the implementation slices of the plan, in order, each one small enough for one agent. A plan that names none is one slice.',
         '',
         record(label, 'technical-conception', {
@@ -348,7 +369,9 @@ if (firstStage <= STAGES.indexOf('implement')) {
       '',
       { slicesDone: index + 1, stage: 'implement' },
     );
-    log(`slice ${index + 1}/${work.slices.length}: ${verdict.status}, ${verdict.summary}`);
+    log(
+      `slice ${index + 1}/${work.slices.length}: ${isStopped(verdict) ? 'stopped' : 'done'}, ${verdict.summary}`,
+    );
     const exit = exitFor(verdict, 'needs-main-session');
     if (exit) return leave(exit, 'Implement');
   }
@@ -380,7 +403,7 @@ const VALIDATIONS = {
 async function review(kind, run, previousReport) {
   const { phaseTitle, skill, agentType, nextStage } = VALIDATIONS[kind];
   const integrated = await integrate(phaseTitle);
-  if (integrated.status !== 'done') return integrated;
+  if (isStopped(integrated)) return integrated;
   if (kind === 'technical') work.isReviewed = true;
   const label = labelFor(skill);
   const validationDir = `${featureDir}/validation`;
@@ -407,7 +430,7 @@ async function review(kind, run, previousReport) {
         ].join('\n'),
         { label: `${label}-setup`, phase: phaseTitle, schema: VISUAL_SETUP_SCHEMA, effort: 'low' },
       )) || NO_VERDICT;
-    if (setup.status !== 'done') return setup;
+    if (isStopped(setup)) return setup;
     inputs = [
       `- spec_path: ${specPath}`,
       `- app: ${setup.app}`,
@@ -447,8 +470,8 @@ async function review(kind, run, previousReport) {
       '',
       `Where it is: ${found}`,
       "Copy each file `git status --porcelain -- docs/kaizen` prints in the validator's worktree to the same path in yours, and commit it with the report. It holds the friction the validator logged, and the worktree is thrown away.",
-      `Return verdict (PASS, PASS_EXCEPT_UNVERIFIABLE or FAIL), report (its repository path), disclosures (each UNVERIFIABLE row) and findings (each non-blocking finding, and each defect or question its Notes hold), each as one line with its row number, its text and the report path. When no report exists, return verdict FAIL, status failed and next.kind escalate with reason "validator-crash".`,
-      `Map the verdict to status and next with the table "Verdict émis" of .claude/skills/technical-validation/SKILL.md.`,
+      `Return verdict (PASS, PASS_EXCEPT_UNVERIFIABLE or FAIL), report (its repository path), disclosures (each UNVERIFIABLE row) and findings (each non-blocking finding, and each defect or question its Notes hold), each as one line with its row number, its text and the report path. Return in failingRuns what each blocking FAIL row shows: as command its row number with the command, the gesture, the request or the file:line to open, and as output the wrong result it gives. A plan flaw or a spec gap shows two reads there, the line of the spec or the plan and the line it disagrees with. A FAIL row that shows none is a finding, whatever it asks. When no report exists, return verdict FAIL, next.kind escalate with reason "validator-crash", and in failingRuns the \`ls\` that does not find it.`,
+      `Map the verdict to next, and to the status of the run record, with the table "Verdict émis" of .claude/skills/technical-validation/SKILL.md.`,
       '',
       record(label, skill, {
         [kind]: {
@@ -458,12 +481,15 @@ async function review(kind, run, previousReport) {
           fixed: false,
           disclosures: '<the disclosures you return>',
           findings: '<the findings you return>',
+          failingRuns: '<the failingRuns you return>',
         },
         stage: `<${nextStage} when the verdict is not FAIL, else ${kind}>`,
       }),
       ...(isLastRun
         ? []
-        : ['A FAIL or a finding here starts one fix round and one more run, the last.']),
+        : [
+            'A failing run here starts one fix round and one more run, the last. A FAIL that shows none gets its fix, and the review of what changed.',
+          ]),
     ].join('\n'),
     {
       label: `${label}-record`,
@@ -472,10 +498,19 @@ async function review(kind, run, previousReport) {
       effort: 'low',
       isolation: 'worktree',
     },
-  )) || { ...NO_VERDICT, verdict: 'FAIL', report: '', disclosures: [], findings: [] };
+  )) || {
+    ...NO_VERDICT,
+    verdict: 'FAIL',
+    report: '',
+    disclosures: [],
+    findings: [],
+  };
   if (closed.sha) work.head = closed.sha;
   return closed;
 }
+
+const isForTheMainSession = (reviewed) =>
+  isStopped(reviewed) && ['escalate', 'replan'].includes(reviewed.next?.kind);
 
 function hasOpenWork(reviewed) {
   return reviewed.verdict === 'FAIL' || (reviewed.findings || []).length > 0;
@@ -498,17 +533,16 @@ async function validate(kind) {
   let last = reviews[kind];
   let runs = last.runs || 0;
   while (runs < TWO_RUNS) {
-    if (runs === 1 && !hasOpenWork(last)) break;
+    if (runs === 1 && !isStopped(last)) break;
     if (runs === 1 && !last.fixed) {
       const fixExit = await fix(kind, last, { fixed: true });
       if (fixExit) return leave(fixExit, phaseTitle);
     }
     runs += 1;
     last = await review(kind, runs, runs === 1 ? '' : last.report);
-    log(`${kind} validation, run ${runs}: ${last.verdict || last.status}, ${last.summary}`);
+    log(`${kind} validation, run ${runs}: ${last.verdict || 'stopped'}, ${last.summary}`);
     if (!last.verdict) return exitFor(last, 'needs-main-session');
-    const next = last.next || {};
-    if (last.verdict === 'FAIL' && (next.kind === 'escalate' || next.kind === 'replan')) break;
+    if (isForTheMainSession(last)) break;
   }
   return conclude(kind, last);
 }
@@ -516,14 +550,14 @@ async function validate(kind) {
 async function conclude(kind, last) {
   const { phaseTitle } = VALIDATIONS[kind];
   reviews[kind] = last;
-  if (last.verdict === 'FAIL') {
+  if (isStopped(last)) {
     return leave(
       { outcome: 'needs-main-session', report: last.report, summary: last.summary },
       phaseTitle,
     );
   }
-  if (!hasOpenWork(last)) return null;
-  const closeExit = await fix(kind, last, { findings: [] });
+  if (last.fixed || !hasOpenWork(last)) return null;
+  const closeExit = await fix(kind, last, { findings: [], fixed: true });
   return closeExit && leave(closeExit, phaseTitle);
 }
 
@@ -537,12 +571,8 @@ if (start.isUiInScope && firstStage <= STAGES.indexOf('visual')) {
   if (exit) return exit;
 }
 
-for (let run = TWO_RUNS + 1; !work.isReviewed; run += 1) {
-  if (run > MOST_TECHNICAL_RUNS) {
-    const summary = 'each review of the last changes left more to fix';
-    return { outcome: 'needs-main-session', report: reviews.technical.report, summary };
-  }
-  const last = await review('technical', run, reviews.technical.report);
+if (!work.isReviewed) {
+  const last = await review('technical', TWO_RUNS + 1, reviews.technical.report);
   if (!last.verdict) return exitFor(last, 'needs-main-session');
   const exit = await conclude('technical', last);
   if (exit) return exit;
@@ -550,12 +580,15 @@ for (let run = TWO_RUNS + 1; !work.isReviewed; run += 1) {
 
 phase('Ship');
 const integrated = await integrate('Ship');
-if (integrated.status !== 'done') {
+if (isStopped(integrated)) {
   return { outcome: 'needs-main-session', report: '', summary: integrated.summary };
 }
 const disclosures = [
   ...(reviews.technical.disclosures || []),
   ...(reviews.visual.disclosures || []),
+  ...(work.isReviewed
+    ? []
+    : [`${reviews.technical.report}: no reviewer read the fix of its last non-blocking findings`]),
 ];
 const shipLabel = labelFor('open-pr');
 const shipped =

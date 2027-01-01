@@ -4,7 +4,7 @@ import {
   NICKNAME_MAX_LENGTH,
   selectFreeAvatars,
 } from '@domain/monkey.core';
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import { useTranslation } from 'react-i18next';
 import { ChunkyButton } from '../atoms/ChunkyButton';
 import { FieldLabel } from '../atoms/FieldLabel';

@@ -40,17 +40,15 @@ function countBreadcrumbs(name: string): number {
 beforeAll(async () => {
   vi.useFakeTimers({ toFake: ['Date'], now: NOW });
   window.localStorage.clear();
-  const factory = new IDBFactory();
   const document = buildShortDocument({ hasTrap: true });
   stubDecksFetch(document);
-  vi.stubGlobal('indexedDB', factory);
+  vi.stubGlobal('indexedDB', new IDBFactory());
   stubBoardGeometry();
   const learnedCards = document.decks.flatMap((deck) => deck.cards.slice(0, 2));
   await putStoredReviewEvents(
-    factory,
     learnedCards.map((card, index) => buildReviewEvent(index + 1, card.cardId, A_MONTH_AGO)),
   );
-  await putStoredDeckLineEvents(factory, [
+  await putStoredDeckLineEvents([
     {
       id: 'cccccccc-cccc-4ccc-8ccc-000000000001',
       kind: 'line-added',

@@ -50,7 +50,7 @@ import {
   selectSettlementWrite,
   settleRound,
 } from './round.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 const CONCERT_SESSION_KIND = 'concert';
 const NO_OWN_VOTES: readonly string[] = [];

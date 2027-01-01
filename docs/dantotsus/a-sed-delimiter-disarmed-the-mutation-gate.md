@@ -79,7 +79,7 @@ file goes into one brace expression". `scripts/mutate-changed.sh` now says
   the same thing, nothing.
 - **Local validation:** the commit's measurement used a push that changed a
   source file, so the test-only path never ran.
-- **Tests:** no shell gate had a suite then. `docs/knowledge/the-shell-gates-are-only-ever-run-where-they-pass.md`
+- **Tests:** no shell gate had a suite then. `docs/knowledge/a-gate-is-only-ever-run-where-it-passes.md`
   names the class.
 - **Review:** the behaviour was asserted in two comments and in CLAUDE.md.
   Readers trusted the prose.
@@ -117,7 +117,7 @@ if [ "$runs" -eq 0 ]; then
 
 That line names the empty selection, but it exits 0, so it fails nothing,
 and a skip in one app stays silent when another app ran. No knowledge entry
-triggers on this file either: `the-shell-gates-are-only-ever-run-where-they-pass.md`
+triggers on this file either: `a-gate-is-only-ever-run-where-it-passes.md`
 triggers on `scripts/check-*.sh` and `.husky/*` only. Level 5 records that
 nothing above the floor holds until the proposal ships.
 
@@ -140,6 +140,6 @@ returns `a/b.core.ts` (measured).
 
 **Similar instances:** `grep -n 's|.*\\|' scripts/*.sh .husky/*` finds one
 other substitution that combines a `|` delimiter with `\|`, at
-`scripts/check-instructions-name-installed-tools.sh:63`. It runs under `-E`,
+`scripts/gates/instructions-name-installed-tools.gate.ts:63`. It runs under `-E`,
 so it alternates as meant (measured: it strips `npx` and `pnpm exec` from a
 sample line).

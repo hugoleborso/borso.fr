@@ -1,5 +1,6 @@
 /** @Feature setlists */
 
+import { useIsSending } from '@borso/shared/query-cache/row-mutation';
 import type { SetlistStatus } from '@domain/setlist-vote.core';
 import type { SetlistSpotifyPlaylist } from '@domain/spotify-playlist.core';
 import type { JSX } from 'react';
@@ -71,10 +72,11 @@ export function SetlistHeaderActions({
 
   const connection = useSpotifyConnection();
   const exportToSpotify = useExportSetlistToSpotify();
+  const isExporting = useIsSending(exportToSpotify.sends, { setlistId });
   const spotifyEntry = selectSetlistSpotifyEntry({
     connection: connection.data,
     playlist: spotifyPlaylist,
-    isExporting: exportToSpotify.isPending,
+    isExporting,
   });
   const exportPlaylist = (): void =>
     exportToSpotify.mutate(

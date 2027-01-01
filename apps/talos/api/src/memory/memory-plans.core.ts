@@ -27,6 +27,13 @@ function isVersionStale(expectedVersion: number | undefined, currentVersion: num
   return expectedVersion !== undefined && expectedVersion !== currentVersion;
 }
 
+function keepWhenAbsent<Value>(
+  requested: Value | null | undefined,
+  stored: Value | null | undefined,
+): Value | null {
+  return (requested === undefined ? stored : requested) ?? null;
+}
+
 // @FollowsBlueprint core-decision
 export function planEntityUpsert(
   existing: EntityRow | null,
@@ -44,16 +51,16 @@ export function planEntityUpsert(
       slug: operation.slug,
       kind: operation.kind,
       title: operation.title,
-      summary: operation.summary ?? existing?.summary ?? null,
+      summary: keepWhenAbsent(operation.summary, existing?.summary),
       body:
         operation.body === undefined ? (existing?.body ?? '') : dropComputedLines(operation.body),
       attributes:
         operation.attributes === undefined
           ? (existing?.attributes ?? JSON.stringify({ type: operation.kind }))
           : JSON.stringify(operation.attributes),
-      closeness: operation.closeness ?? existing?.closeness ?? null,
-      closenessReason: operation.closenessReason ?? existing?.closenessReason ?? null,
-      confidentiality: operation.confidentiality ?? existing?.confidentiality ?? null,
+      closeness: keepWhenAbsent(operation.closeness, existing?.closeness),
+      closenessReason: keepWhenAbsent(operation.closenessReason, existing?.closenessReason),
+      confidentiality: keepWhenAbsent(operation.confidentiality, existing?.confidentiality),
       archived: existing?.archived ?? false,
       version: existing === null ? FIRST_VERSION : existing.version + 1,
       createdAt: existing?.createdAt ?? now,
@@ -177,7 +184,7 @@ export function planTodoUpdate(
     ...existing,
     text: operation.text ?? existing.text,
     done: isDone,
-    dueDate: operation.dueDate === undefined ? existing.dueDate : operation.dueDate,
+    dueDate: keepWhenAbsent(operation.dueDate, existing.dueDate),
     doneOn,
     extra:
       operation.extra === undefined
@@ -236,9 +243,10 @@ export interface DraftStatusPlan {
 export function planDraftStatus(
   existing: { readonly sentOn: string | null; readonly attributes: string },
   status: string,
-  requestedSentOn: string | undefined,
+  requestedSentOn: string | null | undefined,
 ): DraftStatusPlan {
-  const sentOn = status === SENT_DRAFT_STATUS ? (requestedSentOn ?? existing.sentOn) : null;
+  const sentOn =
+    status === SENT_DRAFT_STATUS ? keepWhenAbsent(requestedSentOn, existing.sentOn) : null;
   const attributes = decodeAttributes(existing.attributes);
   const hasSentOnAttribute = SENT_ON_ATTRIBUTE in attributes || sentOn !== null;
   return {

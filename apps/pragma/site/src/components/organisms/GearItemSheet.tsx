@@ -7,7 +7,7 @@ import {
 } from '@domain/gear-status.core';
 import { GEAR_ITEM_LABEL_MAX_LENGTH } from '@domain/input-limits.core';
 import type { StageObject } from '@domain/stage-plot.core';
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import type { ParseKeys } from 'i18next';
 import { type JSX, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +25,7 @@ import {
   readGearHoldingChoice,
   selectGearLabelRefusal,
 } from '../../routes/sessions/gear-page.core';
+import { isEitherSending } from '../../lib/form-submit.utils';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
@@ -122,6 +123,7 @@ export function GearItemSheet({
     },
   });
   const deleteItem = async (remove: () => Promise<void>): Promise<void> => {
+    // eslint-disable-next-line borso/no-hand-kept-wait -- the sheet opens on one item, and its answer closes it
     setIsDeleting(true);
     try {
       await remove();
@@ -154,14 +156,14 @@ export function GearItemSheet({
               {t('common.delete')}
             </Button>
           )}
-          <form.Subscribe selector={(state) => state.isSubmitting}>
-            {(isSubmitting) => (
+          <form.Subscribe selector={(state) => isEitherSending(isDeleting, state.isSubmitting)}>
+            {(isBusy) => (
               <Button
                 icon={initial === null ? 'plus' : 'check'}
                 type="submit"
                 variant="primary"
                 size="lg"
-                disabled={isSubmitting || isDeleting}
+                disabled={isBusy}
               >
                 {t(initial === null ? 'common.add' : 'common.save')}
               </Button>

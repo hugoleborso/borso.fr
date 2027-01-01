@@ -159,7 +159,7 @@ export function buildLineupGrid(input: LineupGridInput): LineupGrid {
       resolved.some(({ lineup }) => instrumentsHeldBy(lineup, member.id).length > 0),
     )
     .map((member) => ({ memberId: member.id, firstName: member.firstName, color: member.color }));
-  const orderedInstruments = input.instruments.toSorted(byPositionThenName);
+  const orderedInstruments = [...input.instruments].sort(byPositionThenName);
   const vocalIds = new Set(
     input.instruments
       .filter((instrument) => instrument.family === VOCAL_FAMILY)

@@ -44,8 +44,14 @@ export function getVersionAddressName(version: BoardVersion): string {
   return ADDRESS_NAME_BY_VERSION[version];
 }
 
-export function selectVersionLabelKey(version: BoardVersion) {
-  return LABEL_KEY_BY_VERSION[version];
+export interface VersionTab {
+  readonly value: BoardVersion;
+  readonly labelKey: (typeof LABEL_KEY_BY_VERSION)[BoardVersion];
+}
+
+export function listVersionTabs(versions: readonly BoardVersion[]): readonly VersionTab[] {
+  if (versions.length <= 1) return [];
+  return versions.map((value) => ({ value, labelKey: LABEL_KEY_BY_VERSION[value] }));
 }
 
 // @FollowsBlueprint core-view-projection
@@ -75,5 +81,31 @@ export function findOpenedBoard(
     versions,
     published: board.published,
     waiting: board.waiting,
+  };
+}
+
+export interface BoardsPlace {
+  readonly boardId: string | null;
+  readonly boardVersion: string | null;
+}
+
+export type ShownBoard = Pick<OpenedBoard, 'id' | 'version'>;
+
+export interface OpenedBoardView {
+  readonly opened: OpenedBoard | null;
+  readonly hasMoved: boolean;
+}
+
+export function followOpenedBoard(
+  boards: readonly Board[],
+  { boardId, boardVersion }: BoardsPlace,
+  lastShown: ShownBoard | null,
+): OpenedBoardView {
+  const askedVersion =
+    lastShown?.id === boardId ? getVersionAddressName(lastShown.version) : boardVersion;
+  const opened = findOpenedBoard(boards, boardId, askedVersion);
+  return {
+    opened,
+    hasMoved: opened?.id !== lastShown?.id || opened?.version !== lastShown?.version,
   };
 }

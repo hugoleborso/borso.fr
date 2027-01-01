@@ -5,10 +5,11 @@
 
 import { TAKE_CONTENT_TYPES, TAKE_SOURCES } from '@domain/take-upload.core';
 import { z } from 'zod';
-import { type DatabaseFactoryLike, openRecordStore } from './indexed-records.adapter';
+import {
+  hasBrowserDatabase,
+  openRecordStore,
+} from '@borso/shared/persistence/browser/record-store';
 import { isQuotaExceededError, type QueuedTake } from './take-queue.core';
-
-export type { DatabaseFactoryLike };
 
 export interface QueuedTakeEntry {
   readonly take: QueuedTake;
@@ -61,8 +62,8 @@ function toEntry(record: unknown): QueuedTakeEntry[] {
 }
 
 // @FollowsBlueprint adapter-outcome-instead-of-a-throw
-export function openTakeQueueStorage(factory: DatabaseFactoryLike): TakeQueueStorage {
-  const records = openRecordStore(factory, {
+export function openTakeQueueStorage(): TakeQueueStorage {
+  const records = openRecordStore({
     databaseName: DATABASE_NAME,
     storeName: STORE_NAME,
     keyPath: KEY_PATH,
@@ -72,7 +73,7 @@ export function openTakeQueueStorage(factory: DatabaseFactoryLike): TakeQueueSto
     list: async () => (await records.list()).flatMap(toEntry),
     save: async (entry) => {
       try {
-        await records.put(toStoredRecord(entry));
+        await records.put([toStoredRecord(entry)]);
         return { kind: 'queued' };
       } catch (error) {
         const isDeviceFull = isQuotaExceededError(error);
@@ -99,6 +100,6 @@ export function createMemoryTakeQueueStorage(): TakeQueueStorage {
 }
 
 export function readBrowserTakeQueueStorage(): TakeQueueStorage {
-  if (typeof indexedDB === 'undefined') return createMemoryTakeQueueStorage();
-  return openTakeQueueStorage(indexedDB);
+  if (hasBrowserDatabase()) return openTakeQueueStorage();
+  return createMemoryTakeQueueStorage();
 }

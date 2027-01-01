@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeRecordDatabase } from '../fake-record-database.test-utils';
 import { openChangeStorage, type StorageFailure } from './change-storage.adapter';
 
@@ -7,7 +7,8 @@ function openStorage(memberId = 'anna', database = createFakeRecordDatabase('key
   const onStored = vi.fn<(key: string, isOnDisk: boolean) => void>();
   const onListed = vi.fn<(records: readonly { readonly key: string }[]) => void>();
   const onWritten = vi.fn<() => void>();
-  const settings = { factory: database, memberId, report, onStored, onListed, onWritten };
+  vi.stubGlobal('indexedDB', database);
+  const settings = { memberId, report, onStored, onListed, onWritten };
   const storage = openChangeStorage(settings);
   const listed = () => onListed.mock.lastCall?.[0].map(({ key }) => key);
   return { database, storage, report, onStored, onWritten, listed };
@@ -15,6 +16,10 @@ function openStorage(memberId = 'anna', database = createFakeRecordDatabase('key
 
 // @FollowsBlueprint test-pure-unit
 describe('openChangeStorage', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('gives the changes back in the order they were made, after a restart', async () => {
     const { database, storage, onStored } = openStorage();
     await storage.set('tx:b', 'first');

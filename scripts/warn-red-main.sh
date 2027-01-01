@@ -3,7 +3,7 @@
 set -euo pipefail
 
 red='.workflow_runs as $all | [$all[] | select(.status == "completed")] as $done | $done[0] | select(.conclusion == "failure") | .html_url + ", red since \"" + ($done[(($done | map(.conclusion == "failure") | index(false)) // ($done | length)) - 1].head_commit.message | split("\n")[0]) + "\"" + (if $all[0].status == "completed" then "" else ", and the run of a later commit has not finished" end)'
-for workflow in full-suite deploy; do
+for workflow in ci deploy; do
   runs="repos/{owner}/{repo}/actions/workflows/$workflow.yml/runs?branch=main&per_page=10"
   red_run=$(gh api "$runs" --jq "$red" 2>/dev/null || true)
   [ -n "$red_run" ] || continue

@@ -4,7 +4,7 @@ import '../../i18n/i18n.setup';
 import { AppErrorBoundary } from './AppErrorBoundary';
 
 const reportRenderFailure = vi.hoisted(() => vi.fn());
-vi.mock('../../observability/error-reporting.adapter', () => ({ reportRenderFailure }));
+vi.mock('@borso/shared/observability/browser-reporting', () => ({ reportRenderFailure }));
 
 function FallingScreen(): never {
   throw new Error('render broke');

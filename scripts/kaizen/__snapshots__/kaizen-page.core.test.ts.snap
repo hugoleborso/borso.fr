@@ -1,0 +1,1017 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the page of the kaizens > draws a whole kaizen, then one with nothing optional 1`] = `
+"<html>
+<head>
+<title>Kaizen &lt;1>
+</title>
+<style>.tab {}
+      #choice { min-height: 44px; flex: none; width: 100%; font: 600 16px Geist, system-ui, sans-serif; color: var(--ink); background: var(--raised); border: 1px solid var(--rule2); border-radius: 10px; padding: 0 10px; text-overflow: ellipsis; }
+      .one { display: grid; gap: 10px; font-size: 15px; line-height: 1.4; }
+      h4 { margin: 8px 0 0; font-size: 14px; font-weight: 600; }
+      h4.bad { color: var(--bad); } h4.good { color: var(--good); }
+      .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .pair h4 { margin: 0 0 6px; } .pair img { width: 100%; } .pair p { font-size: 14px; margin-top: 6px; }
+      pre { margin: 6px 0 0; font: 12px/1.55 ui-monospace, Menlo, monospace; background: var(--sunk); border-radius: 8px; padding: 8px 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+      pre code { font: inherit; } pre .cut { background: var(--wsoft); }
+      .d2h-file-wrapper { margin-top: 6px; border-radius: 8px; overflow: hidden; background: var(--sunk); }
+      .d2h-file-header { padding: 8px 10px; font: 600 12px/1.4 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; border-bottom: 1px solid var(--rule2); }
+      .d2h-icon, .d2h-tag, .d2h-file-collapse, .d2h-code-linenumber, .d2h-info .d2h-code-line { display: none; }
+      .d2h-diff-table { width: 100%; table-layout: fixed; border-collapse: collapse; font: 12px/1.55 ui-monospace, Menlo, monospace; }
+      .d2h-diff-table td { padding: 0; } .d2h-info { height: 8px; }
+      .d2h-code-line { display: grid; grid-template-columns: 2ch minmax(0, 1fr); padding: 1px 10px; }
+      .d2h-code-line-ctn { white-space: pre-wrap; overflow-wrap: anywhere; }
+      .d2h-del { background: color-mix(in srgb, var(--bad) 10%, transparent); } .d2h-ins { background: color-mix(in srgb, var(--good) 12%, transparent); }
+      .d2h-code-line del, .d2h-code-line ins { text-decoration: none; border-radius: 3px; }
+      .d2h-code-line del { background: color-mix(in srgb, var(--bad) 28%, transparent); } .d2h-code-line ins { background: color-mix(in srgb, var(--good) 32%, transparent); }
+      code { font: 0.92em ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+      .path { display: block; margin-top: 6px; font: 13px/1.4 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+      .path span { display: block; font-size: 12px; color: var(--soft); }
+      .with { font-size: 13px; color: var(--soft); overflow-wrap: anywhere; }
+      .two div { overflow-wrap: anywhere; } .node .with { margin-top: 6px; }
+      .row-of { display: grid; gap: 8px; }
+      .root { background: var(--ink); color: var(--paper); border-radius: 12px; padding: 12px 14px; }
+      .root h4 { margin: 0 0 8px; }
+      .root p + p { margin-top: 8px; }
+      .items li { padding: 8px 0; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere; } .items b { display: block; font-weight: 600; }
+      ol.items { list-style: decimal inside; }
+      .pick-one { display: block; width: 100%; min-height: 44px; padding: 0; text-align: left; }
+      summary { min-height: 44px; display: flex; align-items: center; color: var(--accent); cursor: pointer; font-size: 14px; }
+      summary::before { content: '›'; margin-right: 8px; } details[open] > summary::before { content: '⌄'; }
+      @media (min-width: 1000px) { .row-of { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } #causes .subs { --cols: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: minmax(0, 1fr); } #visible li { max-width: 760px; } }
+</style>
+</head>
+<body>
+<h1>Kaizen &lt;1>
+</h1>
+<span>à relire</span>
+<main>
+<section class="tab" id="resume" data-tab="Résumé" data-open="0">
+<div class="top">
+<h2>Les problèmes et leur cause</h2>
+</div>
+<ul class="list" tabindex="0">
+<li>
+<button class="pick-one" data-p="0">
+<b>1. La barre est à 252 px du bas</b>
+<span class="why">le calcul inutile</span>
+</button>
+</li>
+<li>
+<button class="pick-one" data-p="1">
+<b>2. Le second</b>
+<span class="why">le calcul inutile</span>
+</button>
+</li>
+</ul>
+</section>
+<section class="tab" id="causes" data-tab="Analyses" data-open="0">
+<select id="choice" aria-label="Problème">
+<option value="0">1. La barre est à 252 px du bas</option>
+<option value="1">2. Le second</option>
+</select>
+<div class="seg">
+</div>
+<div class="subs">
+<div class="sub" data-n="Problème">
+<h3>Problème</h3>
+<div class="chain" tabindex="0">
+<div class="one" data-of="0">
+<div class="pair">
+<div>
+<h4 class="bad">Obtenu</h4>
+<div class="shot">
+<img alt="la barre" src="data:bar.png">
+<div class="mark" style="left:1%;top:32%;width:98%;height:12%">
+</div>
+</div>
+<p>la barre</p>
+</div>
+<div>
+<h4 class="good">Attendu</h4>
+<pre tabindex="0">log of run.log
+
+end</pre>
+<p>le journal</p>
+</div>
+</div>
+<h4>Ses gestes</h4>
+<ol class="items">
+<li>Il quitte Pragma.</li>
+<li>Il revient.</li>
+</ol>
+<h4>Mesuré</h4>
+<ul class="items">
+<li>
+<b>6 pertes</b>
+<span class="why">Sentry</span>
+</li>
+</ul>
+</div>
+<div class="one" data-of="1">
+<div class="pair">
+<div>
+<h4 class="bad">Obtenu</h4>
+<div class="shot">
+<img alt="la barre" src="data:bar.png">
+<div class="mark" style="left:1%;top:32%;width:98%;height:12%">
+</div>
+</div>
+<p>la barre</p>
+</div>
+<div>
+<h4 class="good">Attendu</h4>
+<pre tabindex="0">log of run.log
+
+end</pre>
+<p>le journal</p>
+</div>
+</div>
+<h4>Ses gestes</h4>
+<ol class="items">
+<li>Il quitte Pragma.</li>
+<li>Il revient.</li>
+</ol>
+<h4>Mesuré</h4>
+<ul class="items">
+<li>
+<b>6 pertes</b>
+<span class="why">Sentry</span>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sub" data-n="Cause">
+<h3>Cause</h3>
+<div class="chain" tabindex="0">
+<div class="one" data-of="0">
+<div class="root">
+<h4>Cause racine</h4>
+<p>
+<b>On croyait</b>
+<br>chaque cas oublié</p>
+<p>
+<b>En fait</b>
+<br>le calcul inutile</p>
+</div>
+<h4>Pour reproduire</h4>
+<p>Revenir dans la page.</p>
+<p class="with">Se rejoue avec pnpm replay</p>
+<h4>La chaîne causale</h4>
+<div class="node">
+<b>la barre</b>
+</div>
+<div class="up">↑ parce que</div>
+<div class="row-of">
+<div class="node line">
+<span class="here">La ligne du défaut</span>
+<b>
+<code>bar.tsx</code> lit la hauteur.</b>
+<a class="path" href="https://github.com/hugoleborso/borso.fr/blob/da55aaf21/apps/pragma/bar.tsx#L19-L22">
+<b>bar.tsx:19</b>
+<span>apps/pragma/</span>
+</a>
+<pre data-of="apps/pragma/bar.tsx" data-marked="">line19
+
+line21
+ line22</pre>
+<details>
+<summary>Le code autour</summary>
+<pre data-of="apps/pragma/bar.tsx" data-marked="13,14,15,16">line7
+ line8
+line9
+ line10
+line11
+ line12
+line13
+ line14
+line15
+ line16
+line17
+ line18
+line19
+
+line21
+ line22
+line23
+ line24
+line25
+ line26
+line27
+ line28
+line29
+ line30
+line31
+ line32
+line33
+ line34</pre>
+</details>
+<div class="two">
+<div>
+<small>Obtenu</small>bottom: 252px</div>
+<div>
+<small>Attendu</small>bottom: 0px</div>
+</div>
+<p class="with">Lu avec Sentry</p>
+</div>
+</div>
+<div class="up">↑ parce que</div>
+<div class="row-of">
+<div class="node">
+<b>
+<code>bar.tsx</code> lit la hauteur.</b>
+<a class="path" href="https://github.com/hugoleborso/borso.fr/blob/da55aaf21/apps/pragma/bar.tsx#L19-L22">
+<b>bar.tsx:19</b>
+<span>apps/pragma/</span>
+</a>
+<pre data-of="apps/pragma/bar.tsx" data-marked="">line19
+
+line21
+ line22</pre>
+<details>
+<summary>Le code autour</summary>
+<pre data-of="apps/pragma/bar.tsx" data-marked="13,14,15,16">line7
+ line8
+line9
+ line10
+line11
+ line12
+line13
+ line14
+line15
+ line16
+line17
+ line18
+line19
+
+line21
+ line22
+line23
+ line24
+line25
+ line26
+line27
+ line28
+line29
+ line30
+line31
+ line32
+line33
+ line34</pre>
+</details>
+<div class="two">
+<div>
+<small>Obtenu</small>bottom: 252px</div>
+<div>
+<small>Attendu</small>bottom: 0px</div>
+</div>
+<p class="with">Lu avec Sentry</p>
+</div>
+<div class="node">
+<b>Sa voisine lit <code>bar.tsx</code>.</b>
+<a class="path" href="https://github.com/hugoleborso/borso.fr/blob/da55aaf21/apps/pragma/bar.tsx#L19-L22">
+<b>bar.tsx:19</b>
+<span>apps/pragma/</span>
+</a>
+<pre data-of="apps/pragma/bar.tsx" data-marked="">line19
+
+line21
+ line22</pre>
+<details>
+<summary>Le code autour</summary>
+<pre data-of="apps/pragma/bar.tsx" data-marked="13,14,15,16">line7
+ line8
+line9
+ line10
+line11
+ line12
+line13
+ line14
+line15
+ line16
+line17
+ line18
+line19
+
+line21
+ line22
+line23
+ line24
+line25
+ line26
+line27
+ line28
+line29
+ line30
+line31
+ line32
+line33
+ line34</pre>
+</details>
+<div class="two">
+<div>
+<small>Obtenu</small>bottom: 252px</div>
+<div>
+<small>Attendu</small>bottom: 0px</div>
+</div>
+<p class="with">Lu avec Sentry</p>
+</div>
+</div>
+<div class="up">↑ parce que</div>
+<div class="root">
+<h4>Cause racine</h4>
+<p>
+<b>On croyait</b>
+<br>chaque cas oublié</p>
+<p>
+<b>En fait</b>
+<br>le calcul inutile</p>
+</div>
+<details>
+<summary>La preuve</summary>
+<p>rejoué</p>
+<p class="with">WebKit</p>
+</details>
+<h4>Pourquoi personne ne l’a vu</h4>
+<ul class="items">
+<li>
+<b>Tests</b>
+<span class="why">hauteurs imaginées</span>
+</li>
+</ul>
+</div>
+<div class="one" data-of="1">
+<div class="root">
+<h4>Cause racine</h4>
+<p>
+<b>On croyait</b>
+<br>chaque cas oublié</p>
+<p>
+<b>En fait</b>
+<br>le calcul inutile</p>
+</div>
+<h4>Pour reproduire</h4>
+<p>Revenir dans la page.</p>
+<p class="with">Se rejoue avec pnpm replay</p>
+<h4>La chaîne causale</h4>
+<div class="node">
+<b>la barre</b>
+</div>
+<div class="up">↑ parce que</div>
+<div class="row-of">
+<div class="node line">
+<span class="here">La ligne du défaut</span>
+<b>
+<code>bar.tsx</code> lit la hauteur.</b>
+<a class="path" href="https://github.com/hugoleborso/borso.fr/blob/da55aaf21/apps/pragma/bar.tsx#L19-L22">
+<b>bar.tsx:19</b>
+<span>apps/pragma/</span>
+</a>
+<pre data-of="apps/pragma/bar.tsx" data-marked="">line19
+
+line21
+ line22</pre>
+<details>
+<summary>Le code autour</summary>
+<pre data-of="apps/pragma/bar.tsx" data-marked="13,14,15,16">line7
+ line8
+line9
+ line10
+line11
+ line12
+line13
+ line14
+line15
+ line16
+line17
+ line18
+line19
+
+line21
+ line22
+line23
+ line24
+line25
+ line26
+line27
+ line28
+line29
+ line30
+line31
+ line32
+line33
+ line34</pre>
+</details>
+<div class="two">
+<div>
+<small>Obtenu</small>bottom: 252px</div>
+<div>
+<small>Attendu</small>bottom: 0px</div>
+</div>
+<p class="with">Lu avec Sentry</p>
+</div>
+</div>
+<div class="up">↑ parce que</div>
+<div class="row-of">
+<div class="node">
+<b>
+<code>bar.tsx</code> lit la hauteur.</b>
+<a class="path" href="https://github.com/hugoleborso/borso.fr/blob/da55aaf21/apps/pragma/bar.tsx#L19-L22">
+<b>bar.tsx:19</b>
+<span>apps/pragma/</span>
+</a>
+<pre data-of="apps/pragma/bar.tsx" data-marked="">line19
+
+line21
+ line22</pre>
+<details>
+<summary>Le code autour</summary>
+<pre data-of="apps/pragma/bar.tsx" data-marked="13,14,15,16">line7
+ line8
+line9
+ line10
+line11
+ line12
+line13
+ line14
+line15
+ line16
+line17
+ line18
+line19
+
+line21
+ line22
+line23
+ line24
+line25
+ line26
+line27
+ line28
+line29
+ line30
+line31
+ line32
+line33
+ line34</pre>
+</details>
+<div class="two">
+<div>
+<small>Obtenu</small>bottom: 252px</div>
+<div>
+<small>Attendu</small>bottom: 0px</div>
+</div>
+<p class="with">Lu avec Sentry</p>
+</div>
+<div class="node">
+<b>Sa voisine lit <code>bar.tsx</code>.</b>
+<a class="path" href="https://github.com/hugoleborso/borso.fr/blob/da55aaf21/apps/pragma/bar.tsx#L19-L22">
+<b>bar.tsx:19</b>
+<span>apps/pragma/</span>
+</a>
+<pre data-of="apps/pragma/bar.tsx" data-marked="">line19
+
+line21
+ line22</pre>
+<details>
+<summary>Le code autour</summary>
+<pre data-of="apps/pragma/bar.tsx" data-marked="13,14,15,16">line7
+ line8
+line9
+ line10
+line11
+ line12
+line13
+ line14
+line15
+ line16
+line17
+ line18
+line19
+
+line21
+ line22
+line23
+ line24
+line25
+ line26
+line27
+ line28
+line29
+ line30
+line31
+ line32
+line33
+ line34</pre>
+</details>
+<div class="two">
+<div>
+<small>Obtenu</small>bottom: 252px</div>
+<div>
+<small>Attendu</small>bottom: 0px</div>
+</div>
+<p class="with">Lu avec Sentry</p>
+</div>
+</div>
+<div class="up">↑ parce que</div>
+<div class="root">
+<h4>Cause racine</h4>
+<p>
+<b>On croyait</b>
+<br>chaque cas oublié</p>
+<p>
+<b>En fait</b>
+<br>le calcul inutile</p>
+</div>
+<details>
+<summary>La preuve</summary>
+<p>rejoué</p>
+<p class="with">WebKit</p>
+</details>
+<h4>Pourquoi personne ne l’a vu</h4>
+<ul class="items">
+<li>
+<b>Tests</b>
+<span class="why">hauteurs imaginées</span>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sub" data-n="Correction">
+<h3>Correction</h3>
+<div class="chain" tabindex="0">
+<div class="one" data-of="0">
+<p>Fixée.</p>
+<div class="d2h-wrapper d2h-light-color-scheme">
+    <div id="d2h-622837" class="d2h-file-wrapper" data-lang="ts">
+    <div class="d2h-file-header">
+    <span class="d2h-file-name-wrapper">
+    <svg aria-hidden="true" class="d2h-icon" height="16" version="1.1" viewBox="0 0 12 16" width="12">
+        <path d="M6 5H2v-1h4v1zM2 8h7v-1H2v1z m0 2h7v-1H2v1z m0 2h7v-1H2v1z m10-7.5v9.5c0 0.55-0.45 1-1 1H1c-0.55 0-1-0.45-1-1V2c0-0.55 0.45-1 1-1h7.5l3.5 3.5z m-1 0.5L8 2H1v12h10V5z">
+</path>
+    </svg>    <span class="d2h-file-name">x.ts</span>
+    <span class="d2h-tag d2h-changed d2h-changed-tag">CHANGED</span>
+</span>
+<label class="d2h-file-collapse">
+    <input class="d2h-file-collapse-input" type="checkbox" name="viewed" value="viewed">
+    Viewed
+</label>
+    </div>
+    <div class="d2h-file-diff">
+        <div class="d2h-code-wrapper">
+            <table class="d2h-diff-table">
+                <tbody class="d2h-diff-tbody">
+                <tr>
+    <td class="d2h-code-linenumber d2h-info">
+</td>
+    <td class="d2h-info">
+        <div class="d2h-code-line">@@ -1 +1 @@ function draw()</div>
+    </td>
+</tr>
+<tr>
+    <td class="d2h-code-linenumber d2h-del d2h-change">
+      <div class="line-num1">1</div>
+<div class="line-num2">
+</div>
+    </td>
+    <td class="d2h-del d2h-change">
+        <div class="d2h-code-line">
+            <span class="d2h-code-line-prefix">-</span>
+            <span class="d2h-code-line-ctn">
+<del>old</del>
+</span>
+        </div>
+    </td>
+</tr>
+<tr>
+    <td class="d2h-code-linenumber d2h-ins d2h-change">
+      <div class="line-num1">
+</div>
+<div class="line-num2">1</div>
+    </td>
+    <td class="d2h-ins d2h-change">
+        <div class="d2h-code-line">
+            <span class="d2h-code-line-prefix">+</span>
+            <span class="d2h-code-line-ctn">
+<ins>new</ins>
+</span>
+        </div>
+    </td>
+</tr>
+<tr>
+    <td class="d2h-code-linenumber d2h-cntx">
+      <div class="line-num1">2</div>
+<div class="line-num2">2</div>
+    </td>
+    <td class="d2h-cntx">
+        <div class="d2h-code-line">
+            <span class="d2h-code-line-prefix">&nbsp;</span>
+            <span class="d2h-code-line-ctn">same</span>
+        </div>
+    </td>
+</tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</div>
+<div class="pair">
+<div>
+<h4 class="bad">Avant</h4>
+<div class="shot">
+<img alt="la barre" src="data:bar.png">
+</div>
+<p>la barre</p>
+</div>
+<div>
+<h4 class="good">Après</h4>
+<div class="shot">
+<img alt="la barre" src="data:bar.png">
+</div>
+<p>la barre</p>
+</div>
+</div>
+<details>
+<summary>Les options essayées</summary>
+<ul class="items">
+<li>
+<b>a</b>
+<span class="why">reste (chez nous)</span>
+</li>
+<li>
+<b>b</b>
+<span class="why">reste (chez nous)</span>
+</li>
+<li>
+<b>c</b>
+<span class="why">reste (chez nous)</span>
+</li>
+</ul>
+</details>
+</div>
+<div class="one" data-of="1">
+<p>Fixée.</p>
+<div class="d2h-wrapper d2h-light-color-scheme">
+    <div id="d2h-622837" class="d2h-file-wrapper" data-lang="ts">
+    <div class="d2h-file-header">
+    <span class="d2h-file-name-wrapper">
+    <svg aria-hidden="true" class="d2h-icon" height="16" version="1.1" viewBox="0 0 12 16" width="12">
+        <path d="M6 5H2v-1h4v1zM2 8h7v-1H2v1z m0 2h7v-1H2v1z m0 2h7v-1H2v1z m10-7.5v9.5c0 0.55-0.45 1-1 1H1c-0.55 0-1-0.45-1-1V2c0-0.55 0.45-1 1-1h7.5l3.5 3.5z m-1 0.5L8 2H1v12h10V5z">
+</path>
+    </svg>    <span class="d2h-file-name">x.ts</span>
+    <span class="d2h-tag d2h-changed d2h-changed-tag">CHANGED</span>
+</span>
+<label class="d2h-file-collapse">
+    <input class="d2h-file-collapse-input" type="checkbox" name="viewed" value="viewed">
+    Viewed
+</label>
+    </div>
+    <div class="d2h-file-diff">
+        <div class="d2h-code-wrapper">
+            <table class="d2h-diff-table">
+                <tbody class="d2h-diff-tbody">
+                <tr>
+    <td class="d2h-code-linenumber d2h-info">
+</td>
+    <td class="d2h-info">
+        <div class="d2h-code-line">@@ -1 +1 @@ function draw()</div>
+    </td>
+</tr>
+<tr>
+    <td class="d2h-code-linenumber d2h-del d2h-change">
+      <div class="line-num1">1</div>
+<div class="line-num2">
+</div>
+    </td>
+    <td class="d2h-del d2h-change">
+        <div class="d2h-code-line">
+            <span class="d2h-code-line-prefix">-</span>
+            <span class="d2h-code-line-ctn">
+<del>old</del>
+</span>
+        </div>
+    </td>
+</tr>
+<tr>
+    <td class="d2h-code-linenumber d2h-ins d2h-change">
+      <div class="line-num1">
+</div>
+<div class="line-num2">1</div>
+    </td>
+    <td class="d2h-ins d2h-change">
+        <div class="d2h-code-line">
+            <span class="d2h-code-line-prefix">+</span>
+            <span class="d2h-code-line-ctn">
+<ins>new</ins>
+</span>
+        </div>
+    </td>
+</tr>
+<tr>
+    <td class="d2h-code-linenumber d2h-cntx">
+      <div class="line-num1">2</div>
+<div class="line-num2">2</div>
+    </td>
+    <td class="d2h-cntx">
+        <div class="d2h-code-line">
+            <span class="d2h-code-line-prefix">&nbsp;</span>
+            <span class="d2h-code-line-ctn">same</span>
+        </div>
+    </td>
+</tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</div>
+<details>
+<summary>Les options essayées</summary>
+<ul class="items">
+<li>
+<b>a</b>
+<span class="why">reste (chez nous)</span>
+</li>
+<li>
+<b>b</b>
+<span class="why">reste (chez nous)</span>
+</li>
+<li>
+<b>c</b>
+<span class="why">reste (chez nous)</span>
+</li>
+</ul>
+</details>
+</div>
+</div>
+</div>
+<div class="sub" data-n="Éradication">
+<h3>Éradication</h3>
+<div class="chain" tabindex="0">
+<div class="one" data-of="0">
+<p>Plus de calcul.</p>
+<h4>Ce qui disparaît</h4>
+<p>la variable</p>
+<div class="d2h-wrapper d2h-light-color-scheme">
+    <div id="d2h-622837" class="d2h-file-wrapper" data-lang="ts">
+    <div class="d2h-file-header">
+    <span class="d2h-file-name-wrapper">
+    <svg aria-hidden="true" class="d2h-icon" height="16" version="1.1" viewBox="0 0 12 16" width="12">
+        <path d="M6 5H2v-1h4v1zM2 8h7v-1H2v1z m0 2h7v-1H2v1z m0 2h7v-1H2v1z m10-7.5v9.5c0 0.55-0.45 1-1 1H1c-0.55 0-1-0.45-1-1V2c0-0.55 0.45-1 1-1h7.5l3.5 3.5z m-1 0.5L8 2H1v12h10V5z">
+</path>
+    </svg>    <span class="d2h-file-name">x.ts</span>
+    <span class="d2h-tag d2h-changed d2h-changed-tag">CHANGED</span>
+</span>
+<label class="d2h-file-collapse">
+    <input class="d2h-file-collapse-input" type="checkbox" name="viewed" value="viewed">
+    Viewed
+</label>
+    </div>
+    <div class="d2h-file-diff">
+        <div class="d2h-code-wrapper">
+            <table class="d2h-diff-table">
+                <tbody class="d2h-diff-tbody">
+                <tr>
+    <td class="d2h-code-linenumber d2h-info">
+</td>
+    <td class="d2h-info">
+        <div class="d2h-code-line">@@ -1 +1 @@ function draw()</div>
+    </td>
+</tr>
+<tr>
+    <td class="d2h-code-linenumber d2h-del d2h-change">
+      <div class="line-num1">1</div>
+<div class="line-num2">
+</div>
+    </td>
+    <td class="d2h-del d2h-change">
+        <div class="d2h-code-line">
+            <span class="d2h-code-line-prefix">-</span>
+            <span class="d2h-code-line-ctn">
+<del>old</del>
+</span>
+        </div>
+    </td>
+</tr>
+<tr>
+    <td class="d2h-code-linenumber d2h-ins d2h-change">
+      <div class="line-num1">
+</div>
+<div class="line-num2">1</div>
+    </td>
+    <td class="d2h-ins d2h-change">
+        <div class="d2h-code-line">
+            <span class="d2h-code-line-prefix">+</span>
+            <span class="d2h-code-line-ctn">
+<ins>new</ins>
+</span>
+        </div>
+    </td>
+</tr>
+<tr>
+    <td class="d2h-code-linenumber d2h-cntx">
+      <div class="line-num1">2</div>
+<div class="line-num2">2</div>
+    </td>
+    <td class="d2h-cntx">
+        <div class="d2h-code-line">
+            <span class="d2h-code-line-prefix">&nbsp;</span>
+            <span class="d2h-code-line-ctn">same</span>
+        </div>
+    </td>
+</tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</div>
+<h4>Le défaut réécrit ailleurs</h4>
+<pre tabindex="0">$ pnpm check
+refusé</pre>
+<h4>Les cas semblables</h4>
+<ul class="items">
+<li>Pragma seule</li>
+<li class="with">rg viewport</li>
+</ul>
+<h4>Hors de nos mains</h4>
+<ul class="items">
+<li>iOS</li>
+</ul>
+<h4>Vérifié dans 14 jours</h4>
+<ul class="items">
+<li>
+<b>pertes</b>
+<span class="why">6 aujourd’hui, 0 attendu</span>
+</li>
+</ul>
+</div>
+<div class="one" data-of="1">
+<p>Plus de calcul.</p>
+<h4>Ce qui disparaît</h4>
+<p>la variable</p>
+<div class="d2h-wrapper d2h-light-color-scheme">
+    <div id="d2h-622837" class="d2h-file-wrapper" data-lang="ts">
+    <div class="d2h-file-header">
+    <span class="d2h-file-name-wrapper">
+    <svg aria-hidden="true" class="d2h-icon" height="16" version="1.1" viewBox="0 0 12 16" width="12">
+        <path d="M6 5H2v-1h4v1zM2 8h7v-1H2v1z m0 2h7v-1H2v1z m0 2h7v-1H2v1z m10-7.5v9.5c0 0.55-0.45 1-1 1H1c-0.55 0-1-0.45-1-1V2c0-0.55 0.45-1 1-1h7.5l3.5 3.5z m-1 0.5L8 2H1v12h10V5z">
+</path>
+    </svg>    <span class="d2h-file-name">x.ts</span>
+    <span class="d2h-tag d2h-changed d2h-changed-tag">CHANGED</span>
+</span>
+<label class="d2h-file-collapse">
+    <input class="d2h-file-collapse-input" type="checkbox" name="viewed" value="viewed">
+    Viewed
+</label>
+    </div>
+    <div class="d2h-file-diff">
+        <div class="d2h-code-wrapper">
+            <table class="d2h-diff-table">
+                <tbody class="d2h-diff-tbody">
+                <tr>
+    <td class="d2h-code-linenumber d2h-info">
+</td>
+    <td class="d2h-info">
+        <div class="d2h-code-line">@@ -1 +1 @@ function draw()</div>
+    </td>
+</tr>
+<tr>
+    <td class="d2h-code-linenumber d2h-del d2h-change">
+      <div class="line-num1">1</div>
+<div class="line-num2">
+</div>
+    </td>
+    <td class="d2h-del d2h-change">
+        <div class="d2h-code-line">
+            <span class="d2h-code-line-prefix">-</span>
+            <span class="d2h-code-line-ctn">
+<del>old</del>
+</span>
+        </div>
+    </td>
+</tr>
+<tr>
+    <td class="d2h-code-linenumber d2h-ins d2h-change">
+      <div class="line-num1">
+</div>
+<div class="line-num2">1</div>
+    </td>
+    <td class="d2h-ins d2h-change">
+        <div class="d2h-code-line">
+            <span class="d2h-code-line-prefix">+</span>
+            <span class="d2h-code-line-ctn">
+<ins>new</ins>
+</span>
+        </div>
+    </td>
+</tr>
+<tr>
+    <td class="d2h-code-linenumber d2h-cntx">
+      <div class="line-num1">2</div>
+<div class="line-num2">2</div>
+    </td>
+    <td class="d2h-cntx">
+        <div class="d2h-code-line">
+            <span class="d2h-code-line-prefix">&nbsp;</span>
+            <span class="d2h-code-line-ctn">same</span>
+        </div>
+    </td>
+</tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</div>
+<h4>Les cas semblables</h4>
+<ul class="items">
+<li>Pragma seule</li>
+<li class="with">rg viewport</li>
+</ul>
+<h4>Vérifié dans 14 jours</h4>
+<ul class="items">
+<li>
+<b>pertes</b>
+<span class="why">6 aujourd’hui, 0 attendu</span>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="tab" id="visible" data-tab="Changements visibles" data-open="0">
+<div class="top">
+<h2>Ce que tu verras changer</h2>
+</div>
+<ul class="list" tabindex="0">
+<li>
+<b>Pragma</b>
+<p>La barre reste.</p>
+<div class="pair">
+<div>
+<h4 class="bad">Avant</h4>
+<div class="shot">
+<img alt="la barre" src="data:bar.png">
+</div>
+<p>la barre</p>
+</div>
+<div>
+<h4 class="good">Après</h4>
+<div class="shot">
+<img alt="la barre" src="data:bar.png">
+</div>
+<p>la barre</p>
+</div>
+</div>
+</li>
+<li>
+<b>Pragma</b>
+<p>La liste aussi.</p>
+<div class="pair">
+<div>
+<h4 class="bad">Avant</h4>
+<div class="shot">
+<img alt="la barre" src="data:bar.png">
+</div>
+<p>la barre</p>
+</div>
+<div>
+<h4 class="good">Après</h4>
+<div class="shot">
+<img alt="la barre" src="data:bar.png">
+</div>
+<p>la barre</p>
+</div>
+</div>
+</li>
+</ul>
+</section>
+</main>
+<script>first</script>
+<script>hashchange</script>
+<script>
+      {
+        const choice = document.getElementById('choice');
+        const see = (index) => {
+          choice.value = index;
+          for (const one of document.querySelectorAll('.one')) one.hidden = one.dataset.of !== String(index);
+          for (const view of document.querySelectorAll('#causes .chain')) view.scrollTop = 0;
+        };
+        choice.addEventListener('change', () => see(choice.value));
+        document.getElementById('resume').addEventListener('click', (event) => {
+          const picked = event.target.closest('[data-p]');
+          if (!picked) return;
+          see(picked.dataset.p);
+          document.getElementById('t-causes').click();
+        });
+        see(0);
+      }
+</script>
+</body>
+</html>"
+`;

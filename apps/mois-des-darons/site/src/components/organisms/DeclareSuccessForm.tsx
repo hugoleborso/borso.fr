@@ -1,6 +1,8 @@
 /** @Feature successes */
 
-import { useForm, useSelector } from '@tanstack/react-form';
+import { useIsSending } from '@borso/shared/query-cache/row-mutation';
+import { useForm } from '@borso/shared/form/form';
+import { useSelector } from '@tanstack/react-form';
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { type Success, useDeclareSuccess } from '../../lib/queries/successes.queries';
@@ -60,7 +62,10 @@ export function DeclareSuccessForm({
     },
   });
   const values = useSelector(form.store, (state) => state.values);
-  const { isPending } = declareSuccess;
+  const isPending = useIsSending(
+    declareSuccess.sends,
+    picked === null ? null : { taskId: picked.id },
+  );
   const submitLook = SUBMIT_LOOKS[selectSubmitLook(isPending, declareSuccess.error)];
 
   const pick = (pickedId: string | null) => {

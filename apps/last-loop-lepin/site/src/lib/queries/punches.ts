@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { selectSendsOf, useMutation } from '@borso/shared/query-cache/row-mutation';
 import type { InferResponseType } from 'hono/client';
 import { api, isResponseSuccessful, readApiError } from '../api';
 
@@ -9,6 +10,9 @@ export const punchKeys = {
   all: ['punches'] as const,
   forRunner: (editionSlug: string, runnerSlug: string) =>
     [...punchKeys.all, editionSlug, runnerSlug] as const,
+  registration: () => [...punchKeys.all, 'registration'] as const,
+  cancellation: () => [...punchKeys.all, 'cancellation'] as const,
+  standingChange: () => [...punchKeys.all, 'standing-change'] as const,
 };
 
 export type RegisterPunchVariables = Parameters<typeof api.api.admin.punches.$post>[0]['json'];
@@ -34,6 +38,8 @@ export interface VoidPunchVariables {
   readonly runnerSlug: string;
 }
 
+type StandingRow = Pick<RecordDidNotFinishVariables, 'editionSlug' | 'runnerSlug'>;
+
 type CachedPunchList = InferResponseType<
   (typeof api.api.editions)[':editionSlug']['runners'][':runnerSlug']['punches']['$get']
 >;
@@ -55,6 +61,7 @@ export function useRunnerPunches(editionSlug: string, runnerSlug: string, isEnab
 // @FollowsBlueprint query-uncached-mutation
 export function useRegisterPunch() {
   return useMutation({
+    mutationKey: punchKeys.registration(),
     mutationFn: async (variables: RegisterPunchVariables) => {
       const response = await api.api.admin.punches.$post({ json: variables });
       if (!response.ok) throw await readApiError(response);
@@ -63,12 +70,18 @@ export function useRegisterPunch() {
   });
 }
 
-// @FollowsBlueprint query-optimistic-mutation
+export const sendsOfPunches = selectSendsOf<RegisterPunchVariables>(punchKeys.registration());
+
+export const sendsOfStandings = selectSendsOf<StandingRow>(punchKeys.standingChange());
+
+export const sendsOfCancellations = selectSendsOf<VoidPunchVariables>(punchKeys.cancellation());
+
+// @FollowsBlueprint query-pessimistic-mutation
 export function useVoidPunch() {
   const queryClient = useQueryClient();
   return useMutation({
     scope: PUNCHES_WRITE_SCOPE,
-    mutationKey: punchKeys.all,
+    mutationKey: punchKeys.cancellation(),
     mutationFn: async (variables: VoidPunchVariables) => {
       const response = await api.api.admin.punches[':id'].$delete({
         param: { id: variables.punchId },
@@ -76,21 +89,14 @@ export function useVoidPunch() {
       if (!response.ok) throw await readApiError(response);
       return response.json();
     },
-    onMutate: async (variables) => {
+    onSuccess: async (_answer, variables) => {
       const runnerKey = punchKeys.forRunner(variables.editionSlug, variables.runnerSlug);
       await queryClient.cancelQueries({ queryKey: runnerKey });
-      const previousPunches = queryClient.getQueryData<CachedPunchList>(runnerKey);
-      queryClient.setQueryData<CachedPunchList>(runnerKey, (old) =>
-        old === undefined
-          ? old
-          : { punches: old.punches.filter((punch) => punch.id !== variables.punchId) },
+      queryClient.setQueryData<CachedPunchList>(runnerKey, (known) =>
+        known === undefined
+          ? known
+          : { punches: known.punches.filter((punch) => punch.id !== variables.punchId) },
       );
-      return { previousPunches, runnerKey };
-    },
-    onError: (_error, _variables, context) => {
-      if (context?.previousPunches !== undefined) {
-        queryClient.setQueryData(context.runnerKey, context.previousPunches);
-      }
     },
   });
 }
@@ -99,6 +105,7 @@ export function useVoidPunch() {
 export function useCorrectPunch() {
   const queryClient = useQueryClient();
   return useMutation({
+    content: ['finishedAt'],
     scope: PUNCHES_WRITE_SCOPE,
     mutationFn: async (variables: CorrectPunchVariables) => {
       const response = await api.api.admin.punches[':id'].$put({
@@ -120,6 +127,8 @@ export function useCorrectPunch() {
 export function useCatchupPunch() {
   const queryClient = useQueryClient();
   return useMutation({
+    content: ['loopIndex'],
+    mutationKey: punchKeys.standingChange(),
     mutationFn: async (variables: CatchupPunchVariables) => {
       const response = await api.api.admin.punches.catchup.$post({ json: variables });
       if (!response.ok) throw await readApiError(response);
@@ -136,6 +145,8 @@ export function useCatchupPunch() {
 // @FollowsBlueprint query-uncached-mutation
 export function useRecordDidNotFinish() {
   return useMutation({
+    content: ['outAtLoop'],
+    mutationKey: punchKeys.standingChange(),
     mutationFn: async (variables: RecordDidNotFinishVariables) => {
       const response = await api.api.admin.dnfs.$post({ json: variables });
       if (!isResponseSuccessful(response)) {

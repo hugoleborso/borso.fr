@@ -30,6 +30,8 @@ describe('placeAnswer', () => {
       seeds.map((seed) => hashText(seed) % 4),
     );
     expect(new Set(placed.map((answers) => answers.indexOf('answer'))).size).toBe(4);
-    expect(placed[0]?.filter((answer) => answer !== 'answer')).toEqual(['x', 'y', 'z']);
+    for (const answers of placed) {
+      expect(answers.filter((answer) => answer !== 'answer')).toEqual(['x', 'y', 'z']);
+    }
   });
 });

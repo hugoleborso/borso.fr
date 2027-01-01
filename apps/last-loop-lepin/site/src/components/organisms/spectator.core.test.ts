@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { RaceEditionDto } from '../../lib/race.types';
+import type { RaceEditionDto, RankedRunnerDto } from '../../lib/race.types';
 import {
+  describeRaceReads,
+  describeRaceTicker,
   hasEditionEnded,
   isEditionLive,
   isRaceOver,
@@ -229,5 +231,68 @@ describe('isShowingAnnouncement', () => {
 
   it('is false once the edition is live', () => {
     expect(isShowingAnnouncement(true, buildEdition())).toBe(false);
+  });
+});
+
+describe('describeRaceReads', () => {
+  const read = { data: {} };
+  const unread = { data: undefined };
+
+  it('reads the feed once the runners and every part of the position are read', () => {
+    expect(describeRaceReads(read, [read, read])).toEqual({
+      areRunnersRead: true,
+      isPositionRead: true,
+      isFeedRead: true,
+    });
+    expect(describeRaceReads(read, [read, unread])).toEqual({
+      areRunnersRead: true,
+      isPositionRead: false,
+      isFeedRead: false,
+    });
+    expect(describeRaceReads(unread, [read])).toEqual({
+      areRunnersRead: false,
+      isPositionRead: true,
+      isFeedRead: false,
+    });
+  });
+});
+
+describe('describeRaceTicker', () => {
+  const RUNNER: RankedRunnerDto = {
+    runner: {
+      editionSlug: 'lepin-2026',
+      slug: 'alice',
+      displayName: 'Alice',
+      photoKey: null,
+      photoUrl: null,
+      bib: 1,
+    },
+    rank: 1,
+    status: { kind: 'in-race', lastLoop: 1 },
+    lastLoopDurationMs: null,
+    lastFinishedAt: null,
+  };
+  const FACTS = {
+    ranked: [RUNNER],
+    raceClockMs: START_MS + 1.25 * HOUR_MS,
+    isOver: false,
+    areRunnersRead: true,
+  };
+
+  it('tells the loop, the time to the next start and the runners in the race', () => {
+    expect(describeRaceTicker(buildEdition(), FACTS)).toEqual({
+      loopIndex: 2,
+      msUntilTop: 0.75 * HOUR_MS,
+      runnersInRace: 1,
+    });
+  });
+
+  it('leaves out the runners not read yet, and the last loop of a race whose runners are not', () => {
+    const unread = { ...FACTS, ranked: [], areRunnersRead: false };
+    const running = describeRaceTicker(buildEdition(), unread);
+    expect(running).toMatchObject({ loopIndex: 2, runnersInRace: null });
+    const over = describeRaceTicker(buildEdition(), { ...unread, isOver: true });
+    expect(over.loopIndex).toBeNull();
+    expect(describeRaceTicker(buildEdition(), { ...FACTS, isOver: true }).loopIndex).toBe(2);
   });
 });

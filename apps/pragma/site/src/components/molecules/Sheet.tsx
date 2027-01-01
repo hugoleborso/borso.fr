@@ -7,6 +7,7 @@ import { composeClassName } from '../atoms/class-name.utils';
 import { IconButton } from '../atoms/IconButton';
 import { RecordName } from '../atoms/RecordName';
 import { useSheetSwipe } from './sheet-swipe.hook';
+import { isSwipeClosable } from './sheet-swipe.utils';
 import { SHEET_BODY_CLASS, type SheetVariantProps, sheetVariants } from './sheet.variants';
 
 export interface SheetProps extends SheetVariantProps {
@@ -33,7 +34,7 @@ const FOOTER_CLASS =
   'cramped-room:group-has-[[data-scrolls-when-cramped]]/dialog:bottom-0 ' +
   'cramped-room:group-has-[[data-scrolls-when-cramped]]/dialog:bg-raised';
 const SCRIM_CLASS =
-  'fixed inset-0 z-50 flex flex-col bg-scrim ' +
+  'pinned inset-0 z-50 flex flex-col bg-scrim ' +
   'pt-[calc(var(--top-inset)+var(--failure-notice-height,0px))]';
 const DIALOG_CLASS =
   'group/dialog flex min-h-0 flex-auto flex-col outline-none ' +
@@ -64,8 +65,8 @@ export function Sheet({
   role = 'dialog',
 }: SheetProps): JSX.Element {
   const { t } = useTranslation();
-  const isSwipeClosable = isDismissible && !isCloseDisabled;
-  const swipe = useSheetSwipe(isSwipeClosable, onClose);
+  const isClosable = isSwipeClosable({ isDismissible, isCloseDisabled });
+  const swipe = useSheetSwipe(isClosable, onClose);
   const content = (
     <>
       <div
@@ -90,7 +91,7 @@ export function Sheet({
   return (
     <ModalOverlay
       isOpen
-      isDismissable={isSwipeClosable}
+      isDismissable={isClosable}
       isKeyboardDismissDisabled={isCloseDisabled}
       onOpenChange={onClose}
       className={SCRIM_CLASS}
@@ -98,7 +99,7 @@ export function Sheet({
       <Modal data-sheet className={sheetVariants({ size })}>
         <Dialog ref={keepFocusInside} role={role} aria-label={label} className={DIALOG_CLASS}>
           <div data-sheet-grab className="shrink-0 touch-none" {...swipe}>
-            {isSwipeClosable ? (
+            {isClosable ? (
               <div
                 data-sheet-grabber
                 aria-hidden="true"

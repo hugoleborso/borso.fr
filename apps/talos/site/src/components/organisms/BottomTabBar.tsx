@@ -37,7 +37,7 @@ export function BottomTabBar({
   return (
     <nav
       aria-label={t('nav.bar')}
-      className="fixed inset-x-0 z-40 bottom-[max(8px,calc(env(safe-area-inset-bottom)-12px))] px-3 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pointer-events-none"
+      className="pinned inset-x-0 z-40 bottom-[max(8px,calc(env(safe-area-inset-bottom)-12px))] px-3 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pointer-events-none while-typing:hidden"
     >
       <ul className="m-0 p-1 list-none flex max-w-[480px] mx-auto rounded-full border border-on-shell/10 bg-shell/60 backdrop-blur-xl backdrop-saturate-150 shadow-[0_8px_24px_rgb(0_0_0/0.18),inset_0_1px_0_rgb(255_255_255/0.25)] pointer-events-auto">
         {tabs.map((tab) => {

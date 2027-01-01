@@ -1,5 +1,6 @@
 /** @Feature boards */
 
+import { useIsSending } from '@borso/shared/query-cache/row-mutation';
 import { useTranslation } from 'react-i18next';
 import { type Board, useDecideVersion } from '../../lib/queries/boards.queries';
 import { ActionBar } from '../atoms/ActionBar';
@@ -17,6 +18,7 @@ interface BoardDecisionProps {
 export function BoardDecision({ boardId, versionId, onFailure, onDecided }: BoardDecisionProps) {
   const { t } = useTranslation();
   const decision = useDecideVersion(boardId, onFailure);
+  const isDeciding = useIsSending(decision.sends, { versionId });
   const decide = (isAccepted: boolean) => {
     onFailure(null);
     decision.mutate({ versionId, isAccepted }, { onSuccess: onDecided });
@@ -25,7 +27,7 @@ export function BoardDecision({ boardId, versionId, onFailure, onDecided }: Boar
     <ActionBar>
       <Button
         variant="quiet"
-        disabled={decision.isPending}
+        disabled={isDeciding}
         onClick={() => {
           decide(false);
         }}
@@ -34,7 +36,7 @@ export function BoardDecision({ boardId, versionId, onFailure, onDecided }: Boar
         {t('boards.refuse')}
       </Button>
       <Button
-        disabled={decision.isPending}
+        disabled={isDeciding}
         onClick={() => {
           decide(true);
         }}

@@ -4,8 +4,8 @@ import type { DatabaseExecutor } from '../database/client';
 import { assertCompetitionIsOpen } from '../helpers/competition/competition-gate.core';
 import { CompetitionRefusalError } from '../helpers/errors/competition-refusal.types';
 import { reportUnexpectedFailure } from '../helpers/observability/error-reporting.adapter';
-import { recordProductEvent } from '../helpers/observability/product-event.adapter';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { recordProductEvent } from '@borso/shared/observability/product-event';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { type BoardMember, getMember, listBoardMembers } from '../members/members.service';
 import {
   type BoardReader,
@@ -35,7 +35,7 @@ import {
 } from './boards.repository';
 
 export { readRequestNow } from '../helpers/clock/request-clock.environment';
-export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
+export { refuseInvalidInput } from '../helpers/errors/invalid-input.setup';
 
 export interface BoardActor {
   readonly memberId: string;

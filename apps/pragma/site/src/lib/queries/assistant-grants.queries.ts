@@ -1,7 +1,8 @@
 /** @Feature auth */
 
 import { useLiveQuery } from '@tanstack/react-db';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import type { InferRequestType } from 'hono/client';
 import { ApiError, api } from '../api.client';
 import { useBandChange } from '../band/band-change.hook';
@@ -67,6 +68,7 @@ export function useConsentDescription(query: AuthorizationQuery, authorizationSe
 
 export function useDecideConsent() {
   return useMutation({
+    content: ['oauthQuery'],
     mutationFn: async (variables: { oauthQuery: string; decision: ConsentDecision }) => {
       const response = await api.api.oauth.consent.$post({
         json: { oauthQuery: variables.oauthQuery, decision: variables.decision },

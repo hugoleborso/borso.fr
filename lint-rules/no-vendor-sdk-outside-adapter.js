@@ -2,8 +2,9 @@ import { onEveryModuleSource } from './module-source.js';
 import { isSiteFile, toPosixPath } from './site-paths.js';
 
 const MESSAGE =
-  'Only `observability/` may import `{{vendor}}`. Call the adapter there instead, so the ' +
-  'category, level and event names are chosen once rather than at each call site. ' +
+  'Only `observability/` may import `{{vendor}}`. Tell the failure here and hand it to the ' +
+  'adapter at start-up, as `reportToldFailures` does in pragma: importing the adapter would ' +
+  'start every test of this module at each change of the reporting. ' +
   'See docs/standards/06-data-fetching.md.';
 
 const VENDOR_PATTERNS = [/^@sentry\//, /^posthog-js/, /^@datadog\//];

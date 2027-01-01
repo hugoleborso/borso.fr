@@ -1,6 +1,7 @@
 /** @Feature alerts */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import { api, refuseUnlessAccepted } from '../api.client';
 import {
   type DeviceSubscription,

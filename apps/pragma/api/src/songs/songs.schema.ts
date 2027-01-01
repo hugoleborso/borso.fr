@@ -187,6 +187,10 @@ const songFieldShape = {
   notes: z.string().max(SONG_NOTE_MAX_LENGTH),
 };
 
+const KEYS_IN_ANY_ORDER = {
+  inAnyOrder: { 'a song ends in any key': ['tonalityStart', 'tonalityEnd'] },
+};
+
 const songBaseSchema = z.object({
   ...songFieldShape,
   artist: songFieldShape.artist.default(''),
@@ -228,10 +232,12 @@ const sourceTracksSeenSchema = z.array(z.string()).max(SOURCE_TRACKS_MAX);
 
 const songUpdateFieldsSchema = z
   .object({ ...songFieldShape, sourceTracksSeen: sourceTracksSeenSchema, seen: seenValuesSchema })
-  .partial();
+  .partial()
+  .meta(KEYS_IN_ANY_ORDER);
 
 export const songCreateInputSchema = songBaseSchema
   .extend({ id: z.guid().optional() })
+  .meta(KEYS_IN_ANY_ORDER)
   .refine(isOneTrackKind, BOTH_TRACK_KINDS_REFUSAL);
 export const songUpdateInputSchema = songUpdateFieldsSchema.refine(
   isOneTrackKind,
@@ -245,11 +251,13 @@ export const songFindToolInputSchema = z.object({
   status: z.enum(SONG_STATUSES).optional(),
   ...pageInputShape,
 });
-export const songCreateFieldsSchema = songBaseSchema.omit({
-  defaultLineup: true,
-  charts: true,
-  sourceTracks: true,
-});
+export const songCreateFieldsSchema = songBaseSchema
+  .omit({
+    defaultLineup: true,
+    charts: true,
+    sourceTracks: true,
+  })
+  .meta(KEYS_IN_ANY_ORDER);
 export const songMasteryToolInputSchema = songReferenceToolInputSchema.extend({
   member: referenceSchema,
   instrument: referenceSchema,
@@ -278,7 +286,8 @@ export const songSeenToolInputSchema = z
   .extend({
     defaultLineup: namedLineupSchema.optional(),
     charts: z.array(songChartToolInputSchema).max(SONG_CHARTS_MAX).optional(),
-  });
+  })
+  .meta(KEYS_IN_ANY_ORDER);
 export const songSaveToolInputSchema = songSeenToolInputSchema
   .extend({
     song: referenceSchema.optional(),
@@ -286,6 +295,7 @@ export const songSaveToolInputSchema = songSeenToolInputSchema
     sourceTracksSeen: z.array(z.string()).optional(),
     seen: seenValuesSchema.optional(),
   })
+  .meta(KEYS_IN_ANY_ORDER)
   .refine(isOneTrackKind, BOTH_TRACK_KINDS_REFUSAL);
 export const externalSearchQuerySchema = z.object({
   q: z.string().min(1).max(SEARCH_QUERY_MAX_LENGTH),

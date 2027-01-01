@@ -20,7 +20,7 @@ import { ListedTodoRow } from './ListedTodoRow';
 import { selectMeanderLane, selectMeanderStretch, selectMomentTone } from './today-agenda.core';
 import type { ListedTodo } from './todo-list.core';
 import { selectTodoMoment } from './todo-moments.core';
-import { groupTodosByTopic, selectAwaitedCommitments } from './todo-topics.core';
+import { groupTodosByTopic, isReadAtOneGlance, selectAwaitedCommitments } from './todo-topics.core';
 import { selectWeatherFillClass } from './weather-words.core';
 
 export interface TodoViewProps {
@@ -30,11 +30,9 @@ export interface TodoViewProps {
   readonly today: string;
 }
 
-const ONE_GLANCE_TITLE_LENGTH = 80;
-
 function TopicTitle({ title }: { readonly title: string }): JSX.Element {
   const drawn = <span className="max-w-full wrap-anywhere">{title}</span>;
-  if (title.length <= ONE_GLANCE_TITLE_LENGTH) return drawn;
+  if (isReadAtOneGlance(title)) return drawn;
   return (
     <span className="flex flex-col max-w-full max-h-11">
       <LongText title={title} titleLine={drawn} />

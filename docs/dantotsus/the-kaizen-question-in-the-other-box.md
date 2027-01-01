@@ -67,3 +67,10 @@ exits 2 with `refused: the operator ordered on 2026-12-14 that a due sweep start
 **Similar instances:** `grep -rn "claude-code-remote__" scripts/hooks .claude/settings.json`
 found `no-relayed-merge-clearance`, blind to the desktop senders. It reads them
 from this commit on.
+
+The check now declares the action `end the turn`, and
+`scripts/hooks/agent-actions.core.ts` holds its names.
+
+| Way | Run | Result |
+| --- | --- | --- |
+| The box under the name the cloud gives it, `WrapUp`, in [Kaizen: 24 of December's 168 dantotsus remove what let the defect in, and 64 add a check, instead of the reverse](./the-case-stopped-showing-and-its-cause-stayed.md) | `node scripts/hooks/hook.ts`, with this entry's matcher on the transcript of 29 December | passes |

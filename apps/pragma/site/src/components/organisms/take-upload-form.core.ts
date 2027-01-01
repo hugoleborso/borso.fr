@@ -42,7 +42,7 @@ export function selectPracticeOptions<TSession extends PracticeCandidate>(
 ): TSession[] {
   return sessions
     .filter((session) => session.kind === PRACTICE_KIND)
-    .toSorted((left, right) => Date.parse(right.date) - Date.parse(left.date));
+    .sort((left, right) => Date.parse(right.date) - Date.parse(left.date));
 }
 
 const DATE_TIME_PAD = 2;

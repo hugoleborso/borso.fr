@@ -1,4 +1,4 @@
-import { hashTokenHex } from '../helpers/crypto/token-hash.utils';
+import { hashTokenHex } from '@borso/shared/crypto/token-hash';
 import { isConflictAbort } from '@borso/shared/persistence/database/conflict-abort';
 import {
   answerOAuthRequest,
@@ -11,12 +11,13 @@ import {
   reportTaggedFailure,
   type TaggedFailure,
 } from '../helpers/observability/error-reporting.adapter';
-import { recordProductEvent } from '../helpers/observability/product-event.adapter';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { recordProductEvent } from '@borso/shared/observability/product-event';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import {
   classifyTokenAnswer,
   describeAuthorizationServer,
   describeProtectedResource,
+  hasServerFailed,
   judgeClientRegistration,
   nameGrantType,
   readErrorPageRefusal,
@@ -47,7 +48,6 @@ const UNKNOWN_CLIENT = 'unknown';
 const JSON_CONTENT_TYPE = 'application/json';
 const FORM_CONTENT_TYPE = 'application/x-www-form-urlencoded';
 const POST_METHOD = 'POST';
-const FIRST_FAILED_STATUS = 500;
 
 // @FollowsBlueprint service-facade-reexport
 export { readClientAddress } from '@borso/shared/http/client-address';
@@ -178,7 +178,8 @@ export async function revokeToken(
   const response = await answerOAuthRequest(
     buildForwardedRequest(request, FORM_CONTENT_TYPE, toFormBody(form)),
   );
-  if (response.status >= FIRST_FAILED_STATUS) return { kind: 'failed', response };
+  const hasFailed = hasServerFailed(response.status);
+  if (hasFailed) return { kind: 'failed', response };
   if (response.ok) recordProductEvent({ event: 'assistant_grant_revoked', via: 'client' });
   return { kind: 'done' };
 }

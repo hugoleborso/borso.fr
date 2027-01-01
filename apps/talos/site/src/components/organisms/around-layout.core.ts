@@ -77,7 +77,7 @@ export function selectCentre(
       : { kind: 'missing' };
   }
   const owner = graph.nodes.find((node) => node.type === OWNER_TYPE);
-  const centre = owner ?? graph.nodes.toSorted(compareMostLinked(degrees)).at(0);
+  const centre = owner ?? [...graph.nodes].sort(compareMostLinked(degrees)).at(0);
   return centre === undefined ? { kind: 'empty' } : { kind: 'found', id: centre.id };
 }
 
@@ -101,7 +101,7 @@ export function listSearchTitles(
 ): string[] {
   return nodes
     .filter((node) => node.type !== MAP_TYPE)
-    .toSorted(compareMostLinked(degrees))
+    .sort(compareMostLinked(degrees))
     .map((node) => node.title);
 }
 
@@ -127,7 +127,7 @@ export function matchSearch(
     findExactTitle(nodes, text) ??
     nodes
       .filter((node) => foldForSearch(node.title).includes(folded))
-      .toSorted(compareMostLinked(degrees))
+      .sort(compareMostLinked(degrees))
       .at(0)?.id ??
     null
   );
@@ -210,7 +210,7 @@ export function groupByRole(neighbours: readonly Neighbour[]): RoleGroup[] {
   }
   return [...groups]
     .map(([role, members]) => ({ role, neighbours: members }))
-    .toSorted((left, right) => right.neighbours.length - left.neighbours.length);
+    .sort((left, right) => right.neighbours.length - left.neighbours.length);
 }
 
 export function listLegendKinds(

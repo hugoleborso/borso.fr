@@ -6,6 +6,7 @@ const SHARED = {
     './random/dice': './random/dice.utils.ts',
     './random/dice-table': './random/dice-table.core.ts',
     './build/setup': './build/setup.js',
+    './server/reader': { site: null, default: './server/reader.ts' },
   }),
   sources: [
     { path: 'random/dice.utils.ts', text: "import { seed } from './inner/seed';" },
@@ -15,13 +16,14 @@ const SHARED = {
     { path: 'build/setup.js', text: "await import('../build/late');" },
     { path: 'build/late.ts', text: '' },
     { path: 'alone.ts', text: '' },
+    { path: 'server/reader.ts', text: '' },
   ],
 };
 
 const APPS = [
   { app: 'table', path: 'a.ts', text: "import { print } from '@borso/shared/random/dice-table';" },
   { app: 'game', path: 'b.ts', text: "import { roll } from '@borso/shared/random/dice';" },
-  { app: 'game', path: 'c.ts', text: '' },
+  { app: 'game', path: 'c.ts', text: "import { read } from '@borso/shared/server/reader';" },
   { app: 'site', path: 'vitest.config.ts', text: 'setupFiles: ["@borso/shared/build/setup"]' },
 ];
 const EVERY_APP = ['game', 'site', 'table'];
@@ -31,6 +33,7 @@ describe('selectAppsReachedBy', () => {
   it.each([
     ['a module, and the modules that import it', ['random/dice.utils.ts'], ['game', 'table']],
     ['a module nothing in the package imports', ['random/dice-table.core.ts'], ['table']],
+    ['a module the sites cannot import', ['server/reader.ts'], ['game']],
     ['a file only the package imports', ['random/inner/seed.ts'], ['game', 'table']],
     ['a module a configuration names, imported late', ['build/late.ts'], ['site']],
     ['two modules', ['random/dice-table.core.ts', 'build/setup.js'], ['site', 'table']],

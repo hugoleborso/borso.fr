@@ -2,7 +2,7 @@ import { selectCardLabelKey } from '@site/lib/game-labels.core';
 import type { HandCard, HandCardCounts } from '@domain/board/board.types';
 import { ResourceCard } from '@site/components/molecules/ResourceCard';
 import { type HandCardState, selectGivenPress } from '@site/lib/game-hand.core';
-import { listTrayCards, type TrayCardState } from '@site/lib/trade-draft.core';
+import { isTrayRowCrowded, listTrayCards, type TrayCardState } from '@site/lib/trade-draft.core';
 import { clsx } from 'clsx';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -31,10 +31,8 @@ interface TrayRowProps {
   readonly children?: ReactNode;
 }
 
-const MOST_CARDS_BESIDE_THE_LABEL = 5;
-
 function TrayRow({ label, cards, labelOf, pressOf, isDraft, children }: TrayRowProps) {
-  const isCrowded = isDraft && cards.length > MOST_CARDS_BESIDE_THE_LABEL;
+  const isCrowded = isTrayRowCrowded(cards.length, isDraft);
   return (
     <div
       className={clsx('flex items-center', {

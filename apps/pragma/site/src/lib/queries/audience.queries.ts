@@ -1,13 +1,9 @@
 /** @Feature audience-voting */
 
 import { BALLOT_TOKEN_HEADER } from '@domain/ballot-token.core';
-import {
-  type QueryClient,
-  useIsMutating,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+// eslint-disable-next-line no-restricted-imports -- the vote is read again once every vote is answered
+import { type QueryClient, useIsMutating, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import { ApiError, api, isResponseSuccessful, readErrorBody } from '../api.client';
 import {
   forgetBallotToken,

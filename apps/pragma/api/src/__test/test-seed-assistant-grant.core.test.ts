@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isAcceptedRedirectUri } from '../oauth/redirect-uri.core';
+import { isAcceptedRedirectUri } from '@borso/shared/oauth/redirect-uri';
 import { SEED_ASSISTANT_GRANT } from './test-seed-assistant-grant.core';
 import { SEED_MEMBERS } from './test-seed-fixture.core';
 

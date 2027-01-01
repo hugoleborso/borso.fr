@@ -1,6 +1,7 @@
 /** @Feature takes */
 
 import { normalizeTakeContentType, takeFileExtensionOf } from '@domain/take-upload.core';
+import type { RecordingOutcome } from '../../lib/recorder.core';
 import type { QueueTakeOutcome, TakeNotSavedReason } from '../../lib/take-queue.core';
 
 export interface TakeDownload {
@@ -120,10 +121,8 @@ export function selectPhaseAfterStart(answer: RecordingStartAnswer): RecordingSh
   };
 }
 
-export type RecordingEnd = 'stopped' | 'interrupted';
-
 export interface QueueingReport {
-  readonly end: RecordingEnd;
+  readonly end: RecordingOutcome['kind'];
   readonly result: QueueTakeOutcome;
   readonly songTitle: string;
   readonly contentType: string;

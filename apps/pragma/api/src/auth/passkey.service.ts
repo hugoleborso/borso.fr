@@ -1,5 +1,5 @@
 import { isCopiedPasskey } from '@borso/shared/account-handling/copied-credential';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { selectDeletionOutcome } from '../helpers/persistence/deletion.core';
 import {
   finishPasskeyRegistrationCeremony,

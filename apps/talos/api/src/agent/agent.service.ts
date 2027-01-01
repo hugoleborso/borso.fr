@@ -6,6 +6,7 @@ import type { ExportCursor } from '../memory/memory-export.core';
 import { readMemoryPage } from '../memory/memory-page.service';
 import {
   composeMemoryContext,
+  describeMemoryShape,
   exportMemory,
   lintMemory,
   openMemoryConnection,
@@ -19,7 +20,7 @@ import {
   searchMemory,
 } from '../memory/memory-read.service';
 import { AGENT_TOKEN_NAMES, type AgentTokenName, selectAgentTokenName } from './agent-token.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 async function identifyAgent(authorizationHeader: string | undefined): Promise<AgentTokenName> {
   const configured = await Promise.all(
@@ -60,6 +61,10 @@ export async function readAgentContext(budgetBytes: number): Promise<{ markdown:
     'agent.context_length': markdown.length,
   });
   return { markdown };
+}
+
+export async function readMemoryShape(): Promise<{ markdown: string }> {
+  return { markdown: await describeMemoryShape() };
 }
 
 export async function lintAgentMemory() {

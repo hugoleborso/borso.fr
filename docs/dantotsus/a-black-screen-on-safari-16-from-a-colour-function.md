@@ -73,3 +73,7 @@ Tried on talos. Before, `vite build` shipped 55 `light-dark()`. After, it ships 
 Similar instances, found with `grep -lE 'light-dark\(' apps/*/site/src/**/*.css`: pragma and talos only. The other apps write no `light-dark()` today. The next app that adds one meets [`../knowledge/tailwind-v4-theme-and-preflight-traps.md`](../knowledge/tailwind-v4-theme-and-preflight-traps.md), which `tokens.css` and `vite.config.ts` trigger and which names the shared floor.
 
 No library was added. Lightning CSS is already installed, because Tailwind depends on it, and the eradication removes pragma's private copy of the floor.
+
+| Way | Run | Result |
+| --- | --- | --- |
+| A function the oldest browser does not have, which no build target rewrites, in [Skull King: the home page shows the crash screen instead of the Play button](./the-sort-the-browser-did-not-have.md) | `pnpm --filter @borso-app/talos exec vite build`, then each screen of its walk in Chromium 109, 43 of 132 break | passes |

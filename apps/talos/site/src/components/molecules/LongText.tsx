@@ -22,7 +22,7 @@ const FRAME_CLASS_NAME = {
 
 const TEXT_ROOM_CLASS_NAME = {
   none: undefined,
-  card: 'mx-5 mt-5 mb-4',
+  card: 'mx-5 mt-5 mb-4 with-offer:short:mt-2 with-offer:short:mb-1',
   sunk: 'mx-4 my-3',
 } as const;
 

@@ -1,13 +1,15 @@
 import type { PhotoContentType } from '@domain/runner-limits.core';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import { api, readApiError } from '../api';
 
 // @FollowsBlueprint query-module
 export const runnerKeys = {
   all: ['runners'] as const,
   roster: (editionSlug: string) => [...runnerKeys.all, 'roster', editionSlug] as const,
+  details: () => [...runnerKeys.all, 'detail'] as const,
   detail: (editionSlug: string, runnerSlug: string) =>
-    [...runnerKeys.all, 'detail', editionSlug, runnerSlug] as const,
+    [...runnerKeys.details(), editionSlug, runnerSlug] as const,
 };
 
 export interface CreateRunnerVariables {

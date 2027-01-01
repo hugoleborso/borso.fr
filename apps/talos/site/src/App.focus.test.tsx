@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent } from '@testing-library/react';
 import { act } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import './i18n/i18n.setup';
 import { App } from './App';
@@ -123,12 +123,21 @@ function typeOwnFocus(tree: MountedTree, title: string): HTMLInputElement {
   return field;
 }
 
+function readOwnFocusRefusal(tree: MountedTree): string | undefined {
+  return tree.container.querySelector<HTMLInputElement>('input[aria-label="Ton propre sujet"]')
+    ?.validationMessage;
+}
+
 async function openFocusTab(mounted: MountedTree): Promise<void> {
   await flushUntil(() => mounted.container.querySelector('[aria-pressed]') !== null);
   fireEvent.click(getButton(mounted, 'Focus'));
 }
 
 describe('the Sunday focus', () => {
+  beforeAll(() => {
+    document.documentElement.lang = 'fr';
+  });
+
   let stub: FetchStub | null = null;
   let tree: MountedTree | null = null;
 
@@ -218,9 +227,9 @@ describe('the Sunday focus', () => {
     expect(mounted.container.textContent).toContain('0/3 choisis');
     expect(mounted.container.textContent).not.toContain('semaine du');
     expect(getValidate(mounted).disabled).toBe(true);
-    expect(getButton(mounted, 'Ajouter').disabled).toBe(true);
-    typeOwnFocus(mounted, '   ');
-    expect(getButton(mounted, 'Ajouter').disabled).toBe(true);
+    addOwnFocus(mounted, '   ');
+    await flushUntil(() => readOwnFocusRefusal(mounted) === 'À remplir');
+    expect(mounted.container.textContent).toContain('0/3 choisis');
     addOwnFocus(mounted, '  Préparer Noël ');
     await flushUntil(() => mounted.container.textContent.includes('Préparer Noël'));
     expect(getCard(mounted, 'Préparer Noël').getAttribute('aria-pressed')).toBe('true');
@@ -250,9 +259,8 @@ describe('the Sunday focus', () => {
       (button) => button.textContent.includes('Relancer Acme'),
     );
     expect(acmeCards).toHaveLength(1);
-    typeOwnFocus(mounted, 'voir mamie');
-    expect(getButton(mounted, 'Ajouter').disabled).toBe(true);
     addOwnFocus(mounted, 'voir mamie');
+    await flushUntil(() => readOwnFocusRefusal(mounted) === 'Déjà dans la liste');
     expect(mounted.container.textContent).toContain('2/3 choisis');
     fireEvent.click(getValidate(mounted));
     await flushUntil(() => window.location.pathname === '/');

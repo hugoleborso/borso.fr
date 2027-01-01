@@ -1,4 +1,5 @@
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
+import { selectSendsOf, useMutation } from '@borso/shared/query-cache/row-mutation';
 import type { InferResponseType } from 'hono/client';
 import { PENDING_PROPOSAL_STATUS } from '@domain/proposal.core';
 import { ApiError, api, readApiError } from '../api.client';
@@ -15,6 +16,9 @@ const PROPOSALS_WRITE_SCOPE = { id: 'proposals-writes' } as const;
 export const proposalKeys = {
   all: ['proposals'] as const,
   list: () => [...proposalKeys.all, 'list'] as const,
+  writes: () => [...proposalKeys.all, 'write'] as const,
+  decision: () => [...proposalKeys.writes(), 'decision'] as const,
+  cancellation: () => [...proposalKeys.writes(), 'cancellation'] as const,
 };
 
 type TodayResponse = InferResponseType<typeof api.api.today.$get, 200>;
@@ -61,6 +65,14 @@ function storeSavedProposal(queryClient: QueryClient, saved: ProposalsResponse[n
   });
 }
 
+interface ProposalRow {
+  readonly slug: string;
+}
+
+export const sendsOfProposals = selectSendsOf<ProposalRow>(proposalKeys.writes());
+
+export const sendsOfDecisions = selectSendsOf<ProposalRow>(proposalKeys.decision());
+
 // @FollowsBlueprint query-optimistic-mutation
 export function useDecideProposal() {
   const queryClient = useQueryClient();
@@ -68,6 +80,7 @@ export function useDecideProposal() {
   const cancelDecision = useCancelProposalDecision();
   return useMutation({
     scope: PROPOSALS_WRITE_SCOPE,
+    mutationKey: proposalKeys.decision(),
     mutationFn: async (variables: { slug: string } & DecisionBody) => {
       const { slug, ...body } = variables;
       const response = await api.api.proposals[':slug'].decision.$post({
@@ -104,6 +117,7 @@ export function useCancelProposalDecision() {
   const toasts = useMutationToasts();
   return useMutation({
     scope: PROPOSALS_WRITE_SCOPE,
+    mutationKey: proposalKeys.cancellation(),
     mutationFn: async (variables: { slug: string }) => {
       const response = await api.api.proposals[':slug'].decision.$delete({
         param: { slug: variables.slug },

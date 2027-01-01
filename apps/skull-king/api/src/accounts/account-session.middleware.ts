@@ -1,5 +1,5 @@
 import type { Context, MiddlewareHandler } from 'hono';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { readSessionAccount } from './accounts.service';
 
 const ACCOUNT_ID_KEY = 'accountId';

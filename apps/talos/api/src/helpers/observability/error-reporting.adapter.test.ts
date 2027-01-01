@@ -158,12 +158,13 @@ describe('selectTracedIntegrations', () => {
     expect(ignoreOutgoingRequests?.('https://api.github.com/repos')).toBe(true);
   });
 
-  it('replaces the default Hono integration with one that reports only an unexpected failure', () => {
+  it('replaces the default Hono integration with one that also reports a refused call of the assistant', () => {
     selectTracedIntegrations([{ name: 'Hono' }]);
 
     const shouldHandleError = sentry.honoIntegration.mock.calls[0]?.[0].shouldHandleError;
     expect(shouldHandleError?.(new Error('boom'))).toBe(true);
-    expect(shouldHandleError?.(new TalosError('invalid-agent-token'))).toBe(false);
+    expect(shouldHandleError?.(new TalosError('memory-refused'))).toBe(true);
+    expect(shouldHandleError?.(new TalosError('todo-not-found'))).toBe(false);
   });
 });
 

@@ -6,7 +6,7 @@ severity: low
 related-pr: '#504'
 fix-commits: [self]
 eradication-level: 1
-eradication-paths: [scripts/hooks/hook-runner.adapter.ts, .claude/skills/after-task-kaizen/SKILL.md, scripts/check-migration-sql-dsql-compat.test.ts]
+eradication-paths: [scripts/hooks/hook-runner.adapter.ts, .claude/skills/after-task-kaizen/SKILL.md, scripts/gates/migration-sql-dsql-compat.gate.test.ts]
 time-to-detect: weeks
 tags: [hooks, self-improvement-loop, agents]
 zone: scripts/hooks

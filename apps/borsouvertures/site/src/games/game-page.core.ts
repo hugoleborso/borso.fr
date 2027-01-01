@@ -171,7 +171,7 @@ export function findBlunderPosition(
   const plies = blunders.map(({ ply }) => ply);
   const target =
     direction === 'previous'
-      ? plies.findLast((ply) => ply < position)
+      ? [...plies].reverse().find((ply) => ply < position)
       : plies.find((ply) => ply > position);
   return target ?? null;
 }

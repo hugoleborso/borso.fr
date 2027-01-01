@@ -5,6 +5,7 @@ import {
   readField,
   type DantotsuDocument,
 } from '../../../../scripts/quality/dantotsu-record.core.js';
+import { computeEradicationLevel } from '../../../../scripts/quality/dantotsu-ways.core.js';
 
 const COLUMNS = ['file', 'date', 'severity', 'level', 'tags', 'title'] as const;
 
@@ -15,7 +16,7 @@ function toRow(document: DantotsuDocument): Row {
     file: `${document.slug}.md`,
     date: readField(document, 'date') ?? '',
     severity: readField(document, 'severity') ?? '',
-    level: readField(document, 'eradication-level') ?? '',
+    level: computeEradicationLevel(document),
     tags: readField(document, 'tags') ?? '',
     title: document.title,
   };
@@ -39,7 +40,8 @@ if (process.argv.includes('--help')) {
     [
       'Lists the dantotsu record, newest first, so a new entry can check the stock: an',
       'earlier entry sharing its tags is a defect whose eradication did not hold. Each row',
-      `carries ${COLUMNS.join(', ')}, read from the front matter the gate checks.`,
+      `carries ${COLUMNS.join(', ')}. The level runs from 0,`,
+      'what let the defect in is gone, to 5, words alone, and is `open` when a way of the class passes.',
       '',
     ].join('\n'),
   );

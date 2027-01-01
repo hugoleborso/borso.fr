@@ -12,7 +12,7 @@ const BAR_CLASS_BY_SHAPE: Readonly<Record<UndoBarShape, string>> = {
 
 const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
   regular: 'font-body leading-tight',
-  long: 'font-display text-[11px] leading-tight',
+  long: 'font-display text-[11px] leading-tight short:leading-none',
 };
 
 const PADDING_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {

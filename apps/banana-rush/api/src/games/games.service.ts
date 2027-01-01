@@ -38,9 +38,9 @@ import {
 import type { GameView, RoundResultView, SeatedPlayer } from './games.types';
 import { insertGameUnlessCodeTaken } from './game-creation.repository';
 import { buildJoinCode } from './join-code.utils';
-import { hashPlayerToken } from './player-token.utils';
+import { hashTokenHex } from '@borso/shared/crypto/token-hash';
 import { resolveWhenEverybodyHasAnswered } from './round-resolution.service';
-import { addWideEventFields, countInWideEvent } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields, countInWideEvent } from '@borso/shared/observability/wide-event';
 
 export const FIRST_ROUND = 1;
 const FIRST_SEAT = 0;
@@ -55,7 +55,7 @@ export async function loadGameOrRefuse(joinCode: string): Promise<GameRow> {
 }
 
 export async function loadPlayerOrRefuse(gameId: string, token: string): Promise<PlayerRow> {
-  const player = await findPlayerByTokenHash(gameId, hashPlayerToken(token));
+  const player = await findPlayerByTokenHash(gameId, hashTokenHex(token));
   if (player === null) throw new GameError('not-a-player');
   addWideEventFields({ 'game.seat_order': player.seatOrder, 'game.is_host': player.isHost });
   return player;
@@ -140,7 +140,7 @@ export async function createGame(input: CreateGameInput, now: Date): Promise<Sea
   const seating = await seatPlayer(
     {
       gameId: game.id,
-      tokenHash: hashPlayerToken(playerToken),
+      tokenHash: hashTokenHex(playerToken),
       nickname: input.nickname,
       avatar: input.avatar,
       stashBananas: STARTING_STASH_BANANAS,
@@ -176,7 +176,7 @@ async function seatJoiningPlayer(
   const seating = await seatPlayer(
     {
       gameId: game.id,
-      tokenHash: hashPlayerToken(playerToken),
+      tokenHash: hashTokenHex(playerToken),
       nickname: input.nickname,
       avatar: input.avatar,
       stashBananas: STARTING_STASH_BANANAS,
@@ -236,7 +236,7 @@ export async function startGame(joinCode: string, token: string, now: Date): Pro
 export async function readGame(joinCode: string, token: string | null): Promise<GameView> {
   const game = await loadGameOrRefuse(joinCode);
   if (token === null) return await describeGame(game, null);
-  const player = await findPlayerByTokenHash(game.id, hashPlayerToken(token));
+  const player = await findPlayerByTokenHash(game.id, hashTokenHex(token));
   return await describeGame(game, player?.id ?? null);
 }
 
@@ -247,7 +247,7 @@ export async function findSocketSubject(
   const game = await findGameByJoinCode(joinCode);
   if (game === null) return null;
   if (token === null) return { gameId: game.id, playerId: null };
-  const player = await findPlayerByTokenHash(game.id, hashPlayerToken(token));
+  const player = await findPlayerByTokenHash(game.id, hashTokenHex(token));
   return { gameId: game.id, playerId: player?.id ?? null };
 }
 
@@ -308,7 +308,7 @@ export async function resolveExpiredRound(
   const refreshed = await loadGameOrRefuse(joinCode);
   await publishGame(refreshed);
   const viewer =
-    token === null ? null : await findPlayerByTokenHash(refreshed.id, hashPlayerToken(token));
+    token === null ? null : await findPlayerByTokenHash(refreshed.id, hashTokenHex(token));
   return await describeGame(refreshed, viewer?.id ?? null);
 }
 

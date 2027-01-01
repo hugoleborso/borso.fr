@@ -1,7 +1,7 @@
 import { BAND_COLLECTION_NAMES, type BandCollectionName } from '@domain/read-group.core';
 import { selectNextSession } from '@domain/session-schedule.core';
 import { CONCERT_KIND } from '@domain/upcoming-concerts.core';
-import type { QUERY_READ_ROOTS } from '../queries/query-read-roots.core';
+import { type QUERY_READ_ROOTS, selectWrittenRootsBehind } from '../queries/query-read-roots.core';
 import type { KeptMutation } from './refused-changes.core';
 
 export interface KeptList<Row> {
@@ -133,13 +133,48 @@ export interface BandRows {
 export interface CacheNews {
   readonly type: string;
   readonly query: { readonly queryKey: readonly unknown[] };
-  readonly action?: { readonly type: string };
+  readonly action?: { readonly type: string; readonly manual?: boolean };
 }
 
 // @FollowsBlueprint core-decision
 export function isBandListRead({ type, query, action }: CacheNews): boolean {
   const isRead = type === 'updated' && action?.type === 'success';
   return isRead && readBandListName(query.queryKey) !== null;
+}
+
+// @FollowsBlueprint core-decision
+export function selectListAnswered({ type, query, action }: CacheNews): BandCollectionName | null {
+  const isAnswer = type === 'updated' && action?.type === 'success' && action.manual !== true;
+  return isAnswer ? readBandListName(query.queryKey) : null;
+}
+
+export interface ListState {
+  readonly status: string;
+  readonly isInvalidated: boolean;
+}
+
+export function isListInSync(state: ListState | undefined): boolean {
+  return state?.status === 'success' && !state.isInvalidated;
+}
+
+export interface ListsAfterChange {
+  readonly written: string | null;
+  readonly upToDate: ReadonlySet<BandCollectionName>;
+  readonly inDoubt: ReadonlySet<BandCollectionName>;
+}
+
+export type ReadAgain = 'band-list' | 'other-read' | 'none';
+
+// @FollowsBlueprint core-decision
+export function judgeReadAgain(
+  queryKey: readonly unknown[],
+  { written, upToDate, inDoubt }: ListsAfterChange,
+): ReadAgain {
+  const name = readBandListName(queryKey);
+  const isWritten = selectWrittenRootsBehind(queryKey[0]).some((root) => root === written);
+  if (name === null) return isWritten ? 'other-read' : 'none';
+  const isBehind = inDoubt.has(name) || (isWritten && !upToDate.has(name));
+  return isBehind ? 'band-list' : 'none';
 }
 
 export type RowPresence = 'held' | 'gone' | 'out-of-view' | 'unknown';

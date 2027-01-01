@@ -19,6 +19,12 @@ it turns `>` into `>=` or removes a branch, and then it runs the tests. A
 mutant that survives is a change to your code that no test noticed, which names
 a specific missing assertion rather than a general worry.
 
+A test that fails has noticed the mutant only if it passes without it. A test
+also fails when it leans on the test before it, or on a file an earlier run left.
+So `stryker-zero-test-guard.js` plays the same tests once more with no mutant on,
+the first time they kill one. When they fail there too, the mutants they kill have
+no verdict and the run is refused.
+
 Requiring the two checks only on pure files keeps the cost bounded, because
 pure files run in milliseconds with no database and no browser.
 
@@ -36,11 +42,11 @@ services, and it runs on every commit.
 
 An application whose component tests are heavy splits that suite in two
 projects, and its `test:core` script runs both. `core` holds the tests of the
-gated files, and `core-ungated` every other test that needs no service. CI
-collects coverage over `core` alone, because collecting it slows a test and a
-gated file reaches its threshold through its own tests. A gated file that only a
-component test covers therefore fails in CI: write the missing case in its
-sibling test.
+gated files, and `core-ungated` every other test that needs no service. CI and
+the push collect coverage over `core` alone, because collecting it slows a test
+and a gated file reaches its threshold through its own tests. A gated file that
+only a component test covers therefore fails on the push: write the missing case
+in its sibling test.
 
 The `back-e2e` project runs the API against a real Postgres started by
 [`scripts/local-postgres.sh`](../../scripts/local-postgres.sh), which needs no
@@ -131,8 +137,10 @@ SDK clients and the network calls to third-party services.
 statement, branch, function, and line coverage. Every `vitest.config.ts` takes
 its coverage block from `coverageGate()` in `scripts/vitest-coverage-gate.ts`,
 whose `GATED_FILE_SUFFIXES` is also the list `borso/test-file-has-sibling-source`
-reads. Pre-push and CI pass `--coverage` to every Vitest run; no package script
-carries it.
+reads. Pre-push and CI pass `--coverage` to every Vitest run that holds a gated
+file; no package script carries it. `test:core --coverage` is right for every
+application, because one that splits its tests calls `scripts/app-core-tests.sh`,
+which gives the flag to `core` alone.
 
 The first two are pure. The third is not, and it is on the list anyway: an
 adapter is the one file in a bounded context that leaves the process
@@ -199,9 +207,17 @@ in the fast suite, reaches full coverage, and survives Stryker with no
 surviving mutant — the same bar as a pure file, for the file that is least pure.
 
 It is reachable because the blueprint makes it so: the fetcher, the clock and
-the cache are options, so the test drives them with a stub and a fake timer
-rather than a socket. An adapter that cannot be tested this way is missing a
-seam, and adding the seam is the fix.
+the cache are options, so the test drives them with a stub and a fake timer. An
+adapter that cannot be tested this way is missing a seam, and adding the seam is
+the fix.
+
+The stub does not close the network. It is an argument of the code under test,
+and Stryker rewrites that code: `options.fetcher ?? fetch` becomes
+`options.fetcher && fetch`, which sends the real request. The process that runs
+the test closes it. Every process of Vitest loads `closed-network.setup.js`
+first, whatever the command and the configuration, because
+`patches/vitest/starts-with-the-network-closed.patch` puts it on the first line of
+the installed package. No configuration asks for it, and none can leave it out.
 
 Two rules follow from having done it:
 
@@ -221,24 +237,21 @@ exactly the kind that is cheap to cover.
 `pnpm run test:mutation` runs Stryker over the same file set, and it fails when
 any mutant survives.
 
-Two places run it. The `mutation` job of `ci.yml` runs
+One place runs it, before the merge. The `mutation` job of `ci.yml` runs
 [`scripts/mutate-changed.sh`](../../scripts/mutate-changed.sh) on every pull
-request, scoped with `--mutate` to the statements the branch changed in its pure
-files, and to a whole file when it is new or when its test lost a line. That is
-seconds to minutes rather than the fifteen to twenty-five minutes an unscoped
-run over one application costs. It ran in the pre-push hook until 2026-10-29,
-where it took 194 s of one 244 s push. A pull request with more pure files than
-one runner grades in ten minutes is split over several runners, which
-`mutation-shards` sizes from the files' weight. [`full-suite.yml`](../../.github/workflows/full-suite.yml)
-then runs it unscoped on `main`, one job per application, with Stryker's
-`--incremental` file restored from the Actions cache.
+request, on the statements the branch changed in its pure files, and on a whole
+file when it is new or when its test lost a line. A pull request with more pure
+files than one runner grades in ten minutes is split over several runners, which
+`mutation-shards` sizes from the files' weight.
 
-A pull request therefore no longer grades the untouched statements of a file it
-edits. A changed constant that only another function reads can leave a survivor
-there, which the unscoped run on `main` reports after the merge.
+A file is graded by its own tests, `<file>.test.ts` and the parts split from it,
+and by no other. A test of another file that happens to run a line is no proof of
+it: that other test can change, and this file is not graded again.
 
-Scoping the pull request gate is only honest because the unscoped run exists somewhere,
-and `main` is where it exists.
+Nothing grades a file after the merge. What a pull request does not see is a
+mutant that comes back in a statement it left alone, through a constant, an
+imported module or a fixture. The next change to that statement shows it. A new
+version of Vitest or Stryker grades one small file for real.
 
 When a mutant survives, the fix is a new assertion, and it is not an exclusion.
 Add a Stryker disable comment only for a mutant that is genuinely equivalent,
@@ -265,6 +278,15 @@ It names a page or an element that scrolls outside the one list, a text or a
 control that is cut, covered or past the side of the screen, a list that shows
 no whole row, a text wider than its box, a field too small for its text, and a screen that did not open.
 
+It then types in every field at the first phone size, nothing, a space, a letter,
+two digits, a usual value and one as long as the field takes, 70,000 characters
+where no `maxLength` stops it. A number, a date and a time get their two extremes.
+It names the button one of them disables while another frees it, unless its
+`aria-describedby` points at a line on the screen.
+It presses each submit with a space in a field, and names the one that sends
+nothing and says nothing. `--typed` runs this part alone. It never presses a
+`type="button"`, because it may delete.
+
 `screen-walk.ts` lists what to open, and `@Blueprint test-screen-walk` is the
 one to copy.
 
@@ -276,8 +298,9 @@ one to copy.
   not the walk.
 - Each screen opens three times. `usual` serves the fixtures. `extreme`
   stretches the fields of `longestTexts` to the limit the application enforces,
-  imported from it, one item in words and the next in one unbroken word. `none`
-  empties every list but those of `keptFull`.
+  imported from it, the first item in one unbroken word, because a sheet opens on
+  the first, and the next in words. `none` empties every list but those of
+  `keptFull`.
 - A screen is measured once it no longer loads. The command knows a loading
   screen by `aria-busy` and by each text of the French locale whose key is named
   `loading`, so name the key that way. `isLoading` marks a screen walked for its
@@ -287,8 +310,24 @@ one to copy.
   the page. Import the text from the French locale, or select by role when one
   selector covers them all. `isFailed` marks a screen walked for one, and
   every screen whose own answers fail a read with a 5xx.
+- `isLive` marks a screen that shows what an exchange with the API brings while
+  nobody touches it, whatever its form: a socket, an event stream, a held read or
+  a repeated one. On a screen without the mark, the command refuses any
+  connection, and any request to the API the page sends again in two of four
+  waits of its clock, of 4 minutes, 4 minutes, 1 hour and 1 hour. A read repeated
+  less than once an hour is not seen. The command refuses a marked screen that
+  keeps no exchange, and a walk that marks every screen. A screen marked
+  `isFailed` may ask again.
+- `isOpenedByMember` opens a public page in the browser of someone signed in, on
+  the answers of `member`. The page opens after `opensFirst`, an address of the
+  application whose own code keeps the session. The command refuses the screen
+  when the query cache of the page does not read him signed in. A page the design
+  leaves unmeasured is still opened for it, with `conditions: []`.
 - `banner` holds the `steps` that raise every banner and what it `shows`. The
   command fails when it shows on no screen. The walk then measures again offline.
+- Nothing to write for the offer of a new version. On the `usual` data of each
+  measured screen, the walk raises it last, over the banner, and measures again. The
+  command fails when a site that calls `offerReload` shows it on no screen.
 - `has3dDecorOnly` opens the site without 3D, which a machine without a graphics
   card draws on its processor. Set it only where no control or text depends on it.
 - `leftOut` names a declared route nobody opens, with its reason. A route
@@ -312,15 +351,17 @@ is still measured.
   application a pull request changes, and fails on any defect.
 - `gate:vitest-coverage` fails when a gated file falls below the per-file
   thresholds of `coverageGate()` in `scripts/vitest-coverage-gate.ts`, which
-  every `vitest.config.ts` imports. `scripts/check-app-registration.sh` refuses
+  every `vitest.config.ts` imports. `scripts/gates/app-registration.gate.ts` refuses
   an app config that writes its own block.
-- `gate:stryker` fails when a mutant survives. It is scoped with `--mutate` to
-  the changed pure files by the `mutation` job of `ci.yml`, and unscoped in `full-suite.yml`
-  on `main`. Both cover every workspace that has pure modules, which since
-  2026-08-15 means the four applications, the repository's own `scripts/`, and
-  `infra/cdk`. The last two carried the coverage gate and no mutation
-  configuration at all, and scored 77.40 and 80.84 the first time one was
-  pointed at them.
+- `gate:stryker` fails when a mutant survives, or when its tests fail without it.
+  The `mutation` job of `ci.yml` runs it on what the pull request changed, in every
+  workspace that has pure modules.
+- `scripts/gates/checks-run-before-the-merge.gate.ts` refuses a workflow whose job
+  tests or mutates the code, unless each push of a pull request runs it.
+- `scripts/closed-network.test.ts` starts Vitest each way it can be started, in a
+  folder that closes nothing itself, and fails when a call to another machine is
+  not refused. It also fails when a workspace installs a Vitest the patch did not
+  reach, such as a new version whose first lines changed.
 - `oxlint:borso/no-hidden-role-query` fails on a `*ByRole` query passed
   `hidden: true` in a front-end file.
 - `oxlint:borso/site-test-lists-sources-as-modules` fails on a front-end test

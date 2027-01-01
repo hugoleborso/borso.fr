@@ -4,6 +4,7 @@
 
 import webPush from 'web-push';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { buildWideEventRun, findOpenWideEvent } from '../observability/wide-event.adapter';
 import {
   deliverWebPush,
   generateVapidKeyPair,
@@ -91,6 +92,20 @@ describe('deliverWebPush', () => {
     await deliverWebPush(TARGET, '{}', { vapidKeys: VAPID_KEYS, subject: SUBJECT, sender: named });
     expect(named).toHaveBeenCalledOnce();
     expect(chosen).not.toHaveBeenCalled();
+  });
+
+  it('notes the push as a write outside the database in the event of the request', async () => {
+    vi.spyOn(process.stdout, 'write').mockReturnValue(true);
+    const runInWideEvent = buildWideEventRun({ serviceName: 'an-api', recordOnSpan: vi.fn() });
+    const outsideWrites = await runInWideEvent({}, async () => {
+      await deliverWebPush(TARGET, '{}', {
+        vapidKeys: VAPID_KEYS,
+        subject: SUBJECT,
+        sender: succeeding(),
+      });
+      return findOpenWideEvent()?.outsideWrites;
+    });
+    expect(outsideWrites).toEqual(['web_push']);
   });
 
   it('sends through the web-push library by default', async () => {

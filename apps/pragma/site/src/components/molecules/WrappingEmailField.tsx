@@ -1,5 +1,6 @@
 /** @Feature bars */
 
+import { BAR_CONTACT_EMAIL_MAX_LENGTH } from '@domain/bar-profile.core';
 import type { JSX, KeyboardEvent } from 'react';
 import { readEmailRefusal } from '../../lib/email-validity.adapter';
 import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
@@ -38,6 +39,7 @@ export function WrappingEmailField({
         autoComplete="off"
         autoCapitalize="none"
         spellCheck={false}
+        maxLength={BAR_CONTACT_EMAIL_MAX_LENGTH}
         value={value}
         onChange={(event) => {
           const address = event.target.value.replace(WHITESPACE, '');

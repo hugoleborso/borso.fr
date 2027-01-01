@@ -9,7 +9,7 @@ import { buildTodoId } from './todo-id.core';
 
 const MAXIMUM_TODO_TEXT_LENGTH = 500;
 const TODO_LINE_PATTERN = /^- \[(?<checkbox>[ xX])\] (?<rest>.*)$/;
-const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+export const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const SINGLE_LINE_WITHOUT_SEPARATOR = /^[^|\n\r]*$/;
 const LINE_BREAK = '\n';
 const DUE_DATE_KEY = normalizeAttributeKey('échéance');

@@ -1,3 +1,4 @@
+import { useIsSending } from '@borso/shared/query-cache/row-mutation';
 import { useTranslation } from 'react-i18next';
 import {
   formatElevationMetres,
@@ -44,6 +45,7 @@ export function StartedEditionCard({ edition, locale, onFailureChange }: Started
   const transition = useTransitionEditionStatus((error) => {
     onFailureChange(selectEditionWriteError(error));
   });
+  const isUpdating = useIsSending(transition.sends, { slug: edition.slug });
   const nextStatus: EditionStatusTransition = selectNextTransition(edition);
 
   function applyTransition(): void {
@@ -84,13 +86,9 @@ export function StartedEditionCard({ edition, locale, onFailureChange }: Started
           })}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="primary" onClick={applyTransition} disabled={transition.isPending}>
+          <Button variant="primary" onClick={applyTransition} disabled={isUpdating}>
             {t(
-              selectLabel(
-                transition.isPending,
-                'admin.setup.updating',
-                ACTION_KEY_BY_TRANSITION[nextStatus],
-              ),
+              selectLabel(isUpdating, 'admin.setup.updating', ACTION_KEY_BY_TRANSITION[nextStatus]),
             )}
           </Button>
         </div>

@@ -1,14 +1,13 @@
 /** @Feature takes */
 
 import { useRef, useState } from 'react';
-import { recordTakeBreadcrumb } from '../../observability/error-reporting.adapter';
+import { tellTakeIncident } from '../../lib/told-failures.setup';
 import { readBrowserRecorderEnvironment, startRecording } from '../../lib/recorder.adapter';
 import type { ActiveRecording, RecordingOutcome } from '../../lib/recorder.core';
 import { roundDurationSeconds } from '../../lib/take-queue.core';
 import { queueTake } from '../../lib/take-queue.setup';
 import {
   decidePhaseAfterQueueing,
-  type RecordingEnd,
   type RecordingSheetPhase,
   type RecordingSheetView,
   selectPhaseAfterStart,
@@ -33,6 +32,11 @@ export interface RecordingSheetController {
   readonly closeUpload: () => void;
 }
 
+interface SongRecording {
+  readonly recorded: RecordingSubject;
+  readonly active: ActiveRecording;
+}
+
 const CLOSED: RecordingSheetPhase = { kind: 'closed' };
 const SAVING: RecordingSheetPhase = { kind: 'saving' };
 const STARTING: RecordingSheetPhase = { kind: 'starting' };
@@ -42,14 +46,10 @@ export function useRecordingSheet(): RecordingSheetController {
   const [phase, setPhase] = useState<RecordingSheetPhase>(CLOSED);
   const [subject, setSubject] = useState<RecordingSubject | null>(null);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
-  const recording = useRef<ActiveRecording | null>(null);
+  const recording = useRef<SongRecording | null>(null);
   const view = selectRecordingSheetView(phase);
 
-  const keep = async (
-    recorded: RecordingSubject,
-    end: RecordingEnd,
-    outcome: RecordingOutcome,
-  ): Promise<void> => {
+  const keep = async (recorded: RecordingSubject, outcome: RecordingOutcome): Promise<void> => {
     const queueing = await queueTake(
       {
         songId: recorded.songId,
@@ -64,7 +64,7 @@ export function useRecordingSheet(): RecordingSheetController {
     );
     setPhase(
       decidePhaseAfterQueueing({
-        end,
+        end: outcome.kind,
         result: queueing,
         songTitle: recorded.songTitle,
         contentType: outcome.contentType,
@@ -78,21 +78,21 @@ export function useRecordingSheet(): RecordingSheetController {
     setPhase(STARTING);
     const keepInterrupted = (outcome: RecordingOutcome): void => {
       recording.current = null;
-      recordTakeBreadcrumb('RecordingInterrupted');
+      tellTakeIncident('RecordingInterrupted');
       setPhase(SAVING);
-      void keep(recorded, 'interrupted', outcome);
+      void keep(recorded, outcome);
     };
     const answer = await startRecording(readBrowserRecorderEnvironment(), keepInterrupted);
-    recording.current = 'recording' in answer ? answer.recording : null;
+    recording.current = 'recording' in answer ? { recorded, active: answer.recording } : null;
     setPhase(selectPhaseAfterStart(answer));
   };
 
   const stop = async (): Promise<void> => {
-    const active = recording.current;
-    if (active === null || subject === null) return;
+    const current = recording.current;
+    if (current === null) return;
     recording.current = null;
     setPhase(SAVING);
-    await keep(subject, 'stopped', await active.stop());
+    await keep(current.recorded, await current.active.stop());
   };
 
   return {

@@ -3,7 +3,7 @@ import { readContentFile } from '../content/content.service';
 import { formatParisDate } from '../helpers/calendar/paris-clock.utils';
 import { type BirthdaysDigest, parseBirthdays } from './birthdays.core';
 import { attachPageTitlesToOne } from '../memory/memory-pwa.service';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 const BIRTHDAYS_PATH = 'etat/anniversaires.json';
 

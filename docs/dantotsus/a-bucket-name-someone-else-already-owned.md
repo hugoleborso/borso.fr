@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#128'
 fix-commits: [bdca2bf859]
 eradication-level: 2
-eradication-paths: [infra/cdk/src/internal/naming.utils.ts, scripts/check-app-registration.sh]
+eradication-paths: [infra/cdk/src/internal/naming.utils.ts, scripts/gates/app-registration.gate.ts]
 time-to-detect: hours
 tags: [cdk, s3, talos]
 zone: infra/cdk/src/constructs/static-site.ts
@@ -86,11 +86,11 @@ A name that contains the account id cannot be held by another account.
 +}
 ```
 
-The option is opt-in, so `scripts/check-app-registration.sh`, run in pre-commit and CI, fails an app whose `bin/` or `cdk/` builds a `StaticSite` or `PreviewableApp` without `bucketNameSuffix: 'account'`. The five apps that already own their short name are listed by slug, because renaming their bucket would replace it. `apps/skull-king/cdk/lib/stack.ts`, added after the check, passes the option (measured with `grep -rn bucketNameSuffix apps`).
+The option is opt-in, so `scripts/gates/app-registration.gate.ts`, run in pre-commit and CI, fails an app whose `bin/` or `cdk/` builds a `StaticSite` or `PreviewableApp` without `bucketNameSuffix: 'account'`. The five apps that already own their short name are listed by slug, because renaming their bucket would replace it. `apps/skull-king/cdk/lib/stack.ts`, added after the check, passes the option (measured with `grep -rn bucketNameSuffix apps`).
 
 The level is 2, not 1. The default still produces a global name, and the check holds it with a slug list kept by hand.
 
-**Proposed:** make the account suffix the default. Give `BucketNameSuffix` in `infra/cdk/src/internal/naming.utils.ts` a `'none'` value, and have the five legacy stacks pass it explicitly. Then delete the slug list and the grep in `scripts/check-app-registration.sh`. A new app could no longer get a global name by leaving out an option.
+**Proposed:** make the account suffix the default. Give `BucketNameSuffix` in `infra/cdk/src/internal/naming.utils.ts` a `'none'` value, and have the five legacy stacks pass it explicitly. Then delete the slug list and the grep in `scripts/gates/app-registration.gate.ts`. A new app could no longer get a global name by leaving out an option.
 
 **Proof it can fail:** inferred, not replayed this session. An app outside the slug list that builds a `StaticSite` without the option makes the check print `deploys a prod bucket named <slug>-prod` and exit non-zero.
 

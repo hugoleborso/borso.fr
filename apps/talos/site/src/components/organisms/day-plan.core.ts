@@ -21,8 +21,8 @@ export function selectNextMeetingThatMatters<Meeting extends MeetingOfTheDay>(
   now: number,
 ): Meeting | null {
   return (
-    meetings
-      .toSorted(compareStarts)
+    [...meetings]
+      .sort(compareStarts)
       .find((meeting) => meeting.matters && Date.parse(meeting.startsAt) > now) ?? null
   );
 }

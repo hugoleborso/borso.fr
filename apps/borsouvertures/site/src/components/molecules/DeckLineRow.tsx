@@ -48,7 +48,7 @@ export function DeckLineRow({ line, side, boardStyle, isLearned, onOpen }: DeckL
         boardStyleId={boardStyle}
         orientation={side}
       />
-      <span className="flex-auto min-w-0 text-balance">
+      <span className="flex-auto min-w-0 wrap-anywhere text-balance">
         {formatLineName(line.name, i18n.language)}
       </span>
       <LearnedMark />

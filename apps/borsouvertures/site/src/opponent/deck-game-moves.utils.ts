@@ -26,7 +26,7 @@ export function listMovesUci(moves: readonly DeckGameMove[]): string[] {
 }
 
 export function findLastReaderMoveIndex(moves: readonly DeckGameMove[]): number {
-  return moves.findLastIndex(({ opponentMove }) => opponentMove === null);
+  return moves.map(({ opponentMove }) => opponentMove === null).lastIndexOf(true);
 }
 
 export function hasStockfishPlayed(moves: readonly DeckGameMove[]): boolean {
@@ -35,8 +35,10 @@ export function hasStockfishPlayed(moves: readonly DeckGameMove[]): boolean {
 
 export function describeMoves(moves: readonly DeckGameMove[]): MoveDescription {
   return {
-    lastOpponentMove: moves.findLast((move) => move.opponentMove !== null)?.opponentMove ?? null,
-    missedBookMove: moves.findLast((move) => move.missedBookMove !== null)?.missedBookMove ?? null,
+    lastOpponentMove:
+      [...moves].reverse().find((move) => move.opponentMove !== null)?.opponentMove ?? null,
+    missedBookMove:
+      [...moves].reverse().find((move) => move.missedBookMove !== null)?.missedBookMove ?? null,
     lastMoveSquares: selectLastMoveSquares(listMovesUci(moves)),
     isTakeBackPossible: findLastReaderMoveIndex(moves) !== -1,
   };

@@ -169,17 +169,16 @@ export function buildLiveFeed(inputs: LiveFeedInputs): readonly LiveFeedEntry[] 
     ...listDeducedOutEntries(inputs, names),
     ...listLoopStartEntries(inputs),
   ]
-    .toSorted(compareNewestFirst)
+    .sort(compareNewestFirst)
     .slice(0, LIVE_FEED_LIMIT);
 }
 
 export type LiveFeedFilter = 'all' | 'followed';
 
 const FEED_FILTERS_WITH_FOLLOW: readonly LiveFeedFilter[] = ['all', 'followed'];
-const FEED_FILTERS_WITHOUT_FOLLOW: readonly LiveFeedFilter[] = ['all'];
 
 export function listLiveFeedFilters(canFollow: boolean): readonly LiveFeedFilter[] {
-  return canFollow ? FEED_FILTERS_WITH_FOLLOW : FEED_FILTERS_WITHOUT_FOLLOW;
+  return canFollow ? FEED_FILTERS_WITH_FOLLOW : [];
 }
 
 // @FollowsBlueprint core-view-intent

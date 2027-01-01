@@ -1,3 +1,4 @@
+import { MAXIMUM_EMAIL_LENGTH } from '@domain/account.types';
 import { clsx } from 'clsx';
 import type { LucideIcon } from 'lucide-react';
 import { type ReactNode, useId } from 'react';
@@ -10,6 +11,8 @@ interface AccountFieldProps {
   readonly autoComplete: string;
   readonly defaultValue?: string;
   readonly minLength?: number;
+  readonly pattern?: string;
+  readonly patternReason?: string;
   readonly hint?: string;
   readonly trailing?: ReactNode;
 }
@@ -23,6 +26,8 @@ export function AccountField({
   autoComplete,
   defaultValue,
   minLength,
+  pattern,
+  patternReason,
   hint,
   trailing,
 }: AccountFieldProps) {
@@ -37,7 +42,7 @@ export function AccountField({
       </label>
       <span
         className={clsx(
-          'field-well focus-within:outline-sea flex h-[50px] items-center gap-2 pl-4 focus-within:outline-2',
+          'field-well focus-within:outline-sea flex h-[50px] with-offer:short:h-11 items-center gap-2 pl-4 focus-within:outline-2',
           trailing === undefined ? 'pr-4' : 'pr-0.5',
         )}
       >
@@ -50,6 +55,9 @@ export function AccountField({
           autoComplete={autoComplete}
           defaultValue={defaultValue}
           minLength={minLength}
+          maxLength={type === 'email' ? MAXIMUM_EMAIL_LENGTH : undefined}
+          pattern={pattern}
+          title={patternReason}
           required
           aria-describedby={hasHint ? hintId : undefined}
         />

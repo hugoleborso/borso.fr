@@ -216,7 +216,7 @@ Consent assertion in talos stays its own. Better Auth's passkey plugin reads `re
 | Q passwords | Custom verify, app-native hash | pragma `password-hash.utils.ts` (argon2id, moved from `credentials.service.ts:26-66` and `auth.service.ts:8-28`), last-loop-lepin `password-hash.utils.ts` (scrypt, unchanged) passed as `passwordHashing` | back-e2e "signs in with a password hashed before the switch" in pragma and last-loop-lepin |
 | Q apps | Four apps | slices below | `grep -rln "better-auth\|account-handling" apps/borsouvertures apps/banana-rush` prints nothing |
 | Q one PR | One pull request | five slices, one branch | (process) |
-| Q DSQL gate | `@aws/dsql-lint` primary, local checker trimmed | `scripts/check-migration-sql-dsql-lint.ts` (runs the binary with `--format json`, drops `index_async` and `index_using`, fails on the rest; the CLI has no rule switch, measured with `dsql-lint --help` and the binary's strings); `scripts/check-migration-sql-dsql-compat.sh` keeps `jsonb`, `DROP COLUMN`, `ALTER COLUMN ... SET/DROP NOT NULL`, `ALTER COLUMN ... SET/DROP DEFAULT`, adds partial `CREATE INDEX ... WHERE`, inline `REFERENCES` and two DDL statements in one breakpoint chunk, drops `ADD COLUMN NOT NULL/DEFAULT`, `ALTER COLUMN TYPE`, `ADD CONSTRAINT` (the AWS linter flags those); `.husky/pre-commit` and `.github/workflows/ci.yml` run both | the corpus suite below passes; every existing migration passes both |
+| Q DSQL gate | `@aws/dsql-lint` primary, local checker trimmed | `scripts/check-migration-sql-dsql-lint.ts` (runs the binary with `--format json`, drops `index_async` and `index_using`, fails on the rest; the CLI has no rule switch, measured with `dsql-lint --help` and the binary's strings); `scripts/gates/migration-sql-dsql-compat.gate.ts` keeps `jsonb`, `DROP COLUMN`, `ALTER COLUMN ... SET/DROP NOT NULL`, `ALTER COLUMN ... SET/DROP DEFAULT`, adds partial `CREATE INDEX ... WHERE`, inline `REFERENCES` and two DDL statements in one breakpoint chunk, drops `ADD COLUMN NOT NULL/DEFAULT`, `ALTER COLUMN TYPE`, `ADD CONSTRAINT` (the AWS linter flags those); `.husky/pre-commit` and `.github/workflows/ci.yml` run both | the corpus suite below passes; every existing migration passes both |
 | Q sign-out at switch | Everyone signs in once | old cookie names kept; Better Auth reads an old cookie as no session | back-e2e "an old session cookie reads as signed out" per app |
 | Q pragma username | Username plugin, email field on `login` | pragma `account-handling.adapter.ts`, `buildUsernamePlugin({ isValidUsername: usernameSchema.safeParse(...).success })` | back-e2e "signs in with a username holding a dash" (the plugin's default validator refuses `-`, pragma's pattern allows it) |
 | Q skull-king no email | Email field on `username` column | skull-king `auth_user`; `buildLoginIdentifier(name, id)` | back-e2e registration writes `username = <name>-<id>` |
@@ -259,7 +259,7 @@ Five slices with disjoint files. The shared slice lands first in the branch; the
 | `packages/shared/package.json`, `tsconfig.json`, `vitest.config.ts`, `stryker.config.js` | change |
 | `pnpm-workspace.yaml` catalog (`better-auth`, `@better-auth/passkey`, `@better-auth/oauth-provider` at `1.7.31`, `@aws/dsql-lint` at `0.2.22`), root `package.json` devDependency `@aws/dsql-lint`, `pnpm-lock.yaml` | change, lockfile committed once by the main session |
 | `scripts/check-migration-sql-dsql-lint.ts` + `.test.ts` | add |
-| `scripts/check-migration-sql-dsql-compat.sh` + `.test.ts` | change |
+| `scripts/gates/migration-sql-dsql-compat.gate.ts` + `.test.ts` | change |
 | `scripts/dsql-migration-corpus/*.sql` (the 18 prototype files plus `alter-column-type`, `add-unique`, `text-array`, `add-jsonb`, `set-not-null`, `drop-default`) | add |
 | `.husky/pre-commit`, `.github/workflows/ci.yml` | change |
 | `infra/cdk/src/internal/migration-runner/clone-from-schema.utils.ts` + test | change (credential table list) |
@@ -370,7 +370,7 @@ Agent tokens (`api/src/agent/`) and notify tokens (`api/src/notify/`) are not to
 | Recovery, password change, deletion, takeover, organiser, guests, consent | the existing tests named in the table above, rewired to Better Auth sessions | per app |
 | Error codes keep messages | one test per mapped code in each `account-handling-error.core.test.ts` | per app |
 | Shared units at 100% | `account-handling.core`, `oauth-path-alias.utils`, `token-hash.utils`, `login-identifier.utils`, `account-handling-error.utils`, `copied-credential.utils` | `packages/shared` |
-| Lint corpus | one case per corpus file, asserting which of the two checkers flags it (table under *Pre-flight gates*) | `scripts/check-migration-sql-dsql-compat.test.ts`, `scripts/check-migration-sql-dsql-lint.test.ts` |
+| Lint corpus | one case per corpus file, asserting which of the two checkers flags it (table under *Pre-flight gates*) | `scripts/gates/migration-sql-dsql-compat.gate.test.ts`, `scripts/check-migration-sql-dsql-lint.test.ts` |
 
 ## Risk register
 
@@ -423,8 +423,8 @@ Run, in order, before push:
 2. `pnpm --filter @borso-app/pragma build`, same for `skull-king`, `talos`, `last-loop-lepin`.
 3. `pnpm --filter @borso-app/pragma test:e2e`, same for the three others.
 4. `pnpm --filter @borso/infra test`, and each app's `cdk/test` synth suite.
-5. `pnpm exec tsx scripts/check-migration-sql-dsql-lint.ts` and `scripts/check-migration-sql-dsql-compat.sh` with no arguments, over every migration.
-6. `pnpm exec vitest run scripts/check-migration-sql-dsql-compat.test.ts scripts/check-migration-sql-dsql-lint.test.ts`.
+5. `pnpm exec tsx scripts/check-migration-sql-dsql-lint.ts` and `scripts/gates/migration-sql-dsql-compat.gate.ts` with no arguments, over every migration.
+6. `pnpm exec vitest run scripts/gates/migration-sql-dsql-compat.gate.test.ts scripts/check-migration-sql-dsql-lint.test.ts`.
 7. `grep -L "ON CONFLICT DO NOTHING" apps/*/api/src/database/migrations/00{06,09,16,38}_copy_*.sql` prints nothing.
 8. `/visual-validation docs/features/meta/shared-account-handling/spec/spec.md`, signing in on each app's dev server with the seeded member.
 9. `/technical-validation docs/features/meta/shared-account-handling/spec/spec.md`.

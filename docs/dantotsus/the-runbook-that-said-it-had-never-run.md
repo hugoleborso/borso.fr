@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#593'
 fix-commits: [self]
 eradication-level: 2
-eradication-paths: [scripts/check-docs-state-no-moment.sh, scripts/check-docs-state-no-moment.test.ts, .husky/pre-commit, .github/workflows/ci.yml]
+eradication-paths: [scripts/gates/docs-state-no-moment.gate.ts, scripts/gates/docs-state-no-moment.gate.test.ts, .husky/pre-commit, .github/workflows/ci.yml]
 time-to-detect: 6 days
 tags: [documentation, knowledge, agents, adr]
 zone: docs/knowledge/dynamic-workflow-feature-pipeline.md
@@ -34,7 +34,7 @@ recurs: none (a-knowledge-entry-did-not-stop-the-second-hit is an entry nobody r
 
 *Thought a date keeps a statement of the moment honest, actually the reader takes the sentence and leaves the date, and no event that ends the moment knows the line exists.*
 
-`scripts/check-negative-claims-are-dated.sh` taught the belief: "the date is what
+`scripts/gates/negative-claims-are-dated.gate.ts` taught the belief: "the date is what
 lets the next reader decide whether to believe it". That holds for a tool's
 behaviour, which a reader can test again. It does not hold for what has happened
 so far in this repository, which `git log` or a folder of runs answers better.

@@ -1,6 +1,6 @@
 import { describe, expect, it, type Mock, vi } from 'vitest';
 import { type FeedFetcher, MAX_REDIRECTS, readCalendarFeed } from './calendar-feed.adapter';
-import { runInWideEvent } from '../helpers/observability/wide-event.adapter';
+import { runInWideEvent } from '../helpers/observability/wide-event.setup';
 
 const FEED_ADDRESS = 'https://calendar.example.com/private/feed.ics';
 const ICS_BODY = 'BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n';

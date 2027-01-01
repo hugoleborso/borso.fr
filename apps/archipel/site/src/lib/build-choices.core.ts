@@ -128,3 +128,18 @@ export function projectBuildTiles(view: SeatView): BuildTileState[] {
     left: readLeft(view, own, choice),
   }));
 }
+
+export interface BuildRowState extends BuildTileState {
+  readonly isPlannable: boolean;
+  readonly isPressable: boolean;
+}
+
+export function projectBuildRows(
+  view: SeatView,
+  canPlan: (choice: BuildChoice) => boolean,
+): BuildRowState[] {
+  return projectBuildTiles(view).map((tile) => {
+    const isPlannable = canPlan(tile.choice);
+    return { ...tile, isPlannable, isPressable: tile.isAvailable || isPlannable };
+  });
+}

@@ -13,6 +13,7 @@ import { changeBand, changeBandRow, readBand } from '../band/band.setup';
 import type { Identified } from './repeated-creation.core';
 import {
   buildOptimisticSong,
+  canAskSongPreview,
   describeSongUpdate,
   mergeSongUpdate,
   type SongSeen,
@@ -93,7 +94,6 @@ export function useSongPreview(id: string, isEnabled: boolean) {
       .where(({ song }) => and(eq(song.id, id), eq(song.$hasPendingWrites, false)))
       .findOne(),
   );
-  const isOnServer = sent !== undefined;
   return useQuery({
     queryKey: songKeys.preview(id),
     queryFn: async () => {
@@ -101,7 +101,7 @@ export function useSongPreview(id: string, isEnabled: boolean) {
       if (!response.ok) throw new ApiError(response.status, `preview ${response.status}`, null);
       return response.json();
     },
-    enabled: isEnabled && isOnServer && isOnline,
+    enabled: canAskSongPreview({ isEnabled, isOnServer: sent !== undefined, isOnline }),
     staleTime: PREVIEW_STALE_MINUTES * MILLISECONDS_PER_MINUTE,
     gcTime: PREVIEW_GC_MINUTES * MILLISECONDS_PER_MINUTE,
   });
@@ -110,10 +110,12 @@ export function useSongPreview(id: string, isEnabled: boolean) {
 // @FollowsBlueprint query-band-change
 export function useCreateSong() {
   const { songs } = readBand().collections;
-  return useBandChange((variables: Identified<SongCreateVariables>) =>
-    changeBand('createSong', () => {
-      songs.insert(buildOptimisticSong(variables.id, new Date().toISOString(), variables));
-    }),
+  return useBandChange(
+    (variables: Identified<SongCreateVariables>) =>
+      changeBand('createSong', () => {
+        songs.insert(buildOptimisticSong(variables.id, new Date().toISOString(), variables));
+      }),
+    { content: ['title'] },
   );
 }
 

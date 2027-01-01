@@ -25,13 +25,10 @@ const GAME_ANALYSIS_STORE: EventStoreDefinition<GameAnalysis> = {
 };
 
 // @FollowsBlueprint adapter-storage-keyed-by-record
-export async function listStoredAnalyses(factory: IDBFactory | undefined): Promise<GameAnalysis[]> {
-  return await listStoredEvents(factory, GAME_ANALYSIS_STORE);
+export async function listStoredAnalyses(): Promise<GameAnalysis[]> {
+  return await listStoredEvents(GAME_ANALYSIS_STORE);
 }
 
-export async function putStoredAnalyses(
-  factory: IDBFactory | undefined,
-  analyses: readonly GameAnalysis[],
-): Promise<void> {
-  await putStoredEvents(factory, GAME_ANALYSIS_STORE, analyses);
+export async function putStoredAnalyses(analyses: readonly GameAnalysis[]): Promise<void> {
+  await putStoredEvents(GAME_ANALYSIS_STORE, analyses);
 }

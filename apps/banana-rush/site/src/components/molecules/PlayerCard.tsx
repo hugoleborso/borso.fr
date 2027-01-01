@@ -9,8 +9,7 @@ export interface PlayerCardProps {
   readonly stashBananas: number;
   readonly isHost: boolean;
   readonly isYou: boolean;
-  readonly hasBid: boolean;
-  readonly showBidState: boolean;
+  readonly isAsleep: boolean;
 }
 
 /**
@@ -25,19 +24,18 @@ export function PlayerCard({
   stashBananas,
   isHost,
   isYou,
-  hasBid,
-  showBidState,
+  isAsleep,
 }: PlayerCardProps) {
   const { t } = useTranslation();
 
   return (
     <li
       className={clsx(
-        'flex min-w-0 items-center gap-1.5 rounded-chunk border-[3px] border-ink px-2 py-1.5 shadow-chunk-sm short:py-0.5',
+        'flex min-w-0 items-center gap-1.5 rounded-chunk border-[3px] border-ink px-2 py-1.5 shadow-chunk-sm short:py-0.5 with-offer:short:py-0',
         isYou ? 'bg-peel-soft' : 'bg-cream',
       )}
     >
-      <MonkeyFace avatar={avatar} asleep={showBidState && !hasBid} className="h-8 w-8 shrink-0" />
+      <MonkeyFace avatar={avatar} asleep={isAsleep} className="h-8 w-8 shrink-0" />
       <span className="min-w-0 flex-1 truncate text-sm font-extrabold">
         {isHost ? (
           <span className="text-ink-faint">

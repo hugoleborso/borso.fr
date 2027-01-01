@@ -10,7 +10,6 @@ eradication-paths: [infra/cdk/src/internal/migration-runner/apply-migrations.ts,
 time-to-detect: hours
 tags: [dsql, cdk, deploy, preview, migrations, pragma]
 zone: infra/cdk/src/internal/migration-runner/index.ts
-weak-point: gate-measures-nothing
 recurs: none (an-index-build-nobody-waited-for never waited on a build; here the runner waited, but after a later statement had already met the build)
 ---
 

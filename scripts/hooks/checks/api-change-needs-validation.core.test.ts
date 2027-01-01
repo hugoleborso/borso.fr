@@ -158,6 +158,22 @@ describe('apiChangeNeedsValidation', () => {
     expect(world.calls[0]).toEqual(['git', 'fetch', '-q', 'origin', 'main', 'topic']);
   });
 
+  it('reads the records of the checkout the command moves to', () => {
+    const world = buildWorld([]);
+    const checkout: HookWorld = {
+      ...world,
+      run: (command, args) =>
+        args.includes('--show-toplevel')
+          ? { status: 0, stdout: '/worktree\n', stderr: '' }
+          : world.run(command, args),
+    };
+
+    apiChangeNeedsValidation.run(buildBashInput('cd /worktree && gh pr create --fill'), checkout);
+
+    expect(world.calls.map((call) => call.slice(0, 3))).toContainEqual(['git', '-C', '/worktree']);
+    expect(world.calls.every((call) => call[1] === '-C')).toBe(true);
+  });
+
   it('compares HEAD without fetching when gh pr create names no head', () => {
     const world = buildWorld([]);
 

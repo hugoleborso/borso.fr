@@ -1,0 +1,4 @@
+2027-01-01	no-discarding-reset	refuse	4
+2027-01-01	no-swallowed-push	refuse	1
+2027-01-01	session-start	context	1
+2027-01-01	worktree-dependencies	context	2

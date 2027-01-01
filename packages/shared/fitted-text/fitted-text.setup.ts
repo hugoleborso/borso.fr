@@ -6,6 +6,7 @@ import {
   isHidden,
   isInlineDisplay,
   isLargeText,
+  isLeftToShrink,
   isMoved,
   isTilted,
   joinSpans,
@@ -103,9 +104,11 @@ export function keepLargeTextInItsBox(): void {
   const isOwnSize = (element: Element): boolean =>
     element instanceof HTMLElement &&
     ['', written.get(element)?.fontSize].includes(element.style.fontSize);
-  const isSizedByThePage = (element: Element): boolean =>
-    element.closest('[style*=font]') !== null &&
-    listHolders(element).some((holder) => holder.matches('[style*=font]') && !isOwnSize(holder));
+  const isSizedByThePage = (element: Element): boolean => {
+    if (element.closest('[style*=font]') === null) return false;
+    const styled = listHolders(element).filter((holder) => holder.matches('[style*=font]'));
+    return styled.some((holder) => !isOwnSize(holder));
+  };
 
   function writeSize(element: HTMLElement, fontSize: string, lineHeight: string): void {
     const { style } = element;
@@ -140,7 +143,7 @@ export function keepLargeTextInItsBox(): void {
         const { fontSize, lineHeight } = getComputedStyle(element);
         return { element, share, isCut, fontSize, lineHeight };
       })
-      .filter(({ share, isCut }) => share < 1 && !isCut);
+      .filter(isLeftToShrink);
     for (const { element, share, fontSize, lineHeight } of tight) {
       const fitted = shrink(fontSize, written.get(element)?.share ?? 1, share);
       const lineBefore = written.get(element)?.lineBefore ?? element.style.lineHeight;
@@ -165,7 +168,8 @@ export function keepLargeTextInItsBox(): void {
 
   function fit(texts: readonly HTMLElement[]): void {
     const gone = [...boxesOf.keys()].filter((element) => !element.isConnected);
-    const own = texts.filter((element) => boxesOf.has(element) && !isSizedByThePage(element));
+    const kept = texts.filter((element) => boxesOf.has(element));
+    const own = kept.filter((element) => !isSizedByThePage(element));
     for (const element of [...gone, ...texts]) giveBack(element);
     for (const element of gone) boxesOf.delete(element);
     Array.from({ length: PASSES }).reduce<readonly HTMLElement[]>(shrinkOnce, own);

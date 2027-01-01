@@ -4,7 +4,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render as renderAlone, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
-import { reportSetlistBatchAddFailed } from '../../observability/error-reporting.adapter';
+import { hearToldFailures } from '../../lib/told-failures.test-utils';
 import { recordProductEvent } from '../../observability/product-event.adapter';
 import * as band from '../../lib/band/band.setup';
 import { RefusedChangeError } from '../../lib/band/change-runner.setup';
@@ -16,9 +16,15 @@ const batch = vi.hoisted(() => ({
   mutateAsync: vi.fn<(variables: unknown) => Promise<unknown>>(() => Promise.resolve()),
 }));
 
-vi.mock('../../lib/queries/setlist-entries.queries', () => ({
-  useAddSetlistEntries: () => ({ mutateAsync: batch.mutateAsync, isPending: false }),
-}));
+vi.mock('../../lib/queries/setlist-entries.queries', async () => {
+  const { selectSendsOf } = await import('@borso/shared/query-cache/row-mutation');
+  return {
+    useAddSetlistEntries: () => ({
+      mutateAsync: batch.mutateAsync,
+      sends: selectSendsOf(['no-send']),
+    }),
+  };
+});
 
 const songSearch = vi.hoisted(() => ({
   useSongSearch: vi.fn<(title: string) => { data: undefined; error: null }>(() => ({
@@ -32,7 +38,7 @@ const songCreation = vi.hoisted(() => ({
 }));
 
 vi.mock('../../lib/queries/songs.queries', () => ({
-  useCreateSong: () => ({ mutateAsync: songCreation.mutateAsync, isPending: false }),
+  useCreateSong: () => ({ mutateAsync: songCreation.mutateAsync }),
   useSongSearch: songSearch.useSongSearch,
 }));
 
@@ -65,14 +71,11 @@ vi.mock('../../lib/queries/sessions.queries', () => ({
   useSessionsList: () => ({ data: undefined }),
 }));
 
-vi.mock('../../observability/error-reporting.adapter', () => ({
-  reportSetlistBatchAddFailed: vi.fn(),
-}));
-
 vi.mock('../../observability/product-event.adapter', () => ({
   recordProductEvent: vi.fn(),
 }));
 
+const toldFailures = hearToldFailures();
 const SEARCH_PAUSE_MS = 400;
 
 function buildProps(overrides: Partial<SetlistSongPickerProps> = {}): SetlistSongPickerProps {
@@ -214,7 +217,7 @@ describe('the Add songs sheet', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add 1 song' }));
     await act(() => vi.advanceTimersByTimeAsync(0));
     expect(onClose).not.toHaveBeenCalled();
-    expect(reportSetlistBatchAddFailed).toHaveBeenCalledWith(props.setlistId);
+    expect(toldFailures.songsNotAdded).toHaveBeenCalledWith(props.setlistId);
     expect(checkbox('Jolene').getAttribute('aria-checked')).toBe('true');
   });
 

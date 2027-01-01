@@ -30,6 +30,10 @@ export function isMomentToggleOnByDefault(isPaused: boolean, currentSeconds: num
   return isPaused && currentSeconds > 0;
 }
 
+export function isTakePlayable(isOnline: boolean, isPaused: boolean): boolean {
+  return isOnline || !isPaused;
+}
+
 export function isMomentToggleOn(
   memberChoice: boolean | null,
   isPaused: boolean,

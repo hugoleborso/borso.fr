@@ -6,7 +6,7 @@ severity: high
 related-pr: '#40'
 fix-commits: [0bf0ad517b, self]
 eradication-level: 1
-eradication-paths: [scripts/vitest-coverage-gate.ts, scripts/check-app-registration.sh]
+eradication-paths: [scripts/vitest-coverage-gate.ts, scripts/gates/app-registration.gate.ts]
 time-to-detect: months
 tags: [vitest, coverage, gates, ci, testing, purity]
 zone: .github/workflows/ci.yml
@@ -92,7 +92,7 @@ never throws.
 
 ## Eradication
 
-**Now, level 1.** Every `vitest.config.ts` sets `coverage: coverageGate(...)` from `scripts/vitest-coverage-gate.ts`, which owns the provider, the reporter, the per-run `reportsDirectory`, the per-file thresholds and the include glob built from `GATED_FILE_SUFFIXES`. `lint-rules/impurity.js` builds `TESTED_FILE_PATTERN` from the same `GATED_FILE_SUFFIXES`, so the sibling-test rule and the coverage gate cannot name different suffixes. Section 2 of `scripts/check-coupled-lists.sh` is deleted. `scripts/check-app-registration.sh` refuses an app whose `vitest.config.ts` writes its own coverage block.
+**Now, level 1.** Every `vitest.config.ts` sets `coverage: coverageGate(...)` from `scripts/vitest-coverage-gate.ts`, which owns the provider, the reporter, the per-run `reportsDirectory`, the per-file thresholds and the include glob built from `GATED_FILE_SUFFIXES`. `lint-rules/impurity.js` builds `TESTED_FILE_PATTERN` from the same `GATED_FILE_SUFFIXES`, so the sibling-test rule and the coverage gate cannot name different suffixes. Section 2 of `scripts/gates/coupled-lists.gate.ts` is deleted. `scripts/gates/app-registration.gate.ts` refuses an app whose `vitest.config.ts` writes its own coverage block.
 
 The rung recorded below is what held before; it is gone.
 
@@ -128,7 +128,7 @@ check.
 
 **Proposed:** export the pure-file coverage block once, from a shared module
 beside `infra/cdk`, and make each app's `vitest.config.ts` spread it.
-`scripts/check-app-registration.sh`, which already refuses an app missing its
+`scripts/gates/app-registration.gate.ts`, which already refuses an app missing its
 path filter, would refuse an app config that does not import it. The hand
 copies go away, and a missing or weakened gate fails the first commit of a new
 app.

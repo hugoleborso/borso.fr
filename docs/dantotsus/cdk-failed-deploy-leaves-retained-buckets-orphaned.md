@@ -74,7 +74,7 @@ The operator checked the orphan was empty (`aws s3 ls`, `aws s3api list-object-v
 
 `StaticSiteProps` has no removal-policy prop, so no app can express `RETAIN` on its site bucket. A failed first deploy now deletes the bucket on rollback. Inside the construct, `infra/cdk/test/unit/eradication-checks.test.ts` refuses `RemovalPolicy.RETAIN` in `static-site.ts`, and `infra/cdk/test/unit/static-site.test.ts` asserts `DeletionPolicy: 'Delete'` and a `Custom::S3AutoDeleteObjects` resource.
 
-The pinned name remains. It caused a second defect, `a-bucket-name-someone-else-already-owned.md`, where the literal name was already taken in the global S3 namespace. That fix added the `bucketNameSuffix: 'account'` option and a check in `scripts/check-app-registration.sh`.
+The pinned name remains. It caused a second defect, `a-bucket-name-someone-else-already-owned.md`, where the literal name was already taken in the global S3 namespace. That fix added the `bucketNameSuffix: 'account'` option and a check in `scripts/gates/app-registration.gate.ts`.
 
 **Proposed:** subtract the name. Drop `bucketName` from the prod `Bucket` in `static-site.ts` and let CloudFormation generate it. A retry could then never collide with an orphan, and no name could be taken by another account. The `RETAIN` regex guard, the `bucketNameSuffix` option, `accountScopedBucketName` and the registration check would all go. Each existing prod bucket would be replaced once at the next deploy (inferred from how CloudFormation handles a name change), which is safe because the bucket holds only rebuildable output.
 

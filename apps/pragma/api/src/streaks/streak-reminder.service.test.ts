@@ -15,7 +15,7 @@ import {
 import { pushSubscriptionTable } from '../notifications/notifications.schema';
 import { presenceTable } from './streaks.schema';
 import { STREAK_REMINDER_JOB } from '@domain/scheduled-job.core';
-import { runInWideEvent } from '../helpers/observability/wide-event.adapter';
+import { runInWideEvent } from '../helpers/observability/wide-event.setup';
 import { handler } from '../main';
 import { runStreakReminder } from './streak-reminder.service';
 

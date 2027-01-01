@@ -191,6 +191,7 @@ describe('listOpeningCards', () => {
 
   it('names the closest parent the book knows', () => {
     const cards = buildCards([
+      ['Alpha', 'e4 e5'],
       ['Alpha: One', 'e4 e5 Nf3 Nc6 Bc4'],
       ['Alpha: One, Deep, Deeper', 'e4 e5 Nf3 Nc6 Bc4 h6'],
       ['Alpha: One, Odd', 'e4 e5 Nf3 Nc6 Bc4 a6'],

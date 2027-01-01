@@ -124,3 +124,21 @@ export function selectSubmitIconName(
 ): SubmitIconName {
   return canSubmit || isChosenKindFull ? 'arrow-right' : 'lock';
 }
+
+export interface ProfileFormFacts {
+  readonly values: RunnerProfileFormValues;
+  readonly requiresLicenceOrPps: boolean;
+  readonly isWaiverMissing: boolean;
+  readonly isSubmitting: boolean;
+}
+
+export interface ProfileFormView {
+  readonly gaps: FormGaps;
+  readonly canSubmit: boolean;
+}
+
+// @FollowsBlueprint core-view-projection
+export function describeProfileForm(facts: ProfileFormFacts): ProfileFormView {
+  const gaps = deriveProfileFormGaps(facts.values, facts.requiresLicenceOrPps);
+  return { gaps, canSubmit: hasNoGap(gaps) && !facts.isWaiverMissing && !facts.isSubmitting };
+}

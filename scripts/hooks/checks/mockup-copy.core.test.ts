@@ -25,6 +25,14 @@ function artifactCall(toolInput: unknown, cwd: unknown = '/work'): HookInput {
   );
 }
 
+function publishedPage(content: unknown): HookInput {
+  return artifactCall({ title: 'Jouer', content });
+}
+
+function editedPage(edits: unknown, path?: string): HookInput {
+  return artifactCall({ path, edits });
+}
+
 function contextOf(input: HookInput, world: HookWorld): string | null {
   const verdict = mockupCopy.run(input, world);
   return verdict.kind === 'context' ? verdict.text : null;
@@ -73,6 +81,9 @@ describe('readPublishedSources', () => {
     expect(readPublishedSources(artifactCall({ file_path: 3 }))).toBeNull();
     expect(readPublishedSources(artifactCall({ root: 3 }))).toBeNull();
     expect(readPublishedSources(artifactCall({ files: ['a.dc.html'] }))).toBeNull();
+    expect(
+      readPublishedSources(artifactCall({ files: [{ as: 'a', path: 'a' }, null] })),
+    ).toBeNull();
     expect(readPublishedSources(artifactCall({ files: null }))).toBeNull();
     expect(readPublishedSources(artifactCall({ files: { 'a.dc.html': { to: 'x' } } }))).toBeNull();
     expect(readPublishedSources(artifactCall({ files: { 'a.dc.html': 4 } }))).toBeNull();
@@ -86,7 +97,9 @@ describe('readPublishedSources', () => {
 describe('mockupCopy', () => {
   it('fires on the Artifact tool only', () => {
     expect(mockupCopy.tools?.test('Artifact')).toBe(true);
+    expect(mockupCopy.tools?.test('mcp__claude-artifacts__publish_files')).toBe(true);
     expect(mockupCopy.tools?.test('Artifacts')).toBe(false);
+    expect(mockupCopy.actions).toEqual(['publish a page']);
   });
 
   it('names a wordy mockup page, resolved from the working directory', () => {
@@ -109,6 +122,17 @@ describe('mockupCopy', () => {
     );
 
     expect(text).toContain('  /work/out/src/a.dc.html: 30 words\n  /abs/b.dc.html: 30 words\n');
+  });
+
+  it('reads the files of an artifact publish by the name each is served under', () => {
+    const world = fakeWorld({ '/abs/a.dc.html': WORDY });
+    const screen = { as: 'screens/a.dc.html', path: '/abs/a.dc.html' };
+    const page = { ...screen, as: 'index.html' };
+
+    expect(contextOf(artifactCall({ files: [screen] }), world)).toContain(
+      '  /abs/a.dc.html: 30 words',
+    );
+    expect(mockupCopy.run(artifactCall({ files: [page] }), world)).toBe(PASS);
   });
 
   it('takes an absolute root as it is', () => {
@@ -146,6 +170,47 @@ describe('mockupCopy', () => {
     expect(mockupCopy.run(artifactCall({ files: { 'a.html': 'a.dc.html' } }), world)).toBe(PASS);
     expect(mockupCopy.run(artifactCall({ file_path: 7, files: 'a.dc.html' }), world)).toBe(PASS);
     expect(mockupCopy.run({ hook_event_name: 'PreToolUse' }, world)).toBe(PASS);
+  });
+
+  it('reads the page a publish carries in the call, known by its mockup markup', () => {
+    const world = fakeWorld({});
+
+    expect(contextOf(publishedPage(`<x-dc>${WORDY}</x-dc>`), world)).toContain(
+      '  index.html: 30 words\n',
+    );
+    expect(mockupCopy.run(publishedPage(`<x-dc>${SPARSE}</x-dc>`), world)).toBe(PASS);
+    expect(mockupCopy.run(publishedPage(WORDY), world)).toBe(PASS);
+    expect(mockupCopy.run(publishedPage([`<x-dc>${WORDY}`]), world)).toBe(PASS);
+  });
+
+  it('adds up the text the edits of a mockup screen send', () => {
+    const world = fakeWorld({});
+    const half = { old_text: WORDY, new_text: `<p>${'word '.repeat(13)}</p>` };
+
+    expect(contextOf(editedPage([half, half], 'project/Main.dc.html'), world)).toContain(
+      '  project/Main.dc.html: 26 words\n',
+    );
+    expect(mockupCopy.run(editedPage([half, null], 'project/Main.dc.html'), world)).toBe(PASS);
+    expect(mockupCopy.run(editedPage([half, half], 'notes.html'), world)).toBe(PASS);
+    expect(mockupCopy.run(editedPage([half, half]), world)).toBe(PASS);
+  });
+
+  it('keeps the words of two edits apart', () => {
+    const edits = [{ new_text: 'word '.repeat(25).trim() }, { new_text: 'end' }];
+
+    expect(contextOf(artifactCall({ path: 'a.dc.html', edits }), fakeWorld({}))).toContain(
+      '  a.dc.html: 26 words\n',
+    );
+  });
+
+  it('lets a screen of exactly the limit through', () => {
+    const content = `<x-dc>${'word '.repeat(25)}`;
+
+    expect(mockupCopy.run(artifactCall({ content }), fakeWorld({}))).toBe(PASS);
+  });
+
+  it('has nothing to read in a copy of a type, which sends no page', () => {
+    expect(mockupCopy.run(artifactCall({ slug: 'a', title: 'b' }), fakeWorld({}))).toBe(PASS);
   });
 
   it('stays silent on any action but a publish', () => {

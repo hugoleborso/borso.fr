@@ -1,17 +1,17 @@
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { randomUUID } from 'node:crypto';
 import {
   assertCompetitionIsOpen,
   assertCompetitionIsRunning,
 } from '../helpers/competition/competition-gate.core';
 import { CompetitionRefusalError } from '../helpers/errors/competition-refusal.types';
-import { recordProductEvent } from '../helpers/observability/product-event.adapter';
+import { recordProductEvent } from '@borso/shared/observability/product-event';
 import { getMember } from '../members/members.service';
 import { assertPhotoCanBeUsed, mintPhotoReadAddress } from '../photos/photos.service';
 import type { TaskReading } from '../tasks/task-view.core';
 import { pickTaskId } from '../tasks/task-tool.core';
 import { getTask, listTasks, lockExistingTask } from '../tasks/tasks.service';
-import { getReadableProofKey, type SuccessViewer } from './proof-access.core';
+import { getReadableProofKey, selectStoredProof, type SuccessViewer } from './proof-access.core';
 import { assertLimitIsNotReached } from './success-limit.core';
 import { confirmDeclaration, projectFeedForTool, projectSuccessForTool } from './success-tool.core';
 import { projectSuccesses, type StoredSuccess, type SuccessView } from './success-view.core';
@@ -28,7 +28,7 @@ import type { SuccessDeclaration, SuccessListToolInput } from './successes.schem
 
 export { defineTool } from '../mcp/mcp.service';
 export { readRequestNow } from '../helpers/clock/request-clock.environment';
-export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
+export { refuseInvalidInput } from '../helpers/errors/invalid-input.setup';
 
 async function getSuccessRow(successId: string): Promise<StoredSuccess> {
   addWideEventFields({ 'success.id': successId });
@@ -89,8 +89,7 @@ export async function declareSuccess(
       taskId,
       memberId,
       declaredAt: now,
-      proofKey: proofKey ?? null,
-      isProofAdminsOnly: hasProof && declaration.isProofAdminsOnly,
+      ...selectStoredProof(declaration),
     });
   });
   recordProductEvent({ event: 'success_declared', hasProof });

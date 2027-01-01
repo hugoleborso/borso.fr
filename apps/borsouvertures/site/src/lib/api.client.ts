@@ -1,5 +1,7 @@
 import type { AppRouter } from '@api/app';
-import { hc } from 'hono/client';
+import { createApiClient } from '@borso/shared/http/api-client';
+import { offerReload } from '@borso/shared/http/reload-offer';
+import i18next from 'i18next';
 import { selectApiBase } from './api-base.core';
 
 const API_BASE = selectApiBase(import.meta.env.VITE_API_BASE);
@@ -9,7 +11,11 @@ function fetchFromBrowser(input: RequestInfo | URL, init?: RequestInit): Promise
 }
 
 export function buildApiClient(fetchFunction: typeof fetch = fetchFromBrowser) {
-  return hc<AppRouter>(API_BASE, { init: { credentials: 'include' }, fetch: fetchFunction });
+  return createApiClient<AppRouter>(API_BASE, {
+    init: { credentials: 'include' },
+    fetch: fetchFunction,
+    tellNewVersion: offerReload(() => i18next.t('common.action.new-version')),
+  });
 }
 
 export type ApiClient = ReturnType<typeof buildApiClient>;

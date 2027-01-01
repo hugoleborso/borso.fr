@@ -85,8 +85,8 @@ it prints the six applications that actually deployed.
 Commit `458e886c4` (PR #411) deleted the shell hooks and `check-hook-decisions.sh`.
 What holds today:
 
-- `scripts/hooks/checks/merge-deploys-prod.core.ts` names both shapes:
-  `tools: /^(mcp__github__merge_pull_request|Bash)$/u`.
+- `scripts/hooks/checks/merge-deploys-prod.core.ts` declares the pull request
+  actions, and `scripts/hooks/agent-actions.core.ts` holds both shapes of each.
 - `listToolsNoMatcherReaches` in `scripts/hooks/settings-hooks.core.ts`, run by
   `scripts/hooks/check-settings.ts` in pre-commit and CI, refuses a tool a
   check reads that no matcher of its event lets through:
@@ -113,3 +113,7 @@ runs would then be one computation and could not disagree.
 **Similar instances:** `grep -n "tools:" scripts/hooks/checks/*.core.ts` lists
 every check's tool shapes. `gh-pr-create` and `github-pr-body` split the pull
 request's two shapes across two checks.
+
+| Way | Run | Result |
+| --- | --- | --- |
+| A name typed in the check and in the matcher, that no session offers, in [Kaizen: 24 of December's 168 dantotsus remove what let the defect in, and 64 add a check, instead of the reverse](./the-case-stopped-showing-and-its-cause-stayed.md) | `node scripts/hooks/check-settings.ts`, on commit `10dda2431` | passes |

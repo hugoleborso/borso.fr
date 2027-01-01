@@ -1,6 +1,7 @@
 {
   "common": {
     "action": {
+      "new-version": "Load the new version",
       "back": "Back",
       "close": "Close",
       "load-more": "Load more",

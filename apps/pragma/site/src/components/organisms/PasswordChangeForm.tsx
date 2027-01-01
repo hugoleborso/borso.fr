@@ -1,7 +1,7 @@
 /** @Feature auth */
 
 import { PASSWORD_MIN_LENGTH } from '@domain/input-limits.core';
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import type { JSX, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../atoms/Button';
@@ -68,14 +68,14 @@ export function PasswordChangeForm(props: PasswordChangeFormProps): JSX.Element 
           />
         )}
       </form.Field>
-      <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting]}>
-        {([canSubmit, isSubmitting]) => (
+      <form.Subscribe selector={(state) => state.isSubmitting}>
+        {(isSubmitting) => (
           <Button
             icon="check"
             type="submit"
             needsNetwork
             variant="secondary"
-            disabled={!canSubmit || isSubmitting}
+            disabled={isSubmitting}
           >
             {t('account.changePassword')}
           </Button>

@@ -4,7 +4,11 @@ import {
   anonymousUserColumns,
   authUserBaseColumns,
 } from '@borso/shared/account-handling/account-handling-schema';
-import { MAXIMUM_PASSWORD_LENGTH, MINIMUM_PASSWORD_LENGTH } from '@domain/account.types';
+import {
+  MAXIMUM_EMAIL_LENGTH,
+  MAXIMUM_PASSWORD_LENGTH,
+  MINIMUM_PASSWORD_LENGTH,
+} from '@domain/account.types';
 import { MAXIMUM_NICKNAME_LENGTH, PLAYER_COLOURS } from '@domain/game-settings.types';
 
 // @FollowsBlueprint schema-dsql-constraints
@@ -23,7 +27,7 @@ export const accountAttemptTable = pgTable('account_attempt', {
 });
 
 const nicknameSchema = z.string().trim().min(1).max(MAXIMUM_NICKNAME_LENGTH);
-const emailSchema = z.string().trim().toLowerCase().pipe(z.email());
+const emailSchema = z.string().trim().toLowerCase().max(MAXIMUM_EMAIL_LENGTH).pipe(z.email());
 const passwordSchema = z.string().min(MINIMUM_PASSWORD_LENGTH).max(MAXIMUM_PASSWORD_LENGTH);
 const tokenSchema = z.string().min(1);
 

@@ -3,6 +3,7 @@ import {
   classifyTokenAnswer,
   describeAuthorizationServer,
   describeProtectedResource,
+  hasServerFailed,
   judgeClientRegistration,
   nameGrantType,
   readErrorPageRefusal,
@@ -202,5 +203,13 @@ describe('assistant grant summary', () => {
     const row = { id: 'consent-1', clientId: 'client-1', clientName: null, lastUsedAt: null };
 
     expect(summarizeAssistantGrant({ ...row, createdAt: null }, NOW).createdAt).toBe(NOW);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('hasServerFailed', () => {
+  it('tells a server that broke from one that refused', () => {
+    expect(hasServerFailed(499)).toBe(false);
+    expect(hasServerFailed(500)).toBe(true);
   });
 });

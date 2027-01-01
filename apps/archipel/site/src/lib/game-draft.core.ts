@@ -11,6 +11,7 @@ import {
   type SeatCount,
 } from '@domain/game-settings.types';
 import { requireAt } from '@domain/board/board-graph.core';
+import { isSeatCount } from '@domain/seat-count.core';
 import type { TableSeat } from '@domain/views/live-message.types';
 
 export type SeatDraft =
@@ -63,11 +64,8 @@ function clamp(value: number, minimum: number, maximum: number): number {
   return Math.min(maximum, Math.max(minimum, value));
 }
 
-// eslint-disable-next-line no-magic-numbers -- the values of the domain SeatCount union, which the type checks one by one
-const SEAT_COUNTS: readonly SeatCount[] = [2, 3, 4, 5, 6];
-
 function toSeatCount(count: number): SeatCount {
-  return SEAT_COUNTS.find((candidate) => candidate === count) ?? DEFAULT_SEAT_COUNT;
+  return isSeatCount(count) ? count : DEFAULT_SEAT_COUNT;
 }
 
 function defaultPointTarget(expansions: readonly Expansion[]): number {
@@ -213,10 +211,6 @@ export function composeCreateBody(draft: GameDraft, nickname: string): CreateGam
     settings: draft.settings,
     bots: listBotSeats(draft.guestSeats),
   };
-}
-
-export function canOpenLobby(nickname: string): boolean {
-  return nickname.trim().length > 0;
 }
 
 export const SOLO_BOT_LEVEL: BotLevel = 'casual';

@@ -36,7 +36,7 @@ import type {
   setlistReorderSchema,
 } from './setlists.schema';
 import { notifySetlistChangedById } from './setlists.service';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 type EntryCreateInput = z.infer<typeof setlistEntryCreateSchema>;
 type EntryBatchCreateInput = z.infer<typeof setlistEntryBatchCreateSchema>;

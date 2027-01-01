@@ -1,5 +1,6 @@
 /** @Feature concert-registrations */
 
+import { useIsSending } from '@borso/shared/query-cache/row-mutation';
 import { type AnimationEvent, type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -12,16 +13,15 @@ import { readStoredRegistration } from '../../lib/registration-token.adapter';
 import {
   buildSignUpPayload,
   EMPTY_SIGN_UP,
-  isSignUpSheetShown,
+  selectSignUpStatus,
   type SignUpFormValues,
-  selectErrorKeyAt,
-  selectSignUpScreen,
 } from '../../routes/concerts/concert-sign-up.core';
 import { formatTicketDate } from '../../routes/concerts/concert-ticket.core';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
 import { useIsOnline } from '../../lib/online-status.hook';
 import { CalendarChoiceMenu } from './CalendarChoiceMenu';
+import { describeSignUpCard } from './concert-sign-up-card.core';
 import { ConcertSignUpSheet } from './ConcertSignUpSheet';
 import { ConcertTicket } from './ConcertTicket';
 import { OpeningScreen } from './OpeningScreen';
@@ -45,6 +45,8 @@ export function ConcertSignUpCard({ concert }: ConcertSignUpCardProps): JSX.Elem
   const { t, i18n } = useTranslation();
   const isOnline = useIsOnline();
   const signUp = useRegisterForConcert();
+  const isLeaving = useIsSending(signUp.sends, { sessionId: concert.sessionId });
+  const [sent, setSent] = useState<RegisterVariables | null>(null);
   const [storedRegistration] = useState(() => readStoredRegistration(concert.sessionId));
   const rememberedCheck = useRememberedRegistrationCheck(concert.sessionId, storedRegistration);
   const [hasSignedUpHere, setHasSignedUpHere] = useState(false);
@@ -53,15 +55,21 @@ export function ConcertSignUpCard({ concert }: ConcertSignUpCardProps): JSX.Elem
   const [hasOpened, setHasOpened] = useState(false);
   const [hasLeft, setHasLeft] = useState(false);
   const [isFollowUpOpen, setIsFollowUpOpen] = useState(false);
-  const screen = selectSignUpScreen({
-    status: signUp.status,
+  const view = describeSignUpCard({
+    status: selectSignUpStatus({
+      isLeaving,
+      error: signUp.error,
+      data: signUp.data,
+    }),
     error: signUp.error,
     hasOpened,
     hasLeft,
+    storedRegistration,
+    isStoredStanding: rememberedCheck.data?.isStanding,
+    hasSignedUpHere,
+    isSignUpRequested,
+    isFollowUpOpen,
   });
-  const isRemembered = storedRegistration !== null && rememberedCheck.data?.isStanding !== false;
-  const isRegistered = isRemembered || hasSignedUpHere;
-  const isSheetShown = isSignUpSheetShown(isSignUpRequested, screen);
   const sheetTitle = t('concerts.signUpSheetTitle', {
     venue: concert.venue ?? t('concerts.venueUnknown'),
     date: formatTicketDate(concert.date, i18n.language).shortDate,
@@ -70,6 +78,7 @@ export function ConcertSignUpCard({ concert }: ConcertSignUpCardProps): JSX.Elem
   const send = (variables: RegisterVariables): void => {
     setHasOpened(false);
     setHasLeft(false);
+    setSent(variables);
     signUp.mutate(variables, {
       onSuccess: () => {
         setHasSignedUpHere(true);
@@ -96,12 +105,12 @@ export function ConcertSignUpCard({ concert }: ConcertSignUpCardProps): JSX.Elem
   };
 
   const retry = (): void => {
-    if (signUp.variables !== undefined) send(signUp.variables);
+    if (sent !== null) send(sent);
   };
 
   const calendarMenu = <CalendarChoiceMenu concert={concert} />;
 
-  const actions = isRegistered ? (
+  const actions = view.isRegistered ? (
     <>
       <p className={REGISTERED_CLASS} role="status">
         <Icon name="check" size="md" />
@@ -137,21 +146,21 @@ export function ConcertSignUpCard({ concert }: ConcertSignUpCardProps): JSX.Elem
   return (
     <>
       <ConcertTicket concert={concert} actions={actions} />
-      {isSheetShown ? (
+      {view.isSheetShown ? (
         <ConcertSignUpSheet
           sessionId={concert.sessionId}
           title={sheetTitle}
           initialValues={draft}
-          emailErrorKey={selectErrorKeyAt(screen.error, 'email')}
-          formErrorKey={selectErrorKeyAt(screen.error, 'form')}
+          emailErrorKey={view.emailErrorKey}
+          formErrorKey={view.formErrorKey}
           error={signUp.error}
           onSubmit={submit}
           onClose={closeSignUp}
         />
       ) : null}
-      {screen.overlay === null ? null : (
+      {view.overlay === null ? null : (
         <OpeningScreen
-          phase={screen.overlay}
+          phase={view.overlay}
           error={signUp.error}
           connectionNote={selectConnectionNote(isOnline)}
           onRetry={retry}
@@ -161,10 +170,10 @@ export function ConcertSignUpCard({ concert }: ConcertSignUpCardProps): JSX.Elem
           }
         />
       )}
-      {isFollowUpOpen && screen.isAnswerShown && signUp.data !== undefined ? (
+      {view.isFollowUpShown && signUp.data !== undefined && sent !== null ? (
         <RegistrationFollowUpSheet
           registration={signUp.data}
-          firstName={signUp.variables.firstName}
+          firstName={sent.firstName}
           onDone={() => setIsFollowUpOpen(false)}
         />
       ) : null}

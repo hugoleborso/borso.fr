@@ -53,6 +53,17 @@ export function composeUnfinishedResponse(
   };
 }
 
+export function composeResponseAfterChunk(
+  results: readonly OperationResult[],
+  chunks: readonly OperationChunk[],
+  chunkIndex: number,
+): ChangeResponse {
+  const committed = chunks.map((_chunk, index) => index <= chunkIndex);
+  return chunkIndex === chunks.length - 1
+    ? composeChangeResponse(results, chunks, committed, null)
+    : composeUnfinishedResponse(results, chunks, committed);
+}
+
 export function isBatchRunning(response: ChangeResponse, startedAt: Date, now: Date): boolean {
   const isUnfinished = response.error === INTERRUPTED_BATCH;
   return isUnfinished && now.getTime() - startedAt.getTime() < LONGEST_RUN_MILLISECONDS;

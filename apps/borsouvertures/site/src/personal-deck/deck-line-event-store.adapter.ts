@@ -24,15 +24,10 @@ const DECK_LINE_EVENT_STORE: EventStoreDefinition<DeckLineEvent> = {
 };
 
 // @FollowsBlueprint adapter-storage-keyed-by-record
-export async function listStoredDeckLineEvents(
-  factory: IDBFactory | undefined,
-): Promise<DeckLineEvent[]> {
-  return await listStoredEvents(factory, DECK_LINE_EVENT_STORE);
+export async function listStoredDeckLineEvents(): Promise<DeckLineEvent[]> {
+  return await listStoredEvents(DECK_LINE_EVENT_STORE);
 }
 
-export async function putStoredDeckLineEvents(
-  factory: IDBFactory | undefined,
-  events: readonly DeckLineEvent[],
-): Promise<void> {
-  await putStoredEvents(factory, DECK_LINE_EVENT_STORE, events);
+export async function putStoredDeckLineEvents(events: readonly DeckLineEvent[]): Promise<void> {
+  await putStoredEvents(DECK_LINE_EVENT_STORE, events);
 }

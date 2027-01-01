@@ -1,4 +1,11 @@
-import { judgeAgainstTarget, type Indicator, type Target } from './quality-dashboard.core';
+import {
+  findTarget,
+  judgeAgainstTarget,
+  type Indicator,
+  type SourceResult,
+  type Target,
+} from './quality-dashboard.core';
+import type { SentryIssueStatuses } from './sentry-issue-numbers.core';
 import type { PlacedDot } from './weak-points-page.core';
 import {
   countCurrentWeek,
@@ -29,6 +36,11 @@ export interface BucketRow {
   readonly app: string;
   readonly bucket: string;
   readonly value: number | null;
+}
+
+export interface OpenIssueRow {
+  readonly issue: string;
+  readonly url: string;
 }
 
 export interface WeakPointRow {
@@ -65,6 +77,7 @@ const NO_CEILING = 'no ceiling in docs/quality/targets.md, so neither ok nor ko'
 const SEPARATOR = ' · ';
 const WEAK_POINT_CEILING = 0;
 const NO_STAGE = 'none';
+const SENTRY_ISSUES = 'https://borsofr.sentry.io/issues';
 
 export function judge(indicator: Indicator, targets: readonly Target[]): Verdict {
   const verdict = judgeAgainstTarget(indicator, targets);
@@ -79,10 +92,7 @@ export function judgeCount(count: number | null, ceiling: number): Verdict {
 }
 
 export function findCeiling(indicator: Indicator, targets: readonly Target[]): number | null {
-  const target = targets.find(
-    (candidate) => candidate.indicatorId === indicator.id && candidate.app === indicator.app,
-  );
-  return target === undefined ? null : target.ceiling;
+  return findTarget(indicator, targets)?.ceiling ?? null;
 }
 
 function describeMissingValue(indicator: Indicator): string | null {
@@ -140,6 +150,13 @@ export function buildBucketRows(
       value: point.value,
     })),
   );
+}
+
+export function buildOpenIssueRows(
+  reading: SourceResult<SentryIssueStatuses>,
+): readonly OpenIssueRow[] {
+  if (reading.kind === 'unavailable') return [];
+  return reading.value.open.map((issue) => ({ issue, url: `${SENTRY_ISSUES}/${issue}` }));
 }
 
 export function buildWeakPointRows(

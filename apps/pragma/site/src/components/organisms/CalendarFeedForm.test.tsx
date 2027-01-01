@@ -23,7 +23,6 @@ function renderForm(options: RenderOptions = {}): void {
       feeds={options.feeds ?? []}
       message={null}
       refusal={null}
-      isRemoving={false}
       onSave={options.onSave ?? (async () => await Promise.resolve('saved' as const))}
       onRemove={options.onRemove ?? (() => undefined)}
     />,

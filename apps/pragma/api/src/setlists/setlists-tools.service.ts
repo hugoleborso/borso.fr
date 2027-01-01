@@ -57,7 +57,7 @@ import {
 } from './setlist-break-tools.service';
 import { reorderEntries, type ReorderResult } from './setlist-entry.service';
 import type { SetlistEntryPersistedUpdate } from './setlists.schema';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 export { resolveSessionId } from '../sessions/sessions.service';
 export { buildSeenUpdate, defineDeletion, type ToolActor } from '../mcp/mcp.service';

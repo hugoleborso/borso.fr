@@ -1,3 +1,4 @@
+import { connectWhileRead } from '@borso/shared/realtime/connect-while-read';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { type BroadcastGame, mergeBroadcast, parseBroadcast } from './game-broadcast.core';
@@ -33,32 +34,36 @@ export function useGameSocket(
   useEffect(() => {
     if (socketUrl === null || joinCode.length === 0) return;
 
-    let isClosed = false;
-    let socket: WebSocket | null = null;
-    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    const read = { queryClient, updates: gameKeys.detail(joinCode) };
+    return connectWhileRead(read, (connect) => {
+      let isClosed = false;
+      let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
 
-    const open = () => {
-      if (isClosed) return;
-      socket = new WebSocket(buildSocketAddress(socketUrl, joinCode, token));
-      socket.addEventListener('message', (event: MessageEvent<unknown>) => {
-        const incoming = parseBroadcast(event.data);
-        if (incoming === null) return;
-        queryClient.setQueryData<BroadcastGame>(gameKeys.detail(joinCode), (previous) =>
-          mergeBroadcast(previous, incoming),
-        );
-      });
-      socket.addEventListener('close', () => {
-        if (isClosed) return;
-        reconnectTimer = setTimeout(open, RECONNECT_DELAY_MS);
-      });
-    };
+      const open = (): WebSocket => {
+        const opened = connect(buildSocketAddress(socketUrl, joinCode, token));
+        opened.addEventListener('message', (event: MessageEvent<unknown>) => {
+          const incoming = parseBroadcast(event.data);
+          if (incoming === null) return;
+          queryClient.setQueryData<BroadcastGame>(gameKeys.detail(joinCode), (previous) =>
+            mergeBroadcast(previous, incoming),
+          );
+        });
+        opened.addEventListener('close', () => {
+          if (isClosed) return;
+          reconnectTimer = setTimeout(() => {
+            socket = open();
+          }, RECONNECT_DELAY_MS);
+        });
+        return opened;
+      };
 
-    open();
+      let socket = open();
 
-    return () => {
-      isClosed = true;
-      if (reconnectTimer !== null) clearTimeout(reconnectTimer);
-      socket?.close();
-    };
+      return () => {
+        isClosed = true;
+        clearTimeout(reconnectTimer);
+        socket.close();
+      };
+    });
   }, [socketUrl, joinCode, token, queryClient]);
 }

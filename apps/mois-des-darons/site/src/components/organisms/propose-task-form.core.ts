@@ -25,3 +25,20 @@ const taskProposalSchema = z.object({
 export function readTaskProposal(typed: TaskProposalValues): TaskProposalValues | null {
   return taskProposalSchema.safeParse(typed).data ?? null;
 }
+
+type SentProposal = Pick<TaskProposalValues, 'title' | 'limit'> & {
+  readonly detail?: string | undefined;
+};
+
+export function isProposalTyped(
+  sent: SentProposal | undefined,
+  typed: TaskProposalValues,
+): boolean {
+  const proposal = readTaskProposal(typed);
+  if (proposal === null) return false;
+  return (
+    sent?.title === proposal.title &&
+    sent.detail === proposal.detail &&
+    sent.limit === proposal.limit
+  );
+}

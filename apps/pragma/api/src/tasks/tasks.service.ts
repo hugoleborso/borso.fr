@@ -1,6 +1,6 @@
 import type { z } from 'zod';
 import type { DeletionOutcome } from '../helpers/persistence/deletion.core';
-import { recordProductEvent } from '../helpers/observability/product-event.adapter';
+import { recordProductEvent } from '@borso/shared/observability/product-event';
 import { didClaimMemberWithin } from '../members/members.service';
 import { didClaimSessionWithin } from '../sessions/sessions.service';
 import { didClaimSongWithin, getSongs, resolveSongId } from '../songs/songs.service';
@@ -31,7 +31,7 @@ import {
   updateTaskWithin,
 } from './tasks.repository';
 import type { taskCreateSchema, taskUpdateSchema } from './tasks.schema';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 type TaskCreateInput = z.infer<typeof taskCreateSchema>;
 type TaskUpdateInput = z.infer<typeof taskUpdateSchema>;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ApiError } from '../api-failure.core';
+import { ApiError } from '@borso/shared/http/api-failure';
 import {
   LIVE_GAME_KEY,
   REFUSAL_MESSAGE_KEY,

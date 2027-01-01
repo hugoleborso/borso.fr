@@ -37,7 +37,7 @@ import {
 } from './memory.repository';
 import { findDraft } from './memory-drafts.repository';
 import { findDocumentBySlug, readExecutor } from './memory-search.repository';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 async function readComputedSections(
   slug: string,
@@ -116,7 +116,7 @@ export async function readSummarizedMemoryPage(slug: string): Promise<Summarized
     (await renderRecord(executor, slug)) ??
     (await renderContent(executor, slug));
   if (rendered === null)
-    throw new TalosError('memory-not-found', {
+    throw new TalosError('memory-slug-absent', {
       message: `page inconnue : ${slug}`,
     });
   const [relations, linking] = await Promise.all([

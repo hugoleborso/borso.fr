@@ -1,6 +1,6 @@
 import { BackupClient } from '@aws-sdk/client-backup';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { runInWideEvent } from '../observability/wide-event.adapter';
+import { runInWideEvent } from '../observability/wide-event.setup';
 import { listRecoveryPoints } from './backup-vault.client';
 
 const CREATED_AT = new Date('2026-11-08T03:00:00.000Z');

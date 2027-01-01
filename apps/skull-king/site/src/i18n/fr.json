@@ -1,6 +1,7 @@
 {
   "appName": "Skull King",
   "common": {
+    "newVersion": "Charger la nouvelle version",
     "loading": "Chargement…",
     "back": "Retour",
     "close": "Fermer",

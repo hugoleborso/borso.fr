@@ -148,3 +148,10 @@ export function composeBoardScene(
     tappable: targets.map((target) => ({ target, at: locateAddress(layout, target.address) })),
   };
 }
+
+export function isSeaVeiled(
+  { marks }: Pick<BoardScene, 'marks'>,
+  areImagesReady: boolean,
+): boolean {
+  return areImagesReady && marks.isDimmed;
+}

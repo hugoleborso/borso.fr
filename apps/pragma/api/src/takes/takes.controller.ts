@@ -25,6 +25,12 @@ import { getAllTakeComments } from './whole-band-takes.service';
 const NOT_FOUND_STATUS = 404;
 const UNPROCESSABLE_STATUS = 422;
 
+const CREATION_REFUSED_STATUS = {
+  'song-not-found': NOT_FOUND_STATUS,
+  'session-not-found': NOT_FOUND_STATUS,
+  'object-key-mismatch': UNPROCESSABLE_STATUS,
+} as const;
+
 function readNow(): Date {
   return new Date();
 }
@@ -49,11 +55,8 @@ export function buildTakesRouter() {
         memberId: readMemberId(context),
         now: readNow(),
       });
-      if (outcome.kind === 'object-key-mismatch') {
-        return context.json({ error: outcome.kind }, UNPROCESSABLE_STATUS);
-      }
-      if (outcome.kind === 'song-not-found' || outcome.kind === 'session-not-found') {
-        return context.json({ error: outcome.kind }, NOT_FOUND_STATUS);
+      if (outcome.kind !== 'ok') {
+        return context.json({ error: outcome.kind }, CREATION_REFUSED_STATUS[outcome.kind]);
       }
       return context.json({ take: outcome.take }, 201);
     })

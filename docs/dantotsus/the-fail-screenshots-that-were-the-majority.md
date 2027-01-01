@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#466'
 fix-commits: [44076ee9, self]
 eradication-level: 2
-eradication-paths: [scripts/check-no-media-in-docs.sh, .husky/pre-commit, .github/workflows/ci.yml]
+eradication-paths: [scripts/gates/no-media-in-docs.gate.ts, .husky/pre-commit, .github/workflows/ci.yml]
 time-to-detect: months
 tags: [meta, visual-validation, screenshots, process]
 zone: .claude/skills/visual-validation/standard.md
@@ -80,7 +80,7 @@ them needs a history rewrite.
 
 **Reference:** commit `44076ee9` in PR #466.
 
-`scripts/check-no-media-in-docs.sh` refuses any image or recording added
+`scripts/gates/no-media-in-docs.gate.ts` refuses any image or recording added
 under `docs/` outside `docs/assets/`. It runs on the staged additions in
 `.husky/pre-commit`, and in CI on every commit of the pull request, not on
 its final diff. An image added then deleted in a later commit still fails,

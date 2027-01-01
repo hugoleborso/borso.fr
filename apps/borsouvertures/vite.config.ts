@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { readAnswerShapes } from '@borso/shared/build/answer-shapes';
 import { proxyToLocalApi } from '@borso/shared/build/local-api-proxy';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
@@ -21,7 +22,6 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': fromHere('./site/src'),
-      '@api': fromHere('./api/src'),
       '@domain': fromHere('./domain'),
     },
   },
@@ -32,6 +32,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    readAnswerShapes(fromHere('./')),
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {

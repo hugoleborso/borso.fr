@@ -382,7 +382,7 @@ describe('knowledgeTriggers, the moments it reads', () => {
 });
 
 describe('knowledgeTriggersOnChangedFiles', () => {
-  const heredoc = bash("cd apps/a && python3 - <<'EOF'\nopen('INVARIANTS.md', 'w')\nEOF", {
+  const heredoc = bash("python3 - <<'EOF'\nopen('INVARIANTS.md', 'w')\nEOF", {
     hook_event_name: 'PostToolUse',
   });
   const changing = (stdout: string) => {
@@ -411,6 +411,20 @@ describe('knowledgeTriggersOnChangedFiles', () => {
         input: undefined,
       },
     ]);
+  });
+
+  it('prints the files of the checkout the call works in, and none of the one it starts in', () => {
+    const { world } = createWorld();
+    const run: HookWorld['run'] = (command, args, input) => {
+      if (args.includes('--show-toplevel')) return { ...OK, stdout: '/worktree\n' };
+      if (!args.includes('status')) return world.run(command, args, input);
+      return { ...OK, stdout: args[1] === dirty ? ' M apps/a/INVARIANTS.md\n' : '' };
+    };
+    let dirty = '--porcelain';
+    const inWorktree = bash('cd /worktree && python3 a.py', { hook_event_name: 'PostToolUse' });
+    expect(knowledgeTriggersOnChangedFiles.run(inWorktree, { ...world, run })).toBe(PASS);
+    dirty = '/worktree';
+    expect(knowledgeTriggersOnChangedFiles.run(inWorktree, { ...world, run }).kind).toBe('context');
   });
 
   it('prints nothing for a file no entry names', () => {

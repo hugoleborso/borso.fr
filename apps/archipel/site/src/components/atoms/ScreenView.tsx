@@ -34,7 +34,7 @@ export function ScreenView({
     <main
       data-surface={surface}
       className={clsx(
-        'peer text-ink game-surface fixed inset-0 flex flex-col pt-safe px-safe has-[[data-sheet]]:z-30 has-[[data-over-sea][open]]:opacity-0!',
+        'peer text-ink game-surface pinned inset-0 flex flex-col pt-safe px-safe has-[[data-sheet]]:z-30 has-[[data-over-sea][open]]:opacity-0!',
         SURFACE_CLASS[surface],
         ENTRANCE_CLASS[entrance],
         { 'pb-17': hasNavigation },

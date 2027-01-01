@@ -2,7 +2,8 @@
  * @DependsOnExternal sentry
  */
 
-import { type BrowserReportingSettings, withoutPrivateContent } from '@domain/error-reporting.core';
+import type { BrowserReportingSettings } from '@borso/shared/observability/browser-reporting-settings';
+import { withoutPrivateContent } from '@domain/error-reporting.core';
 import * as Sentry from '@sentry/react';
 import {
   createRoutesFromChildren,

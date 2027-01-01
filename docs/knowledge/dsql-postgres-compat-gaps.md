@@ -71,7 +71,7 @@ before a design rests on a refusal written here.
 
 **Adaptation:** this repository keeps no foreign key. Drop `.references()` from
 the drizzle schemas, and hold the relation in the service layer (don't insert a
-punch without a runner first). `scripts/check-migration-sql-dsql-compat.sh`
+punch without a runner first). `scripts/gates/migration-sql-dsql-compat.gate.ts`
 refuses `REFERENCES`.
 
 ## 3. Multi-DDL transactions are rejected
@@ -159,8 +159,8 @@ caller's IAM principal.
 WITH LOGIN`, grants it the stage's schema and tables, and maps each
 Lambda role with `AWS IAM GRANT`. See
 `infra/cdk/src/internal/migration-runner/database-role.utils.ts`.
-`DsqlSchema.grantConnect()` attaches `dsql:DbConnect`, and each app's
-`api/src/database/client.ts` signs with `getDbConnectAuthToken()` as
+`DsqlSchema.grantConnect()` attaches `dsql:DbConnect`, and the database
+reader of `packages/shared/persistence/database/` signs with `getDbConnectAuthToken()` as
 `DSQL_ROLE`. The history is in
 [`docs/dantotsus/dsql-grant-mismatched-runtime-auth.md`](../dantotsus/dsql-grant-mismatched-runtime-auth.md).
 
@@ -353,7 +353,7 @@ Two gates read every migration, in pre-commit and in CI
 ([ADR-2026-12-19T1235](../adr/2026-12-19T1235-aws-dsql-lint-gates-migrations.md)).
 `scripts/check-migration-sql-dsql-lint.ts` runs AWS's `@aws/dsql-lint` and mutes
 `index_async` and `index_using`, because the migration runner adds `ASYNC` and
-strips `USING` (§5, §11). `scripts/check-migration-sql-dsql-compat.sh` holds what
+strips `USING` (§5, §11). `scripts/gates/migration-sql-dsql-compat.gate.ts` holds what
 AWS's linter passes. Measured on 2026-12-19 with `@aws/dsql-lint` 0.2.22:
 
 | Form | Section | `@aws/dsql-lint` rule | Local checker |
@@ -420,7 +420,7 @@ If you see this error… | …it's this divergence
 - a generated `ALTER COLUMN … DROP NOT NULL` in a migration → §10
 - `Interactive prompts require a TTY terminal` from `pnpm db:generate` → §12
 - `array_type` from `dsql-lint` → §13
-- a `dsql-lint` or `check-migration-sql-dsql-compat.sh` refusal, to see which gate owns a form → §14
+- a `dsql-lint` or `migration-sql-dsql-compat.gate.ts` refusal, to see which gate owns a form → §14
 
 ## See also
 

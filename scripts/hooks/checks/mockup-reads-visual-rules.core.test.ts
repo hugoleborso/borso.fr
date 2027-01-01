@@ -39,9 +39,21 @@ const DESIGN_QUICKSTART = { action: 'quickstart', intent: 'design' };
 
 // @FollowsBlueprint test-pure-unit
 describe('mockupReadsVisualRules', () => {
-  it('fires on the Artifact tool only', () => {
+  it('fires on the tools a design starts from only', () => {
+    expect(mockupReadsVisualRules.tools?.test('mcp__claude-artifacts__guide')).toBe(true);
+    expect(mockupReadsVisualRules.tools?.test('mcp__claude-artifacts__guide_x')).toBe(false);
     expect(mockupReadsVisualRules.tools?.test('Artifact')).toBe(true);
     expect(mockupReadsVisualRules.tools?.test('ArtifactData')).toBe(false);
+  });
+
+  it.each([
+    [{ intent: 'design' }, 'context'],
+    [{ intent: 'slides' }, 'pass'],
+    [{ topic: 'design' }, 'pass'],
+  ])('answers the artifact guide called with %o with %s', (toolInput, kind) => {
+    const guide = { ...artifactCall(toolInput), tool_name: 'mcp__claude-artifacts__guide' };
+
+    expect(mockupReadsVisualRules.run(guide, fakeWorld([])).kind).toBe(kind);
   });
 
   it('names the visual rules on the first design quickstart and marks the session', () => {
@@ -89,7 +101,9 @@ describe('mockupReadsVisualRules', () => {
     const calls: RecordedCall[] = [];
     const world = fakeWorld(calls);
 
-    expect(mockupReadsVisualRules.run(artifactCall({ intent: 'design' }), world)).toBe(PASS);
+    expect(
+      mockupReadsVisualRules.run(artifactCall({ action: 'publish', intent: 'design' }), world),
+    ).toBe(PASS);
     expect(
       mockupReadsVisualRules.run(artifactCall({ action: 'quickstart', intent: 'slides' }), world),
     ).toBe(PASS);

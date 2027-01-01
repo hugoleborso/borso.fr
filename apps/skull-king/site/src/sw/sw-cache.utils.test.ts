@@ -1,44 +1,63 @@
 import { describe, expect, it } from 'vitest';
 import { CARD_IMAGES } from '../lib/card-faces.core';
-import {
-  isCardImagePath,
-  isFingerprintedAssetPath,
-  isLiveGamePath,
-  isShellPath,
-  isShellRequest,
-  SHELL_FONTS,
-  SHELL_PATHS,
-} from './sw-cache.utils';
+import { selectFetchStrategy, SHELL_FONTS, SHELL_PATHS } from './sw-cache.utils';
 
+const SITE_ORIGIN = 'https://skull-king.test';
 const CARD_FILES = import.meta.glob(['../../public/cards/*']);
 const SERVED_CARDS = Object.keys(CARD_FILES).map((path) => path.replace('../../public', ''));
 const FONT_FILES = import.meta.glob(['../../public/fonts/*.woff2']);
 const SERVED_FONTS = Object.keys(FONT_FILES).map((path) => path.replace('../../public', ''));
 
+function selectFor(path: string, request: { method?: string; mode?: string } = {}) {
+  return selectFetchStrategy({
+    method: 'GET',
+    mode: 'cors',
+    url: new URL(path, SITE_ORIGIN).href,
+    siteOrigin: SITE_ORIGIN,
+    ...request,
+  });
+}
+
 // @FollowsBlueprint test-pure-unit
-describe('isShellPath', () => {
-  it('recognises every address the shell is precached under', () => {
-    for (const shellPath of SHELL_PATHS) {
-      expect(isShellPath(shellPath)).toBe(true);
-    }
+describe('selectFetchStrategy', () => {
+  it.each(['/partie/ULUL', '/nouvelle-partie'])(
+    'asks the network first for a navigation to %s, whatever the router owns there',
+    (path) => {
+      expect(selectFor(path, { mode: 'navigate' })).toBe('network-first');
+    },
+  );
+
+  it.each(SHELL_PATHS)('asks the network first for %s outside a navigation', (path) => {
+    expect(selectFor(path)).toBe('network-first');
   });
 
-  it('refuses an address the shell does not cover', () => {
-    expect(isShellPath('/partie/ULUL')).toBe(false);
-    expect(isShellPath('/index.htmlx')).toBe(false);
-  });
-});
+  it.each(['/assets/index-a1b2c3.js', '/icons/icon-192.png', '/fonts/nunito.woff2'])(
+    'serves %s from the cache, because a build stamps its name',
+    (path) => {
+      expect(selectFor(path)).toBe('cache-first');
+    },
+  );
 
-describe('isFingerprintedAssetPath', () => {
-  it('recognises the folders a build stamps a hash into', () => {
-    expect(isFingerprintedAssetPath('/assets/index-a1b2c3.js')).toBe(true);
-    expect(isFingerprintedAssetPath('/icons/icon-192.png')).toBe(true);
-    expect(isFingerprintedAssetPath('/fonts/nunito.woff2')).toBe(true);
+  it('serves every card of the site from the cache, so the results open offline', () => {
+    expect(CARD_IMAGES.toSorted()).toEqual(SERVED_CARDS.toSorted());
+    expect(new Set(CARD_IMAGES.map((path) => selectFor(path)))).toEqual(new Set(['cache-first']));
   });
 
-  it('refuses anything else', () => {
-    expect(isFingerprintedAssetPath('/api/games/ULUL')).toBe(false);
-    expect(isFingerprintedAssetPath('/partie/ULUL')).toBe(false);
+  it.each(['/partie/ULUL', '/index.htmlx', '/textures/brass.webp', '/apiary'])(
+    'leaves %s to the browser',
+    (path) => {
+      expect(selectFor(path)).toBe('leave-to-browser');
+    },
+  );
+
+  it('never answers for the API, not even when somebody navigates to it', () => {
+    expect(selectFor('/api/games/ULUL')).toBe('leave-to-browser');
+    expect(selectFor('/api/config', { mode: 'navigate' })).toBe('leave-to-browser');
+  });
+
+  it('leaves a write and another site to the browser', () => {
+    expect(selectFor('/index.html', { method: 'POST' })).toBe('leave-to-browser');
+    expect(selectFor('https://elsewhere.test/index.html')).toBe('leave-to-browser');
   });
 });
 
@@ -46,45 +65,6 @@ describe('SHELL_FONTS', () => {
   it('names the served file of each lettering for the languages of the site', () => {
     const lettersOfTheSite = SERVED_FONTS.filter((path) => !path.includes('latin-ext'));
     expect(SHELL_FONTS.toSorted()).toEqual(lettersOfTheSite.toSorted());
-    expect(SHELL_FONTS.every(isFingerprintedAssetPath)).toBe(true);
-  });
-});
-
-describe('isCardImagePath', () => {
-  it('recognises every card the site serves, so the results open offline with their cards', () => {
-    expect(CARD_IMAGES.toSorted()).toEqual(SERVED_CARDS.toSorted());
-    expect(CARD_IMAGES.every(isCardImagePath)).toBe(true);
-  });
-
-  it('refuses a picture that is no card', () => {
-    expect(isCardImagePath('/textures/brass.webp')).toBe(false);
-  });
-});
-
-describe('isLiveGamePath', () => {
-  it('claims everything under the API, which may never be cached', () => {
-    expect(isLiveGamePath('/api/games/ULUL')).toBe(true);
-    expect(isLiveGamePath('/api/config')).toBe(true);
-  });
-
-  it('leaves the rest of the site alone', () => {
-    expect(isLiveGamePath('/apiary')).toBe(false);
-    expect(isLiveGamePath('/')).toBe(false);
-  });
-});
-
-describe('isShellRequest', () => {
-  it('claims any navigation, whatever address the router owns behind it', () => {
-    expect(isShellRequest('navigate', '/partie/ULUL')).toBe(true);
-    expect(isShellRequest('navigate', '/nouvelle-partie')).toBe(true);
-  });
-
-  it('claims a shell asset fetched outside a navigation', () => {
-    expect(isShellRequest('cors', '/manifest.webmanifest')).toBe(true);
-  });
-
-  it('leaves everything else to the other strategies', () => {
-    expect(isShellRequest('cors', '/assets/index-a1b2c3.js')).toBe(false);
-    expect(isShellRequest('no-cors', '/api/config')).toBe(false);
+    expect(SHELL_FONTS.map((path) => selectFor(path))).toEqual(['cache-first', 'cache-first']);
   });
 });

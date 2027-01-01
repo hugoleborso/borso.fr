@@ -1,76 +1,171 @@
 import { describe, expect, it } from 'vitest';
-import { isJoinable, isRoundOver, isLastRoundShowing, isTurnedAway } from './game-phase.core';
+import type { BroadcastGame } from './game-broadcast.core';
+import {
+  describeGameBoard,
+  describeGamePage,
+  type GamePageFacts,
+  type RequestStatus,
+} from './game-phase.core';
+
+const HUGO = {
+  id: 'p1',
+  nickname: 'Hugo',
+  avatar: 'chimp',
+  stashBananas: 5,
+  isHost: true,
+  hasBid: false,
+};
+const ZOE = { ...HUGO, id: 'p2', nickname: 'Zoe', stashBananas: 40, isHost: false, hasBid: true };
+
+const LOBBY: BroadcastGame = {
+  joinCode: 'ABCD',
+  status: 'lobby',
+  maxPlayers: 4,
+  freeSeats: 2,
+  winningScore: 200,
+  roundTimerSeconds: 30,
+  crateBananas: 10,
+  currentRound: 2,
+  roundOpenedAt: null,
+  players: [HUGO, ZOE],
+  lastRound: null,
+  rematchJoinCode: null,
+  winnerIds: [],
+  viewerId: 'p1',
+  viewerBid: null,
+};
+const PLAYING: BroadcastGame = { ...LOBBY, status: 'playing' };
+const FINISHED: BroadcastGame = { ...LOBBY, status: 'finished' };
+const REMATCH: BroadcastGame = { ...FINISHED, rematchJoinCode: 'EFGH' };
+const IDLE = { join: 'idle', closeRound: 'idle', rematch: 'idle', claimSeat: 'idle' } as const;
+const ASKED_AGAIN = [
+  ['idle', true],
+  ['error', true],
+  ['pending', false],
+  ['success', false],
+] as const satisfies readonly (readonly [RequestStatus, boolean])[];
+
+function describePage(overrides: Partial<GamePageFacts>) {
+  return describeGamePage({
+    game: LOBBY,
+    seat: { playerId: 'p1' },
+    hasSeatAtRematch: false,
+    secondsRemaining: null,
+    isRecapOpen: false,
+    requests: IDLE,
+    ...overrides,
+  });
+}
 
 // @FollowsBlueprint test-pure-unit
-describe('isRoundOver', () => {
-  it('is true when the clock has run out on a running game', () => {
-    expect(isRoundOver(0, 'playing')).toBe(true);
+describe('describeGamePage', () => {
+  it('has nothing to show or to ask before the game is read', () => {
+    expect(describePage({ game: undefined, secondsRemaining: 0 })).toEqual({
+      screen: 'unread',
+      areYouSeated: false,
+      isHost: false,
+      isRoundToClose: false,
+      isSeatToClaim: false,
+      isPlayingAgain: false,
+    });
   });
 
-  it('is false while seconds remain', () => {
-    expect(isRoundOver(5, 'playing')).toBe(false);
+  it.each([
+    ['lobby', LOBBY, false],
+    ['board', PLAYING, false],
+    ['scoreboard', FINISHED, false],
+    ['recap', FINISHED, true],
+  ] as const)('shows a seated player the %s', (screen, game, isRecapOpen) => {
+    expect(describePage({ game, isRecapOpen }).screen).toBe(screen);
   });
 
-  it('is false for a game played without a timer', () => {
-    expect(isRoundOver(null, 'playing')).toBe(false);
+  it.each([
+    ['join', LOBBY],
+    ['full', { ...LOBBY, freeSeats: 0 }],
+    ['board', PLAYING],
+    ['scoreboard', FINISHED],
+  ] as const)('shows somebody without a seat the %s', (screen, game) => {
+    expect(describePage({ game, seat: null }).screen).toBe(screen);
   });
 
-  it('is false while the game waits in the lobby', () => {
-    expect(isRoundOver(0, 'lobby')).toBe(false);
+  it('keeps the form while the reader is taking what may be the last seat', () => {
+    const requests = { ...IDLE, join: 'pending' } as const;
+    const game = { ...LOBBY, freeSeats: 0 };
+    expect(describePage({ game, seat: null, requests }).screen).toBe('join');
   });
 
-  it('is false once the game is over', () => {
-    expect(isRoundOver(0, 'finished')).toBe(false);
+  it('reads who is seated and who hosts from the roster', () => {
+    expect(describePage({})).toMatchObject({ areYouSeated: true, isHost: true });
+    expect(describePage({ seat: { playerId: 'p2' } })).toMatchObject({
+      areYouSeated: true,
+      isHost: false,
+    });
+    expect(describePage({ seat: { playerId: 'gone' } })).toMatchObject({
+      areYouSeated: false,
+      isHost: false,
+      screen: 'join',
+    });
   });
 
-  it('is false before the game has been read at all', () => {
-    expect(isRoundOver(0, null)).toBe(false);
+  it.each(ASKED_AGAIN)('closes a round out of time when the request is %s: %s', (status, isDue) => {
+    const requests = { ...IDLE, closeRound: status };
+    const view = describePage({ game: PLAYING, secondsRemaining: 0, requests });
+    expect(view.isRoundToClose).toBe(isDue);
+  });
+
+  it.each([
+    ['seconds remain', { game: PLAYING, secondsRemaining: 5 }],
+    ['the game has no timer', { game: PLAYING, secondsRemaining: null }],
+    ['the game waits in the lobby', { game: LOBBY, secondsRemaining: 0 }],
+    ['the game is over', { game: FINISHED, secondsRemaining: 0 }],
+    ['the reader has no seat', { game: PLAYING, secondsRemaining: 0, seat: null }],
+  ])('closes no round when %s', (_why, facts) => {
+    expect(describePage(facts).isRoundToClose).toBe(false);
+  });
+
+  it.each(ASKED_AGAIN)('claims the next seat when the request is %s: %s', (status, isDue) => {
+    const requests = { ...IDLE, claimSeat: status };
+    expect(describePage({ game: REMATCH, requests }).isSeatToClaim).toBe(isDue);
+  });
+
+  it.each([
+    ['no rematch is open', { game: FINISHED }],
+    ['the reader has no seat to exchange', { game: REMATCH, seat: null }],
+    ['the next seat is already held', { game: REMATCH, hasSeatAtRematch: true }],
+  ])('claims no seat when %s', (_why, facts) => {
+    expect(describePage(facts).isSeatToClaim).toBe(false);
+  });
+
+  it.each([
+    ['nothing is asked', IDLE, false],
+    ['the rematch is being opened', { ...IDLE, rematch: 'pending' }, true],
+    ['the next seat is being claimed', { ...IDLE, claimSeat: 'pending' }, true],
+  ] as const)('says whether the table plays again when %s', (_when, requests, isPlayingAgain) => {
+    expect(describePage({ game: REMATCH, requests }).isPlayingAgain).toBe(isPlayingAgain);
   });
 });
 
-describe('isJoinable', () => {
-  it('is true for a newcomer at a lobby', () => {
-    expect(isJoinable(false, 'lobby')).toBe(true);
+describe('describeGameBoard', () => {
+  const lastRound = { roundNumber: 1, crateBefore: 10, crateAfter: 15, outcomes: [] };
+
+  it('asks a seated player for a bid, and a spectator for none', () => {
+    expect(describeGameBoard(PLAYING, true).isBidExpected).toBe(true);
+    expect(describeGameBoard(PLAYING, false).isBidExpected).toBe(false);
+    expect(describeGameBoard({ ...PLAYING, viewerBid: 10 }, true).isBidExpected).toBe(false);
   });
 
-  it('is false for somebody already seated', () => {
-    expect(isJoinable(true, 'lobby')).toBe(false);
+  it('shows the last round until the bid for the next is in', () => {
+    expect(describeGameBoard(PLAYING, true).isRevealShowing).toBe(false);
+    expect(describeGameBoard({ ...PLAYING, lastRound }, true).isRevealShowing).toBe(true);
+    expect(describeGameBoard({ ...PLAYING, lastRound, viewerBid: 10 }, true).isRevealShowing).toBe(
+      false,
+    );
   });
 
-  it('is false once the game has started', () => {
-    expect(isJoinable(false, 'playing')).toBe(false);
-  });
-
-  it('is false once the game is over', () => {
-    expect(isJoinable(false, 'finished')).toBe(false);
-  });
-});
-
-describe('isTurnedAway', () => {
-  it('is true for a newcomer when every seat is taken', () => {
-    expect(isTurnedAway(0, false)).toBe(true);
-  });
-
-  it('is false while a seat is free', () => {
-    expect(isTurnedAway(1, false)).toBe(false);
-  });
-
-  it('is false while the reader is taking what may be the last seat', () => {
-    expect(isTurnedAway(0, true)).toBe(false);
-  });
-});
-
-describe('isLastRoundShowing', () => {
-  it('shows nothing before the first round has resolved', () => {
-    expect(isLastRoundShowing(false, false)).toBe(false);
-    expect(isLastRoundShowing(false, true)).toBe(false);
-  });
-
-  it('shows the reveal while the bid for the next round is still to come', () => {
-    expect(isLastRoundShowing(true, false)).toBe(true);
-  });
-
-  it('gives the band back to the roster once the bid is in', () => {
-    expect(isLastRoundShowing(true, true)).toBe(false);
+  it('lists the largest stash first, marks you, and puts to sleep whoever has not bid', () => {
+    expect(describeGameBoard(PLAYING, true).players).toEqual([
+      { ...ZOE, isYou: false, isAsleep: false },
+      { ...HUGO, isYou: true, isAsleep: true },
+    ]);
   });
 });

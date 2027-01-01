@@ -2,7 +2,8 @@
 
 import { INSPIRATION_NOTE_MAX_LENGTH, SONG_TEXT_FIELD_MAX_LENGTH } from '@domain/input-limits.core';
 import { buildYoutubeSearchUrl, parseYoutubeVideoId } from '@domain/inspiration.core';
-import { useForm, useSelector } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
+import { useSelector } from '@tanstack/react-form';
 import { type JSX, useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSettledValue } from '@borso/shared/settled-value/settled-value.hook';
@@ -39,6 +40,7 @@ import {
   shouldSearchDeezerFor,
   STEP_BY_REFUSAL,
 } from './inspiration-form.core';
+import { describeServiceSearch, selectServiceQuery } from './music-service-search.core';
 import { YoutubePassagePlayer } from './YoutubePassagePlayer';
 
 export interface InspirationFormProps {
@@ -83,10 +85,8 @@ export function InspirationForm({
 
   const deezerTrackId = useSelector(form.store, (state) => state.values.deezerTrackId);
   const isSearching = shouldSearchDeezerFor(searchedTitle, deezerTrackId);
-  const search = useSongSearch(isSearching && isOnline ? searchedTitle : '');
-  const hits = isSearching ? search.data?.hits : [];
-  const isSearchCutOff = isSearching && !isOnline;
-  const isServiceListed = isSearchCutOff || (hits !== undefined && hits.length > 0);
+  const search = useSongSearch(selectServiceQuery(isSearching, isOnline, searchedTitle));
+  const service = describeServiceSearch({ isSearching, isOnline, hits: search.data?.hits });
 
   const writeTrackFields = (next: InspirationFormValues): void => {
     form.setFieldValue('title', next.title);
@@ -178,14 +178,14 @@ export function InspirationForm({
             </label>
           )}
         </form.Subscribe>
-        {isServiceListed ? (
+        {service.isListed ? (
           <section className="flex flex-col gap-1">
             <h2 className={composeClassName(SECTION_LABEL_CLASS, 'flex items-center gap-1.5')}>
-              {isSearchCutOff ? <OfflineGlyph /> : null}
+              {service.isCutOff ? <OfflineGlyph /> : null}
               {t('inspirations.searchResults')}
             </h2>
             <ul className="m-0 flex list-none flex-col p-0">
-              {hits?.map((hit) => (
+              {service.hits.map((hit) => (
                 <li key={hit.deezerTrackId}>
                   <SongActionRow
                     title={hit.title}

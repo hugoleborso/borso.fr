@@ -8,6 +8,7 @@ export default defineConfig({
   test: {
     projects: [
       {
+        server: { fs: { strict: false } },
         resolve: {
           alias: {
             '@': fromHere('./site/src'),
@@ -19,15 +20,14 @@ export default defineConfig({
           name: 'pure',
           environment: 'jsdom',
           globals: true,
-          setupFiles: ['./site/src/test-setup.ts'],
+          setupFiles: ['@borso/shared/build/waits-counted-in-turns', './site/src/test-setup.ts'],
           include: [
             'domain/**/*.core.test.ts',
             'api/src/**/*.{core,utils,adapter}.test.ts',
-            'site/src/**/*.test.ts',
-            'site/src/**/*.test.tsx',
-            'scripts/**/*.test.ts',
+            'site/src/**/*.{core,utils,adapter,hook}.test.{ts,tsx}',
+            'scripts/**/*.core.test.ts',
+            'scripts/**/*.adapter.test.ts',
           ],
-          exclude: ['**/*.audit.test.ts'],
           testTimeout: 30_000,
         },
       },

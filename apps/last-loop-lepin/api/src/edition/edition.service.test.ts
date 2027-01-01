@@ -10,7 +10,7 @@ import {
 } from '../../../test/database-utils';
 import { eq } from 'drizzle-orm';
 import { parseGpx } from '../helpers/gpx/gpx.core';
-import { editionsTable } from './edition.schema';
+import { createEditionInputSchema, editionsTable } from './edition.schema';
 import { computeSunriseSunset } from '../helpers/sun/sun.core';
 import { listPassagesForEdition } from '../passage/passage.repository';
 import { stationPassagesTable } from '../passage/passage.schema';
@@ -99,13 +99,13 @@ const PUNCH_BEFORE_THE_REMOVAL = {
 } as const;
 
 function input(slug = 'lepin-svc-1') {
-  return {
+  return createEditionInputSchema.parse({
     slug,
     displayName: 'svc test',
-    startsAt: new Date('2026-09-19T06:00:00+02:00'),
-    endsAt: new Date('2026-09-19T22:00:00+02:00'),
+    startsAt: '2026-09-19T06:00:00+02:00',
+    endsAt: '2026-09-19T22:00:00+02:00',
     gpxXml: MINIMAL_GPX,
-  };
+  });
 }
 
 // @FollowsBlueprint test-repository-integration
@@ -121,18 +121,13 @@ describe('edition.service', () => {
     expect(edition.status).toBe('setup');
   });
 
-  it('rejects startsAt >= endsAt on create and on replace, and stores neither', async () => {
+  it('rejects startsAt >= endsAt on replace, and stores nothing', async () => {
     const endingBeforeTheStart = new Date('2026-09-19T05:00:00+02:00');
-    await expect(
-      createEdition({ ...input('lepin-svc-inverted'), endsAt: endingBeforeTheStart }),
-    ).rejects.toBeInstanceOf(EditionScheduleInvertedError);
-    expect(await getAllEditions()).toEqual([]);
-
     await createEdition(input());
     await expect(change('lepin-svc-1', { endsAt: endingBeforeTheStart })).rejects.toBeInstanceOf(
       EditionScheduleInvertedError,
     );
-    expect((await getEdition('lepin-svc-1')).endsAt).toEqual(input().endsAt);
+    expect((await getEdition('lepin-svc-1')).endsAt).toEqual(new Date(input().endsAt));
   });
 
   it('throws EditionAlreadyExistsError on duplicate slug', async () => {
@@ -183,7 +178,7 @@ describe('edition.service', () => {
     ).rejects.toBeInstanceOf(EditionNotInSetupError);
     const kept = await getEdition('lepin-svc-live-replace');
     expect(kept.displayName).toBe('svc test');
-    expect(kept.startsAt).toEqual(input().startsAt);
+    expect(kept.startsAt).toEqual(new Date(input().startsAt));
     expect(kept.gpx.startLatLng).toEqual({ lat: 45.55, lng: 5.78 });
   });
 

@@ -205,21 +205,6 @@ export function selectRegistrationErrorKey(error: unknown): RegistrationErrorKey
   return `registration.error.${refusal.data.error}`;
 }
 
-export interface PageRead {
-  readonly data: unknown;
-  readonly error: unknown;
-}
-
-// @FollowsBlueprint core-error-to-key
-export function selectFailedReadKey(
-  isSignedOut: boolean,
-  reads: readonly PageRead[],
-): RegistrationErrorKey | null {
-  if (isSignedOut) return null;
-  const failedRead = reads.find(({ data, error }) => data === undefined && error !== null);
-  return failedRead === undefined ? null : selectRegistrationErrorKey(failedRead.error);
-}
-
 const RUNNER_PROFILE_REFUSAL_KEYS: ReadonlySet<RegistrationErrorKey> = new Set([
   'registration.error.profile-incomplete',
   'registration.error.licence-required',
@@ -239,4 +224,17 @@ const UNCLAIMED_LABEL_KEY_BY_STATUS: Readonly<Record<SeatStatusDto, UnclaimedSta
 // @FollowsBlueprint core-label-key
 export function selectUnclaimedStatusLabelKey(status: SeatStatusDto): UnclaimedStatusLabelKey {
   return UNCLAIMED_LABEL_KEY_BY_STATUS[status];
+}
+
+export interface WaiverSigningView {
+  readonly canSign: boolean;
+  readonly labelKey: 'payment.signing' | 'payment.sign';
+}
+
+// @FollowsBlueprint core-view-intent
+export function describeWaiverSigning(isTicked: boolean, isSigning: boolean): WaiverSigningView {
+  return {
+    canSign: isTicked && !isSigning,
+    labelKey: isSigning ? 'payment.signing' : 'payment.sign',
+  };
 }

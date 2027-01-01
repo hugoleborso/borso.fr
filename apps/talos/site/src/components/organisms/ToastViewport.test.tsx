@@ -1,10 +1,21 @@
 // @vitest-environment jsdom
+import { render } from '@testing-library/react';
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import { createIsolatedQueryClient, mountWithClient } from '../../lib/queries/queries.test-utils';
+import { BottomButtons } from '../atoms/BottomButtons';
 import { dismissToast, showToast } from '../../lib/toast.hook';
 import { ToastViewport } from './ToastViewport';
+
+function PageWithToasts({ hasButtons }: { readonly hasButtons: boolean }) {
+  return (
+    <>
+      <ToastViewport />
+      {hasButtons ? <BottomButtons className="flex">Refuser</BottomButtons> : null}
+    </>
+  );
+}
 
 describe('the toast viewport', () => {
   afterEach(() => {
@@ -51,6 +62,20 @@ describe('the toast viewport', () => {
     const lift = /data-docked-composer.*?bottom-\[calc\((?<rem>[\d.]+)rem\+max\(8px,/u.exec(place);
     const FORM_TOP_REM = 4.5 + 3.625;
     expect(Number(lift?.groups?.rem)).toBeGreaterThan(FORM_TOP_REM);
+    tree.unmount();
+  });
+
+  it('stands above the buttons at the foot of a page, and back at its foot without them', () => {
+    const tree = render(<PageWithToasts hasButtons />);
+    act(() => {
+      showToast({ tone: 'neutral', message: 'Tâche cochée.' });
+    });
+    const place = tree.container.querySelector('[aria-live]');
+    expect(place?.parentElement?.nextElementSibling?.textContent).toBe('Refuser');
+    expect(place?.className.split(' ')).toEqual(expect.arrayContaining(['absolute', 'bottom-2']));
+    tree.rerender(<PageWithToasts hasButtons={false} />);
+    expect(tree.container.querySelector('[aria-live]')?.className).toContain('pinned');
+    expect(tree.container.textContent).toContain('Tâche cochée.');
     tree.unmount();
   });
 

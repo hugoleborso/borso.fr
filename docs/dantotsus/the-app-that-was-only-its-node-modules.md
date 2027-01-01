@@ -6,10 +6,10 @@ severity: low
 related-pr: '#55'
 fix-commits: [self]
 eradication-level: 1
-eradication-paths: [scripts/check-app-registration.sh, commitlint.config.js, scripts/pr/deploy-fanout.ts]
+eradication-paths: [scripts/gates/app-registration.gate.ts, commitlint.config.js, scripts/pr/deploy-fanout.ts]
 time-to-detect: 131 days
 tags: [app-registration, gates, commitlint, worktrees, meta]
-zone: scripts/check-app-registration.sh
+zone: scripts/gates/app-registration.gate.ts
 recurs: none (a folder that is no application is another class than lists that disagree)
 ---
 

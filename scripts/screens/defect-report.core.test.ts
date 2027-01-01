@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeDefects, type FoundDefect } from './defect-report.core';
+import { describeExchanges, describeDefects, type FoundDefect } from './defect-report.core';
 
 const CUT: FoundDefect = {
   kind: 'cut',
@@ -51,5 +51,29 @@ describe('describeDefects', () => {
     expect(describeDefects([CUT, { ...CUT, screen: '/a' }, { ...CUT, screen: '/b' }])[0]).toContain(
       'also 2 more screens',
     );
+  });
+});
+
+describe('describeExchanges', () => {
+  const kept = new Set(['updating ["auth","me"]', 'wss://live.example/']);
+
+  it('names each exchange a screen not marked isLive keeps, and the mark that keeps none', () => {
+    const measure = 'while nobody touches the screen, which its walk does not mark isLive';
+    expect(describeExchanges(kept, false)).toEqual([
+      { kind: 'keeps an exchange', element: 'updating ["auth","me"]', measure },
+      { kind: 'keeps an exchange', element: 'wss://live.example/', measure },
+    ]);
+    expect(describeExchanges(new Set(), true)).toEqual([
+      {
+        kind: 'keeps no exchange',
+        element: 'the page',
+        measure: 'while its walk marks the screen isLive',
+      },
+    ]);
+  });
+
+  it('says nothing when the mark and the page agree', () => {
+    expect(describeExchanges(kept, true)).toEqual([]);
+    expect(describeExchanges(new Set(), false)).toEqual([]);
   });
 });

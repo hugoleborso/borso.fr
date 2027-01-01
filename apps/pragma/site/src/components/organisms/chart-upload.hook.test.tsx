@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, renderHook } from '@testing-library/react';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { JSX, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
@@ -35,12 +35,23 @@ function answerUpload(signStatus: number, hasStorageAccepted: boolean): FetchStu
   return stub;
 }
 
-function renderUpload(songId?: string) {
+function openUpload(songId?: string) {
   const queryClient = createIsolatedQueryClient();
   const wrapper = ({ children }: { readonly children: ReactNode }): JSX.Element => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
-  return renderHook(() => useChartUpload(songId), { wrapper }).result;
+  return renderHook(({ song }) => useChartUpload(song), {
+    wrapper,
+    initialProps: { song: songId },
+  });
+}
+
+function renderUpload(songId?: string) {
+  return openUpload(songId).result;
+}
+
+async function neverAnswers(): Promise<Response> {
+  return await new Promise(() => undefined);
 }
 
 async function uploadFile(
@@ -85,6 +96,16 @@ describe('useChartUpload', () => {
       expect(chartUpload.current.failure).toBeNull();
     },
   );
+
+  it('is busy with the file of its own song, never with that of the song left', async () => {
+    activeStubs.push(stubFetch(neverAnswers));
+    const { result, rerender } = openUpload('song-1');
+    act(() => void result.current.upload(PHOTO));
+    await waitFor(() => expect(result.current.isBusy).toBe(true));
+
+    rerender({ song: 'song-2' });
+    expect(result.current.isBusy).toBe(false);
+  });
 
   it('says it needs the network when the signing is cut', async () => {
     activeStubs.push(stubFetch(() => Promise.reject(new TypeError('Failed to fetch'))));

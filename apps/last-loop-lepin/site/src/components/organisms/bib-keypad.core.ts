@@ -1,4 +1,6 @@
 import { RELAY_BIB_OFFSET } from '@domain/registration-limits.core';
+import type { RunnerDto } from '../../lib/race.types';
+import type { PunchTileView } from './punch-panel.core';
 
 export interface BibKeypadState {
   readonly digits: string;
@@ -58,6 +60,36 @@ export function findByBib<Candidate extends { readonly bib: number | null }>(
 ): Candidate | null {
   if (bib === null) return null;
   return candidates.find((candidate) => candidate.bib === bib) ?? null;
+}
+
+export type TypedBibOutcome = 'nothing-typed' | 'unknown' | 'already-punched' | 'to-punch';
+
+export interface BibKeypadView {
+  readonly typed: string;
+  readonly runner: RunnerDto | null;
+  readonly outcome: TypedBibOutcome;
+  readonly canPunch: boolean;
+}
+
+export function isKeypadPacked(tiles: readonly PunchTileView[], isTight: boolean): boolean {
+  return isTight || tiles.length === 0;
+}
+
+// @FollowsBlueprint core-view-projection
+export function describeBibKeypad(
+  tiles: readonly PunchTileView[],
+  state: BibKeypadState,
+): BibKeypadView {
+  const typed = formatTypedBib(state);
+  const candidates = tiles.map((tile) => ({ bib: tile.entry.runner.bib, tile }));
+  const match = findByBib(candidates, selectTypedBib(state));
+  if (match === null) {
+    const outcome = typed === '' ? 'nothing-typed' : 'unknown';
+    return { typed, runner: null, outcome, canPunch: false };
+  }
+  const { runner } = match.tile.entry;
+  if (match.tile.isPunched) return { typed, runner, outcome: 'already-punched', canPunch: false };
+  return { typed, runner, outcome: 'to-punch', canPunch: true };
 }
 
 export type BibKeypadKeyKind = 'digit' | 'relay' | 'delete';

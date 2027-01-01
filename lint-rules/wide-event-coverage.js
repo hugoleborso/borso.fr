@@ -20,7 +20,7 @@ const FIELD_WRITERS = new Set(['addWideEventFields', 'countInWideEvent']);
 
 const WIDE_EVENT_RUNNER = 'runInWideEvent';
 
-const HONO_ADAPTER = 'handle';
+const RECORDING_ADAPTERS = new Set(['handle', 'buildSocketAnswer']);
 
 const HANDLER_NAME = 'handler';
 
@@ -106,10 +106,10 @@ export function createMountOrder(middlewareName) {
   };
 }
 
-export function isOnlyTheHonoAdapter(expression) {
+export function isOnlyARecordingAdapter(expression) {
   if (expression?.type !== 'CallExpression') return false;
-  if (isCallTo(expression, HONO_ADAPTER)) return true;
-  return expression.arguments.length === 1 && isOnlyTheHonoAdapter(expression.arguments[0]);
+  if (RECORDING_ADAPTERS.has(expression.callee.name)) return true;
+  return expression.arguments.length === 1 && isOnlyARecordingAdapter(expression.arguments[0]);
 }
 
 function listDeclarations(statement) {
@@ -195,7 +195,7 @@ export function isRecordedOnEveryPath(program, handlerValue) {
   }
 
   function isRecordedHandler(value) {
-    if (isOnlyTheHonoAdapter(value)) return true;
+    if (isOnlyARecordingAdapter(value)) return true;
     if (value?.type === 'Identifier') return isRecordedName(value.name);
     if (value?.type === 'CallExpression') {
       return value.arguments.length > 0 && value.arguments.every(isRecordedHandler);

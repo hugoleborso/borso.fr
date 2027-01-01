@@ -154,3 +154,12 @@ export function buildSceneHeadline(
     capo: entry.capo,
   };
 }
+
+export interface SceneSteps {
+  readonly hasPrevious: boolean;
+  readonly hasNext: boolean;
+}
+
+export function describeSceneSteps(index: number, entryCount: number): SceneSteps {
+  return { hasPrevious: index > 0, hasNext: index < entryCount - 1 };
+}

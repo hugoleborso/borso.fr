@@ -7,7 +7,7 @@ import { PageBody } from '../atoms/PageBody';
 import { SegmentedChoice } from '../atoms/SegmentedChoice';
 import { PageHeader } from '../molecules/PageHeader';
 import { AssistantConnections } from './AssistantConnections';
-import { type MeView, selectPanelBesideMe } from './me-view.core';
+import { canBeAlerted, type MeView, selectPanelBesideMe } from './me-view.core';
 import { MeSettings } from './MeSettings';
 import { OwnPoster } from './OwnPoster';
 import { TeamPanel } from './TeamPanel';
@@ -52,7 +52,7 @@ export function MeBoard({ member, phase, view, onOpen, onSwitch, onSignedOut }: 
           ) : null}
           <div className={clsx(isMe ? null : 'hidden lg:block')}>
             <MeSettings
-              canBeAlerted={isAdmin && phase !== 'over'}
+              canBeAlerted={canBeAlerted(isAdmin, phase)}
               onOpenAssistant={() => {
                 onOpen('assistant');
               }}

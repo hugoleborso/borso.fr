@@ -1,4 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
+import { vi } from 'vitest';
 import { createFakeRecordDatabase } from '../fake-record-database.test-utils';
 import type { BandAlert } from './band-alert.core';
 import { startBandChanges } from './band-changes.setup';
@@ -11,6 +12,8 @@ import { openRefusedChanges } from './refused-changes.setup';
 export function createBandClient(): QueryClient {
   return new QueryClient({ defaultOptions: { queries: { retry: false, networkMode: 'always' } } });
 }
+
+export const ignoreStreaksUnread = (): void => undefined;
 
 export interface PhoneSettings {
   readonly queryClient?: QueryClient;
@@ -29,7 +32,8 @@ export async function openPhone({
 }: PhoneSettings = {}) {
   const failures: StorageFailure[] = [];
   const alerts: BandAlert[] = [];
-  const opened = startBandCollections(queryClient);
+  vi.stubGlobal('indexedDB', database);
+  const opened = startBandCollections(queryClient, ignoreStreaksUnread);
   const refusals = openRefusedChanges();
   const changes = startBandChanges({
     queryClient,
@@ -39,7 +43,6 @@ export async function openPhone({
     requests,
     refusals,
     alert: (alert) => alerts.push(alert),
-    factory: database,
     locks,
     report: (failure) => failures.push(failure),
   });

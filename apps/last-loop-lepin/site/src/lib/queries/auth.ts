@@ -1,4 +1,5 @@
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import type { InferRequestType, InferResponseType } from 'hono/client';
 import { api, testSeedApi, readApiError } from '../api';
 import { registrationKeys } from './registration.queries';
@@ -16,16 +17,16 @@ export interface TestSignInVariables {
   readonly displayName: string;
 }
 
-type CachedSignedInAccount = InferResponseType<typeof api.api.auth.me.$get>;
+export type SignedInAccountAnswer = InferResponseType<typeof api.api.auth.me.$get>;
 
 export async function writeTheSignedInAccount(
   queryClient: QueryClient,
-  account: CachedSignedInAccount['account'],
+  account: SignedInAccountAnswer['account'],
 ): Promise<void> {
   await queryClient.cancelQueries({ queryKey: authKeys.signedInAccount() });
   queryClient.removeQueries({ queryKey: registrationKeys.everyMine() });
   queryClient.removeQueries({ queryKey: registrationKeys.profile() });
-  queryClient.setQueryData<CachedSignedInAccount>(authKeys.signedInAccount(), { account });
+  queryClient.setQueryData<SignedInAccountAnswer>(authKeys.signedInAccount(), { account });
 }
 
 export function useSignInConfiguration() {
@@ -54,6 +55,7 @@ export function useSignedInAccount() {
 export function useGoogleSignIn() {
   const queryClient = useQueryClient();
   return useMutation({
+    content: ['credential'],
     mutationFn: async (variables: { readonly credential: string }) => {
       const response = await api.api.auth.google.$post({
         json: { credential: variables.credential },
@@ -79,6 +81,7 @@ type PasswordSignUpVariables = InferRequestType<
 export function usePasswordSignIn() {
   const queryClient = useQueryClient();
   return useMutation({
+    content: ['email', 'password'],
     mutationFn: async (variables: PasswordSignInVariables) => {
       const response = await api.api.auth.password['sign-in'].$post({ json: variables });
       if (!response.ok) throw await readApiError(response);
@@ -94,6 +97,7 @@ export function usePasswordSignIn() {
 export function usePasswordSignUp() {
   const queryClient = useQueryClient();
   return useMutation({
+    content: ['email', 'password', 'displayName'],
     mutationFn: async (variables: PasswordSignUpVariables) => {
       const response = await api.api.auth.password['sign-up'].$post({ json: variables });
       if (!response.ok) throw await readApiError(response);
@@ -112,6 +116,7 @@ type PasswordResetLinkVariables = InferRequestType<
 // @FollowsBlueprint query-pessimistic-mutation
 export function usePasswordResetLinkRequest() {
   return useMutation({
+    content: ['email'],
     mutationFn: async (variables: PasswordResetLinkVariables) => {
       const response = await api.api.auth.password['reset-request'].$post({ json: variables });
       if (!response.ok) throw await readApiError(response);
@@ -127,6 +132,7 @@ type NewPasswordVariables = InferRequestType<
 export function useNewPassword() {
   const queryClient = useQueryClient();
   return useMutation({
+    content: ['token', 'password'],
     mutationFn: async (variables: NewPasswordVariables) => {
       const response = await api.api.auth.password.reset.$post({ json: variables });
       if (!response.ok) throw await readApiError(response);
@@ -144,6 +150,7 @@ type PasswordResetVariables = InferRequestType<
 // @FollowsBlueprint query-pessimistic-mutation
 export function usePasswordReset() {
   return useMutation({
+    content: ['email', 'temporaryPassword'],
     mutationFn: async (variables: PasswordResetVariables) => {
       const response = await api.api.admin['password-accounts'].reset.$post({ json: variables });
       if (!response.ok) throw await readApiError(response);
@@ -155,6 +162,7 @@ export function usePasswordReset() {
 export function useTestSignIn() {
   const queryClient = useQueryClient();
   return useMutation({
+    content: ['subject', 'email', 'displayName'],
     mutationFn: async (variables: TestSignInVariables) => {
       const response = await testSeedApi['sign-in'].$post({ json: variables });
       if (!response.ok) throw await readApiError(response);

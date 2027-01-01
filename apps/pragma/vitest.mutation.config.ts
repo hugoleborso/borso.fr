@@ -18,7 +18,10 @@ export default defineConfig({
         test: {
           name: 'pure',
           environment: 'node',
-          setupFiles: ['@borso/shared/build/jsdom-missing-apis'],
+          setupFiles: [
+            '@borso/shared/build/jsdom-missing-apis',
+            '@borso/shared/build/waits-counted-in-turns',
+          ],
           include: [
             'domain/**/*.core.test.ts',
             'api/src/**/*.{core,utils,adapter}.test.ts',

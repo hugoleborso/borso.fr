@@ -13,6 +13,7 @@ export interface ShownAbsence {
   readonly received: HandCardCounts | null;
   readonly stolen: HandCardCounts | null;
   readonly built: AbsenceSummary['built'] | null;
+  readonly isBuiltCrowded: boolean;
   readonly points: AbsenceSummary['points'] | null;
   readonly isCounted: boolean;
 }
@@ -24,6 +25,7 @@ const NOTHING_KNOWN: ShownAbsence = {
   received: null,
   stolen: null,
   built: null,
+  isBuiltCrowded: false,
   points: null,
   isCounted: false,
 };
@@ -32,6 +34,8 @@ export const BUILT_CONCEPTS: Readonly<Record<BuiltPiece, ShownConcept>> = {
   ...BUILD_CONCEPTS,
   improvement: 'action.improve-city',
 };
+
+const MOST_LARGE_PIECES = 4;
 
 function hideNoCards(cards: HandCardCounts): HandCardCounts | null {
   return listShownCards(cards).length === 0 ? null : cards;
@@ -57,7 +61,30 @@ export function projectAbsence(summary: AbsenceSummary | null): ShownAbsence {
     received,
     stolen: hideNoCards(summary.stolen),
     built: summary.built.length === 0 ? null : summary.built,
+    isBuiltCrowded: summary.built.length > MOST_LARGE_PIECES,
     points: summary.points,
     isCounted: true,
   };
+}
+
+export interface KeptAbsence {
+  readonly summary: AbsenceSummary | null;
+  readonly isAnswered: boolean;
+}
+
+export const NO_ABSENCE_KEPT: KeptAbsence = { summary: null, isAnswered: false };
+
+// @FollowsBlueprint core-client-state-machine
+export function keepAbsence(
+  kept: KeptAbsence,
+  current: AbsenceSummary | null,
+  isAway: boolean,
+): KeptAbsence {
+  if (!isAway) return kept.isAnswered ? NO_ABSENCE_KEPT : kept;
+  const isNews = current !== null && current !== kept.summary;
+  return isNews ? { summary: current, isAnswered: false } : kept;
+}
+
+export function answerAbsence(kept: KeptAbsence, isAway: boolean): KeptAbsence {
+  return isAway ? { ...kept, isAnswered: true } : NO_ABSENCE_KEPT;
 }

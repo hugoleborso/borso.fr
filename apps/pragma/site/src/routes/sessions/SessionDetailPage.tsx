@@ -16,7 +16,7 @@ const NO_ROWS: readonly never[] = [];
 /**
  * @Blueprint route-detail-page
  * @BlueprintName Route Detail Page
- * @BlueprintUsage Use for a route that reads one record named by a route parameter.
+ * @BlueprintUsage Use for a route that reads one record named by a route parameter. Read everything, then let one pure function return the finished view, and only draw it here.
  * @BlueprintDescription Reads the identifier with `useParams`, passes it to the id scoped query hooks, and returns early for the loading and the missing record cases before any markup that assumes the record exists. Everything after the early returns is a read organism taking plain props, so the page stays a thin orchestrator over the query hooks.
  */
 export function SessionDetailPage(): JSX.Element {

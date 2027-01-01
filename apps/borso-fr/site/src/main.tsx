@@ -1,5 +1,6 @@
 import './observability/error-reporting.setup';
 import { keepLargeTextInItsBox } from '@borso/shared/fitted-text/fitted-text';
+import { followPageSlide } from '@borso/shared/page-slide/page-slide';
 import '@fontsource/major-mono-display/400.css';
 import '@fontsource/space-mono/400.css';
 import { StrictMode } from 'react';
@@ -9,6 +10,7 @@ import { isWebglOffered } from './warp/webgl-support.adapter';
 import './styles/tokens.css';
 
 keepLargeTextInItsBox();
+followPageSlide();
 
 const GALAXY_PARAMS = {
   starSpeed: 0.3,

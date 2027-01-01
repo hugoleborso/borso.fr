@@ -1,0 +1,32 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "customConditions": ["site"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "types": ["vite/client"]
+  },
+  "include": [
+    "./site-globals.d.ts",
+    "${configDir}/domain/**/*.ts",
+    "${configDir}/site/src/**/*.ts",
+    "${configDir}/site/src/**/*.tsx"
+  ],
+  "exclude": [
+    "${configDir}/**/*.test.ts",
+    "${configDir}/**/*.test.tsx",
+    "${configDir}/**/*.test-utils.ts",
+    "${configDir}/**/*.test-utils.tsx",
+    "${configDir}/site/src/sw/main.worker.ts"
+  ]
+}

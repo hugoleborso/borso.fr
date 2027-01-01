@@ -1,4 +1,4 @@
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,8 +7,8 @@ import { Button } from '../atoms/Button';
 import { CenteredScreen } from '../atoms/CenteredScreen';
 import { Input } from '../atoms/Input';
 import { Notice } from '../atoms/Notice';
-import { Spinner } from '../atoms/Spinner';
 import { Tondo } from '../atoms/Tondo';
+import { QueryState } from '../molecules/QueryState';
 import { ApiError } from '../../lib/api.client';
 import { isPasskeySupported } from '../../lib/passkey.adapter';
 import {
@@ -19,7 +19,7 @@ import {
 import { useSession } from '../../lib/queries/session.queries';
 import {
   type AuthFailure,
-  canSubmitBootstrapCode,
+  bootstrapCodeSchema,
   isCancelledPrompt,
   selectAuthErrorKey,
   selectAuthStep,
@@ -79,7 +79,7 @@ function RegisterStep({ onAttempt, onSignedIn, onFailure }: StepProps): JSX.Elem
       <label htmlFor="bootstrap-code" className="text-body-sm font-medium text-ink-soft">
         {t('auth.register.code-label')}
       </label>
-      <form.Field name="code">
+      <form.Field name="code" validators={{ onChange: bootstrapCodeSchema }}>
         {(field) => (
           <Input
             id="bootstrap-code"
@@ -91,14 +91,9 @@ function RegisterStep({ onAttempt, onSignedIn, onFailure }: StepProps): JSX.Elem
           />
         )}
       </form.Field>
-      <form.Subscribe selector={(state) => [state.values.code, state.isSubmitting] as const}>
-        {([code, isSubmitting]) => (
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            disabled={isSubmitting || !canSubmitBootstrapCode(code)}
-          >
+      <form.Subscribe selector={(state) => state.isSubmitting}>
+        {(isSubmitting) => (
+          <Button type="submit" variant="primary" size="lg" disabled={isSubmitting}>
             {t('auth.register.submit')}
           </Button>
         )}
@@ -116,9 +111,10 @@ export function AuthPanel(): JSX.Element {
   const session = useSession();
   const [failure, setFailure] = useState<AuthFailure | undefined>(undefined);
   const isSupported = isPasskeySupported();
-  const Step = STEP_VIEW[selectAuthStep(session.data?.registered === true)];
+  const step = selectAuthStep(session, isSupported);
   if (session.data?.signedIn === true) return <Navigate to="/" replace />;
 
+  const Step = step === null ? null : STEP_VIEW[step];
   return (
     <CenteredScreen>
       <div className="w-full max-w-sm flex flex-col gap-4">
@@ -127,9 +123,11 @@ export function AuthPanel(): JSX.Element {
             <Tondo title={t('auth.title')} />
           </h1>
         </div>
-        {session.isPending ? <Spinner label={t('common.loading')} /> : null}
+        {session.data === undefined ? (
+          <QueryState isPending={session.isPending} onRetry={() => void session.refetch()} />
+        ) : null}
         {isSupported ? null : <Notice tone="danger">{t('auth.unsupported')}</Notice>}
-        {session.isSuccess && isSupported ? (
+        {Step === null ? null : (
           <Step
             onAttempt={() => {
               setFailure(undefined);
@@ -141,7 +139,7 @@ export function AuthPanel(): JSX.Element {
               setFailure(readAuthFailure(error));
             }}
           />
-        ) : null}
+        )}
         {failure === undefined ? null : (
           <Notice tone="danger">{t(selectAuthErrorKey(failure))}</Notice>
         )}

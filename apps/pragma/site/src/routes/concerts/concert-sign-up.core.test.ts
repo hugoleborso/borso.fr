@@ -9,6 +9,7 @@ import {
   isSignUpSheetShown,
   selectSignUpError,
   selectSignUpScreen,
+  selectSignUpStatus,
   selectWishSearchLine,
   signUpFormSchema,
   toggleChoice,
@@ -16,6 +17,15 @@ import {
 
 // @FollowsBlueprint test-pure-unit
 describe('the concert sign-up rules', () => {
+  it.each([
+    [{ isLeaving: false, error: null, data: undefined }, 'idle'],
+    [{ isLeaving: true, error: new Error('the one before'), data: undefined }, 'pending'],
+    [{ isLeaving: false, error: new Error('refused'), data: undefined }, 'error'],
+    [{ isLeaving: false, error: null, data: { registrationId: 'r1' } }, 'success'],
+  ])('reads %j as %s', (last, status) => {
+    expect(selectSignUpStatus(last)).toBe(status);
+  });
+
   it.each([
     [
       new ApiError(409, 'conflict', { error: 'already-registered' }),

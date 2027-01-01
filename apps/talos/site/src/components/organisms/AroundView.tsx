@@ -19,7 +19,7 @@ import {
 import { usePressGesture } from '../../lib/press-gesture.hook';
 import { useGraph } from '../../lib/queries/brain.queries';
 import { buildPageHref } from '../../lib/wikilinks.core';
-import { selectPickedId } from './around-drawing.core';
+import { isGraphPushed, selectPickedId } from './around-drawing.core';
 import { joinRoleLine } from './around-label.core';
 import { listLegendKinds, projectAround, selectCentreNoticeKey } from './around-layout.core';
 import { placeNeighbours, selectMetaKey } from './around-placement.core';
@@ -122,9 +122,9 @@ export function AroundView({ today, focus, onCentre }: AroundViewProps): JSX.Ele
     };
     zoneRef.current = { shownIds: layout.shownIds, radius: layout.clearRadius };
     pinNeighbours(drawnData.nodes, centreId, layout.placed);
-    const pushed = pushedRef.current;
-    const isPushed = pushed?.instance === instance && pushed.data === drawnData;
-    pushedRef.current = { instance, data: drawnData };
+    const next = { instance, data: drawnData };
+    const isPushed = isGraphPushed(pushedRef.current, next);
+    pushedRef.current = next;
     if (isPushed) instance.d3ReheatSimulation();
     else instance.graphData(drawnData);
     instance

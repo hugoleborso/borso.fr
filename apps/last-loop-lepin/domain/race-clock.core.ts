@@ -42,7 +42,7 @@ export function lastLoopDurationMs(
 ): number | null {
   const punchesInLoopOrder = punches
     .filter((punch) => punch.runnerSlug === runnerSlug && punch.voidedAt === null)
-    .toSorted((left, right) => left.loopIndex - right.loopIndex);
+    .sort((left, right) => left.loopIndex - right.loopIndex);
   const deepestPunch = punchesInLoopOrder.at(-1);
 
   if (deepestPunch === undefined) return null;

@@ -1,4 +1,5 @@
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
+import { todoTextSchema } from '@domain/todo.core';
 import type { TodoListName } from '@domain/todo-list.core';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,7 +8,7 @@ import { Icon } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
 import { DISPLAY_LOCALE, formatShortDay } from '../../lib/calendar-day.utils';
 import { useCreateTodo } from '../../lib/queries/todos.queries';
-import { buildTodoCreation, canCreateTodo } from './todo-form.core';
+import { buildTodoCreation, selectRefusedDraft } from './todo-form.core';
 
 export interface TodoQuickAddProps {
   readonly list: TodoListName;
@@ -22,10 +23,10 @@ export function TodoQuickAdd({ list, placeholder }: TodoQuickAddProps): JSX.Elem
     defaultValues: { text: '', dueDate: '' },
     onSubmit: ({ value, formApi }) => {
       createTodo.mutateAsync(buildTodoCreation(value)).catch(() => {
-        const typedSince = formApi.state.values;
-        if (typedSince.text !== '' || typedSince.dueDate !== '') return;
-        formApi.setFieldValue('text', value.text);
-        formApi.setFieldValue('dueDate', value.dueDate);
+        const refused = selectRefusedDraft(value, formApi.state.values);
+        if (refused === null) return;
+        formApi.setFieldValue('text', refused.text);
+        formApi.setFieldValue('dueDate', refused.dueDate);
       });
       formApi.reset();
     },
@@ -33,7 +34,8 @@ export function TodoQuickAdd({ list, placeholder }: TodoQuickAddProps): JSX.Elem
   return (
     <div
       data-docked-composer
-      className="fixed inset-x-0 z-30 bottom-[calc(4.5rem+max(8px,env(safe-area-inset-bottom)))] px-3 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))]"
+      // eslint-disable-next-line borso/fixed-is-pinned -- holds the field being typed in
+      className="pinned inset-x-0 z-30 while-typing:bottom-2 bottom-[calc(4.5rem+max(8px,env(safe-area-inset-bottom)))] px-3 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))]"
     >
       <form
         className="max-w-[616px] mx-auto flex items-center gap-1.5 p-1.5 rounded-lg border border-line bg-surface-raised shadow-2"
@@ -42,7 +44,7 @@ export function TodoQuickAdd({ list, placeholder }: TodoQuickAddProps): JSX.Elem
           void form.handleSubmit();
         }}
       >
-        <form.Field name="text">
+        <form.Field name="text" validators={{ onChange: todoTextSchema }}>
           {(field) => (
             <Input
               aria-label={placeholder}
@@ -72,19 +74,9 @@ export function TodoQuickAdd({ list, placeholder }: TodoQuickAddProps): JSX.Elem
             </label>
           )}
         </form.Field>
-        <form.Subscribe selector={(state) => state.values.text}>
-          {(text) => (
-            <Button
-              type="submit"
-              variant="primary"
-              size="icon"
-              aria-label={t('todo.add.submit')}
-              disabled={!canCreateTodo(text)}
-            >
-              <Icon name="plus" size={20} />
-            </Button>
-          )}
-        </form.Subscribe>
+        <Button type="submit" variant="primary" size="icon" aria-label={t('todo.add.submit')}>
+          <Icon name="plus" size={20} />
+        </Button>
       </form>
     </div>
   );

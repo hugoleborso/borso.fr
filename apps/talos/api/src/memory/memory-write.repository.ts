@@ -1,8 +1,6 @@
 import { and, eq, like, sql } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
-import { getDatabase } from '../database/client';
 import {
-  memoryChangeBatchTable,
   memoryCommitmentTable,
   memoryDocumentTable,
   memoryDraftTable,
@@ -27,13 +25,6 @@ import {
 type EntityInsert = typeof memoryEntityTable.$inferInsert;
 type FactInsert = typeof memoryFactTable.$inferInsert;
 type RelationInsert = typeof memoryRelationTable.$inferInsert;
-
-// @FollowsBlueprint repository-owned-transaction
-export async function runInMemoryTransaction<Outcome>(
-  work: (executor: MemoryExecutor) => Promise<Outcome>,
-): Promise<Outcome> {
-  return await getDatabase().transaction(work);
-}
 
 export async function upsertEntity(executor: MemoryExecutor, values: EntityInsert): Promise<void> {
   const { slug: _slug, createdAt: _createdAt, ...changes } = values;
@@ -248,30 +239,6 @@ export async function insertEvent(
   values: typeof memoryEventTable.$inferInsert,
 ): Promise<void> {
   await executor.insert(memoryEventTable).values(values);
-}
-
-// @FollowsBlueprint repository-write-refused-by-the-primary-key
-export async function didClaimChangeBatch(
-  executor: MemoryExecutor,
-  values: typeof memoryChangeBatchTable.$inferInsert,
-): Promise<boolean> {
-  const claimed = await executor
-    .insert(memoryChangeBatchTable)
-    .values(values)
-    .onConflictDoNothing()
-    .returning({ idempotencyKey: memoryChangeBatchTable.idempotencyKey });
-  return claimed.length > 0;
-}
-
-export async function updateChangeBatchResult(
-  executor: MemoryExecutor,
-  idempotencyKey: string,
-  result: string,
-): Promise<void> {
-  await executor
-    .update(memoryChangeBatchTable)
-    .set({ result })
-    .where(eq(memoryChangeBatchTable.idempotencyKey, idempotencyKey));
 }
 
 function replaceWikilinkTarget(column: PgColumn, fromSlug: string, toSlug: string) {

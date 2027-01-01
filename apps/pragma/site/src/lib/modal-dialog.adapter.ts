@@ -10,6 +10,7 @@ const FIRST_FIELD_SELECTOR =
   '[data-sheet-body] input:not([type=hidden]):not([type=checkbox]):not([type=radio]), [data-sheet-body] textarea, [data-sheet-body] select';
 const CLOSE_BUTTON_SELECTOR = '[data-sheet-close]';
 const CHOSEN_FOCUS_SELECTOR = '[data-sheet-focus]';
+const LOST_FOCUS_SELECTOR = 'body, :disabled, [inert] *';
 const ALERT_SELECTOR = '[role=alert]';
 const FOCUS_WITHOUT_SCROLLING: FocusOptions = { preventScroll: true };
 
@@ -36,7 +37,7 @@ export function keepFocusInside(dialog: HTMLElement | null): (() => void) | unde
   const observer = new MutationObserver((changes) => {
     showNewAlert(dialog, changes);
     const focused = document.activeElement ?? document.body;
-    const isFocusLost = focused === document.body || focused.matches(':disabled, [inert] *');
+    const isFocusLost = focused.matches(LOST_FOCUS_SELECTOR);
     if (isFocusLost) dialog.focus(FOCUS_WITHOUT_SCROLLING);
   });
   observer.observe(dialog, {

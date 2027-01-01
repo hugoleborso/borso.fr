@@ -1,16 +1,13 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../App';
 import english from '../i18n/en.json';
 import french from '../i18n/fr.json';
 import { i18next } from '../i18n/i18n';
 import { authKeys } from '../lib/queries/auth';
 import { registrationKeys } from '../lib/queries/registration.queries';
-import { ConfirmationPage } from './ConfirmationPage';
-import { PaymentPage } from './PaymentPage';
-import { ReceiptPage } from './ReceiptPage';
-import { TeamPage } from './TeamPage';
 
 const SLUG = 'lepin-2027';
 const FAR_FUTURE = '2099-05-15T04:00:00.000Z';
@@ -36,12 +33,7 @@ const ANSWERS: Readonly<Record<string, () => Response>> = {
   [MINE_PATH]: () => Response.json({ registration: null }),
 };
 
-const PAGES = [
-  { path: '/paiement', Page: PaymentPage },
-  { path: '/confirmation', Page: ConfirmationPage },
-  { path: '/equipe', Page: TeamPage },
-  { path: '/recu', Page: ReceiptPage },
-];
+const PAGES = ['/paiement', '/confirmation', '/equipe', '/recu'];
 
 const LOCALES = [
   { locale: 'en', texts: english },
@@ -59,19 +51,19 @@ const STATES = [
     state: 'the edition cannot be read',
     path: CURRENT_EDITION_PATH,
     answer: answerNothing,
-    select: (texts: typeof english) => texts.registration.error.generic,
+    select: (texts: typeof english) => texts.common.unread,
   },
   {
     state: 'the account cannot be read',
     path: ACCOUNT_PATH,
     answer: loseConnection,
-    select: (texts: typeof english) => texts['self-punch']['no-connection'],
+    select: (texts: typeof english) => texts.common['unread-offline'],
   },
   {
     state: 'the place cannot be read',
     path: MINE_PATH,
     answer: answerNothing,
-    select: (texts: typeof english) => texts.registration.error.generic,
+    select: (texts: typeof english) => texts.common.unread,
   },
   {
     state: 'the session ends before the place is read',
@@ -88,18 +80,19 @@ function stubAnswers(answers: Readonly<Record<string, () => Response>>): void {
   });
 }
 
-function openPage(Page: () => React.ReactNode): QueryClient {
+function openPage(page: string): QueryClient {
+  globalThis.history.pushState(null, '', page);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <Page />
+      <App />
     </QueryClientProvider>,
   );
   return client;
 }
 
 const CASES = PAGES.flatMap((page) =>
-  STATES.flatMap((state) => LOCALES.map((locale) => ({ ...page, ...state, ...locale, page }))),
+  STATES.flatMap((state) => LOCALES.map((locale) => ({ ...state, ...locale, page }))),
 );
 
 // @FollowsBlueprint test-component-render
@@ -110,11 +103,11 @@ describe('a runner page with no place to show', () => {
   });
 
   it.each(CASES)(
-    '$page.path says a sentence in $locale when $state',
+    '$page says a sentence in $locale when $state',
     async ({ locale, texts, page, path, answer, select }) => {
       await i18next.changeLanguage(locale);
       stubAnswers({ ...ANSWERS, [path]: answer });
-      openPage(page.Page);
+      openPage(page);
 
       expect(await screen.findAllByText(select(texts))).toHaveLength(1);
     },
@@ -126,11 +119,11 @@ describe('a runner page with no place to show', () => {
       { page, read: 'place', path: MINE_PATH, answer: { registration: null } },
     ]),
   )(
-    '$page.path keeps what it says when the $read cannot be read a second time',
+    '$page keeps what it says when the $read cannot be read a second time',
     async ({ page, read, path, answer }) => {
       await i18next.changeLanguage('en');
       stubAnswers({ ...ANSWERS, [path]: () => Response.json(answer) });
-      const client = openPage(page.Page);
+      const client = openPage(page);
       const queryKey =
         read === 'account' ? authKeys.signedInAccount() : registrationKeys.mine(SLUG);
       await waitFor(() => expect(client.getQueryState(queryKey)?.status).toBe('success'));
@@ -139,7 +132,10 @@ describe('a runner page with no place to show', () => {
       expect(said).not.toBe('');
 
       stubAnswers({ ...ANSWERS, [path]: answerNothing });
-      await client.refetchQueries({ queryKey });
+      await act(async () => {
+        await client.refetchQueries({ queryKey });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
 
       await waitFor(() => expect(client.getQueryState(queryKey)?.status).toBe('error'));
       expect(document.body.textContent).toBe(said);

@@ -12,6 +12,7 @@ describe('readDiff', () => {
       [{ first: 3, last: 4 }],
       true,
     ],
+    ['the first line removed', '@@ -1 +0,0 @@', [{ first: 1, last: 1 }], true],
     ['nothing', '', [], false],
   ])('reads %s', (_what, header, changed, hasRemovedLines) => {
     expect(readDiff(header)).toEqual({ changed, hasRemovedLines });

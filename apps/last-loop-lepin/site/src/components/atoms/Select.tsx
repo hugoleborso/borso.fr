@@ -25,7 +25,7 @@ interface SelectProps {
 export function Select({ id, value, options, onSelect }: SelectProps) {
   const label = options.find((option) => option.value === value)?.label ?? '';
   return (
-    <span className="relative flex min-h-11 min-w-0 items-center justify-between gap-1 border-2 border-ink bg-bg-elev px-2.5 py-1 font-semibold text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink">
+    <span className="relative flex min-h-11 min-w-0 items-center justify-between gap-1 border-2 border-ink bg-bg-elev px-2.5 py-1 short:py-0 font-semibold text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink">
       <span
         aria-hidden="true"
         className={clsx('min-w-0 break-words', LABEL_CLASS_BY_SIZE[selectNameSize(label)])}

@@ -4,7 +4,7 @@ import {
   reportTaggedFailure,
   type TaggedFailure,
 } from '../helpers/observability/error-reporting.adapter';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { runSpotifyLookupPass } from '../songs/spotify-lookup-pass.service';
 import { exchangeCode, holdAccessToken, readProfile } from './spotify-account.adapter';
 import { findSpotifyReach, type SpotifyOptions } from './spotify-access.service';

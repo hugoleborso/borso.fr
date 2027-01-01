@@ -26,7 +26,7 @@ export interface WakePlan {
 
 function selectEarliestDeadline(deadlines: readonly Deadline[]): Deadline | null {
   return (
-    deadlines.toSorted((left, right) => Date.parse(left.at) - Date.parse(right.at)).at(0) ?? null
+    [...deadlines].sort((left, right) => Date.parse(left.at) - Date.parse(right.at)).at(0) ?? null
   );
 }
 
@@ -36,7 +36,7 @@ function listWakers(input: WakeInput): SeatIndex[] {
   );
   return input.connectedSeats
     .filter((seat) => humans.has(seat))
-    .toSorted((left, right) => left - right);
+    .sort((left, right) => left - right);
 }
 
 export function selectWakeRank(input: WakeInput): number {

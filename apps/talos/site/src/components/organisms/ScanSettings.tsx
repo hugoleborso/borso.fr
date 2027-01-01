@@ -14,7 +14,7 @@ export function ScanSettings(): JSX.Element {
     <Card className="py-(--room)">
       <SectionTitle
         trailing={
-          today.isError ? (
+          today.data === undefined && today.isError ? (
             <QueryState layout="stacked" isPending={false} onRetry={() => void today.refetch()} />
           ) : (
             <ScanStatus lastRuns={today.data?.lastRuns ?? null} />

@@ -36,6 +36,16 @@ function composeOpenPrLines(reason: string): string[] {
   ];
 }
 
+const buildCheckouts = (dirty: string): HookWorld => ({
+  ...buildWorld(),
+  run: (_command, args) => {
+    const folder = args[0] === '-C' ? args[1] : '/main';
+    const isStatus = args.includes('status');
+    const status = folder === dirty ? ' M a.ts\n' : '';
+    return { status: 0, stdout: isStatus ? status : `${folder}\n`, stderr: '' };
+  },
+});
+
 // @FollowsBlueprint test-pure-unit
 describe('ghPrCreate', () => {
   it('answers Bash and every MCP pull request write, like its settings matcher', () => {
@@ -180,6 +190,13 @@ describe('ghPrCreate', () => {
     expect(ghPrCreate.run(buildInput(`gh pr create --body "${SHORT_BODY}"`), buildWorld())).toBe(
       PASS,
     );
+  });
+
+  it('is judged on the checkout the command moves to, whatever the one it starts in holds', () => {
+    const create = buildInput(`cd /worktree && gh pr create --body '${SHORT_BODY}'; ls`, '/main');
+
+    expect(ghPrCreate.run(create, buildCheckouts('/main'))).toBe(PASS);
+    expect(ghPrCreate.run(create, buildCheckouts('/worktree')).kind).toBe('refuse');
   });
 
   it('refuses a create over uncommitted changes, such as a friction line a refusal just logged', () => {

@@ -9,3 +9,10 @@ const reasonSchema = z.string().trim().min(minimum).max(maximum);
 export function readRefusalReason(typed: string): string | null {
   return reasonSchema.safeParse(typed).data ?? null;
 }
+
+export type RefusalStep = 'none' | 'offered' | 'asked';
+
+export function selectRefusalStep(canRefuse: boolean, isRefusing: boolean): RefusalStep {
+  if (!canRefuse) return 'none';
+  return isRefusing ? 'asked' : 'offered';
+}

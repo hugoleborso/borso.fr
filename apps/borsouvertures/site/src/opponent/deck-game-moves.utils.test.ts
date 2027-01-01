@@ -48,6 +48,11 @@ describe('the moves of a deck game', () => {
     });
   });
 
+  it('tells the last book move he missed, not an earlier one', () => {
+    const missingAgain: DeckGameMove = { ...laterMove, missedBookMove: '2... e6' };
+    expect(describeMoves([...game, missingAgain, bookMove]).missedBookMove).toBe('2... e6');
+  });
+
   it('finds the last move of the reader, and whether Stockfish has played', () => {
     expect(listMovesUci(game)).toEqual(['d2d4', 'g8f6', 'c2c4', 'e7e6']);
     expect(findLastReaderMoveIndex(game)).toBe(3);

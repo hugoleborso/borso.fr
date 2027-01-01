@@ -1,7 +1,8 @@
 /** @Feature auth */
 
 import { useLiveQuery } from '@tanstack/react-db';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import type { InferResponseType } from 'hono/client';
 import { z } from 'zod';
 import { ApiError, api } from '../api.client';
@@ -143,6 +144,7 @@ export function useChangePassword() {
 export function useRegisterPasskey() {
   const queryClient = useQueryClient();
   return useMutation({
+    content: ['label'],
     mutationFn: async (variables: { label: string }) => {
       const optionsResponse = await api.api.me.passkeys.options.$post();
       await throwOnFailure(optionsResponse, 'passkey-options');

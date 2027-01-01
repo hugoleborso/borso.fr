@@ -54,7 +54,7 @@ interface FigureStart {
 function sortFarToNear<TSprite extends FigureSprite>(
   figures: readonly PlacedFigure<TSprite>[],
 ): PlacedFigure<TSprite>[] {
-  return figures.toSorted((left, right) => left.at.y - right.at.y);
+  return [...figures].sort((left, right) => left.at.y - right.at.y);
 }
 
 function placeFigure<TSprite extends FigureSprite>(

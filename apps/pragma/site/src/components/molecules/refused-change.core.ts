@@ -100,3 +100,58 @@ export function hasMoreToShow({
 }: Pick<ToldRefusal, 'typedTexts' | 'typedNumbers' | 'canSendAgain'>): boolean {
   return canSendAgain || typedTexts.length + typedNumbers.length > 0;
 }
+
+export interface RefusedNoticeView {
+  readonly isDeletionTold: boolean;
+  readonly isReasonTold: boolean;
+}
+
+// @FollowsBlueprint core-view-projection
+export function describeRefusedNotice(
+  { deleted }: Pick<ToldRefusal, 'deleted'>,
+  isSentenceAbove: boolean,
+): RefusedNoticeView {
+  const isOnDeleted = deleted !== null;
+  return {
+    isDeletionTold: isOnDeleted && !isSentenceAbove,
+    isReasonTold: !isOnDeleted && !isSentenceAbove,
+  };
+}
+
+export interface NoticeState {
+  readonly isUnfolded: boolean;
+  readonly isMessageCut: boolean;
+}
+
+export interface RefusedChangesView {
+  readonly first: ToldRefusal;
+  readonly isAlone: boolean;
+  readonly sentenceKey: RefusalSentenceKey;
+  readonly isDeletionTold: boolean;
+  readonly isReasonTold: boolean;
+  readonly isPlaceTold: boolean;
+  readonly isWholeAbove: boolean;
+  readonly isStandInShown: boolean;
+}
+
+// @FollowsBlueprint core-view-projection
+export function describeRefusedChanges(
+  refused: readonly ToldRefusal[],
+  { isUnfolded, isMessageCut }: NoticeState,
+): RefusedChangesView | null {
+  const [first, ...others] = refused;
+  if (first === undefined) return null;
+  const isAlone = others.length === 0;
+  const canBeWholeAbove = isAlone && !hasMoreToShow(first);
+  const isWholeAbove = canBeWholeAbove && !isUnfolded && !isMessageCut;
+  return {
+    first,
+    isAlone,
+    sentenceKey: selectRefusalSentenceKey(first, isAlone),
+    isDeletionTold: isAlone && first.deleted !== null,
+    isReasonTold: isAlone && first.deleted === null && hasRefusalReason(first.refusedWith),
+    isPlaceTold: isAlone && !isUnfolded,
+    isWholeAbove,
+    isStandInShown: canBeWholeAbove && !isWholeAbove,
+  };
+}

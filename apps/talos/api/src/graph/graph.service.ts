@@ -1,7 +1,7 @@
 import type { Graph } from '@domain/graph.core';
 import { readMemoryGraphSource } from '../memory/memory-pwa.service';
 import { projectStoredGraph } from './graph.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 // @FollowsBlueprint service-read-model
 export async function readGraph(date: string | undefined): Promise<Graph> {

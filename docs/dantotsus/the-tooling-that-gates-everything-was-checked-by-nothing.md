@@ -143,3 +143,8 @@ line was removed.
 - [`a-gate-that-reported-success-while-measuring-nothing`](./a-gate-that-reported-success-while-measuring-nothing.md), the same shape one layer up: a gate that runs and covers nothing.
 - [`the-gate-that-was-never-pointed-at-the-code`](./the-gate-that-was-never-pointed-at-the-code.md), a mutation gate that existed and reached no workspace.
 - [`three-green-gates-on-code-that-ran-nowhere`](./three-green-gates-on-code-that-ran-nowhere.md), green measurements over code nothing exercised.
+
+| Way | Run | Result |
+| --- | --- | --- |
+| A name the tooling never imported | `pnpm run typecheck`, the import removed | refused |
+| A gate that recognised nothing, in [Kaizen: 24 of December's 168 dantotsus remove what let the defect in, and 64 add a check, instead of the reverse](./the-case-stopped-showing-and-its-cause-stayed.md) | `tsc -p tsconfig.json --noEmit` | passes |

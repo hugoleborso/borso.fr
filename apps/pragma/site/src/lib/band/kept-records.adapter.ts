@@ -1,11 +1,10 @@
 /** @DependsOnExternal browser-indexeddb */
 
 import {
-  type DatabaseFactoryLike,
   openRecordStore,
   type RecordStoreSettings,
-} from '../indexed-records.adapter';
-import { DeadlineError, withinDeadline } from './deadline.utils';
+} from '@borso/shared/persistence/browser/record-store';
+import { DeadlineError } from './deadline.utils';
 
 const LONGEST_STORAGE_WAIT_MS = 2_000;
 const NO_RECORDS: readonly unknown[] = [];
@@ -20,56 +19,48 @@ export interface KeptRecords {
   readonly remove: (key: string) => Promise<RecordOutcome>;
 }
 
-function refuse(error: unknown): RecordOutcome {
-  return { kind: 'refused', records: NO_RECORDS, error };
+function withinDeadlineOnScreen<Result>(operation: Promise<Result>): Promise<Result> {
+  return new Promise((resolve, reject) => {
+    const page = typeof document === 'undefined' ? null : document;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const expire = (): void =>
+      reject(new DeadlineError(`no answer after ${String(LONGEST_STORAGE_WAIT_MS)} ms`));
+    const restart = (): void => {
+      clearTimeout(timer);
+      const isHidden = page?.visibilityState === 'hidden';
+      if (!isHidden) timer = setTimeout(expire, LONGEST_STORAGE_WAIT_MS);
+    };
+    restart();
+    page?.addEventListener('visibilitychange', restart);
+    void operation.then(resolve, reject).finally(() => {
+      clearTimeout(timer);
+      page?.removeEventListener('visibilitychange', restart);
+    });
+  });
 }
 
-function answerAbsent(): Promise<RecordOutcome> {
-  return Promise.resolve(refuse(new Error('indexeddb-absent')));
+async function attempt(
+  operation: (abandonment: AbortSignal) => Promise<readonly unknown[]>,
+): Promise<RecordOutcome> {
+  const wait = new AbortController();
+  try {
+    const records = await withinDeadlineOnScreen(operation(wait.signal));
+    return { kind: 'done', records };
+  } catch (error) {
+    wait.abort(error);
+    return { kind: 'refused', records: NO_RECORDS, error };
+  }
 }
-
-const ABSENT_RECORDS: KeptRecords = {
-  list: answerAbsent,
-  put: answerAbsent,
-  remove: answerAbsent,
-};
 
 // @FollowsBlueprint adapter-outcome-instead-of-a-throw
-export function openKeptRecords(
-  factory: DatabaseFactoryLike | undefined,
-  settings: RecordStoreSettings,
-): KeptRecords {
-  return factory === undefined ? ABSENT_RECORDS : openRecords(factory, settings);
-}
-
-function openRecords(factory: DatabaseFactoryLike, settings: RecordStoreSettings): KeptRecords {
-  let store = openRecordStore(factory, settings);
-
-  async function attempt(operation: () => Promise<readonly unknown[]>): Promise<RecordOutcome> {
-    try {
-      const records = await withinDeadline(operation(), LONGEST_STORAGE_WAIT_MS);
-      return { kind: 'done', records };
-    } catch (error) {
-      store = openRecordStore(factory, settings);
-      return refuse(error);
-    }
-  }
-
-  async function attemptTwice(
-    operation: () => Promise<readonly unknown[]>,
-  ): Promise<RecordOutcome> {
-    const first = await attempt(operation);
-    const isWorthAnotherTry = first.kind === 'refused' && !(first.error instanceof DeadlineError);
-    return isWorthAnotherTry ? await attempt(operation) : first;
-  }
+export function openKeptRecords(settings: RecordStoreSettings): KeptRecords {
+  const store = openRecordStore(settings);
 
   return {
-    list: () => attemptTwice(() => store.list()),
-    put: (record) => attemptTwice(() => store.put(record).then(() => NO_RECORDS)),
-    remove: (key) => attemptTwice(() => store.remove(key).then(() => NO_RECORDS)),
+    list: () => attempt((abandonment) => store.list(abandonment)),
+    put: (record) =>
+      attempt((abandonment) => store.put([record], abandonment).then(() => NO_RECORDS)),
+    remove: (key) =>
+      attempt((abandonment) => store.remove(key, abandonment).then(() => NO_RECORDS)),
   };
-}
-
-export function readBrowserDatabase(): DatabaseFactoryLike | undefined {
-  return typeof indexedDB === 'undefined' ? undefined : indexedDB;
 }

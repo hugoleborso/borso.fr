@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isAcceptedRedirectUri } from './redirect-uri.core';
+import { isAcceptedRedirectUri } from '@borso/shared/oauth/redirect-uri';
 import type { ClientRegistration } from './oauth.schema';
 import type {
   AssistantGrantRow,
@@ -168,4 +168,10 @@ export function summarizeAssistantGrant(row: AssistantGrantRow, now: Date): Assi
     createdAt: row.createdAt ?? now,
     lastUsedAt: row.lastUsedAt,
   };
+}
+
+const FIRST_FAILED_STATUS = 500;
+
+export function hasServerFailed(status: number): boolean {
+  return status >= FIRST_FAILED_STATUS;
 }

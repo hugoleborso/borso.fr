@@ -12,10 +12,13 @@ import {
 import { testDatabase, truncateAllTables } from '../../../test/database-utils';
 import { createApp } from '../app';
 import { removeMember } from '../members/members.service';
-import { useConnectionPoster } from '../realtime/connection-poster.setup';
+import { useConnectionPoster } from '@borso/shared/realtime/connection-poster';
 import { realtimeConnectionTable } from '../realtime/realtime.schema';
-import { taskTable } from '../tasks/tasks.schema';
+import { runInWideEvent } from '../helpers/observability/wide-event.setup';
+import { taskCreateSchema, taskTable } from '../tasks/tasks.schema';
+import { createTask } from '../tasks/tasks.service';
 import { buildIdempotentWriteGate } from './idempotent-writes.middleware';
+import { didClaimWrite, findStoredWrite } from './idempotent-writes.repository';
 import { idempotentWriteTable } from './idempotent-writes.schema';
 import { forgetOldWrites } from './idempotent-writes.service';
 
@@ -386,6 +389,24 @@ describe('the gate that answers a repeated write once', () => {
     expect(without).toBeGreaterThan(0);
     expect(withKey - without).toBe(2);
     expect(replayed - without).toBe(1);
+  });
+
+  it('cannot claim its key after createTask', async () => {
+    const claim = {
+      key: randomUUID(),
+      memberId: session.memberId,
+      visitorFingerprint: null,
+      requestFingerprint: 'a request',
+      createdAt: NOW,
+    };
+    const send = runInWideEvent({ 'event.kind': 'http' }, async () => {
+      if ((await findStoredWrite(claim.key)) !== null) return;
+      await createTask(taskCreateSchema.parse({ title: 'Buy strings' }));
+      await didClaimWrite(claim);
+    });
+
+    await expect(send).rejects.toMatchObject({ cause: { code: 'KEY_TAKEN_LAST' } });
+    expect(await listStoredWrites()).toStrictEqual([]);
   });
 
   it('forgets what is older than 30 days, and nothing younger', async () => {

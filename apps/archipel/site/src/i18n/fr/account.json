@@ -24,6 +24,7 @@
     "done": "Connexion réussie. Tes parties te suivent."
   },
   "signUp": {
+    "passwordLimit": "{{count}} caractères au plus.",
     "passwordHint": "10 caractères au moins.",
     "submit": "Créer le compte",
     "done": "Compte créé."

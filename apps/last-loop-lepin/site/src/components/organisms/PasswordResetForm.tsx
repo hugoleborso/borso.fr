@@ -1,4 +1,4 @@
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import { useTranslation } from 'react-i18next';
 import {
   MAXIMUM_EMAIL_LENGTH,
@@ -11,19 +11,23 @@ import { Button } from '../atoms/Button';
 import { MonoNote } from '../atoms/MonoNote';
 import { Show } from '../atoms/Show';
 import { FormField } from '../molecules/FormField';
-import { type AdminErrorMessage, selectPasswordResetError } from './admin-errors.core';
+import { selectPasswordFact, selectPasswordResetErrorKey } from './password-reset.core';
+import { type ReportFailure, sendAbout } from './send-about.utils';
+import { dropRefusal } from './send-refusal.core';
 
 interface PasswordResetFormProps {
   readonly idPrefix: string;
   readonly email: string;
+  readonly runnerName?: string;
   readonly asksEmail: boolean;
-  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
+  readonly onFailureChange: ReportFailure;
 }
 
 // @FollowsBlueprint organism-form
 export function PasswordResetForm({
   idPrefix,
   email,
+  runnerName,
   asksEmail,
   onFailureChange,
 }: PasswordResetFormProps) {
@@ -31,19 +35,20 @@ export function PasswordResetForm({
   const reset = usePasswordReset();
   const form = useForm({
     defaultValues: { email, temporaryPassword: '' },
-    onSubmit: async ({ value }) => {
-      onFailureChange(null);
-      await reset
-        .mutateAsync({ email: value.email.trim(), temporaryPassword: value.temporaryPassword })
-        .catch((error: unknown) => {
-          onFailureChange(selectPasswordResetError(error));
-        });
+    onSubmit: ({ value }) => {
+      const typedEmail = value.email.trim();
+      sendAbout(onFailureChange, {
+        send: reset,
+        variables: { email: typedEmail, temporaryPassword: value.temporaryPassword },
+        about: { fact: selectPasswordFact(typedEmail), name: runnerName ?? typedEmail },
+        selectReason: selectPasswordResetErrorKey,
+      });
     },
   });
 
   return (
     <form
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-3 with-offer:short:gap-0"
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();
@@ -60,7 +65,8 @@ export function PasswordResetForm({
               value={field.state.value}
               onValueChange={(value) => {
                 reset.reset();
-                onFailureChange(null);
+                const factBefore = selectPasswordFact(field.state.value);
+                onFailureChange((shown) => dropRefusal(shown, factBefore));
                 field.handleChange(value);
               }}
               onBlur={field.handleBlur}

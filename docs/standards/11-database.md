@@ -56,8 +56,10 @@ migration runner's clock at deploy time instead. The test asserts on the
 artifact rather than on the Drizzle objects, so it also catches SQL edited by
 hand.
 
-The two full-stack applications each carry their own copy, because the allow
-list is a statement about that application's tables.
+The audit itself is `auditMigrations`, from
+`@borso/shared/persistence/database/migration-audit.test-utils`. An application
+passes it its own allow list, which is a statement about that application's
+tables, and holds no copy of the audit.
 
 ## Transactions
 
@@ -190,14 +192,14 @@ The background is in
   tag outside a migration or a repository.
 - `test:migrations.audit.test.ts`, one per full-stack application, rejects a
   `DEFAULT now()` on any column outside that application's allow list.
-- `script:scripts/check-numbered-sequences.sh` fails a migrations folder where
+- `script:scripts/gates/numbered-sequences.gate.ts` fails a migrations folder where
   one number is claimed by two files. The number is the only thing ordering one
   migration against another, so a shared number leaves the alphabet to decide;
   two branches open at once each take the next free number and git merges both
   filenames without a conflict, which makes the merge commit the first moment
   the collision exists and the last moment anybody is reading numbers. The same
-  script covers `docs/adr`, which has the same shape and had no gate at all.
-- `script:scripts/check-coupled-lists.sh` additionally fails when a table a
+  gate covers `docs/adr`, which has the same shape and had no gate at all.
+- `script:scripts/gates/coupled-lists.gate.ts` additionally fails when a table a
   migration creates is missing from either list the back-e2e harness keeps of
   them. The setup file drops its list before replaying the migrations and the
   truncate file empties its list between cases; a table absent from the first

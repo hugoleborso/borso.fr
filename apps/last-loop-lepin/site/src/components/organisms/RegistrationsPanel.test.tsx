@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { i18next } from '../../i18n/i18n';
 import type { AdminRegistrationRowDto, RaceEditionDto } from '../../lib/race.types';
-import { AdminFailure } from './AdminFailure';
+import { RefusalText } from './RefusalText';
 import type { AdminErrorMessage } from './admin-errors.core';
 
 const EDITION: RaceEditionDto = {
@@ -57,7 +57,8 @@ const BOB: AdminRegistrationRowDto = {
 const listRows = vi.fn((): readonly AdminRegistrationRowDto[] => [ROW]);
 const runAction = vi.fn();
 
-vi.mock('../../lib/queries/registration.queries', () => ({
+vi.mock('../../lib/queries/registration.queries', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   useAdminRegistrations: () => ({ data: { registrations: listRows() }, isSuccess: true }),
   useAdminRegistrationAction: () => ({ mutateAsync: runAction, isPending: false }),
 }));
@@ -68,7 +69,7 @@ function OrganiserPage() {
   const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
   return (
     <QueryClientProvider client={new QueryClient()}>
-      <AdminFailure failure={failure} />
+      <RefusalText failure={failure} />
       <RegistrationsPanel
         edition={EDITION}
         locale="fr"
@@ -123,7 +124,9 @@ describe('RegistrationsPanel', () => {
     render(<OrganiserPage />);
     const refund = screen.getByRole('button', { name: 'Marquer remboursé' });
     await userEvent.click(refund);
-    expect((await screen.findByRole('alert')).textContent).toBe('Pas de connexion. Réessaie.');
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Alice Martin · Pas de connexion. Réessaie.',
+    );
     runAction.mockResolvedValueOnce(undefined);
     await userEvent.click(refund);
     expect(screen.queryByRole('alert')).toBeNull();
@@ -142,7 +145,8 @@ describe('RegistrationsPanel', () => {
     );
     await userEvent.click(sheet.getByRole('button', { name: 'Fermer' }));
     await userEvent.click(screen.getByRole('button', { name: 'Nouveau mot de passe' }));
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(within(screen.getByRole('dialog')).queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('alert').textContent).toMatch(/^Alice Martin · /u);
   });
 
   it('keeps the refused password of a runner out of the sheet of another', async () => {
@@ -170,6 +174,128 @@ describe('RegistrationsPanel', () => {
       expect(document.querySelectorAll('[role=alert]')).toHaveLength(1);
     });
     expect(within(screen.getByRole('dialog')).queryByRole('alert')).toBeNull();
+  });
+
+  it('names both runners when a refund, then a new password, are refused', async () => {
+    listRows.mockReturnValue([ROW, BOB]);
+    vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
+    const refusals: (() => void)[] = [];
+    const refuseLater = async () =>
+      new Promise<never>((_resolve, reject) => {
+        refusals.push(() => {
+          reject(new TypeError('Failed to fetch'));
+        });
+      });
+    vi.stubGlobal('fetch', refuseLater);
+    runAction.mockImplementationOnce(refuseLater);
+    render(<OrganiserPage />);
+    const open = screen.getAllByRole('button', { name: 'Nouveau mot de passe' });
+    await userEvent.click(screen.getAllByRole('button', { name: 'Marquer remboursé' })[1]!);
+    await userEvent.click(open[0]!);
+    const sheet = within(screen.getByRole('dialog'));
+    await userEvent.type(sheet.getByLabelText('Mot de passe provisoire'), 'boucle-de-juin-2027');
+    await userEvent.click(sheet.getByRole('button', { name: 'Définir' }));
+    refusals[0]?.();
+    await screen.findByText(/^Bob Petit · /u);
+    refusals[1]?.();
+    expect((await sheet.findByRole('alert')).textContent).toBe(
+      'Réinitialisation impossible. Réessaie.',
+    );
+    await userEvent.click(sheet.getByRole('button', { name: 'Fermer' }));
+    expect(screen.getByRole('alert').textContent).toMatch(/^Bob Petit, Alice Martin · /u);
+    await userEvent.click(open[0]!);
+    expect(within(screen.getByRole('dialog')).queryByRole('alert')).toBeNull();
+  });
+
+  it('names the refund beside the address when a new password is refused in its own view', async () => {
+    listRows.mockReturnValue([ROW, BOB]);
+    vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    runAction.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    render(<OrganiserPage />);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Marquer remboursé' })[1]!);
+    await screen.findByText(/^Bob Petit · /u);
+    await userEvent.click(screen.getByText('Mot de passe'));
+    const email = screen.getByLabelText('Adresse e-mail du compte');
+    await userEvent.type(email, 'alice@example.test');
+    expect(screen.getByRole('alert').textContent).toMatch(/^Bob Petit · /u);
+    await userEvent.type(screen.getByLabelText('Mot de passe provisoire'), 'boucle-de-juin-2027');
+    await userEvent.click(screen.getByRole('button', { name: 'Définir' }));
+    await screen.findByText(/^Bob Petit, alice@example\.test · /u);
+    await userEvent.type(email, 'x');
+    expect(screen.getByRole('alert').textContent).toMatch(/^Bob Petit · /u);
+  });
+
+  it('keeps a lost refund of a runner while a new password of the same runner is saved', async () => {
+    vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
+    const reset = vi.fn().mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    reset.mockResolvedValue(Response.json({}));
+    vi.stubGlobal('fetch', reset);
+    runAction.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    render(<OrganiserPage />);
+    await userEvent.click(screen.getByText('Mot de passe'));
+    await userEvent.type(screen.getByLabelText('Adresse e-mail du compte'), ROW.email);
+    await userEvent.type(screen.getByLabelText('Mot de passe provisoire'), 'boucle-de-juin-2027');
+    await userEvent.click(screen.getByRole('button', { name: 'Définir' }));
+    await screen.findByText(new RegExp(`^${ROW.email} · `, 'u'));
+    await userEvent.click(screen.getByText('Inscrits', { selector: 'button, label, label *' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Marquer remboursé' }));
+    await screen.findByText(new RegExp(`^${ROW.email}, Alice Martin · `, 'u'));
+    await userEvent.click(screen.getByRole('button', { name: 'Nouveau mot de passe' }));
+    const sheet = within(screen.getByRole('dialog'));
+    await userEvent.type(sheet.getByLabelText('Mot de passe provisoire'), 'boucle-de-juin-2027');
+    await userEvent.click(sheet.getByRole('button', { name: 'Définir' }));
+    await sheet.findByText(/défini pour/u);
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Alice Martin · Pas de connexion. Réessaie.',
+    );
+  });
+
+  it('keeps the lost write of an entry without an account while another such entry is written', async () => {
+    const unclaimed = { ...ROW, displayName: '' };
+    listRows.mockReturnValue([unclaimed, { ...unclaimed, requestId: 'second' }]);
+    vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
+    runAction.mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValue(undefined);
+    render(<OrganiserPage />);
+    const [first, second] = screen.getAllByRole('button', { name: 'Marquer remboursé' });
+    await userEvent.click(first!);
+    const alert = await screen.findByText(/^Sans compte · /u);
+    await userEvent.click(second!);
+    expect(alert.isConnected).toBe(true);
+    await userEvent.click(first!);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('keeps the refusal of the open sheet when the one of another arrives after it', async () => {
+    listRows.mockReturnValue([ROW, BOB]);
+    const refusals: (() => void)[] = [];
+    vi.stubGlobal(
+      'fetch',
+      async () =>
+        new Promise<Response>((_resolve, reject) => {
+          refusals.push(() => {
+            reject(new TypeError('Failed to fetch'));
+          });
+        }),
+    );
+    render(<OrganiserPage />);
+    const sendFrom = async (index: number) => {
+      await userEvent.click(
+        screen.getAllByRole('button', { name: 'Nouveau mot de passe' })[index]!,
+      );
+      const sheet = within(screen.getByRole('dialog'));
+      await userEvent.type(sheet.getByLabelText('Mot de passe provisoire'), 'boucle-de-juin-2027');
+      await userEvent.click(sheet.getByRole('button', { name: 'Définir' }));
+      return sheet;
+    };
+    const alice = await sendFrom(0);
+    await userEvent.click(alice.getByRole('button', { name: 'Fermer' }));
+    const bob = await sendFrom(1);
+    refusals[1]?.();
+    await bob.findByRole('alert');
+    refusals[0]?.();
+    await screen.findByText(/^Bob Petit, Alice Martin · /u);
+    expect(bob.getByRole('alert').textContent).toBe('Réinitialisation impossible. Réessaie.');
   });
 
   it('keeps the refused refund of a runner out of the sheet of another', async () => {

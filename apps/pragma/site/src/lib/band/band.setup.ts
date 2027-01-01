@@ -15,7 +15,6 @@ import { askToKeepStorage } from './band-rows.adapter';
 import { readTabLocks } from './change-leader.adapter';
 import type { BandChangeRequests } from './change-runner.setup';
 import type { StorageFailure } from './change-storage.adapter';
-import { readBrowserDatabase } from './kept-records.adapter';
 import { handOverEarlierOutbox } from './earlier-outbox.setup';
 import { refuseChangeOfGoneRow } from './gone-row-change.setup';
 import { type BandAlert } from './band-alert.core';
@@ -70,6 +69,7 @@ const news = createListeners<BandStatus>();
 const waitingNews = createListeners<null>();
 const alerts = createListeners<BandAlert>();
 const storageFailures = createListeners<StorageFailure>();
+const streaksUnread = createListeners<Error>();
 const phone: { running: Running | null; whenClosed: Promise<void> } = {
   running: null,
   whenClosed: Promise.resolve(),
@@ -77,9 +77,20 @@ const phone: { running: Running | null; whenClosed: Promise<void> } = {
 
 export const onBandStatusChange = news.add;
 export const onStorageFailure = storageFailures.add;
-export const onBandAlert = alerts.add;
 export const raiseBandAlert = alerts.emit;
 export const onWaitingCountChange = waitingNews.add;
+
+export interface BandReports {
+  readonly storageFailed: (failure: StorageFailure) => void;
+  readonly alerted: (alert: BandAlert) => void;
+  readonly streaksUnread: (error: Error) => void;
+}
+
+export function reportBandFailures(reports: BandReports): void {
+  storageFailures.add(reports.storageFailed);
+  alerts.add(reports.alerted);
+  streaksUnread.add(reports.streaksUnread);
+}
 
 function openBand(
   queryClient: QueryClient,
@@ -87,7 +98,7 @@ function openBand(
   requests: BandChangeRequests,
 ): OpenedBand {
   const stopWatchingLists = watchHeldLists(queryClient, alerts.emit);
-  const opened = startBandCollections(queryClient);
+  const opened = startBandCollections(queryClient, streaksUnread.emit);
   const refusals = openRefusedChanges();
   const changes = startBandChanges({
     queryClient,
@@ -97,7 +108,6 @@ function openBand(
     requests,
     refusals,
     alert: alerts.emit,
-    factory: readBrowserDatabase(),
     locks: readTabLocks(),
     report: storageFailures.emit,
   });
@@ -132,7 +142,6 @@ function openBand(
       await opened.rowsByName.get(collection)?.mergeAnswered(fields),
     handOver: async () =>
       await handOverEarlierOutbox({
-        factory: readBrowserDatabase(),
         memberId,
         changes,
         refusals,

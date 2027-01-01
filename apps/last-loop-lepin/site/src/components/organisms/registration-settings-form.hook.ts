@@ -1,4 +1,5 @@
-import { useForm, useSelector } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
+import { useSelector } from '@tanstack/react-form';
 import { type Dispatch, type SetStateAction, useState } from 'react';
 import { listPresent } from '../../lib/optional.utils';
 import { useReplaceEditionSettings } from '../../lib/queries/edition-settings.queries';
@@ -46,6 +47,7 @@ export function useRegistrationSettingsForm(
     },
   });
   const values = useSelector(form.store, (state) => state.values);
+  const isSaving = useSelector(form.store, (state) => state.isSubmitting);
 
   function holdValues(held: SettingsEditValues, isEdited: boolean): void {
     if (!isEdited) {
@@ -66,7 +68,7 @@ export function useRegistrationSettingsForm(
     values,
     setField,
     isSaved,
-    isSaving: replaceSettings.isPending,
-    isRefused: replaceSettings.isError,
+    isSaving,
+    isRefused: replaceSettings.error !== null,
   };
 }

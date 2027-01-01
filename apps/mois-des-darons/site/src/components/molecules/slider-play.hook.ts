@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
+import { playNextPosition } from './slider-play.core';
 
 export interface SliderPlay {
   readonly position: number;
@@ -28,10 +29,10 @@ export function useSliderPlay(positionCount: number, stepMilliseconds: number): 
     setPicked(reached);
     setIsPlaying(true);
     steps.current = setInterval(() => {
-      reached += 1;
+      const step = playNextPosition(reached, lastPosition);
+      reached = step.position;
       setPicked(reached);
-      const isOver = reached >= lastPosition;
-      if (isOver) pause();
+      if (step.isOver) pause();
     }, stepMilliseconds);
   };
   const pauseOnceGone = useCallback(

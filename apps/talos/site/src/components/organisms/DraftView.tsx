@@ -1,7 +1,9 @@
+import { useIsSending } from '@borso/shared/query-cache/row-mutation';
 import { isDraftReady } from '@domain/draft-status.core';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { BottomButtons } from '../atoms/BottomButtons';
 import { Button } from '../atoms/Button';
 import { buttonVariants } from '../atoms/button.variants';
 import { Chip } from '../atoms/Chip';
@@ -36,6 +38,7 @@ export function DraftView({ slug }: DraftViewProps): JSX.Element {
   const navigate = useNavigate();
   const drafts = useDrafts();
   const actions = useDraftActions();
+  const isWriting = useIsSending(actions.sends, { slug });
   const room = useMessageRoom();
   const draft = findDraft(drafts.data?.items ?? [], slug);
   if (drafts.data === undefined) {
@@ -88,7 +91,7 @@ export function DraftView({ slug }: DraftViewProps): JSX.Element {
           <MessageText>{draft.body}</MessageText>
         </LongText>
       </div>
-      <div className="grid grid-cols-2 gap-2 shrink-0">
+      <BottomButtons className="grid grid-cols-2">
         <Button variant="primary" onClick={() => actions.copy(draft.body)}>
           <Icon name="copy" size={18} />
           {t('drafts.copy')}
@@ -107,7 +110,7 @@ export function DraftView({ slug }: DraftViewProps): JSX.Element {
         {isReady ? (
           <>
             <Button
-              disabled={actions.isWriting}
+              disabled={isWriting}
               onClick={() => {
                 actions.markSent(slug);
                 void navigate(DRAFTS_PATH);
@@ -118,7 +121,7 @@ export function DraftView({ slug }: DraftViewProps): JSX.Element {
             </Button>
             <Button
               variant="quiet"
-              disabled={actions.isWriting}
+              disabled={isWriting}
               onClick={() => {
                 actions.abandon(slug);
                 void navigate(DRAFTS_PATH);
@@ -129,7 +132,7 @@ export function DraftView({ slug }: DraftViewProps): JSX.Element {
             </Button>
           </>
         ) : null}
-      </div>
+      </BottomButtons>
     </ScreenFrame>
   );
 }

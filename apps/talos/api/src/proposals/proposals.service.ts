@@ -13,7 +13,8 @@ import {
   readContentFiles,
 } from '../content/content.service';
 import { formatParisMinute } from '../helpers/calendar/paris-clock.utils';
-import { isTalosError, TalosError } from '../helpers/errors/talos-error.types';
+import { isMemoryConflict } from '../helpers/errors/error-response.core';
+import { TalosError } from '../helpers/errors/talos-error.types';
 import {
   attachPageTitles,
   attachPageTitlesToOne,
@@ -30,7 +31,7 @@ import {
   isProposalFile,
   selectProposals,
 } from './proposals.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 const PROPOSALS_DIRECTORY = 'etat/propositions';
 
@@ -78,7 +79,7 @@ async function editProposal<Outcome>(edit: ProposalEdit<Outcome>): Promise<Outco
       edit.now,
     );
   } catch (error) {
-    if (isTalosError(error) && error.code === 'memory-conflict') return edit.overtaken;
+    if (isMemoryConflict(error)) return edit.overtaken;
     throw error;
   }
   return fileEdit.outcome;

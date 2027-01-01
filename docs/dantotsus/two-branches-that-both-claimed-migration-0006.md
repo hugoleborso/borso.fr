@@ -6,7 +6,7 @@ severity: low
 related-pr: '#104'
 fix-commits: [60fcd964e8, 4154b33a23]
 eradication-level: 4
-eradication-paths: [scripts/check-numbered-sequences.sh, .github/workflows/ci.yml]
+eradication-paths: [scripts/gates/numbered-sequences.gate.ts, .github/workflows/ci.yml]
 time-to-detect: days
 tags: [migrations, git, dsql, pragma, meta]
 zone: apps/pragma/api/src/database/migrations
@@ -42,7 +42,7 @@ folder's current state, so two branches open at once guess the same one and
 the merge keeps both.* **Machine:** no tool allocates the number, and the
 convention puts the order in it.
 
-`scripts/check-numbered-sequences.sh:9-12`, read this session: "Two branches
+`scripts/gates/numbered-sequences.gate.ts:9-12`, read this session: "Two branches
 open at once each read the tree, each see the highest number, each take the
 next one."
 
@@ -65,7 +65,7 @@ today (`ls apps/pragma/api/src/database/migrations`, this session).
 
 **Reference:** commit `60fcd964e8` shipped `scripts/check-migration-numbers.sh`.
 Commit `4154b33a23` merged it with its same-day twin into
-`scripts/check-numbered-sequences.sh`, which runs in `.husky/pre-commit`
+`scripts/gates/numbered-sequences.gate.ts`, which runs in `.husky/pre-commit`
 (line 372) and `ci.yml` (line 86)
 (see [the-loop-shipped-the-same-gate-twice.md](./the-loop-shipped-the-same-gate-twice.md)).
 

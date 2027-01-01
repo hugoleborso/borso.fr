@@ -14,6 +14,7 @@ import { formatNumberedLine } from '@/decks/card.core';
 import { formatLineName, formatNotation } from '@/decks/move-notation.utils';
 import {
   applyExplorerMove,
+  describeExplorerActions,
   type ExplorerLine,
   hasMoreCandidates,
   listCandidateMoves,
@@ -79,9 +80,7 @@ export function OpenExplorer({ lines }: OpenExplorerProps) {
   const evaluationReading = useStockfishEvaluation(position.fen, isEvaluationBarShown);
   const { theme } = getBoardAppearance(boardStyle);
   const addCheck = checkLineAdd(personalLines, { side, movesUci: playedMovesUci });
-  const isAddBlocked =
-    playedMovesUci.length === 0 || (!addCheck.ok && addCheck.reason === 'already-in-deck');
-  const isAtStart = playedMovesUci.length === 0;
+  const { isAtStart, isAddBlocked } = describeExplorerActions(playedMovesUci, addCheck);
   const openingName = formatLineName(
     position.lastNamed?.name ?? t(TITLE_KEY_BY_IS_AT_START[`${isAtStart}`]),
     i18n.language,
@@ -197,14 +196,14 @@ export function OpenExplorer({ lines }: OpenExplorerProps) {
               label={t('explore.back')}
               icon="undo"
               variant="outlined"
-              isDisabled={playedMovesUci.length === 0}
+              isDisabled={isAtStart}
               onActivate={() => showMoves(takeBackMove(playedMovesUci))}
             />
             <IconButton
               label={t('explore.reset')}
               icon="restart"
               variant="outlined"
-              isDisabled={playedMovesUci.length === 0}
+              isDisabled={isAtStart}
               onActivate={() => showMoves(NO_MOVES)}
             />
             <Button

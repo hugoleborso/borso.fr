@@ -4,7 +4,7 @@ import type { PlayerColor, PlayerIcon } from '@domain/player-mark.core';
 import type { Visit } from '../games/games.service';
 import { listMyGames } from '../games/my-games.service';
 import { GameError } from '../helpers/errors/game-error.types';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import {
   type CeremonyAnswer,
   endSession,
@@ -19,7 +19,7 @@ import type { RegistrationInput } from './accounts.schema';
 import { type AccountRow, findAccount, findPasskeyOrigin } from './accounts.repository';
 import { type AuthenticationResponse, readAuthenticationResponse } from './passkey.core';
 
-export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
+export { refuseInvalidInput } from '../helpers/errors/invalid-input.setup';
 
 export interface AccountView {
   readonly id: string;

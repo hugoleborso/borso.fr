@@ -8,7 +8,7 @@ export const MAXIMUM_ROWS_PER_TRANSACTION = 2500;
 const MEBIBYTE = 1_048_576;
 const MAXIMUM_MEBIBYTES_PER_TRANSACTION = 8;
 export const MAXIMUM_BYTES_PER_TRANSACTION = MAXIMUM_MEBIBYTES_PER_TRANSACTION * MEBIBYTE;
-export const MAXIMUM_CONFLICT_ATTEMPTS = 3;
+const MAXIMUM_CONFLICT_ATTEMPTS = 3;
 const SERIALIZATION_FAILURE_CODE = '40001';
 const ROWS_PER_SIMPLE_OPERATION = 2;
 const ROWS_PER_FOCUS_REPLACEMENT = MAXIMUM_FOCUS_ITEMS + ROWS_PER_SIMPLE_OPERATION;
@@ -63,8 +63,8 @@ export function chunkOperations(operations: readonly ChangeOperation[]): Operati
   return chunks;
 }
 
-export function isRetryableConflict(failure: unknown): boolean {
-  return conflictSchema.safeParse(failure).success;
+export function canRetryWrite(failure: unknown, attempt: number): boolean {
+  return attempt < MAXIMUM_CONFLICT_ATTEMPTS && conflictSchema.safeParse(failure).success;
 }
 
 export function selectOperationSubject(operation: ChangeOperation): OperationSubject {

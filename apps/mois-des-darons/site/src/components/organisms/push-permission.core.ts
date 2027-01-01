@@ -36,3 +36,29 @@ const NOTE_KEY_BY_STATE = {
 export function selectAlertsNoteKey(state: AlertsState): (typeof NOTE_KEY_BY_STATE)[AlertsState] {
   return NOTE_KEY_BY_STATE[state];
 }
+
+export interface AlertsToggleFacts {
+  readonly capabilities: PushCapabilities;
+  readonly isSubscribed: boolean | undefined;
+  readonly isSwitching: boolean;
+}
+
+export interface AlertsToggleView {
+  readonly noteKey: ReturnType<typeof selectAlertsNoteKey>;
+  readonly isOn: boolean;
+  readonly isDisabled: boolean;
+  readonly isInstallNeeded: boolean;
+}
+
+// @FollowsBlueprint core-view-projection
+export function describeAlertsToggle(facts: AlertsToggleFacts): AlertsToggleView {
+  const { capabilities, isSubscribed, isSwitching } = facts;
+  const state = selectAlertsState(capabilities, isSubscribed ?? false);
+  const isUnread = state === 'off' && isSubscribed === undefined;
+  return {
+    noteKey: selectAlertsNoteKey(state),
+    isOn: state === 'on',
+    isDisabled: isAlertsSwitchLocked(state) || isSwitching || isUnread,
+    isInstallNeeded: state === 'needs-install',
+  };
+}

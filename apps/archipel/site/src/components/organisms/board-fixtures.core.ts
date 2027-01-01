@@ -120,9 +120,7 @@ export function rankCandidates(state: GameState, seat: SeatIndex): Action[] {
     action.type === 'place-settlement' ? scoreHarvest(state.board, action.vertex) : 0;
   return view.legalActions
     .filter((action) => ACTION_PRIORITY.includes(action.type))
-    .toSorted(
-      (left, right) => rankAction(left) - rankAction(right) || scoreOf(right) - scoreOf(left),
-    );
+    .sort((left, right) => rankAction(left) - rankAction(right) || scoreOf(right) - scoreOf(left));
 }
 
 function tryAction(state: GameState, seat: SeatIndex, action: Action): GameState | null {

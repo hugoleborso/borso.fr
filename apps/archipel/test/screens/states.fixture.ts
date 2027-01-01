@@ -218,7 +218,7 @@ export const STATES = {
 } satisfies Readonly<Record<string, () => TableState>>;
 
 export function playedGame(seatCount: SeatCount): {
-  readonly settings: GameSettings;
+  readonly state: GameState;
   readonly records: readonly ActionRecord[];
 } {
   const opening = createInitialState({ ...makeFixtureSettings('base'), seatCount });
@@ -236,7 +236,7 @@ export function playedGame(seatCount: SeatCount): {
     records.push(next.record);
     ({ state } = next);
   }
-  return { settings: opening.settings, records };
+  return { state, records };
 }
 
 function stepRecorded(state: GameState): { state: GameState; record: ActionRecord } | null {

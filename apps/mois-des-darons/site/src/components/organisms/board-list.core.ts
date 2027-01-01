@@ -72,5 +72,5 @@ export function listBoardEntries(boards: readonly Board[]): readonly BoardEntry[
         },
       ];
     })
-    .toSorted((left, right) => RANK_BY_STATE[left.state] - RANK_BY_STATE[right.state]);
+    .sort((left, right) => RANK_BY_STATE[left.state] - RANK_BY_STATE[right.state]);
 }

@@ -76,7 +76,7 @@ function placePinnedLabel(
   });
   const besideControls = controls
     .flatMap((control) => [control.top - CONTROL_GAP - height, control.bottom + CONTROL_GAP])
-    .toSorted((one, other) => Math.abs(one - top) - Math.abs(other - top));
+    .sort((one, other) => Math.abs(one - top) - Math.abs(other - top));
   const places = [top, ...besideControls].map(placeAt);
   return places.find((place) => isBoxWithin(place, frame) && isClearOf(place, controls)) ?? null;
 }

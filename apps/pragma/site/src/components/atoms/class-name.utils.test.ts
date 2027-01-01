@@ -43,4 +43,8 @@ describe('composeClassName with the design tokens', () => {
     expect(composeClassName('rounded-pill', 'rounded-sheet')).toBe('rounded-sheet');
     expect(composeClassName('shadow-raised', 'shadow-overlay')).toBe('shadow-overlay');
   });
+
+  it('takes pinned for a position, so a later sticky replaces it', () => {
+    expect(composeClassName('pinned lg:sticky', 'sticky')).toBe('lg:sticky sticky');
+  });
 });

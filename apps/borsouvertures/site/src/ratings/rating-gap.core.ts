@@ -119,7 +119,7 @@ export function projectRatingGaps(input: RatingGapInput): RatingGap[] {
         previousGapByOpeningId.get(edges.openingId) ?? null,
       ),
     }))
-    .toSorted(
+    .sort(
       (left, right) =>
         RANK_BY_VERDICT[left.verdict] - RANK_BY_VERDICT[right.verdict] ||
         Math.abs(right.gap) - Math.abs(left.gap) ||

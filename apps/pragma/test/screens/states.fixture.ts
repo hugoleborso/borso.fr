@@ -161,6 +161,8 @@ export const UNREAD_ANSWERS: Answers = {
   'GET /api/sessions': () => refuse(500),
 };
 
+export const UNREAD_SLOTS_ANSWERS: Answers = { 'GET /api/free-slots': () => refuse(500) };
+
 export const UNKNOWN_SONG_ANSWERS: Answers = {
   'GET /api/songs': () => ({ songs: songs.filter(({ id }) => id !== songId(0)) }),
   'GET /api/songs/:id': () => refuse(404),

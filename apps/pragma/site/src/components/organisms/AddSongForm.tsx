@@ -1,7 +1,9 @@
 /** @Feature songs */
 
+import { useIsSending } from '@borso/shared/query-cache/row-mutation';
 import { SONG_TEXT_FIELD_MAX_LENGTH } from '@domain/input-limits.core';
-import { useForm, useSelector } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
+import { useSelector } from '@tanstack/react-form';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { lockFormDuring, whenSaved } from '../../lib/saving-follow-up.setup';
@@ -22,6 +24,7 @@ import {
   startAddSongDraft,
 } from '../../routes/catalog/add-song.core';
 import { SONG_STATUS_LABEL_KEY } from '../../routes/catalog/song-draft.core';
+import { isSubmitDisabled } from '../../lib/form-submit.utils';
 import { AlbumCover } from '../atoms/AlbumCover';
 import { BottomActions } from '../atoms/BottomActions';
 import { Button } from '../atoms/Button';
@@ -33,6 +36,7 @@ import { OfflineGlyph } from '../atoms/OfflineGlyph';
 import { DeezerTrackTakenNotice } from '../molecules/DeezerTrackTakenNotice';
 import { SongActionRow } from '../molecules/PickableSongRow';
 import { SONG_STATUSES } from '@domain/song-status.core';
+import { describeServiceSearch, selectServiceQuery } from './music-service-search.core';
 import { SongSourceTracksField } from './SongSourceTracksField';
 import { useNewRecordId } from '../molecules/new-record-id.hook';
 
@@ -41,6 +45,7 @@ export interface AddSongFormProps {
 }
 
 const SEARCH_DEBOUNCE_MS = 400;
+const TITLE_MISSING_ID = 'add-song-title-missing';
 
 // @FollowsBlueprint organism-query-owning
 export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
@@ -49,6 +54,7 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
   const navigateTo = useNavigateTo();
   const createSong = useCreateSong();
   const { id: newSongId } = useNewRecordId();
+  const isAdding = useIsSending(createSong.sends, { id: newSongId });
   const { settledValue: searchedTitle, settleLater } = useSettledValue(
     initialTitle.trim(),
     SEARCH_DEBOUNCE_MS,
@@ -62,11 +68,8 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
   });
   const draft = useSelector(form.store, (state) => state.values);
   const isSearching = shouldSearchOwnTrackFor(searchedTitle, draft);
-  const search = useSongSearch(isSearching && isOnline ? searchedTitle : '');
-  const hits = isSearching ? search.data?.hits : [];
-  const isSearchCutOff = isSearching && !isOnline;
-  const hasHits = hits !== undefined && hits.length > 0;
-  const isServiceListed = isSearchCutOff || hasHits;
+  const search = useSongSearch(selectServiceQuery(isSearching, isOnline, searchedTitle));
+  const service = describeServiceSearch({ isSearching, isOnline, hits: search.data?.hits });
   const isAddable = canAddSong(draft);
 
   const writeDraft = (next: AddSongDraft): void => {
@@ -122,28 +125,29 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
           />
         </LabelledField>
       </div>
-      {isServiceListed ? (
-        <section className={composeClassName('flex flex-col gap-1', hasHits && 'min-h-19')}>
+      {service.isListed ? (
+        <section className={composeClassName('flex flex-col gap-1', service.hasHits && 'min-h-19')}>
           <h2
             className={composeClassName(
               'm-0 flex shrink-0 items-center gap-1.5',
               FIELD_LABEL_CLASS,
             )}
           >
-            {isSearchCutOff ? <OfflineGlyph /> : null}
+            {service.isCutOff ? <OfflineGlyph /> : null}
             {t('setlist.addSongsFromService')}
           </h2>
           <ul
             // eslint-disable-next-line borso/no-vertical-scroll-container -- the tracks of the music service, the one list of a page that does not scroll
             className="m-0 min-h-0 list-none overflow-y-auto p-0"
           >
-            {hits?.map((hit) => (
+            {service.hits.map((hit) => (
               <li key={hit.deezerTrackId}>
                 <SongActionRow
                   title={hit.title}
                   detail={hit.artist}
                   leading={<AlbumCover title={hit.title} deezerAlbumId={hit.deezerAlbumId} />}
-                  isDisabled={createSong.isPending}
+                  // eslint-disable-next-line borso/row-waits-for-itself -- the tracks fill one form, and the whole form is leaving
+                  isDisabled={isAdding}
                   onSelect={() => writeDraft(applyPickedTrack(draft, hit))}
                 />
               </li>
@@ -174,7 +178,7 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
       {takenTrack === null ? null : <DeezerTrackTakenNotice takenTrack={takenTrack} />}
       <BottomActions>
         {isAddable ? null : (
-          <p className="m-0 text-meta text-ink-soft" role="status">
+          <p id={TITLE_MISSING_ID} className="m-0 text-meta text-ink-soft" role="status">
             {t('catalog.titleMissing')}
           </p>
         )}
@@ -182,7 +186,8 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
           variant="primary"
           size="lg"
           icon="plus"
-          disabled={!isAddable || createSong.isPending}
+          disabled={isSubmitDisabled(isAddable, isAdding)}
+          aria-describedby={TITLE_MISSING_ID}
           onClick={() => void form.handleSubmit()}
         >
           {t('catalog.addSong')}

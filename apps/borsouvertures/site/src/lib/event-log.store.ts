@@ -10,8 +10,8 @@ export interface EventLog<Event> {
 }
 
 export interface EventLogSource<Event> {
-  readonly list: (factory: IDBFactory | undefined) => Promise<Event[]>;
-  readonly put: (factory: IDBFactory | undefined, events: readonly Event[]) => Promise<void>;
+  readonly list: () => Promise<Event[]>;
+  readonly put: (events: readonly Event[]) => Promise<void>;
   readonly merge: (local: readonly Event[], remote: readonly Event[]) => Event[];
 }
 
@@ -21,10 +21,6 @@ export interface EventLogStore<Event> {
   readonly mergeInto: (events: readonly Event[]) => Promise<EventLogMerge>;
   readonly subscribe: (listener: () => void) => () => void;
   readonly read: () => EventLog<Event>;
-}
-
-function readFactory(): IDBFactory | undefined {
-  return globalThis.indexedDB;
 }
 
 // @FollowsBlueprint external-store-module
@@ -49,7 +45,7 @@ export function createEventLogStore<Event extends SyncedEvent>(
 
   async function load(): Promise<void> {
     try {
-      const stored = await source.list(readFactory());
+      const stored = await source.list();
       replaceLog({
         events: source.merge(stored, store.log.events),
         isProgressKept: store.log.isProgressKept,
@@ -61,7 +57,7 @@ export function createEventLogStore<Event extends SyncedEvent>(
 
   async function persist(events: readonly Event[]): Promise<EventLogMerge> {
     try {
-      await source.put(readFactory(), events);
+      await source.put(events);
       return 'stored';
     } catch (error) {
       keepProgressInMemoryOnly(error);

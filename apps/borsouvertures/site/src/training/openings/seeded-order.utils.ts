@@ -13,7 +13,7 @@ export function hashText(text: string): number {
 export function listInSeededOrder(entries: readonly string[], seed: string): string[] {
   return entries
     .map((entry) => ({ entry, rank: hashText(`${entry}${seed}`) }))
-    .toSorted((left, right) => left.rank - right.rank)
+    .sort((left, right) => left.rank - right.rank)
     .map(({ entry }) => entry);
 }
 
@@ -23,5 +23,5 @@ export function placeAnswer(
   seed: string,
 ): string[] {
   const slot = hashText(seed) % (wrongAnswers.length + 1);
-  return wrongAnswers.toSpliced(slot, 0, answer);
+  return [...wrongAnswers.slice(0, slot), answer, ...wrongAnswers.slice(slot)];
 }

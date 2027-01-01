@@ -61,7 +61,7 @@ function readTimestamp(createdAt: string | Date): number {
 export function rankImprovements<TImprovement extends BacklogRankable>(
   improvements: readonly TImprovement[],
 ): TImprovement[] {
-  return improvements.toSorted((left, right) => {
+  return [...improvements].sort((left, right) => {
     const byStatus = selectStatusRank(left.status) - selectStatusRank(right.status);
     if (byStatus !== 0) return byStatus;
     const byVotes = right.voteCount - left.voteCount;

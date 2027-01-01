@@ -1,6 +1,6 @@
 import { orderStationPassages } from '@domain/station-passage.core';
 import { getEditionSettingsOfExistingEdition } from '../edition/edition-settings.service';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { notifyFollowers } from '../notifications/notifications.service';
 import { findRunnerLockedWithin } from '../runner/runner.service';
 import type { DatabaseExecutor } from '../database/client';

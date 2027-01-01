@@ -10,7 +10,7 @@ import {
 import type { AllowedUploadContentType } from '@domain/chart-upload.core';
 import type { PresignedGetUrl, PresignedPutUrl, UploadsBucketSource } from './uploads.types';
 import { UPLOAD_URL_EXPIRES_SECONDS } from './uploads.types';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 const MILLISECONDS_PER_SECOND = 1_000;
 

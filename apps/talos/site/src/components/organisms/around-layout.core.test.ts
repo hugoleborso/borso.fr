@@ -137,6 +137,7 @@ describe('the search', () => {
     expect(matchSearch(GRAPH.nodes, 'projet atlas', DEGREES)).toBe('atlas');
     expect(matchSearch(GRAPH.nodes, ' atlas ', DEGREES)).toBe('atlas');
     expect(matchSearch(GRAPH.nodes, 'a', DEGREES)).toBe('alice');
+    expect(matchSearch([ACME, ALICE], 'a', DEGREES)).toBe('alice');
     expect(matchSearch(GRAPH.nodes, 'zèbre', DEGREES)).toBeNull();
     expect(matchSearch(GRAPH.nodes, '   ', DEGREES)).toBeNull();
   });

@@ -1,5 +1,7 @@
-import type { RaceEditionDto, RunnerStatusDto } from '../../lib/race.types';
-import { selectRunnerStatusLoop } from '../../lib/runner-status.utils';
+import type { RaceEditionDto, RankedRunnerDto, RunnerStatusDto } from '../../lib/race.types';
+import { hasRead, type QueryRead } from '@borso/shared/query-cache/query-read';
+import { countStandingRunners, selectRunnerStatusLoop } from '../../lib/runner-status.utils';
+import { currentLoopIndex } from './runner-splits.core';
 
 const MINUTES_TO_MS = 60_000;
 const FIRST_LOOP_INDEX = 1;
@@ -65,9 +67,7 @@ export function listUpcomingEditions(
 ): readonly RaceEditionDto[] {
   return editions
     .filter((edition) => edition.status === 'setup')
-    .toSorted(
-      (left, right) => new Date(left.startsAt).getTime() - new Date(right.startsAt).getTime(),
-    );
+    .sort((left, right) => new Date(left.startsAt).getTime() - new Date(right.startsAt).getTime());
 }
 
 export function listArchivedEditions(
@@ -75,7 +75,7 @@ export function listArchivedEditions(
 ): readonly RaceEditionDto[] {
   return editions
     .filter((edition) => edition.status === 'finished')
-    .toSorted((left, right) => new Date(right.endsAt).getTime() - new Date(left.endsAt).getTime());
+    .sort((left, right) => new Date(right.endsAt).getTime() - new Date(left.endsAt).getTime());
 }
 
 export function readCorrectionInstant(mostRecentCorrectionAt: string | null): Date | null {
@@ -94,4 +94,44 @@ export function isShowingAnnouncement(
 ): boolean {
   if (!hasReadEdition) return false;
   return selectSpectatorView(edition) === 'waiting';
+}
+
+export interface RaceReadsView {
+  readonly areRunnersRead: boolean;
+  readonly isPositionRead: boolean;
+  readonly isFeedRead: boolean;
+}
+
+export function describeRaceReads(
+  standings: QueryRead<unknown>,
+  positionReads: readonly QueryRead<unknown>[],
+): RaceReadsView {
+  const areRunnersRead = hasRead(standings);
+  const isPositionRead = positionReads.every(hasRead);
+  return { areRunnersRead, isPositionRead, isFeedRead: areRunnersRead && isPositionRead };
+}
+
+export interface RaceTickerFacts {
+  readonly ranked: readonly RankedRunnerDto[];
+  readonly raceClockMs: number;
+  readonly isOver: boolean;
+  readonly areRunnersRead: boolean;
+}
+
+export interface RaceTickerView {
+  readonly loopIndex: number | null;
+  readonly msUntilTop: number;
+  readonly runnersInRace: number | null;
+}
+
+// @FollowsBlueprint core-view-projection
+export function describeRaceTicker(
+  edition: RaceEditionDto,
+  { ranked, raceClockMs, isOver, areRunnersRead }: RaceTickerFacts,
+): RaceTickerView {
+  return {
+    loopIndex: isOver && !areRunnersRead ? null : currentLoopIndex(edition, raceClockMs),
+    msUntilTop: projectNextLoopBoundaryMs(edition, raceClockMs) - raceClockMs,
+    runnersInRace: areRunnersRead ? countStandingRunners(ranked) : null,
+  };
 }

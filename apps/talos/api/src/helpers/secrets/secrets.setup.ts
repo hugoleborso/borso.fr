@@ -1,4 +1,5 @@
-import { readSecureParameter } from './parameter-store.client';
+import { readSecureParameter } from '@borso/shared/secrets/parameter-store';
+import { type CachedSecret, selectFreshSecret } from './secret-cache.core';
 
 export type SecretName =
   | 'vapid-public'
@@ -18,13 +19,6 @@ export type SecretReader = (name: SecretName) => Promise<string | undefined>;
 
 const PREFIX_VARIABLE = 'TALOS_SSM_PREFIX';
 const DEFAULT_PREFIX = '/talos/';
-const CACHE_LIFETIME_MINUTES = 5;
-const CACHE_LIFETIME_MILLISECONDS = CACHE_LIFETIME_MINUTES * 60 * 1000;
-
-interface CachedSecret {
-  readonly value: string;
-  readonly readAt: number;
-}
 
 interface SecretHolder {
   chosen: SecretReader | null;
@@ -39,9 +33,8 @@ export function useSecretReader(reader: SecretReader): void {
 
 async function readFromParameterStore(name: SecretName): Promise<string | undefined> {
   const now = Date.now();
-  const cached = holder.cache.get(name);
-  if (cached !== undefined && now - cached.readAt < CACHE_LIFETIME_MILLISECONDS)
-    return cached.value;
+  const freshValue = selectFreshSecret(holder.cache.get(name), now);
+  if (freshValue !== undefined) return freshValue;
   const prefix = process.env[PREFIX_VARIABLE] ?? DEFAULT_PREFIX;
   const value = await readSecureParameter(`${prefix}${name}`);
   if (value !== undefined) holder.cache.set(name, { value, readAt: now });

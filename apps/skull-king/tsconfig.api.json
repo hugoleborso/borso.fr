@@ -1,0 +1,3 @@
+{
+  "extends": "../../packages/shared/build/api-program.tsconfig.json"
+}

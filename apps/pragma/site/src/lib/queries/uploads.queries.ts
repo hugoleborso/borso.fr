@@ -1,6 +1,7 @@
 /** @Feature uploads */
 
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import { ApiError, api } from '../api.client';
 
 const SECONDS_PER_MINUTE = 60;
@@ -19,6 +20,7 @@ export const uploadKeys = {
 // @FollowsBlueprint query-uncached-mutation
 export function useSignChartUpload() {
   return useMutation({
+    content: ['contentLength'],
     mutationFn: async (variables: Parameters<typeof api.api.uploads.sign.$post>[0]['json']) => {
       const response = await api.api.uploads.sign.$post({ json: variables });
       if (!response.ok) throw new ApiError(response.status, `sign ${response.status}`, null);

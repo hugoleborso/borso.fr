@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { countDaysBetween } from '../helpers/calendar/paris-clock.utils';
-import { parseJsonOrNull } from '../helpers/json/json.core';
+import { parseJsonOrNull } from '@borso/shared/json/json';
 
 export interface UpcomingBirthday {
   readonly page: string;

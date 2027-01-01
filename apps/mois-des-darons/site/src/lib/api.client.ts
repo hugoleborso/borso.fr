@@ -2,7 +2,9 @@
 
 import type { AppRouter } from '@api/app';
 import type { CompetitionRefusalCode } from '@domain/competition-refusal-codes.types';
-import { hc } from 'hono/client';
+import { createApiClient } from '@borso/shared/http/api-client';
+import { offerReload } from '@borso/shared/http/reload-offer';
+import i18next from 'i18next';
 import {
   composeAssistantAddress,
   composePortraitAddress,
@@ -10,7 +12,7 @@ import {
   type PortraitOwner,
   selectApiBase,
 } from './api-address.core';
-import { ApiError, readFailureCode } from './api-failure.core';
+import { ApiError, readFailureCode } from '@borso/shared/http/api-failure';
 
 const API_BASE = selectApiBase(import.meta.env.VITE_API_BASE);
 
@@ -21,7 +23,10 @@ interface Answer {
 }
 
 // @FollowsBlueprint typed-api-client
-export const api = hc<AppRouter>(API_BASE, { init: { credentials: 'include' } });
+export const api = createApiClient<AppRouter>(API_BASE, {
+  init: { credentials: 'include' },
+  tellNewVersion: offerReload(() => i18next.t('common.new-version')),
+});
 
 export async function refuseUnlessAccepted(
   response: Answer,

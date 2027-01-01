@@ -1,5 +1,6 @@
 /** @Feature uploads */
 
+import { useIsSending } from '@borso/shared/query-cache/row-mutation';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { selectUnkeptFailureKey } from '../../lib/needs-network.utils';
@@ -66,5 +67,10 @@ export function useChartUpload(songId: string | undefined): ChartUploadControlle
     }
   };
 
-  return { isBusy: sign.isPending, failure, upload, clearFailure: () => setFailure(null) };
+  return {
+    isBusy: useIsSending(sign.sends, { songId }),
+    failure,
+    upload,
+    clearFailure: () => setFailure(null),
+  };
 }

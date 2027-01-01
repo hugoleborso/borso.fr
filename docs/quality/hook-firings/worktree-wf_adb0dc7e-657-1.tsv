@@ -1,0 +1,4 @@
+2027-01-01	no-discarding-reset	refuse	2
+2027-01-01	no-swallowed-push	refuse	3
+2027-01-01	npx-runs-pnpm-exec	refuse	1
+2027-01-01	worktree-dependencies	context	2

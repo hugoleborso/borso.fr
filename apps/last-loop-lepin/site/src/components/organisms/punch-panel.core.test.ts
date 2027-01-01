@@ -5,11 +5,14 @@ import {
   countPunchedTiles,
   buildUndoRequests,
   filterPunchTiles,
+  describePunchPanel,
   describeRunnerForPunch,
+  type PunchPanelFacts,
   listStationTiles,
   readPunchId,
   selectRunnerBibLabel,
   selectRunnerBibText,
+  selectMarkFact,
   selectPunchTileTone,
   EMPTY_PUNCH_OVERLAY,
   listPunchTiles,
@@ -233,15 +236,15 @@ describe('filterPunchTiles', () => {
   );
 
   it('keeps the runners still to punch on the to-punch filter', () => {
-    expect(filterPunchTiles(tiles, 'to-punch').map((tile) => tile.entry.runner.slug)).toEqual([
-      'bob',
-    ]);
+    expect(
+      filterPunchTiles(tiles, 'to-punch', new Set()).map((tile) => tile.entry.runner.slug),
+    ).toEqual(['bob']);
   });
 
   it('keeps the runners already punched on the punched filter', () => {
-    expect(filterPunchTiles(tiles, 'punched').map((tile) => tile.entry.runner.slug)).toEqual([
-      'alice',
-    ]);
+    expect(
+      filterPunchTiles(tiles, 'punched', new Set()).map((tile) => tile.entry.runner.slug),
+    ).toEqual(['alice']);
   });
 });
 
@@ -282,7 +285,14 @@ describe('buildUndoRequests', () => {
   it('voids the last punch', () => {
     expect(
       buildUndoRequests(
-        { kind: 'punch', punchId: 'punch-1', runnerSlug: 'alice', label: '#1 Alice', loopIndex: 2 },
+        {
+          kind: 'punch',
+          punchId: 'punch-1',
+          runnerSlug: 'alice',
+          name: 'Alice',
+          label: '#1 Alice',
+          loopIndex: 2,
+        },
         'lepin-2026',
       ),
     ).toEqual({
@@ -294,7 +304,14 @@ describe('buildUndoRequests', () => {
   it('deletes the last passage', () => {
     expect(
       buildUndoRequests(
-        { kind: 'passage', stationId: 'col', runnerSlug: 'alice', label: '#1 Alice', loopIndex: 2 },
+        {
+          kind: 'passage',
+          stationId: 'col',
+          runnerSlug: 'alice',
+          name: 'Alice',
+          label: '#1 Alice',
+          loopIndex: 2,
+        },
         'lepin-2026',
       ),
     ).toEqual({
@@ -316,5 +333,81 @@ describe('describeRunnerForPunch', () => {
       'R3 Les Lacustres',
     );
     expect(describeRunnerForPunch({ bib: null, displayName: 'Alice' })).toBe('Alice');
+  });
+});
+
+describe('describePunchPanel', () => {
+  const alice = buildRunner('alice', { status: { kind: 'in-race', lastLoop: 1 } });
+  const bob = buildRunner('bob');
+  const carol = buildRunner('carol');
+  const FACTS: PunchPanelFacts = {
+    ranked: [alice, bob, carol],
+    clock: projectPunchLoopClock(RACE_START, 60, RACE_START_MS + HOUR_MS / 2),
+    overlay: EMPTY_PUNCH_OVERLAY,
+    stationId: null,
+    passages: undefined,
+    filter: 'to-punch',
+    slugsKeptInPlace: new Set(),
+    isFinishPrompted: false,
+    isFailureShown: false,
+  };
+
+  it('tightens the ticket for the prompt to finish the race and for a failure', () => {
+    expect(describePunchPanel(FACTS).isTicketTight).toBe(false);
+    expect(describePunchPanel({ ...FACTS, isFinishPrompted: true }).isTicketTight).toBe(true);
+    expect(describePunchPanel({ ...FACTS, isFailureShown: true }).isTicketTight).toBe(true);
+  });
+
+  it('notes that nobody is left, except where the prompt to finish already says it', () => {
+    const nobody = { ...FACTS, ranked: [] };
+    expect(describePunchPanel(FACTS).isNobodyNoteShown).toBe(false);
+    expect(describePunchPanel(nobody).isNobodyNoteShown).toBe(true);
+    expect(describePunchPanel({ ...nobody, isFinishPrompted: true }).isNobodyNoteShown).toBe(false);
+  });
+
+  it('leaves a runner just punched at his place, held, until his place is given up', () => {
+    const kept = { ...FACTS, slugsKeptInPlace: new Set(['alice']) };
+    const [first] = describePunchPanel(kept).shownTiles;
+    expect([first?.entry.runner.slug, first?.isPunched, first?.isKeptInPlace]).toEqual([
+      'alice',
+      true,
+      true,
+    ]);
+    const shown = describePunchPanel(FACTS).shownTiles;
+    expect(shown.map((tile) => tile.entry.runner.slug)).toEqual(['bob', 'carol']);
+  });
+
+  it('frees a runner kept at his place once his punch is refused or undone', () => {
+    const view = describePunchPanel({ ...FACTS, slugsKeptInPlace: new Set(['bob']) });
+    expect(view.shownTiles.map((tile) => tile.isKeptInPlace)).toEqual([false, false]);
+  });
+
+  it('counts the finish, and shows the tiles of the filter in their tone', () => {
+    const view = describePunchPanel({ ...FACTS, filter: 'punched' });
+    expect(view.counts).toEqual({ punched: 1, toPunch: 2 });
+    expect(view.shownTiles.map((tile) => [tile.entry.runner.slug, tile.tone])).toEqual([
+      ['alice', 'punched'],
+    ]);
+  });
+
+  it('gives no count of a station whose passages are unread, and nobody as passed', () => {
+    const view = describePunchPanel({ ...FACTS, stationId: 'bridge' });
+    expect(view.counts).toBeNull();
+    expect(view.tiles.map((tile) => tile.isPunched)).toEqual([false, false, false]);
+  });
+
+  it('counts the runners who passed a station in this loop', () => {
+    const passages = [{ runnerSlug: 'bob', stationId: 'bridge', loopIndex: 1 }];
+    const view = describePunchPanel({ ...FACTS, stationId: 'bridge', passages });
+    expect(view.counts).toEqual({ punched: 1, toPunch: 2 });
+  });
+});
+
+describe('selectMarkFact', () => {
+  it('tells a punch from a passage, and one station from another', () => {
+    expect(selectMarkFact({ runnerSlug: 'alice' })).toBe('punch:alice');
+    const passage = { runnerSlug: 'alice', stationId: 'top' };
+    expect(selectMarkFact({ ...passage, loopIndex: 3 })).toBe('passage:top:3:alice');
+    expect(selectMarkFact({ ...passage, loopIndex: 4 })).toBe('passage:top:4:alice');
   });
 });

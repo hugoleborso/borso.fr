@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#64'
 fix-commits: [de7a3458dc]
 eradication-level: 4
-eradication-paths: [scripts/hooks/checks/empty-checks-means-conflict.core.ts, scripts/check-knowledge-triggers.sh]
+eradication-paths: [scripts/hooks/checks/empty-checks-means-conflict.core.ts, scripts/gates/knowledge-triggers.gate.ts]
 time-to-detect: hours
 tags: [github-actions, ci, harness, hooks, self-improvement-loop]
 zone: docs/knowledge
@@ -68,7 +68,7 @@ The check matches `mcp__github__pull_request_read`, fires only when `total_count
 
 It asserts nothing, because a pull request can have no checks in its first seconds, and it never blocks a read. The sentence now reaches the agent at the tool result where the wrong conclusion forms.
 
-The class fix shipped on 2026-10-10. ADR 2026-10-10T0122 makes every knowledge entry declare `triggers:`. `scripts/hooks/checks/knowledge-triggers.core.ts` prints the matching entry when a tool call matches, and `scripts/check-knowledge-triggers.sh` refuses an entry with no trigger. A triggered entry is what rung 5 means now. The update of 2026-10-10 also cited `check-hook-decisions.sh` for hooks that inform. That script was deleted in c54e32da7 (PR #224), and each check's own suite holds its verdicts today.
+The class fix shipped on 2026-10-10. ADR 2026-10-10T0122 makes every knowledge entry declare `triggers:`. `scripts/hooks/checks/knowledge-triggers.core.ts` prints the matching entry when a tool call matches, and `scripts/gates/knowledge-triggers.gate.ts` refuses an entry with no trigger. A triggered entry is what rung 5 means now. The update of 2026-10-10 also cited `check-hook-decisions.sh` for hooks that inform. That script was deleted in c54e32da7 (PR #224), and each check's own suite holds its verdicts today.
 
 **Proof it can fail:** with the empty-total test changed to `total === 'never'` on a scratch copy, the suite failed (measured, then reverted):
 

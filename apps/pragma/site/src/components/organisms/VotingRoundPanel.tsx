@@ -1,5 +1,6 @@
 /** @Feature audience-voting */
 
+import { useIsSending } from '@borso/shared/query-cache/row-mutation';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useIsOnline } from '../../lib/online-status.hook';
@@ -23,9 +24,8 @@ import { VoteCountdown } from '../molecules/VoteCountdown';
 import {
   buildShortVoteAddress,
   buildVoteAddress,
-  hasAnyRoundOpened,
+  describeVotingRoundPanel,
   isRoundAlreadyOpen,
-  isVotePartReachable,
   type RoundOutcome,
   selectParticipation,
   selectRoundHistoryLines,
@@ -57,7 +57,6 @@ export function VotingRoundPanel({
   // eslint-disable-next-line borso/no-default-on-unread-data -- a past round is only ever drawn, no sentence says there was none
   const pastRounds = history.data?.rounds ?? [];
   const round = voteState.data?.state.round ?? null;
-  const isRoundOpen = isOnline && round?.isOpen === true;
   const voteAddress = buildVoteAddress(globalThis.location.origin, sessionId);
   const shortVoteAddress = buildShortVoteAddress(globalThis.location.origin);
   const participation = selectParticipation(
@@ -67,10 +66,15 @@ export function VotingRoundPanel({
   const historyLines = selectRoundHistoryLines(pastRounds, i18n.language);
   const standing = voteState.data?.state.pool ?? [];
   const outcome = selectReadOutcome([voteState]);
-  const isResultShown = hasAnyRoundOpened(round, pastRounds.length);
-  const isParticipationShown = isOnline && isResultShown && outcome === 'read';
-
-  const isPartReachable = isVotePartReachable(part, isOnline);
+  const isOpening = useIsSending(openRound.sends, { sessionId });
+  const view = describeVotingRoundPanel({
+    isOnline,
+    part,
+    round,
+    pastRoundCount: pastRounds.length,
+    outcome,
+    isOpening,
+  });
 
   const parts: readonly SectionTab<VotePart>[] = [
     { value: 'vote', label: t('audience.parts.vote'), icon: 'audience' },
@@ -88,23 +92,23 @@ export function VotingRoundPanel({
   const panelByPart: Readonly<Record<VotePart, JSX.Element>> = {
     vote: (
       <Card className="flex flex-col gap-3">
-        {isRoundOpen ? (
-          <VoteCountdown
-            openedAtEpochMs={new Date(round.openedAt).getTime()}
-            closesAtEpochMs={new Date(round.closesAt).getTime()}
-          />
-        ) : (
+        {view.runningRound === null ? (
           <ReadStatus outcome={outcome}>
             {isOnline ? (
               <p className="text-meta text-ink-soft m-0">{t('audience.panelIdle')}</p>
             ) : null}
           </ReadStatus>
+        ) : (
+          <VoteCountdown
+            openedAtEpochMs={new Date(view.runningRound.openedAt).getTime()}
+            closesAtEpochMs={new Date(view.runningRound.closesAt).getTime()}
+          />
         )}
         <Button
           variant={openRoundVariant}
           onClick={() => openRound.mutate({ sessionId })}
           needsNetwork
-          disabled={isRoundOpen || openRound.isPending}
+          disabled={view.isOpenDisabled}
           icon="play"
         >
           {t('audience.openRound')}
@@ -114,7 +118,7 @@ export function VotingRoundPanel({
             {t('audience.roundAlreadyOpen')}
           </FailureSentence>
         ) : null}
-        {isParticipationShown ? (
+        {view.isParticipationShown ? (
           <p className="text-meta text-ink-soft m-0">
             {participation.sharePercent === null
               ? t('audience.ballotsCast', { ballots: participation.ballotCount })
@@ -153,7 +157,7 @@ export function VotingRoundPanel({
 
   return (
     <section className="flex flex-col gap-4">
-      {isResultShown ? (
+      {view.areTabsShown ? (
         <PinnedControls area={pinnedArea}>
           <SectionTabs
             label={t('audience.panelTitle')}
@@ -164,7 +168,7 @@ export function VotingRoundPanel({
           />
         </PinnedControls>
       ) : null}
-      {isPartReachable ? panelByPart[part] : <OfflineStandIn />}
+      {view.isPartReachable ? panelByPart[part] : <OfflineStandIn />}
     </section>
   );
 }

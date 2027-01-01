@@ -30,6 +30,7 @@ import {
   selectTasksOfMember,
   type TaskShape,
 } from './band-tasks.core';
+import { describeTasksPage } from './tasks-page.core';
 
 const NO_ROWS: readonly never[] = [];
 
@@ -65,9 +66,13 @@ export function TasksPage(): JSX.Element {
   const pickedGroup = findTaskGroup(groups, pickedMemberId);
   const rowLabels = useTaskRowLabels(songs);
   const isOwnTasksShown = isOwnTasksView(view);
-  const isMyListEmpty = memberTasks.length === 0;
   const outcome = selectReadOutcome([tasksQuery, isOwnTasksShown ? signedInMember : membersQuery]);
-  const isListRead = outcome === 'read';
+  const { pickedMember, list } = describeTasksPage({
+    outcome,
+    isOwnTasksShown,
+    ownTasks: memberTasks,
+    pickedGroup,
+  });
 
   const selectView = (nextView: BandView): void => {
     setSearchParams({ [BAND_VIEW_PARAM]: nextView }, { replace: true });
@@ -85,42 +90,27 @@ export function TasksPage(): JSX.Element {
           value={view}
           onChange={selectView}
         />
-        {isOwnTasksShown || !isListRead || pickedGroup === null ? null : (
+        {pickedMember === null ? null : (
           <MemberTaskPicker
             groups={groups}
-            pickedMemberId={pickedGroup.memberId}
+            pickedMemberId={pickedMember.memberId}
             onPick={setPickedMemberId}
           />
         )}
       </PageHeader>
       <ReadStatus outcome={outcome} />
-      {isListRead ? (
-        isOwnTasksShown ? (
-          isMyListEmpty ? (
-            <EmptyState icon="tasks">{t('band.noTaskOfMine')}</EmptyState>
-          ) : (
-            <TaskList
-              label={t('band.myTasks')}
-              tasks={memberTasks}
-              {...rowLabels}
-              onToggleDone={taskSheet.toggleDone}
-              onOpen={taskSheet.openTask}
-              onDelete={taskSheet.requestDeletion}
-            />
-          )
-        ) : pickedGroup === null ? null : pickedGroup.tasks.length === 0 ? (
-          <EmptyState icon="tasks">{t('tasks.emptyColumn')}</EmptyState>
-        ) : (
-          <TaskList
-            label={pickedGroup.memberName}
-            tasks={pickedGroup.tasks}
-            {...rowLabels}
-            onToggleDone={taskSheet.toggleDone}
-            onOpen={taskSheet.openTask}
-            onDelete={taskSheet.requestDeletion}
-          />
-        )
-      ) : null}
+      {list === null ? null : list.tasks.length === 0 ? (
+        <EmptyState icon="tasks">{t(list.emptyMessageKey)}</EmptyState>
+      ) : (
+        <TaskList
+          label={list.memberName ?? t('band.myTasks')}
+          tasks={list.tasks}
+          {...rowLabels}
+          onToggleDone={taskSheet.toggleDone}
+          onOpen={taskSheet.openTask}
+          onDelete={taskSheet.requestDeletion}
+        />
+      )}
 
       <TaskSheetHost controller={taskSheet} members={membersQuery.data?.members} songs={songs} />
       <BottomActions>

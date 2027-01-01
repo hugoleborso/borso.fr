@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { readRejectionCode } from '@site/lib/rejection-code.core';
+import { readRejectionCode } from '@borso/shared/http/rejection-code';
 import { CreateGameForm } from '@site/components/organisms/CreateGameForm';
 import { ErrorNote } from '@site/components/atoms/ErrorNote';
 import { useCreateGame } from '@site/lib/queries/game.queries';

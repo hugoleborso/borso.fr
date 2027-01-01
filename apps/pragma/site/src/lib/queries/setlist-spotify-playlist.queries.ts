@@ -1,6 +1,7 @@
 /** @Feature setlists */
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, readErrorBody } from '../api.client';
 import { bandListKey } from '../band/band-lists.core';
@@ -22,6 +23,7 @@ export interface ExportSetlistVariables {
 export function useExportSetlistToSpotify() {
   const queryClient = useQueryClient();
   return useMutation({
+    content: ['untitledName'],
     mutationFn: async ({ setlistId, untitledName }: ExportSetlistVariables) => {
       await whenWaitingBandChangesLeft();
       const response = await api.api.setlists[':id']['spotify-playlist'].$put({

@@ -75,7 +75,7 @@ export function summariseRunnerSplits(
       finishedAt: loop.finishedAt,
       durationMs: measureLoopFromTopMs(timing, loop.loopIndex, loop.finishedAt),
     }))
-    .toSorted((left, right) => right.loopIndex - left.loopIndex);
+    .sort((left, right) => right.loopIndex - left.loopIndex);
   if (timed.length === 0) return { splits: [], bestMs: null, averageMs: null };
   const durations = timed.map((loop) => loop.durationMs);
   const bestMs = Math.min(...durations);

@@ -3,7 +3,7 @@ import { readContentFile } from '../content/content.service';
 import { formatParisDate } from '../helpers/calendar/paris-clock.utils';
 import { parseWeekLoad, type WeekLoad } from './week-load.core';
 import { attachPageTitlesToOne } from '../memory/memory-pwa.service';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 const WEEK_LOAD_PATH = 'etat/semaine.json';
 

@@ -19,7 +19,9 @@ Measured on 2026-12-01 in the `borsofr` Sentry project, over the last 14 days. S
 
 ## Behaviour
 
-1. A failure talos answers with a named refusal or a client error (4xx, or the 502 and 503 a `TalosError` names) reaches Sentry from neither reporter.
+Changed on 2026-12-31 by [the assistant that guessed the names it was told to look up](../../../../dantotsus/the-assistant-that-guessed-the-names-it-was-told-to-look-up.md). Rule 1 hid a defect that rang 19 times, and 32 calls a week were still refused a month later. Three refusals now reach Sentry, because the caller wrote a wrong call: `memory-refused`, `memory-not-found` (a key or a target outside the list the API serves) and `invalid-agent-token`. A page or a document that does not exist is `memory-slug-absent`. It is the answer to a question and stays out of Sentry.
+
+1. Any other failure talos answers with a named refusal or a client error (4xx, or the 502 and 503 a `TalosError` names) reaches Sentry from neither reporter.
 2. A failure talos answers 500 still reaches Sentry, once.
 3. One function, `isReportableFailure` in `error-response.core.ts`, decides both reporters, so they cannot drift apart again.
 

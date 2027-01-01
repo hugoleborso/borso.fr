@@ -10,7 +10,6 @@ import type { LobbySettings } from './api.client';
 import {
   addSeat,
   canAddSeat,
-  canOpenLobby,
   canRemoveLobbySeat,
   canRemoveSeat,
   changeBotStyle,
@@ -199,11 +198,6 @@ describe('request bodies', () => {
       settings: SETTINGS,
       bots: [{ seat: 1, level: 'expert', style: 'builder' }],
     });
-  });
-
-  it('opens a lobby only with a nickname', () => {
-    expect(canOpenLobby(' ')).toBe(false);
-    expect(canOpenLobby('Camille')).toBe(true);
   });
 
   it('seats three casual bots for a solo game', () => {

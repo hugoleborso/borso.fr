@@ -14,9 +14,11 @@ import {
   presignPutObject,
   UploadsConfigError,
 } from './uploads.adapter';
-import { runInWideEvent } from '../helpers/observability/wide-event.adapter';
+import { runInWideEvent } from '../helpers/observability/wide-event.setup';
 
 vi.mock('../helpers/observability/error-reporting.adapter', () => ({
+  findActiveTraceId: () => null,
+  traceIncomingRequest: vi.fn(),
   recordAttributesOnActiveSpan: vi.fn(),
 }));
 

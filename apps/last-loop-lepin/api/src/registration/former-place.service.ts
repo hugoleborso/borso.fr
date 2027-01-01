@@ -16,7 +16,7 @@ import {
   hasParticipantClaimOnForUpdate,
 } from './shotgun-claim.repository';
 import type { HeldPlace, ParticipantClaim, ShotgunRequestRecord } from './registration.types';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 const SERIALIZATION_FAILURE_CODE = '40001';
 

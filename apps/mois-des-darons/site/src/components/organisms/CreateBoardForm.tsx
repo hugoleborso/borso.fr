@@ -1,7 +1,8 @@
 /** @Feature boards */
 
 import { INPUT_BOUNDS } from '@domain/input-bounds.core';
-import { useForm, useSelector } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
+import { useSelector } from '@tanstack/react-form';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCreateBoard } from '../../lib/queries/boards.queries';

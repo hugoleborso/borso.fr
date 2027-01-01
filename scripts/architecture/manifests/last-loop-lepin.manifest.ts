@@ -79,6 +79,56 @@ export const lastLoopLepinManifest: ArchitectureManifest = {
   ],
   externals: [
     {
+      id: 'aws-dsql',
+      icon: '🗄️',
+      name: 'Aurora DSQL',
+      technology: 'AWS SDK signer plus Postgres wire protocol',
+      description:
+        'Connection tokens are minted per connection by the signer rather than held, so a warm Lambda never carries an expired password.',
+      boundary: 'aws',
+      access: 'credential',
+      realisedBy: 'database',
+    },
+    {
+      id: 'aws-ses',
+      icon: '✉️',
+      name: 'Amazon SES',
+      technology: 'AWS SDK, SendEmail',
+      description: 'Sends the account emails of the sign-in.',
+      boundary: 'aws',
+      access: 'credential',
+    },
+    {
+      id: 'browser-scroll',
+      icon: '📜',
+      name: 'Element scrolling',
+      technology: 'Browser scroll API',
+      description:
+        'Read at start-up for how far iOS slides the page, so the elements pinned to the screen do not slide with it.',
+      boundary: 'browser-platform',
+      access: 'open',
+    },
+    {
+      id: 'browser-location',
+      icon: '🧭',
+      name: 'Page location',
+      technology: 'Browser location API',
+      description:
+        'Reloads the page when the member accepts the new version, once an answer has a shape this one does not read.',
+      boundary: 'browser-platform',
+      access: 'open',
+    },
+    {
+      id: 'browser-local-storage',
+      icon: '💾',
+      name: 'localStorage',
+      technology: 'Browser storage API',
+      description:
+        'Holds the chosen language, the map background, the device identifier the followed runners and the pushes hang on, and the registration requests not yet claimed by an account.',
+      boundary: 'browser-platform',
+      access: 'open',
+    },
+    {
       id: 'web-push',
       icon: '🔔',
       name: 'Web push services',

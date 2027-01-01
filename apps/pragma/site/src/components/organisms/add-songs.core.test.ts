@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  describeSongPicker,
+  isPickerSearchingService,
   type AddSongsFilter,
   addPick,
   buildAddSongsRows,
@@ -130,6 +132,79 @@ describe('selectAddSongsEmptyMessageKey', () => {
     );
     expect(selectAddSongsEmptyMessageKey({ ...view, rowCount: 0, isSearchingService: true })).toBe(
       null,
+    );
+  });
+});
+
+describe('isPickerSearchingService', () => {
+  it('searches the music service from the catalogue alone, for a title the band lacks', () => {
+    expect(isPickerSearchingService('catalogue', [], 'Helpless')).toBe(true);
+    expect(isPickerSearchingService('setlists', [], 'Helpless')).toBe(false);
+    expect(isPickerSearchingService('catalogue', [], '')).toBe(false);
+  });
+});
+
+describe('describeSongPicker', () => {
+  const SONG = { id: 'a', title: 'Helpless', artist: 'CSNY', status: 'idea' } as const;
+  const PICKING = {
+    songs: [SONG],
+    areSongsRead: true,
+    setlistSongIds: [],
+    pickedSongIds: ['a'],
+    query: '',
+    filter: 'not-in-setlist',
+    isSearchingService: false,
+    searchError: null,
+    songsBeingCreated: [],
+    isAddingEntries: false,
+  } as const;
+
+  it('adds the songs picked', () => {
+    expect(describeSongPicker(PICKING)).toEqual({
+      rows: [{ song: SONG, pickNumber: 1, positionInSetlist: null }],
+      emptyMessageKey: null,
+      hasPicks: true,
+      isAddingPicks: false,
+      isAddDisabled: false,
+      isServiceUnavailable: false,
+    });
+  });
+
+  it('adds nothing without a pick', () => {
+    expect(describeSongPicker({ ...PICKING, pickedSongIds: [] })).toMatchObject({
+      hasPicks: false,
+      isAddDisabled: true,
+    });
+  });
+
+  it('leaves the picks free while a song is being created, and adds them only after it', () => {
+    expect(describeSongPicker({ ...PICKING, songsBeingCreated: ['3135556'] })).toMatchObject({
+      isAddingPicks: false,
+      isAddDisabled: true,
+    });
+  });
+
+  it('holds the picks while they are being added', () => {
+    expect(describeSongPicker({ ...PICKING, isAddingEntries: true })).toMatchObject({
+      isAddingPicks: true,
+      isAddDisabled: true,
+    });
+  });
+
+  it('explains an empty list only once the songs are read', () => {
+    const empty = { ...PICKING, songs: [], pickedSongIds: [] };
+    expect(describeSongPicker(empty).emptyMessageKey).toBe('setlist.addSongsEveryoneIn');
+    expect(describeSongPicker({ ...empty, areSongsRead: false }).emptyMessageKey).toBeNull();
+  });
+
+  it('says the service is down only while it is the one searched', () => {
+    const failed = { ...PICKING, searchError: new Error('down') };
+    expect(describeSongPicker(failed).isServiceUnavailable).toBe(false);
+    expect(describeSongPicker({ ...failed, isSearchingService: true }).isServiceUnavailable).toBe(
+      true,
+    );
+    expect(describeSongPicker({ ...PICKING, isSearchingService: true }).isServiceUnavailable).toBe(
+      false,
     );
   });
 });

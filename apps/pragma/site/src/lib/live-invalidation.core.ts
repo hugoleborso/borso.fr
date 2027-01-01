@@ -40,6 +40,7 @@ export const INITIAL_LIVE_CONNECTION: LiveConnectionState = {
 export type LiveConnectionEvent =
   | {
       readonly kind: 'conditions-changed';
+      readonly isMemberScreenShown: boolean;
       readonly isSignedIn: boolean;
       readonly isPageVisible: boolean;
       readonly isOnline: boolean;
@@ -242,7 +243,11 @@ export function advanceLiveConnection(
     case 'conditions-changed':
       return changeConditions(
         state,
-        event.isSignedIn && event.isPageVisible && event.isOnline && event.isMemberPresent,
+        event.isMemberScreenShown &&
+          event.isSignedIn &&
+          event.isPageVisible &&
+          event.isOnline &&
+          event.isMemberPresent,
       );
     case 'ticket-answered':
       return answerTicket(state, event.grant, event.clientId);

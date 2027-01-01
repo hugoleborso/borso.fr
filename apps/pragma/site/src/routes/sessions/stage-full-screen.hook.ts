@@ -5,8 +5,8 @@ import { type Location, useLocation, useNavigate, useSearchParams } from 'react-
 import { useNavigateTo } from '../../lib/navigation.hook';
 import { absorbSecondTouch } from '../../lib/second-touch.adapter';
 import {
-  isOpenedByPicking,
   isOpenedFromThePage,
+  isPickVisit,
   isStageFullScreen,
   OPENED_BY_PICKING,
   OPENED_FROM_THE_PAGE,
@@ -49,7 +49,7 @@ export function useStageFullScreen(): StageFullScreen {
   };
   return {
     isFullScreen: isStageFullScreen(search),
-    isPickVisit: isStageFullScreen(search) && isOpenedByPicking(location.state),
+    isPickVisit: isPickVisit(search, location.state),
     enter: () => enterWith(OPENED_FROM_THE_PAGE),
     enterByPicking: () => enterWith(OPENED_BY_PICKING),
     leave: () => moveOnce(goBackToPage),

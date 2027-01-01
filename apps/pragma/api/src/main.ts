@@ -4,14 +4,14 @@ import {
   isStreakReminderEvent,
   type StreakReminderEvent,
 } from './helpers/lambda-event/lambda-event.core';
-import { selectErrorReportingSettings } from './helpers/observability/error-reporting.core';
-import { readErrorReportingInputs } from './helpers/observability/error-reporting.environment';
+import { selectErrorReportingSettings } from '@borso/shared/observability/error-reporting';
+import { readErrorReportingInputs } from '@borso/shared/observability/error-reporting-inputs';
 import {
   flushErrorReports,
   reportUnhandledError,
   startErrorReporting,
 } from './helpers/observability/error-reporting.adapter';
-import { runInWideEvent } from './helpers/observability/wide-event.adapter';
+import { runInWideEvent } from './helpers/observability/wide-event.setup';
 import { forgetOldWrites } from './idempotent-writes/idempotent-writes.service';
 import { runStreakReminder } from './streaks/streak-reminder.service';
 

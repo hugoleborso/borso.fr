@@ -25,7 +25,7 @@ export function orderBySeed<Item>(
 ): Item[] {
   return items
     .map((item) => ({ item, rank: hashText(`${seed}:${readId(item)}`) }))
-    .toSorted((left, right) => left.rank - right.rank)
+    .sort((left, right) => left.rank - right.rank)
     .map((ranked) => ranked.item);
 }
 

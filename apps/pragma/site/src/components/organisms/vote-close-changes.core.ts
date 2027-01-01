@@ -2,6 +2,7 @@
 
 import { isSameOrder } from '@domain/setlist-order.core';
 import type { ParseKeys } from 'i18next';
+import { isSubmitDisabled } from '../../lib/form-submit.utils';
 import { selectTypedFields } from '../../lib/form-values.utils';
 import { findKnown, type RowsById } from '../../lib/found-row.utils';
 import type { ItemSeen } from '../../lib/queries/setlists.utils';
@@ -55,4 +56,29 @@ export function listChangesSince(
     stillThere.map(({ item }) => item.id),
   );
   return isOrderKept ? changes : [...changes, ORDER_CHANGE];
+}
+
+export interface VoteClosingFacts<Song> {
+  readonly keptSongIds: readonly string[];
+  readonly addableSongs: readonly Song[];
+  readonly targetSongCount: number;
+  readonly isClosing: boolean;
+}
+
+export interface VoteClosingView<Song> {
+  readonly leftOutSongs: readonly Song[];
+  readonly isOverTarget: boolean;
+  readonly isCloseDisabled: boolean;
+}
+
+// @FollowsBlueprint core-view-projection
+export function describeVoteClosing<Song extends { readonly id: string }>(
+  facts: VoteClosingFacts<Song>,
+): VoteClosingView<Song> {
+  const { keptSongIds, addableSongs, targetSongCount, isClosing } = facts;
+  return {
+    leftOutSongs: addableSongs.filter((song) => !keptSongIds.includes(song.id)),
+    isOverTarget: keptSongIds.length > targetSongCount,
+    isCloseDisabled: isSubmitDisabled(keptSongIds.length > 0, isClosing),
+  };
 }

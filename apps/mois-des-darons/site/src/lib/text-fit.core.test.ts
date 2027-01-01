@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { selectLargestFit } from './text-fit.core';
+import { describeTextFit, selectLargestFit } from './text-fit.core';
 
 const RANGE = { smallest: 12, largest: 100.7 };
 
@@ -16,4 +16,19 @@ describe('selectLargestFit', () => {
   it('keeps the smallest size in a room lower than it', () => {
     expect(selectLargestFit({ smallest: 12, largest: 5 }, () => true)).toBe(12);
   });
+});
+
+describe('describeTextFit', () => {
+  const BOX = { clientWidth: 100, clientHeight: 40 };
+
+  it.each([
+    [100, 40, true, false],
+    [101, 40, false, false],
+    [100, 41, false, true],
+  ])(
+    'holds a text of %i by %i: %s, too tall: %s',
+    (scrollWidth, offsetHeight, isHeld, isOverfull) => {
+      expect(describeTextFit({ scrollWidth, offsetHeight }, BOX)).toEqual({ isHeld, isOverfull });
+    },
+  );
 });

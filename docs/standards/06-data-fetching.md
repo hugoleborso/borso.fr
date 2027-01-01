@@ -17,6 +17,12 @@ The Hono client removes the second copy. You export the router type from the
 API entry point, the front end reads it, and a renamed field on the back end
 becomes a TypeScript error in the component that reads it.
 
+That type describes the API of the same commit and is erased at run time. A page
+left open through a deploy, a copy kept by a service worker and a site deployed
+before its API all read the answer of another version. So the build writes the
+shape of every answer into the bundle, and the client refuses an answer that has
+another one ([ADR-2026-12-31T2107](../adr/2026-12-31T2107-the-site-checks-every-answer-against-the-shape-its-build-read.md)).
+
 TanStack Query removes the second problem, which is that hand-rolled fetching
 in React means writing loading state, error state, caching, deduplication, and
 refetching over and over, and getting one of the five wrong each time.
@@ -38,11 +44,14 @@ The front end builds one client from the type:
 
 ```ts
 // site/src/lib/api.ts
-import { hc } from 'hono/client';
+import { createApiClient } from '@borso/shared/http/api-client';
+import { offerReload } from '@borso/shared/http/reload-offer';
+import i18next from 'i18next';
 import type { AppRouter } from '../../../api/src/app';
 
-export const api = hc<AppRouter>(API_BASE === '' ? '/' : API_BASE, {
+export const api = createApiClient<AppRouter>(API_BASE === '' ? '/' : API_BASE, {
   init: { credentials: 'include' },
+  tellNewVersion: offerReload(() => i18next.t('common.new-version')),
 });
 ```
 
@@ -53,6 +62,23 @@ const response = await api.api.runners[':runnerId'].$get({
   param: { runnerId },
 });
 ```
+
+`vite.config.ts` lists `readAnswerShapes(import.meta.dirname)` of
+`@borso/shared/build/answer-shapes` in its plugins. It reads the router type through
+the TypeScript compiler at each build. A production site built without it refuses to
+start. `vite dev` and the tests check nothing, because their site and API are of one
+commit.
+
+A read answered in another shape is asked once more past the HTTP cache. If it is
+still foreign, `response.json()` throws `AnswerOfAnotherVersionError`, which reaches
+Sentry and the failure state the query already has. A write is never sent twice. A
+field the site does not know is accepted. A value the site does not know is refused
+wherever the API declares a closed list, such as `'lead' | 'booked'`, so a page left
+open loses that read until it reloads. `tellNewVersion` offers that reload, because
+asking again compares with the same old shapes. `offerReload` draws a strip at the top
+once no field is being typed in, and takes its height out of every `svh`, `dvh` and
+top inset of the page. A layout that then lacks room tightens with the `with-offer:`
+variant of `@borso/shared/styles/pinned`.
 
 The API base URL matters, because the front end and the API sit on different
 origins in preview and in production. A relative `/api/...` string reaches the
@@ -174,6 +200,33 @@ request goes to Amazon and not to our API, and the Hono client knows nothing
 about it. The presign call itself still goes through the client and through
 `useMutation`.
 
+## A connection is held by the read it updates
+
+A WebSocket stays open only while a mounted component reads the query its
+messages update. `connectWhileRead` of `@borso/shared/realtime/connect-while-read`
+is the one way to open one, and it takes no other condition.
+
+```ts
+// Don't, from main.tsx, a store or a component of App.tsx
+if (isSignedIn && document.visibilityState === 'visible') new WebSocket(address);
+
+// Do, from anywhere
+connectWhileRead({ queryClient, updates: gameKeys.detail(code) }, (connect) => {
+  const socket = connect(address);
+  return () => socket.close();
+});
+```
+
+The tabs of a browser share one session, so a public page looks signed in, and
+Firefox for Android calls a page it never displayed visible. Ask for the ticket
+of the connection inside the callback too, so that a page that needs no
+connection asks for none.
+
+`updates` names the data the messages change. A query every page reads, such as
+the account the navigation bar shows, would hold the connection on every page,
+so `pnpm screens` opens each screen and refuses a connection, or a read asked again
+and again, on one its walk does not mark `isLive`. See [10](./10-testing.md), *Every screen fits*.
+
 ## A background exchange no component renders
 
 borsouvertures pushes and pulls its review events in
@@ -184,21 +237,34 @@ TanStack Query, in `account.queries.ts`.
 
 ## Forms
 
-A form uses `@tanstack/react-form`, so that field state, validation, dirty
-tracking, submission, and arrays of fields all go through one
-`useForm({ defaultValues, validators, onSubmit })` call. The validator wraps
-the same Zod schema the back end uses, so the two cannot disagree.
+A form uses `useForm` from `@borso/shared/form/form`, which wraps
+`@tanstack/react-form`, so that field state, validation, dirty tracking,
+submission, and arrays of fields all go through one
+`useForm({ defaultValues, validators, onSubmit })` call. The site and the API
+each keep their schema, and both read every limit from one constant in the
+app's `domain/`. A test of the number would only write it a second time.
 
 Six `useState` calls for six fields, with a hand-written submit handler, is
 banned.
 
-A submit button the form disables says why, in a line beside it, while it is
-disabled. The line names each field still missing and each field to fix, in
-the person's words, as last-loop-lepin's `FormGapsNote` does from
-`form-gaps.core.ts`. On PR #511 the operator found the shotgun form's button
-greyed with nothing to say which of seven fields held it (« PAs d'erreur
-clair »). `grep -rn 'disabled={!' apps/*/site/src --include=*.tsx` lists the
-candidates.
+A button stays pressable whatever is typed, and pressing it names the first
+refused field. The browser says which field to correct only when a form is
+submitted, which a disabled button forbids. The library's `useForm` turns
+`canSubmit` false on a refused value, so a button copied from its guide went
+grey and said nothing. The shared one keeps `canSubmit` true, gives the
+browser the reason from the validator, and ignores a second press while the
+first is being sent. Disable the button only while the form is being sent, and
+put any other condition in the form's validators.
+
+The shared `useForm` finds the refused field by `form.Field`, or by the control
+the person typed in when the form calls `form.setFieldValue`. When the field is
+not on the screen, the pressed button says it. Mark a field that must hold a
+value `required`. The browser accepts one space there, and the shared form
+refuses it.
+
+A button may stay disabled when its reason already stands on the screen, as
+last-loop-lepin's `FormGapsNote` writes it. It then points at that line with
+`aria-describedby`.
 
 ## Tables
 
@@ -209,8 +275,25 @@ hand-rolled `<table>` with manual sort and filter state is banned.
 ## Reporting goes through one adapter
 
 A reporting client, e.g. Sentry, is imported in exactly one module per
-application, under `site/src/observability/`, and every component calls a
-function that module exports.
+application, under `site/src/observability/`. A module that meets a failure
+tells it, and imports nothing of the reporting. Start-up hands each told failure
+to the adapter, in one call whose fields are all required, so a report left out
+does not compile.
+
+```ts
+// apps/pragma/site/src/components/organisms/entry-note-save.hook.ts — do
+tellEntryNoteUnsaved(setlistId);
+
+// apps/pragma/site/src/observability/error-reporting.setup.ts — do
+reportToldFailures({ entryNoteUnsaved: reportEntryNoteSaveFailed, /* every other field */ });
+
+// a component — don't
+import { reportEntryNoteSaveFailed } from '../../observability/error-reporting.adapter';
+```
+
+An import of the adapter ties each test that reaches the module to it: one line
+of Pragma's adapter started 121 test files. See
+[the dantotsu](../dantotsus/the-line-that-every-screen-test-imports.md).
 
 The vocabulary is the reason. A breadcrumb carries a category, a level and a
 message, and when each call site picks its own, two screens report the same
@@ -230,6 +313,60 @@ no layer at all.
 
 `apps/last-loop-lepin/site/src/observability/sentry.ts` is the one module that
 predates the suffix and has not been renamed.
+
+## A screen reads the send of what it shows
+
+One tab sends for several subjects at once, and the API takes them in parallel.
+The library's `isPending`, `error` and `variables` speak of the last send alone,
+whatever it was about.
+
+- Every site imports `useMutation` from `@borso/shared/query-cache/row-mutation`,
+  and the linter refuses the one of the library. When the variables name a row,
+  by any text or number they require, the type has no `isPending`. The component
+  of the row asks for its own wait with `useIsSending(sends, { slug })`, and it
+  reads every send of that hook in flight.
+- `useIsSending` is a hook, so `react/rules-of-hooks` refuses it in a `some`, a
+  `filter`, a view computed before the markup or a tap handler. No list can gather
+  the waits of its rows into one value. A row drawn inside a `.map` is a component
+  of its own, or is wrapped in `<WaitOfRow sends={sends} row={{ slug: row.slug }}>`.
+- The row takes every field that names it, so what several rows share does not
+  compile alone: a punch asks for `editionSlug` and `runnerSlug`. A field that may
+  be empty names no row, and is left out. A whole object names it by its `id` or
+  its `slug`: `useIsSending(sends, { runner: { slug } })`. A field that says what is
+  sent, and not whom, is listed in `content`, such as a password. An `id`, a `slug`,
+  a `path`, a field that ends in `Id` or `Slug` and a whole object cannot be listed
+  there. With nothing left to name a row, the library's result comes back whole.
+- A component that shows the sends of another reads them by their `mutationKey`,
+  through `selectSendsOf`, as `sendsOfPunches` does.
+- A form that sends once waits for itself, with
+  `useSelector(form.store, (state) => state.isSubmitting)`, and its `onSubmit` awaits
+  the send. A slug typed in a field changes during the send, so a wait asked for
+  that slug frees the button and creates the record twice.
+  `borso/wait-names-a-given-row` refuses a row read from a field or from a state of
+  the same component. A sheet opened on a row is a component that receives it.
+- `borso/row-waits-for-itself` refuses one value for the whole list: on a row, in a
+  view of the rows, on the `fieldset` around them, or in a handler that returns
+  before it sends. The fields of one form that leaves whole say so on the line.
+- `borso/no-hand-kept-wait` refuses a state filled when a send leaves and emptied
+  by its answer, whether the answer is awaited in the tap handler or received in the
+  `onSettled` of the mutation. It holds one send, as `isPending` does. A sheet that
+  the tap opens and the answer closes stays allowed, because its tap sends nothing.
+- In Last Loop Lepin a send leaves through `sendAbout`, which asks for the name
+  of the subject and writes the refusal under it
+  (`scripts/blueprint.sh show utils-named-send`).
+- An answer that carries a whole list changes its own subject in the cached
+  one, as `useToggleFollow` does. Two answers can arrive in the other order.
+- A failure is matched on the object that was sent, never on its text. The
+  cache keeps a send for minutes after its form has closed, so a match on the
+  text shows the refusal of an earlier form.
+- A panel opened on one subject after another is keyed by that subject, as
+  `TeamPanel` keys its sheet, and reads its mutation directly.
+- A form shows a failure while its fields still hold what was sent, as
+  `isProposalTyped` tells.
+- A list that loses the row just pressed moves another one under the finger.
+  `PunchPanel` keeps the row at its place, held, until another filter is chosen.
+- `keepPreviousData` shows the answer to the question before, so a list of
+  results goes without it.
 
 ## Optimistic writes run one at a time
 
@@ -330,19 +467,36 @@ so one outdated field keeps the rest of the record. Parsing a list as one
 block let one outdated regular empty Skull King's whole strip
 ([the dantotsu](../dantotsus/one-outdated-regular-emptied-the-whole-strip.md)).
 
-Both modules live in `packages/shared/persistence/browser/`, so one copy and
+Records go through `openRecordStore(settings)` of
+`@borso/shared/persistence/browser/record-store`, the only file that names
+`indexedDB`. It exports no database, connection or transaction, so no caller has an
+abort to interpret, and `hasBrowserDatabase()` says whether the browser has one. A
+test replaces the database with `vi.stubGlobal('indexedDB', ...)`. A phone that suspends the app aborts the transaction in
+progress, and the page learns it once the storage runs again. That abort is one
+transaction rolled back, never a broken database, so `openRecordStore` replays the
+operation at once. The operations of one database keep their order in a tab, even
+when two modules open it, so a replayed write never undoes a later removal. A
+caller that stops waiting aborts the signal it gave, and its operation starts
+nothing more.
+
+These modules live in `packages/shared/persistence/browser/`, so one copy and
 one test serve every site.
 
 ## Enforced by
 
 - `oxlint:borso/no-browser-storage-outside-adapter` rejects `localStorage` or
   `sessionStorage`, bare or read off `window`, `globalThis` or `self`,
-  anywhere under an app's `site/` other than its tests.
+  anywhere under an app's `site/` other than its tests. In `site/`, `domain/` and
+  `packages/shared/`, it rejects the name `indexedDB` however it is reached, even as a
+  string, an import of an IndexedDB library, and `startOfflineExecutor` without a
+  `storage`, because that library then opens IndexedDB itself.
 
+- `oxlint:no-restricted-globals` rejects `WebSocket` and `EventSource`, bare or read
+  off `window` or `globalThis`, anywhere under an app's `site/` or `packages/shared/`.
 - `oxlint:borso/no-vendor-sdk-outside-adapter` rejects an import of a reporting
   SDK from anywhere under `site/` other than `observability/`.
 - `oxlint:borso/no-direct-api-fetch-in-site` rejects a `fetch` call whose URL
-  literal starts with `/api/`.
+  literal starts with `/api/`, and an import of `hc`, whose answers nobody checks.
 - `oxlint:borso/no-api-anchor-in-site` rejects a JSX attribute whose literal
   value starts with `/api/`.
 - `oxlint:borso/no-server-state-in-use-state` rejects a `useEffect` that calls
@@ -382,7 +536,14 @@ one test serve every site.
   then invalidates the affected key, because the read that follows can fail.
 - `oxlint:borso/optimistic-mutation-declares-scope` rejects a `useMutation`
   whose options carry `onMutate` and no `scope`.
+- `reviewer` checks that a row, a card or a question whose subject can change
+  while a write is in flight reads the send of that subject, never `isPending`
+  or `error` of the mutation.
 - `reviewer` checks that a form goes through `useForm` rather than a chain of
   `useState`, and that a grid goes through `useReactTable`.
-- `reviewer` checks that a submit button disabled until the form is complete
-  has a line beside it saying what is missing, as `FormGapsNote` does.
+- `oxlint:borso/submit-names-what-it-refuses` rejects the library's `useForm`
+  in a site, a submit button disabled by anything but a send in flight, and any
+  button disabled by a value typed in the same file.
+- `gate:screens` types in each field of each screen, and rejects a button that a
+  value disables with no line saying why, whatever file computes it, and a submit
+  that sends nothing and says nothing.

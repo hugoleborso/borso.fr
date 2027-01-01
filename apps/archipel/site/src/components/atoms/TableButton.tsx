@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { isPressHeld } from './table-button.core';
 import {
   TABLE_BUTTON_BASE_CLASS,
   TABLE_BUTTON_CLASS_BY_SIZE,
@@ -47,7 +48,7 @@ export function TableButton({
         className,
       ].join(' ')}
       onClick={onPress}
-      disabled={isDisabled || isBusy}
+      disabled={isPressHeld(isDisabled, isBusy)}
       aria-busy={isBusy ? true : undefined}
       aria-label={label}
       aria-pressed={isPressed}

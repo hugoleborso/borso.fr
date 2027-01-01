@@ -1,7 +1,7 @@
 /** @Feature sessions */
 
 import { CONCERT_CAPACITY_MAX, CONCERT_VENUE_MAX_LENGTH } from '@domain/input-limits.core';
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import { type JSX, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
@@ -174,16 +174,9 @@ export function CreateSessionDialog({
           )}
         </concertForm.Field>
         <div className="flex gap-2 mt-2 justify-end">
-          <concertForm.Subscribe
-            selector={(state) => [state.canSubmit, state.isSubmitting] as const}
-          >
-            {([canSubmit, isSubmitting]) => (
-              <Button
-                type="submit"
-                variant="primary"
-                icon="plus"
-                disabled={!canSubmit || isSubmitting}
-              >
+          <concertForm.Subscribe selector={(state) => state.isSubmitting}>
+            {(isSubmitting) => (
+              <Button type="submit" variant="primary" icon="plus" disabled={isSubmitting}>
                 {isSubmitting ? t('common.loading') : t('sessions.create.submit')}
               </Button>
             )}
@@ -240,16 +233,9 @@ export function CreateSessionDialog({
           </>
         )}
         <div className="flex gap-2 mt-2 justify-end">
-          <practiceForm.Subscribe
-            selector={(state) => [state.canSubmit, state.isSubmitting] as const}
-          >
-            {([canSubmit, isSubmitting]) => (
-              <Button
-                type="submit"
-                variant="primary"
-                icon="plus"
-                disabled={!canSubmit || isSubmitting}
-              >
+          <practiceForm.Subscribe selector={(state) => state.isSubmitting}>
+            {(isSubmitting) => (
+              <Button type="submit" variant="primary" icon="plus" disabled={isSubmitting}>
                 {isSubmitting ? t('common.loading') : t('sessions.create.submit')}
               </Button>
             )}

@@ -70,7 +70,7 @@ export function listLinesLegend(
 ): readonly LegendEntry[] {
   if (color === null) return [];
   const writeReached = (values: BoardSeries['values']): string =>
-    writeValue(values.findLast((value) => value !== null) ?? 0);
+    writeValue([...values].reverse().find((value) => value !== null) ?? 0);
   return composeLegend(
     series.map((one) => ({ ...one, value: isCumulative ? writeReached(one.values) : null })),
     (group) => nameGroup(color, group),

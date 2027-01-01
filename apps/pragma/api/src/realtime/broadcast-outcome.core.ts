@@ -1,6 +1,6 @@
 import { describeThrownValue, listKnownTexts } from '@borso/shared/observability/thrown-value';
 import type { WrittenRoot } from '@domain/stale-scope.core';
-import { type WideEventFields } from '../helpers/observability/wide-event.core';
+import { type WideEventFields } from '@borso/shared/observability/wide-event';
 import { selectFailureCode } from '../mcp/tool-result.core';
 
 export const BROADCAST_FAILED = 'RealtimeBroadcastFailed';

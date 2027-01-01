@@ -12,7 +12,7 @@ import { type EntryEdit, selectNextBidAdjustment, stepRascalBet } from '@site/li
 import { formatPointsOrPending, selectEntry, selectPointsTone } from '@site/lib/game-scores.core';
 import type { GameEntry, GamePlayer, GameRound } from '@site/lib/game-view.core';
 import { useReadLatestEntry, useWriteEntry, useWriteRound } from '@site/lib/queries/game.queries';
-import { readRejectionCode } from '@site/lib/rejection-code.core';
+import { readRejectionCode } from '@borso/shared/http/rejection-code';
 import { isHarryLocked, isRascalLocked, selectRoundCheck } from '@site/lib/round-results.core';
 import { Button } from '../atoms/Button';
 import { ErrorNote } from '../atoms/ErrorNote';

@@ -12,7 +12,7 @@ import {
   TEST_ORGANISER_EMAIL,
   truncateAllTables,
 } from '../../../test/database-utils';
-import { makePunch } from '../../../test/fixtures';
+import { makePunch, makeRunner } from '../../../test/fixtures';
 import {
   COMPLETE_PROFILE,
   postJson,
@@ -27,6 +27,7 @@ import {
   stubPushService,
   subscribeDevice,
 } from '../../../test/push-utils';
+import { selectLastBib } from '@domain/registration-limits.core';
 import { createApp } from '../app';
 import { authAccountTable } from '@borso/shared/account-handling/account-handling-schema';
 import { signUpWithPassword } from '../auth/password-account.service';
@@ -36,7 +37,7 @@ import { insertPunch } from '../punch/punch.repository';
 import { listEditionPassages } from '../passage/passage.service';
 import { listEditionPunches, listManualDidNotFinishes } from '../punch/punch.service';
 import { removeSetupEdition } from '../edition/edition-removal.service';
-import { clearEditionRoster, listRunners } from '../runner/runner.service';
+import { clearEditionRoster, listRunners, seedRunner } from '../runner/runner.service';
 import { sweepRegistrations } from './registration-sweep.service';
 
 const failures = vi.hoisted(() => ({ reportTaggedFailure: vi.fn(), isHandoverFailing: false }));
@@ -205,6 +206,17 @@ describe('admin registration controller', () => {
     expect(await listRows(organiser)).toEqual([
       expect.objectContaining({ status: 'confirmed', bibLabel: '#1', displayName: 'camille' }),
     ]);
+  });
+
+  it('answers 409 to a payment, never 500, once every solo bib is taken', async () => {
+    const { requestId } = await clickAs('camille');
+    for (let bib = 1; bib <= selectLastBib('solo'); bib += 1) {
+      await seedRunner(makeRunner(`runner-${bib}`, { editionSlug: REGISTRATION_EDITION, bib }));
+    }
+    const organiser = await organiserSessionCookie();
+    const paid = await postJson(app, `/api/admin/registrations/${requestId}/paid`, organiser);
+    expect(paid.status).toBe(409);
+    expect(await paid.json()).toMatchObject({ error: 'no-bib-left' });
   });
 
   it('pushes the bib confirmation once to the devices of the runner, however many times it is marked paid', async () => {

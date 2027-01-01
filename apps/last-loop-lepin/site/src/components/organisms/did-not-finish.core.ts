@@ -42,3 +42,35 @@ export function selectOutReasonKey(
   if (entry.status.kind !== 'dnf') return REASON_KEY_BY_REASON.late;
   return REASON_KEY_BY_REASON[entry.status.reason];
 }
+
+export type DidNotFinishView = 'pending' | 'out' | 'in-race';
+
+export interface DidNotFinishPanelView {
+  readonly totals: Readonly<Record<DidNotFinishView, number>>;
+  readonly shown: readonly RankedRunnerDto[];
+  readonly isEmptyNoteShown: boolean;
+}
+
+// @FollowsBlueprint core-view-projection
+export function describeDidNotFinishPanel(
+  ranked: readonly RankedRunnerDto[],
+  view: DidNotFinishView,
+  isFinishPrompted: boolean,
+): DidNotFinishPanelView {
+  const lists = splitByDidNotFinish(ranked);
+  const shown = {
+    pending: lists.awaitingConfirmation,
+    out: lists.allOut,
+    'in-race': lists.stillRunning,
+  }[view];
+  const isSaidByPrompt = view === 'in-race' && isFinishPrompted;
+  return {
+    totals: {
+      pending: lists.awaitingConfirmation.length,
+      out: lists.allOut.length,
+      'in-race': lists.stillRunning.length,
+    },
+    shown,
+    isEmptyNoteShown: shown.length === 0 && !isSaidByPrompt,
+  };
+}

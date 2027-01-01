@@ -44,7 +44,7 @@ is no half-credit.
 The report is always committed. No screenshot is, per
 [ADR-2026-12-08T1126](../../../docs/adr/2026-12-08T1126-screenshots-live-on-an-orphan-branch-per-pull-request.md):
 a merge keeps every branch commit in main's history, so an image committed on the branch
-stays in every clone for good, even once deleted. `scripts/check-no-media-in-docs.sh`
+stays in every clone for good, even once deleted. `scripts/gates/no-media-in-docs.gate.ts`
 refuses one under `docs/` in pre-commit and CI.
 
 - **A screenshot a FAIL row references goes to the orphan branch `screenshots/<branch>`**,

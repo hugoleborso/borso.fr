@@ -61,7 +61,7 @@ export function LiveFeed({ entries, followedSlugs }: LiveFeedProps) {
   const filters = listLiveFeedFilters(followedSlugs !== null);
   return (
     <section className="flex min-h-0 flex-1 flex-col gap-3 short:gap-1.5">
-      <Show when={filters.length > 1}>
+      <Show when={filters.length > 0}>
         <SegmentedChoice
           label={t('live.feed.filter')}
           options={filters.map((option) => ({

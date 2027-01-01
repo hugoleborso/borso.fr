@@ -13,19 +13,15 @@ import {
   type FetchStub,
   jsonResponse,
 } from '../../lib/queries/queries.test-utils';
-import { reportEntryNoteSaveFailed } from '../../observability/error-reporting.adapter';
+import { hearToldFailures } from '../../lib/told-failures.test-utils';
 import { recordProductEvent } from '../../observability/product-event.adapter';
 import { SetlistEntrySheet, type SetlistEntrySheetProps } from './SetlistEntrySheet';
-
-vi.mock('../../observability/error-reporting.adapter', () => ({
-  reportEntryNoteSaveFailed: vi.fn(),
-  reportStreaksReadFailed: vi.fn(),
-}));
 
 vi.mock('../../observability/product-event.adapter', () => ({
   recordProductEvent: vi.fn(),
 }));
 
+const toldFailures = hearToldFailures();
 const SAVE_PAUSE_MS = 600;
 
 function chordProChart(text: string, instrumentIds: string[]) {
@@ -219,7 +215,7 @@ describe('the entry sheet', () => {
     await waitFor(() => {
       expect(screen.getByText('Not saved')).toBeTruthy();
     });
-    expect(reportEntryNoteSaveFailed).toHaveBeenCalledWith('setlist-1');
+    expect(toldFailures.entryNoteUnsaved).toHaveBeenCalledWith('setlist-1');
     expect(screen.getByDisplayValue('Tempo')).toBe(notes);
     expect(screen.queryByText('The change could not be saved. Try again.')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));

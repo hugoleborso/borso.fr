@@ -6,9 +6,8 @@ import {
   type BuildDeckLineEventsRouterOptions,
   buildDeckLineEventsRouter,
 } from './deck-line-events/deck-line-events.controller';
-import { traceRequests } from './helpers/observability/request-tracing.middleware';
 import { answerUnhandledError } from './helpers/observability/unhandled-error.middleware';
-import { recordWideEvents } from './helpers/observability/wide-event.middleware';
+import { recordWideEvents, traceRequests } from './helpers/observability/wide-event.setup';
 import {
   type BuildReviewEventsRouterOptions,
   buildReviewEventsRouter,

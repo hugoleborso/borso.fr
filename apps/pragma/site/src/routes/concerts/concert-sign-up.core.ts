@@ -96,6 +96,18 @@ export function isRegistrationGone(status: number): boolean {
 
 export type SignUpStatus = 'idle' | 'pending' | 'error' | 'success';
 
+export interface LastSignUp {
+  readonly isLeaving: boolean;
+  readonly error: unknown;
+  readonly data: unknown;
+}
+
+export function selectSignUpStatus({ isLeaving, error, data }: LastSignUp): SignUpStatus {
+  if (isLeaving) return 'pending';
+  if (error !== null) return 'error';
+  return data === undefined ? 'idle' : 'success';
+}
+
 export interface SignUpScreenParams {
   readonly status: SignUpStatus;
   readonly error: unknown;

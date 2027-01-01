@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { selectStaleQueryRoots, selectWrittenRootsBehind } from './query-read-roots.core';
+import {
+  listReadPaths,
+  selectStaleQueryRoots,
+  selectWrittenRootsBehind,
+} from './query-read-roots.core';
 
 const TABLE = {
   studies: ['studies', 'mastery'],
@@ -74,5 +78,14 @@ describe('selectWrittenRootsBehind', () => {
 
   it('reads the table of the application by default', () => {
     expect(selectWrittenRootsBehind('audience')).toContain('setlists');
+  });
+});
+
+describe('listReadPaths', () => {
+  it('names the addresses a query root reads, its own first, even for a root nobody wrote down', () => {
+    expect(listReadPaths('studies', TABLE)).toStrictEqual(['/api/studies', '/api/mastery']);
+    expect(listReadPaths('unknown', TABLE)).toStrictEqual(['/api/unknown']);
+    expect(listReadPaths('auth')).toStrictEqual(['/api/auth', '/api/instruments']);
+    expect(listReadPaths('free-slots')).toStrictEqual(['/api/free-slots']);
   });
 });

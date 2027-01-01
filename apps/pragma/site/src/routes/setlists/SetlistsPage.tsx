@@ -17,6 +17,7 @@ import {
   buildSetlistIndexRows,
   type IndexSession,
   isPracticeSetlist,
+  isSetlistListShown,
 } from '../../lib/setlist-index.core';
 
 const NO_ROWS: readonly never[] = [];
@@ -42,7 +43,7 @@ export function SetlistsPage(): JSX.Element {
   );
 
   const outcome = selectReadOutcome([setlistsQuery, sessionsQuery]);
-  const isListShown = outcome === 'read' || rows.length > 0;
+  const isListShown = isSetlistListShown(outcome, rows.length);
 
   return (
     <section className="px-4 sm:px-9 py-4 sm:py-7 max-w-[960px]">

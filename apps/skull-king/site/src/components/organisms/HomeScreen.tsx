@@ -1,28 +1,25 @@
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { isCompleteJoinCode, JOIN_CODE_LENGTH, normalizeJoinCode } from '@domain/join-code.core';
+import { z } from 'zod';
+import { JOIN_CODE_LENGTH, normalizeJoinCode } from '@domain/join-code.core';
 import { PLAYER_NAME_MAX_LENGTH } from '@domain/player-mark.core';
 import { buildGameSearch } from '@site/lib/game-address.core';
 import { sortNewestFirst } from '@site/lib/my-games.core';
 import { useMe, useMyGames } from '@site/lib/queries/account.queries';
 import { useCreateGame } from '@site/lib/queries/game.queries';
-import { readRejectionCode } from '@site/lib/rejection-code.core';
+import { readRejectionCode } from '@borso/shared/http/rejection-code';
 import { selectCreateErrorKey } from '@site/lib/translation-keys.core';
 import {
-  canSeatAnother,
-  canStartGame,
+  describeHomeTable,
   replacePlayer,
   type RosterPlayer,
-  seatAccount,
   seatPlayer,
-  selectAbsentRegulars,
   selectFreeMark,
   selectNewSeatAvatar,
   selectTypedSeat,
   unseatPlayer,
-  withAccountFirst,
 } from '@site/lib/roster.core';
 import { loadLastPirate, loadRegulars, saveLastPirate, saveRegulars } from '@site/lib/roster.store';
 import { Button } from '../atoms/Button';
@@ -36,6 +33,8 @@ import { focusWhenPainted } from '../../lib/focus-when-painted.adapter';
 import { AccountSheet } from './AccountSheet';
 import { MyGamesSheet } from './MyGamesSheet';
 import { PirateSheet } from './PirateSheet';
+
+const joinCodeSchema = z.string().length(JOIN_CODE_LENGTH);
 
 // @FollowsBlueprint organism-form-of-closed-choices
 export function HomeScreen() {
@@ -52,10 +51,12 @@ export function HomeScreen() {
   const account = useMe().data ?? null;
   const myGames = useMyGames(account !== null);
 
-  const accountSeat = seatAccount(account, regulars);
-  const seated = withAccountFirst(accountSeat, table);
-  const absentRegulars = selectAbsentRegulars(regulars, seated);
-  const canAdd = canSeatAnother(seated);
+  const { accountSeat, seated, offeredRegulars, canAdd, isStartBlocked } = describeHomeTable({
+    account,
+    regulars,
+    table,
+    isCreating: createGame.isPending,
+  });
   // eslint-disable-next-line borso/no-default-on-unread-data -- the button of the past games is drawn once there is one, no sentence says there is none
   const recentGames = sortNewestFirst(myGames.data ?? []);
   const shownRejection = isNaming ? null : readRejectionCode(createGame.error);
@@ -76,8 +77,7 @@ export function HomeScreen() {
   const joinForm = useForm({
     defaultValues: { code: '' },
     onSubmit: ({ value }) => {
-      const isJoinable = isCompleteJoinCode(value.code);
-      if (isJoinable) void navigate(buildGameSearch(value.code, null));
+      void navigate(buildGameSearch(value.code, null));
     },
   });
 
@@ -125,19 +125,17 @@ export function HomeScreen() {
               }}
             />
           ))}
-          {canAdd
-            ? absentRegulars.map((regular) => (
-                <RosterMark
-                  key={regular.name}
-                  player={regular}
-                  isSeated={false}
-                  label={t('home.addRegular', { name: regular.name })}
-                  onPress={() => {
-                    setTable(seatPlayer(table, regular));
-                  }}
-                />
-              ))
-            : null}
+          {offeredRegulars.map((regular) => (
+            <RosterMark
+              key={regular.name}
+              player={regular}
+              isSeated={false}
+              label={t('home.addRegular', { name: regular.name })}
+              onPress={() => {
+                setTable(seatPlayer(table, regular));
+              }}
+            />
+          ))}
           {canAdd ? (
             <li className="flex min-h-22.5 snap-start flex-col items-center">
               <Button
@@ -189,12 +187,7 @@ export function HomeScreen() {
 
       <div className="flex flex-col gap-4 px-4 short:gap-3">
         <ErrorNote code={shownRejection} selectKey={selectCreateErrorKey} />
-        <Button
-          variant="primary"
-          disabled={!canStartGame(seated) || createGame.isPending}
-          onClick={startGame}
-          className="w-full"
-        >
+        <Button variant="primary" disabled={isStartBlocked} onClick={startGame} className="w-full">
           <Glyph name="play" />
           {t('home.play')}
         </Button>
@@ -206,7 +199,7 @@ export function HomeScreen() {
             void joinForm.handleSubmit();
           }}
         >
-          <joinForm.Field name="code">
+          <joinForm.Field name="code" validators={{ onChange: joinCodeSchema }}>
             {(field) => (
               <label className="flex min-w-0 flex-1">
                 <span className="sr-only">{t('home.joinCode')}</span>
@@ -248,18 +241,9 @@ export function HomeScreen() {
               <Glyph name="history" />
             </Button>
           )}
-          <joinForm.Subscribe selector={(state) => isCompleteJoinCode(state.values.code)}>
-            {(canJoin) => (
-              <Button
-                type="submit"
-                variant="outline"
-                aria-label={t('home.join')}
-                disabled={!canJoin}
-              >
-                <Glyph name="arrow" strokeWidth={2.2} />
-              </Button>
-            )}
-          </joinForm.Subscribe>
+          <Button type="submit" variant="outline" aria-label={t('home.join')}>
+            <Glyph name="arrow" strokeWidth={2.2} />
+          </Button>
         </form>
       </div>
 

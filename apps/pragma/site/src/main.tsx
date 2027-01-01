@@ -1,5 +1,6 @@
 import './observability/error-reporting.setup';
 import { keepLargeTextInItsBox } from '@borso/shared/fitted-text/fitted-text';
+import { followPageSlide } from '@borso/shared/page-slide/page-slide';
 import '@fontsource-variable/newsreader/opsz.css';
 import '@fontsource-variable/newsreader/opsz-italic.css';
 import '@fontsource-variable/geist/index.css';
@@ -12,35 +13,25 @@ import { AppErrorBoundary } from './components/organisms/AppErrorBoundary';
 import './i18n/i18n.setup';
 import './styles/tokens.css';
 import { captureInstallPrompt } from './lib/install-prompt.adapter';
-import { startSessionBand } from './lib/band/band.setup';
-import { startLiveInvalidation } from './lib/live-invalidation.setup';
 import {
   queryCachePersistOptions,
   queryClient,
   readAgainWhenMemberReturns,
 } from './lib/query-client.setup';
 import { holdLayoutThroughPress } from './lib/press-while-typing.adapter';
-import { startTakeQueue } from './lib/take-queue.setup';
 import { keepFocusedFieldAboveKeyboard } from './lib/keyboard-reveal.adapter';
 import { watchScreenPlacement } from './lib/screen-placement.adapter';
-import { pinBottomBarsToVisualViewport } from './lib/visual-viewport.adapter';
-import { registerServiceWorker } from './sw/service-worker.setup';
+import { registerServiceWorker } from '@borso/shared/service-worker/service-worker';
 
 keepLargeTextInItsBox();
+followPageSlide();
 
-registerServiceWorker();
-startTakeQueue();
+registerServiceWorker(import.meta.env.DEV);
 captureInstallPrompt();
-startLiveInvalidation();
 readAgainWhenMemberReturns();
-pinBottomBarsToVisualViewport();
 keepFocusedFieldAboveKeyboard();
 holdLayoutThroughPress();
 watchScreenPlacement();
-
-function openBand(): void {
-  startSessionBand(queryClient);
-}
 
 /**
  * @Blueprint site-entrypoint
@@ -56,12 +47,7 @@ if (rootElement === null) {
 createRoot(rootElement).render(
   <StrictMode>
     <AppErrorBoundary>
-      <PersistQueryClientProvider
-        client={queryClient}
-        persistOptions={queryCachePersistOptions}
-        onSuccess={openBand}
-        onError={openBand}
-      >
+      <PersistQueryClientProvider client={queryClient} persistOptions={queryCachePersistOptions}>
         <App />
       </PersistQueryClientProvider>
     </AppErrorBoundary>

@@ -1,3 +1,4 @@
+import type { SeatIndex } from '@domain/game-settings.types';
 import type { SeatView } from '@domain/views/seat-view.types';
 import { countOwnPanel, type PanelState, selectOwnSeat } from './game-screen.core';
 import { estimateTextEms, measureTwoLineEms } from './text-room.utils';
@@ -78,6 +79,25 @@ export function selectSeatLook(
 
 export function isNamedLook(look: SeatLook): boolean {
   return look === 'line' || look === 'open' || look === 'open-over-name';
+}
+
+export type DiscRoom = 'roomy' | 'crowded' | 'packed';
+
+export function selectDiscRoom(
+  look: SeatLook,
+  { isPacked }: Pick<CountsRoom, 'isPacked'>,
+  isCrowded: boolean,
+): DiscRoom {
+  if (isNamedLook(look)) return 'roomy';
+  if (isPacked) return 'packed';
+  return isCrowded ? 'crowded' : 'roomy';
+}
+
+export function findDetailedSeat(
+  seats: readonly StripSeat[],
+  detailed: SeatIndex | null,
+): StripSeat | null {
+  return seats.find(({ panel, isOwn }) => panel.seat === detailed && !isOwn) ?? null;
 }
 
 export function isRowSpare(seats: readonly StripSeat[], sharedClock: SharedClock | null): boolean {

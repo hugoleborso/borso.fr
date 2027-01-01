@@ -1,0 +1,95 @@
+@custom-variant while-typing {
+  @media (pointer: coarse) {
+    html:is(
+        [data-press-while-typing],
+        :has(
+          :is(
+            input:not(
+              [type='checkbox'],
+              [type='radio'],
+              [type='range'],
+              [type='button'],
+              [type='submit'],
+              [type='reset'],
+              [type='file'],
+              [type='color']
+            ),
+            textarea,
+            [contenteditable='true']
+          ):focus
+        )
+      )
+      & {
+      @slot;
+    }
+  }
+}
+
+@custom-variant with-offer {
+  html:has([data-reload-offer]) & {
+    @slot;
+  }
+}
+
+@utility sticky-to-page {
+  position: sticky;
+  top: var(--reload-offer-room, 0px);
+}
+
+@utility pinned {
+  position: fixed;
+  translate: var(--slide-taken-back, var(--page-slide, none));
+
+  @variant while-typing {
+    translate: none;
+  }
+
+  & > :not(:modal) {
+    --slide-taken-back: none;
+  }
+
+  html:has([data-reload-offer]) &:is([class*='inset-0'], [class*='top-0']):not(:modal *) {
+    margin-top: var(--reload-offer-room) !important;
+    max-height: 100dvh !important;
+  }
+}
+
+@layer base {
+  :modal {
+    --slide-taken-back: initial;
+
+    translate: var(--page-slide, none);
+
+    @variant while-typing {
+      translate: none;
+    }
+
+    html:has([data-reload-offer]) & {
+      margin-top: var(--reload-offer-room) !important;
+      max-height: 100dvh !important;
+    }
+  }
+}
+
+@layer components {
+  html:has([data-reload-offer]) {
+    --reload-offer-room: calc(env(safe-area-inset-top) + 44px);
+
+    padding-top: var(--reload-offer-room);
+    scroll-padding-top: var(--reload-offer-room);
+  }
+
+  [data-reload-offer] {
+    @apply pinned;
+
+    inset: 0 0 auto;
+    z-index: 2147483647;
+    height: var(--reload-offer-room);
+    padding-top: env(safe-area-inset-top);
+    background: CanvasText;
+    color: Canvas;
+    font: inherit;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+}

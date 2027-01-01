@@ -138,7 +138,7 @@ export function placeMarks(request: MarksRequest): BoardMarks {
     }
   }
   return {
-    tiles: tiles.toSorted((left, right) => Number(left.isChosen) - Number(right.isChosen)),
+    tiles: [...tiles].sort((left, right) => Number(left.isChosen) - Number(right.isChosen)),
     edges,
     discs,
     rounds,

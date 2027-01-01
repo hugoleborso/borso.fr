@@ -1,4 +1,5 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
+import { selectSendsOf, useMutation } from '@borso/shared/query-cache/row-mutation';
 import { api, readApiError } from '../api';
 
 const POLL_INTERVAL_MS = 2_000;
@@ -7,6 +8,7 @@ const POLL_INTERVAL_MS = 2_000;
 export const passageKeys = {
   all: ['passages'] as const,
   forEdition: (editionSlug: string) => [...passageKeys.all, editionSlug] as const,
+  recording: () => [...passageKeys.all, 'recording'] as const,
 };
 
 export type RecordPassageVariables = Parameters<typeof api.api.admin.passages.$post>[0]['json'];
@@ -42,6 +44,8 @@ export function useArchivedEditionPassages(editionSlug: string) {
 // @FollowsBlueprint query-uncached-mutation
 export function useRecordPassage() {
   return useMutation({
+    content: ['loopIndex'],
+    mutationKey: passageKeys.recording(),
     mutationFn: async (variables: RecordPassageVariables) => {
       const response = await api.api.admin.passages.$post({ json: variables });
       if (!response.ok) throw await readApiError(response);
@@ -49,6 +53,10 @@ export function useRecordPassage() {
     },
   });
 }
+
+export const sendsOfPassages = selectSendsOf<RecordPassageVariables, 'loopIndex'>(
+  passageKeys.recording(),
+);
 
 // @FollowsBlueprint query-uncached-mutation
 export function useDeletePassage() {

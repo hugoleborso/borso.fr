@@ -1,10 +1,11 @@
 /** @Feature tasks */
 
 import { INPUT_BOUNDS } from '@domain/input-bounds.core';
-import { useForm, useSelector } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
+import { useSelector } from '@tanstack/react-form';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useProposeTask, type Task } from '../../lib/queries/tasks.queries';
+import { useProposeTask, useSendOf, type Task } from '../../lib/queries/tasks.queries';
 import { selectSimilarTasks } from '../../lib/similar-tasks.core';
 import { Button } from '../atoms/Button';
 import { FailureNote } from '../atoms/FailureNote';
@@ -12,6 +13,7 @@ import { TextField } from '../atoms/TextField';
 import { TaskLimitChoice } from '../molecules/TaskLimitChoice';
 import {
   EMPTY_TASK_PROPOSAL,
+  isProposalTyped,
   readTaskProposal,
   type TaskProposalValues,
 } from './propose-task-form.core';
@@ -46,6 +48,7 @@ export function ProposeTaskForm({
   const proposeTask = useProposeTask();
   const [isRefused, setIsRefused] = useState(false);
   const [doubt, setDoubt] = useState<ProposalDoubt | null>(null);
+  const doubtedSend = useSendOf(doubt?.proposal ?? null);
   const sendProposal = (proposal: TaskProposalValues) => {
     proposeTask.mutate(proposal, { onSuccess: onProposed });
   };
@@ -60,7 +63,6 @@ export function ProposeTaskForm({
         sendProposal(proposal);
         return;
       }
-      proposeTask.reset();
       setDoubt({ proposal, similarTaskIds: similarTasks.map(({ id }) => id) });
     },
   });
@@ -76,8 +78,8 @@ export function ProposeTaskForm({
         similarTasks={similarTasks}
         doneTaskIds={doneTaskIds}
         now={now}
-        failure={proposeTask.error}
-        isSending={proposeTask.isPending}
+        failure={doubtedSend.failure}
+        isSending={doubtedSend.isSending}
         onOpenTask={onOpenTask}
         onGiveUp={onGiveUp}
         onProposeAnyway={() => {
@@ -125,7 +127,9 @@ export function ProposeTaskForm({
           form.setFieldValue('limit', limit);
         }}
       />
-      <FailureNote failure={proposeTask.error} />
+      <FailureNote
+        failure={isProposalTyped(proposeTask.variables, values) ? proposeTask.error : null}
+      />
       <Button type="submit" size="lg" disabled={proposeTask.isPending}>
         {t('tasks.proposal.submit')}
       </Button>

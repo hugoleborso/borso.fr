@@ -62,6 +62,46 @@ export const borsouverturesManifest: ArchitectureManifest = {
   ],
   externals: [
     {
+      id: 'browser-scroll',
+      icon: '📜',
+      name: 'Element scrolling',
+      technology: 'Browser scroll API',
+      description:
+        'Read at start-up for how far iOS slides the page, so the elements pinned to the screen do not slide with it.',
+      boundary: 'browser-platform',
+      access: 'open',
+    },
+    {
+      id: 'browser-location',
+      icon: '🧭',
+      name: 'Page location',
+      technology: 'Browser location API',
+      description:
+        'Reloads the page when the member accepts the new version, once an answer has a shape this one does not read.',
+      boundary: 'browser-platform',
+      access: 'open',
+    },
+    {
+      id: 'browser-local-storage',
+      icon: '💾',
+      name: 'localStorage',
+      technology: 'Browser storage API',
+      description:
+        'Holds the chosen language, the trainer state, the device identifier and how far each review stream was synchronised.',
+      boundary: 'browser-platform',
+      access: 'open',
+    },
+    {
+      id: 'browser-indexeddb',
+      icon: '🗄️',
+      name: 'IndexedDB',
+      technology: 'Browser IndexedDB',
+      description:
+        'Holds the reviews and the game analyses on the device, so both are there without network. A write the phone interrupts is run again.',
+      boundary: 'browser-platform',
+      access: 'open',
+    },
+    {
       id: 'aws-dsql',
       icon: '🗄️',
       name: 'Aurora DSQL',

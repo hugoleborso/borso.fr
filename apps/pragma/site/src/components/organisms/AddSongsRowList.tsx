@@ -45,6 +45,7 @@ export function AddSongsRowList({
             sourceTracks={row.song.sourceTracks}
             pickNumber={row.pickNumber}
             isAlreadyIn={row.positionInSetlist !== null}
+            // eslint-disable-next-line borso/row-waits-for-itself -- the ticks are the fields of one form, and the whole form is leaving
             isDisabled={isDisabled}
             onToggle={() => onToggle(row.song.id)}
           />

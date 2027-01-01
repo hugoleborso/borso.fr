@@ -8,7 +8,7 @@ import { ProgressResultsRow } from '@/components/molecules/ProgressResultsRow';
 import type { ComponentByFlag } from '@/lib/componentTable.types';
 import { openScreen } from '@/navigation/navigation.store';
 import type { TimeClassView } from '@/ratings/opening-performance.core';
-import { type OpeningProgress, selectSearchedRows } from '@/ratings/opening-progress.core';
+import { describeOpeningList, type OpeningProgress } from '@/ratings/opening-progress.core';
 import { useOpeningProgress } from '@/ratings/opening-progress.hook';
 import {
   selectTimeClassView,
@@ -78,9 +78,11 @@ function OpeningList({ progress, hasGames }: OpeningListProps) {
     row,
     name: row.openingName ?? t('progress.openings.other'),
   }));
-  const shownRows = selectSearchedRows(namedRows, search, countShown);
-  const isNothingFound = shownRows.length === 0;
-  const canShowMore = search.trim() === '' && rows.length > countShown;
+  const { shownRows, isNothingFound, canShowMore } = describeOpeningList(
+    namedRows,
+    search,
+    countShown,
+  );
   if (rows.length === 0) {
     const Nothing = NOTHING_BY_HAVING_GAMES[`${hasGames}`];
     return (
@@ -100,7 +102,9 @@ function OpeningList({ progress, hasGames }: OpeningListProps) {
             <ProgressResultsRow key={row.openingId} name={name} results={row.results} />
           ))}
           {isNothingFound ? (
-            <li className="py-3 short:py-2">{t('progress.openings.nothing-found')}</li>
+            <li className="py-3 short:py-2 with-offer:shorter:py-0.5">
+              {t('progress.openings.nothing-found')}
+            </li>
           ) : null}
         </ul>
       </Card>

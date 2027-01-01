@@ -9,7 +9,8 @@ import type { RaceEditionDto, RunnerDto } from '../../lib/race.types';
 
 const punchesRequests = vi.fn<(runnerSlug: string, isEnabled: boolean) => void>();
 
-vi.mock('../../lib/queries/punches', () => ({
+vi.mock('../../lib/queries/punches', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   useRunnerPunches: (_editionSlug: string, runnerSlug: string, isEnabled = true) => {
     punchesRequests(runnerSlug, isEnabled);
     return { data: undefined };

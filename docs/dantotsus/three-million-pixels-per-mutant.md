@@ -52,7 +52,7 @@ resolved.testTimeout ??= resolved.browser.enabled ? 15e3 : 5e3;
 ## Detection failure causes
 
 - **Local validation:** pre-push runs no mutation since 2026-10-29.
-- **CI on the pull request:** PR #410's `mutation` job mutated the files it changed, so it instrumented `poster-pdf.core.ts` too. It passed there, inferred from the merge. The test was close enough to the edge that one run said nothing.
+- **CI on the pull request:** PR #410's `mutation` job instrumented `poster-pdf.core.ts` too, among 25 files. Its four logs read 2.5 to 4.9 s for all 670 or 680 tests, so the pass was no near miss (measured on 2026-12-29). `main` numbers about 15,100 mutants, and Stryker's hit counter costs about three times more once those numbers pass a thousand (measured: 1.9 s of CPU for the scan from number 0, 5.8 s from 14,000).
 - **Plain suites:** the `core` project gives pragma tests 60 s, and the test took 266 ms there. Nothing reported how slow it would be under instrumentation.
 - **Monitoring:** `full-suite` failed on cf9fb626a itself and commented on the commit. Seven green runs among the next 22 made it read as flaky, and nobody fixed it for four days.
 
@@ -67,6 +67,8 @@ The pragma mutation config's 5 s budget is unchanged. Raising it would hide the 
 **Type:** knowledge (level 5)
 
 **Reference:** the commit adding this file.
+
+On 2026-12-29 a branch patched that counter in `node_modules`, and dropped the patch before it merged. Stryker counts hits to stop a mutant that loops forever, and its documentation says nothing of loops over millions of items (read that day). The abnormal use was ours: one test sent a production-sized canvas through a mutated loop. Since it was shrunk, none of the 8 red runs of December came from it, with the counter as shipped (measured). With every one of Pragma's 440 mutated files instrumented, its 18 tests take 0.95 s net together (measured on 2026-12-29).
 
 No check can tell, before it runs, that a test will push a big input through a mutated file. A gate on dry-run duration would trip on runner load, which `a-timeout-under-parallel-gates-is-not-a-regression.md` already shows is unreliable. So the lesson goes where the symptom shows. That entry's `triggers` include `Test timed out in \d+ms`, the exact line Stryker printed, and it now has a section on a test that is slow only under instrumentation. It says how to recognise it and how to shrink the input without weakening the assertion.
 

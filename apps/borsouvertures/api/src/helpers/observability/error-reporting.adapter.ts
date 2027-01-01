@@ -2,7 +2,7 @@
  * @DependsOnExternal sentry
  */
 
-import type { ErrorReportingSettings } from './error-reporting.core';
+import type { ErrorReportingSettings } from '@borso/shared/observability/error-reporting';
 import * as Sentry from '@sentry/aws-serverless';
 import { redactDatabaseSpan } from '@borso/shared/observability/database-span';
 import { redactErrorEvent } from '@borso/shared/observability/failed-query';

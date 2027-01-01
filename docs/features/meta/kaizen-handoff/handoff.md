@@ -1,0 +1,38 @@
+# Handoff: the kaizen of December, on another account
+
+The session that wrote this goes on working after it, and stops wherever its tokens run out, without warning. Trust the commits of `claude/quirky-darwin-wbesov` over this page: read `git log` since the commit that added this file, then the *Progress* section below. A step with no line there is not done.
+
+## Where the work is
+
+- Everything is on the branch `claude/quirky-darwin-wbesov`, draft [pull request 633](https://github.com/hugoleborso/borso.fr/pull/633). Its body is out of date.
+- The operator holds `kaizen-handoff.tar.gz`, given to him in the conversation, because this repository is public. Ask him to attach it. It holds `pieces/<slug>/kaizen.json` with its pictures, diffs and reviews, `worktrees/*.patch` (prototypes, each to apply on `6933f0245`), the frictions, and the two pages already shown.
+- The artifacts, sessions and scheduled tasks of the first account are not visible from another one. Rebuild a page with `pnpm exec tsx scripts/kaizen/kaizen-page.ts build`.
+- On Sunday 3 January at 10:00 Paris time, the first account starts the work « CSS only in atoms » in its own session. Do not do it here.
+
+## What the operator settled
+
+- The flow is: group the frictions, challenge the groups, analyse, challenge, implement, test, then he reads the page and challenges it. On his validation, schedule the check of each solution, and merge.
+- A chain is causes, « because » true at each link, the root at the very bottom. The eradication treats the root and is radical. The rules are in `.claude/skills/dantotsu/stations.md`.
+- One wrong fact, or one refused piece, never holds the others back.
+- No agent and no workflow without his accord and its cost said first. One subject at a time.
+- Nothing merges without his go. Never add the `kaizen` label to 633: it merges by itself.
+- He validated the analysis of `pragma-tab-bar` on 31 December.
+
+## What is left
+
+1. **Pragma tab bar.** On the branch. Its success check is still to schedule, 14 days after the merge.
+2. **A lighter kaizen workflow.** On the branch, never run on a real subject yet. A group costs four agents, six when its tester refuses once.
+3. **The pieces.** All but `pragma-tab-bar` and `kaizen-page-unreadable` were written before the rule on causes. Test each « because » first, and rewrite the chain without an agent.
+   - Chain accepted, solution refused: `worktree-starts-on-main`, `behaviours-no-test-holds`, `copied-files`, `lost-punch`, `withdrawal-time`, `sentry-issues-left-open`, `analysis-not-saved`, `database-after-deploy`, `skull-king-home`.
+   - Chain refused: `limit-in-a-zod-schema`.
+   - Not reviewed again: every other folder of `pieces/`.
+4. **An open hole.** Nothing stops an agent from writing in a skill a rule drawn from one remark.
+5. **Before the merge.** `history-and-types` is red at `scripts/pr/check-feature-records.ts` until both validations pass. Last Loop was not reviewed since `d5a0eb949`. The merge message carries `Fixes BORSOFR-S` and `Fixes BORSOFR-19`.
+
+## Progress
+
+- `pinned` replaces `fixed` in the nine sites, and the dantotsu is rewritten. Mutation of `packages/shared/page-slide` kills every mutant.
+- `kaizen.js` follows the flow agreed on 31 December. Splitting by subject, analysis, one challenge and the implementation by the analyst are his. The separate tester and one build at a time were proposed to him, and he accepted them. In a workflow every `agent()` call starts fresh, so the analyst who builds is a new agent that reads the piece.
+- The flow. One agent groups the frictions, another challenges the groups. Per subject, one agent analyses and proposes, another challenges once, the first corrects once and implements, the second tests. A disagreement left is written on the page. One page per subject, as soon as it is ready.
+- All the pieces are to be finished, starting with `lost-punch`, `withdrawal-time`, `database-after-deploy`, `limit-in-a-zod-schema` and `analysis-not-saved`.
+- Pull request 633 holds Pragma and the workflow, then waits for his validation before any merge. The later kaizens get their own.

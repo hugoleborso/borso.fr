@@ -21,7 +21,7 @@ export function readDiff(diff: string): FileDiff {
   }));
   return {
     changed: hunks.map(({ start, added }) => ({
-      first: start,
+      first: Math.max(start, 1),
       last: added === 0 ? start + 1 : start + added - 1,
     })),
     hasRemovedLines: hunks.some(({ removed }) => removed > 0),

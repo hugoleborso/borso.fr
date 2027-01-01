@@ -4,7 +4,7 @@ import rule from './no-outbound-call-outside-adapter.js';
 const serviceFile = 'apps/pragma/api/src/songs/songs.service.ts';
 const adapterFile = 'apps/pragma/api/src/songs/deezer.adapter.ts';
 const databaseClientFile = 'apps/pragma/api/src/database/client.ts';
-const vendorClientFile = 'apps/pragma/api/src/helpers/secrets/parameter-store.client.ts';
+const vendorClientFile = 'packages/shared/secrets/parameter-store.client.ts';
 const testFile = 'apps/pragma/api/src/songs/songs.service.test.ts';
 const toolingFile = 'scripts/architecture/architecture-graph.ts';
 

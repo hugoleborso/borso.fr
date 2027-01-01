@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#46'
 fix-commits: [28fd613e01]
 eradication-level: 2
-eradication-paths: [scripts/check-pure-modules-have-callers.sh]
+eradication-paths: [scripts/gates/pure-modules-have-callers.gate.ts]
 time-to-detect: months
 tags: [gates, testing, coverage, mutation, knip, dead-code, process]
 zone: apps/pragma/api/src/setlists
@@ -96,7 +96,7 @@ two hand-mirrored pairs found alongside it into `apps/pragma/domain/`.
 **Reference:** [PR #46](https://github.com/hugoleborso/borso.fr/pull/46),
 commit `28fd613e01`.
 
-`scripts/check-pure-modules-have-callers.sh` asks, for every `*.core.ts` and
+`scripts/gates/pure-modules-have-callers.gate.ts` asks, for every `*.core.ts` and
 `*.utils.ts`, whether an importer exists that is not a test. Matching is on
 the module basename, which is alias-agnostic, with an optional `.js` for
 `infra/`'s ESM imports. It runs in `.husky/pre-commit` and in
@@ -129,5 +129,5 @@ are the work.
 `request-position.utils.ts` were never wired. The same PR found
 `bars.core.ts` and `lineup.core.ts` with no back-end caller, mirrored by a
 live front-end copy. When the same rule exists twice, one copy is often
-dead, and the gates do not say which. `grep -n "\[apps/" scripts/check-pure-modules-have-callers.sh`
+dead, and the gates do not say which. `grep -n "\[apps/" scripts/gates/pure-modules-have-callers.gate.ts`
 lists the exceptions left.

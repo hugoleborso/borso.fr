@@ -77,6 +77,11 @@ describe('featureIsFinished', () => {
   it('runs at the end of a turn, whatever tool came last', () => {
     expect(featureIsFinished.name).toBe('feature-is-finished');
     expect(featureIsFinished.tools).toBeNull();
+    expect(featureIsFinished.actions).toEqual([
+      'start a session',
+      'schedule a task',
+      'rename a session',
+    ]);
   });
 
   it('names each step a merged feature still lacks', () => {
@@ -141,7 +146,7 @@ describe('featureIsFinished', () => {
     },
   );
 
-  it.each(['Pragma', 'Bloqué : ', 'Un [Done] x'])(
+  it.each(['Pragma', '[Bloqué] ', 'Un [Done] x'])(
     'does not take « %s » for the ending',
     (title) => {
       expect(judge([merge(7), KAIZEN, CHECK, rename(title)]).verdict).toEqual(block(NO_TITLE));
@@ -168,7 +173,7 @@ describe('featureIsFinished', () => {
   });
 
   it('takes no other tool for the check or the title', () => {
-    const note = call('mcp__claude-code-remote__send_later', { title: 'Bloqué : x' });
+    const note = call('mcp__claude-code-remote__send_later', { title: '[Bloqué] x' });
 
     expect(judge([merge(7), KAIZEN, note]).verdict).toEqual(block(NO_CHECK, NO_TITLE));
   });

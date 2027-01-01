@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { isMotionOver, parseDuration, selectCountedValue, selectFlight } from './motion.core';
+import {
+  isCountUpDrawn,
+  isMotionOver,
+  parseDuration,
+  selectCountedValue,
+  selectFlight,
+} from './motion.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('parseDuration', () => {
@@ -42,5 +48,13 @@ describe('isMotionOver', () => {
   it('waits for the whole of the time', () => {
     expect(isMotionOver(0.99)).toBe(false);
     expect(isMotionOver(1)).toBe(true);
+  });
+});
+
+describe('isCountUpDrawn', () => {
+  it('counts when the number changed and the reader accepts motion', () => {
+    expect(isCountUpDrawn({ from: 20, to: 30, isAnimatable: true })).toBe(true);
+    expect(isCountUpDrawn({ from: 20, to: 20, isAnimatable: true })).toBe(false);
+    expect(isCountUpDrawn({ from: 20, to: 30, isAnimatable: false })).toBe(false);
   });
 });

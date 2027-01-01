@@ -1,4 +1,4 @@
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { readCalendarFeed } from './calendar-feed.adapter';
 import type { DatabaseExecutor } from '../database/client';
 import {

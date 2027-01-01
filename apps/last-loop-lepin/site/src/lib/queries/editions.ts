@@ -1,10 +1,6 @@
-import {
-  type QueryClient,
-  useIsMutating,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+// eslint-disable-next-line no-restricted-imports -- one race at a time, and its buttons exclude each other
+import { type QueryClient, useIsMutating, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import type { InferResponseType } from 'hono/client';
 import { api, readApiError } from '../api';
 
@@ -99,6 +95,7 @@ export function useCreateEdition() {
 export function useReplaceEdition() {
   const queryClient = useQueryClient();
   return useMutation({
+    content: ['displayName', 'startsAt', 'endsAt'],
     mutationFn: async (variables: ReplaceEditionVariables) => {
       const { slug, ...body } = variables;
       const response = await api.api.admin.editions[':slug'].$put({ param: { slug }, json: body });

@@ -1,7 +1,7 @@
 import { readAccountHandlingErrorCode } from '@borso/shared/account-handling/account-handling-error';
 import { areSecretsEqual } from '../helpers/crypto/secret-comparison.utils';
 import { TalosError, type TalosErrorCode } from '../helpers/errors/talos-error.types';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { readTalosSecret } from '../helpers/secrets/secrets.setup';
 import { selectTalosErrorForAccountHandlingCode } from './account-handling-error.core';
 import { getAccountHandling } from './account-handling.adapter';

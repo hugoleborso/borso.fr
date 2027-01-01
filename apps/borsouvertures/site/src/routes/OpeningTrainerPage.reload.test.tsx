@@ -20,15 +20,14 @@ describe('the opening trainer, loaded over reviews made on an earlier visit', ()
   beforeAll(async () => {
     const [firstCard, secondCard, ...otherCards] = buildExampleDeck().cards;
     if (firstCard === undefined || secondCard === undefined) throw new Error('two cards');
-    const factory = new IDBFactory();
-    await putStoredReviewEvents(factory, [buildReviewEvent(1, firstCard.cardId, YESTERDAY)]);
-    await putStoredReviewEvents(factory, [
+    vi.stubGlobal('indexedDB', new IDBFactory());
+    await putStoredReviewEvents([buildReviewEvent(1, firstCard.cardId, YESTERDAY)]);
+    await putStoredReviewEvents([
       buildReviewEvent(2, secondCard.cardId, YESTERDAY, 'missed'),
       ...otherCards.map((card, index) => buildReviewEvent(index + 3, card.cardId, YESTERDAY)),
     ]);
     window.localStorage.clear();
     stubDecksFetch(buildExampleDocument());
-    vi.stubGlobal('indexedDB', factory);
     await openApplication();
   });
 

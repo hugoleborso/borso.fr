@@ -8,7 +8,7 @@ import {
   recordPwaChanges,
 } from '../memory/memory-pwa.service';
 import { type Commitment, isCommitmentFile, selectOpenCommitments } from './commitments.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 const COMMITMENTS_DIRECTORY = 'engagements';
 const DELETE_SUMMARY_PREFIX = 'pwa : engagement supprimé';

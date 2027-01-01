@@ -197,8 +197,8 @@
         "paths": [
           {
             "name": "playwright",
-            "importNames": ["chromium"],
-            "message": "Launch Chromium with launchChromium of scripts/browser/chromium.setup.ts, so a text has the same width here and on the CI runner. See docs/standards/10-testing.md."
+            "allowTypeImports": true,
+            "message": "Launch a browser with scripts/browser/chromium.setup.ts, so its page stays on this machine and a text has the same width here and on the CI runner. See docs/standards/10-testing.md."
           }
         ]
       }
@@ -259,7 +259,7 @@
         "typescript/no-explicit-any": "error",
         "typescript/no-extra-non-null-assertion": "error",
         "typescript/no-extraneous-class": "error",
-        "typescript/no-floating-promises": "error",
+        "typescript/no-floating-promises": ["error", { "checkThenables": true }],
         "typescript/no-for-in-array": "error",
         "typescript/no-generated-empty-object-type": "error",
         "typescript/no-implied-eval": "error",
@@ -543,6 +543,8 @@
     {
       "files": ["apps/*/api/src/**/*.ts"],
       "rules": {
+        "borso/no-own-failure-on-caller-values": "error",
+        "borso/request-schema-in-schema-file": "error",
         "borso/no-array-methods-in-controllers": "error",
         "borso/api-slice-adds-wide-event-fields": "error",
         "borso/no-horizontal-folders-in-api": "error",
@@ -556,6 +558,13 @@
       "files": ["apps/*/api/src/**/*.ts"],
       "rules": {
         "no-console": ["error", { "allow": [] }]
+      }
+    },
+    {
+      "files": ["apps/*/api/src/**/*.ts", "packages/shared/**/*.ts"],
+      "excludeFiles": ["**/*.test.ts", "packages/shared/**/browser/**"],
+      "rules": {
+        "borso/outside-call-is-measured": "error"
       }
     },
     {
@@ -573,16 +582,89 @@
         "borso/no-query-hooks-outside-organisms": "error",
         "borso/no-component-css-imports": "error",
         "borso/no-vendor-sdk-outside-adapter": "error",
-        "borso/no-browser-storage-outside-adapter": "error",
         "borso/no-literal-jsx-text": "error",
         "borso/no-vertical-scroll-container": "error",
         "borso/no-dynamic-translation-keys": "error",
         "borso/no-discarded-await-before-navigation": "error",
         "borso/no-default-on-unread-data": "error",
+        "borso/no-hand-kept-wait": "error",
+        "borso/row-waits-for-itself": "error",
+        "borso/wait-names-a-given-row": "error",
         "borso/no-refetch-of-optimistically-written-query": "error",
         "borso/no-request-fan-out-in-site": "error",
         "borso/optimistic-mutation-declares-scope": "error",
         "borso/no-string-concatenated-class-names": "error"
+      }
+    },
+    {
+      "files": ["apps/*/site/**/*.{ts,tsx}"],
+      "rules": {
+        "borso/submit-names-what-it-refuses": "error"
+      }
+    },
+    {
+      "files": ["apps/*/site/**/*.{ts,tsx}", "packages/shared/**/*.{ts,tsx}"],
+      "rules": {
+        "borso/fixed-is-pinned": "error",
+        "borso/no-visual-viewport-in-layout": "error"
+      }
+    },
+    {
+      "files": ["apps/*/{site,domain}/**/*.{ts,tsx}", "packages/shared/**/*.{ts,tsx}"],
+      "rules": {
+        "typescript/triple-slash-reference": [
+          "error",
+          { "lib": "never", "path": "never", "types": "never" }
+        ]
+      },
+      "plugins": ["typescript"]
+    },
+    {
+      "files": ["apps/*/site/**/*.{js,mjs}"],
+      "rules": {
+        "no-warning-comments": [
+          "error",
+          {
+            "terms": [
+              "@ts-nocheck",
+              "@ts-ignore",
+              "@ts-expect-error",
+              "<reference lib",
+              "<reference types"
+            ],
+            "location": "anywhere"
+          }
+        ],
+        "typescript/no-unsafe-call": "error",
+        "typescript/no-unsafe-member-access": "error"
+      },
+      "plugins": ["typescript"]
+    },
+    {
+      "files": ["apps/*/{site,domain}/**/*.{ts,tsx,js}", "packages/shared/**/*.{ts,tsx,js}"],
+      "rules": {
+        "borso/no-browser-storage-outside-adapter": "error"
+      }
+    },
+    {
+      "files": ["apps/*/site/**/*.{ts,tsx}", "packages/shared/**/*.{ts,tsx}"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          {
+            "globals": [
+              {
+                "name": "WebSocket",
+                "message": "A page that shows nothing of what the connection updates would hold it too, since the tabs of a browser share one session. Open it with connectWhileRead of @borso/shared/realtime/connect-while-read, from the read its messages update. See docs/standards/06-data-fetching.md."
+              },
+              {
+                "name": "EventSource",
+                "message": "A page that shows nothing of what the connection updates would hold it too, since the tabs of a browser share one session. Open it with connectWhileRead of @borso/shared/realtime/connect-while-read, from the read its messages update. See docs/standards/06-data-fetching.md."
+              }
+            ],
+            "checkGlobalObject": true
+          }
+        ]
       }
     },
     {
@@ -651,14 +733,7 @@
             ],
             "patterns": [
               {
-                "group": [
-                  "@api/*",
-                  "../api/*",
-                  "../../api/*",
-                  "@site/*",
-                  "../site/*",
-                  "../../site/*"
-                ],
+                "group": ["@api/**", "**/api/**", "@site/**", "**/site/**"],
                 "message": "A domain rule reaches into neither side. See ADR-2026-08-13T0026: the folder exists because both sides read it."
               },
               {
@@ -676,6 +751,28 @@
         "no-restricted-imports": [
           "error",
           {
+            "paths": [
+              {
+                "name": "@tanstack/react-query",
+                "importNames": [
+                  "useMutation",
+                  "useMutationState",
+                  "useIsMutating",
+                  "MutationObserver"
+                ],
+                "message": "One screen sends for several rows at once, and this answers for the last send or for all of them. Import useMutation or selectSendsOf from @borso/shared/query-cache/row-mutation, and ask useIsSending in the component of the row. See docs/standards/06-data-fetching.md."
+              },
+              {
+                "name": "react",
+                "importNames": ["useTransition", "useActionState"],
+                "message": "This wait says that one send is leaving, and not whose. Send with useMutation from @borso/shared/query-cache/row-mutation, and ask useIsSending in the component of the row. See docs/standards/06-data-fetching.md."
+              },
+              {
+                "name": "react-dom",
+                "importNames": ["useFormStatus"],
+                "message": "This wait says that one send is leaving, and not whose. Send with useMutation from @borso/shared/query-cache/row-mutation, and ask useIsSending in the component of the row. See docs/standards/06-data-fetching.md."
+              }
+            ],
             "patterns": [
               {
                 "group": ["pg", "postgres", "drizzle-orm/*", "@aws-sdk/client-dsql"],
@@ -692,6 +789,28 @@
         "no-restricted-imports": [
           "error",
           {
+            "paths": [
+              {
+                "name": "@tanstack/react-query",
+                "importNames": [
+                  "useMutation",
+                  "useMutationState",
+                  "useIsMutating",
+                  "MutationObserver"
+                ],
+                "message": "One screen sends for several rows at once, and this answers for the last send or for all of them. Import useMutation or selectSendsOf from @borso/shared/query-cache/row-mutation, and ask useIsSending in the component of the row. See docs/standards/06-data-fetching.md."
+              },
+              {
+                "name": "react",
+                "importNames": ["useTransition", "useActionState"],
+                "message": "This wait says that one send is leaving, and not whose. Send with useMutation from @borso/shared/query-cache/row-mutation, and ask useIsSending in the component of the row. See docs/standards/06-data-fetching.md."
+              },
+              {
+                "name": "react-dom",
+                "importNames": ["useFormStatus"],
+                "message": "This wait says that one send is leaving, and not whose. Send with useMutation from @borso/shared/query-cache/row-mutation, and ask useIsSending in the component of the row. See docs/standards/06-data-fetching.md."
+              }
+            ],
             "patterns": [
               {
                 "group": ["pg", "postgres", "drizzle-orm/*", "@aws-sdk/client-dsql"],
@@ -713,6 +832,28 @@
         "no-restricted-imports": [
           "error",
           {
+            "paths": [
+              {
+                "name": "@tanstack/react-query",
+                "importNames": [
+                  "useMutation",
+                  "useMutationState",
+                  "useIsMutating",
+                  "MutationObserver"
+                ],
+                "message": "One screen sends for several rows at once, and this answers for the last send or for all of them. Import useMutation or selectSendsOf from @borso/shared/query-cache/row-mutation, and ask useIsSending in the component of the row. See docs/standards/06-data-fetching.md."
+              },
+              {
+                "name": "react",
+                "importNames": ["useTransition", "useActionState"],
+                "message": "This wait says that one send is leaving, and not whose. Send with useMutation from @borso/shared/query-cache/row-mutation, and ask useIsSending in the component of the row. See docs/standards/06-data-fetching.md."
+              },
+              {
+                "name": "react-dom",
+                "importNames": ["useFormStatus"],
+                "message": "This wait says that one send is leaving, and not whose. Send with useMutation from @borso/shared/query-cache/row-mutation, and ask useIsSending in the component of the row. See docs/standards/06-data-fetching.md."
+              }
+            ],
             "patterns": [
               {
                 "group": ["pg", "postgres", "drizzle-orm/*", "@aws-sdk/client-dsql"],
@@ -803,7 +944,7 @@
       }
     },
     {
-      "files": ["apps/*/site/**/*.js"],
+      "files": ["apps/*/site/**/*.{js,mjs}"],
       "env": {
         "browser": true,
         "serviceworker": true,

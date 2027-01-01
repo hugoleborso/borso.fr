@@ -2,12 +2,11 @@
 # Prints, as a JSON array, the apps that depend on @borso/shared when the
 # paths-filter changes it receives name the `shared` key, and `[]` otherwise.
 #
-# packages/shared is not an app, so no app filter matches a change to it. The
-# workflows that read .github/path-filters.yml add these apps to their
-# candidates: deploy.yml and preview.yml synthesize them and deploy only those
-# whose output changed. ci.yml tests the apps that import a changed module, which
-# `apps-importing-changed-module.ts` prints. An app is read off its own
-# manifest, so this list never needs updating by hand.
+# packages/shared is not an app, so no app filter matches a change to it. These
+# are the candidates of a deploy, which synthesizes each one and deploys only
+# those whose output changed. To pick the apps to test, use
+# `apps-importing-changed-module.ts`, which follows the imports. An app is read
+# off its own manifest, so this list never needs updating by hand.
 #
 # Usage: scripts/deploy/apps-importing-shared.sh '<paths-filter changes JSON>'
 

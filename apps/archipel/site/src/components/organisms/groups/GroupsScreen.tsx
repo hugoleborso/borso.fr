@@ -10,6 +10,7 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CreateGroupForm } from './CreateGroupForm';
+import { describeGroupsScreen } from './group-view.core';
 
 interface GroupsScreenProps {
   readonly onBack: () => void;
@@ -21,9 +22,9 @@ export function GroupsScreen({ onBack, onOpenGroup }: GroupsScreenProps) {
   const { t } = useTranslation('groups');
   const groups = useMyGroups();
   const account = useMe();
-  const canCreate = account.data !== undefined && account.data !== null;
   const labelMoment = useMomentLabel();
   const [isCreating, setIsCreating] = useState(false);
+  const view = describeGroupsScreen({ groups, player: account.data, isCreating });
   return (
     <PageShell isScrollable>
       <ScreenHeader
@@ -31,7 +32,7 @@ export function GroupsScreen({ onBack, onOpenGroup }: GroupsScreenProps) {
         backLabel={t('back')}
         onBack={onBack}
         aside={
-          canCreate ? (
+          view.canCreate ? (
             <TableButton
               tone="primary"
               size="square"
@@ -43,7 +44,7 @@ export function GroupsScreen({ onBack, onOpenGroup }: GroupsScreenProps) {
           ) : null
         }
       />
-      {groups.isError ? (
+      {groups.isLoadingError ? (
         <div
           role="alert"
           className="flex flex-col items-center gap-2 py-8 text-center text-balance"
@@ -54,11 +55,9 @@ export function GroupsScreen({ onBack, onOpenGroup }: GroupsScreenProps) {
           </TableButton>
         </div>
       ) : null}
-      {groups.isSuccess && groups.data.length === 0 ? (
-        <p className="text-ink-soft py-8 text-center text-balance">
-          {t(canCreate ? 'list.empty' : 'list.emptyWithoutSession')}
-        </p>
-      ) : null}
+      {view.emptyNoteKey === null ? null : (
+        <p className="text-ink-soft py-8 text-center text-balance">{t(view.emptyNoteKey)}</p>
+      )}
       <ul className="flex flex-col gap-[5px]" aria-busy={groups.isPending}>
         {(groups.data ?? []).map((group) => (
           <GroupRow
@@ -69,7 +68,7 @@ export function GroupsScreen({ onBack, onOpenGroup }: GroupsScreenProps) {
           />
         ))}
       </ul>
-      {isCreating && canCreate ? (
+      {view.isFormShown ? (
         <SheetPanel dim="light" label={t('create.open')} onDismiss={() => setIsCreating(false)}>
           <CreateGroupForm onCreated={onOpenGroup} />
         </SheetPanel>

@@ -28,7 +28,7 @@ export function listPirateVictims(state: GameState, mover: SeatIndex, tile: Tile
     .map((ship) => ship.seat);
   return [...new Set(owners)]
     .filter((seat) => seat !== mover && countCards(requireSeat(state, seat).hand) > 0)
-    .toSorted((left, right) => left - right);
+    .sort((left, right) => left - right);
 }
 
 export function preparePirateMove(state: GameState, seat: SeatIndex, tile: TileId): Play {

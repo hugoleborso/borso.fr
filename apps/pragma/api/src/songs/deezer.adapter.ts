@@ -13,10 +13,8 @@ import {
   readDeezerPreviewUrl,
 } from './deezer.core';
 import { rankExternalHits } from './search-ranking.core';
-import {
-  addWideEventFields,
-  measureOutboundCall,
-} from '../helpers/observability/wide-event.adapter';
+import { computeRateWaitMs } from '../helpers/rate-slot/rate-slot.utils';
+import { addWideEventFields, measureOutboundRead } from '@borso/shared/observability/wide-event';
 
 const DEEZER_SEARCH_URL = 'https://api.deezer.com/search';
 const DEEZER_TRACK_URL = 'https://api.deezer.com/track/';
@@ -43,9 +41,12 @@ function evictExpired(state: ExternalSearchState, now: number): void {
 }
 
 async function waitForRateSlot(state: ExternalSearchState, now: () => number): Promise<void> {
-  const elapsed = now() - state.lastCallAt;
-  if (elapsed >= EXTERNAL_SEARCH_MIN_INTERVAL_MS) return;
-  const waitMs = EXTERNAL_SEARCH_MIN_INTERVAL_MS - elapsed;
+  const waitMs = computeRateWaitMs({
+    lastCallAt: state.lastCallAt,
+    nowMillis: now(),
+    minimumIntervalMs: EXTERNAL_SEARCH_MIN_INTERVAL_MS,
+  });
+  if (waitMs === 0) return;
   await new Promise<void>((resolve) => {
     setTimeout(resolve, waitMs);
   });
@@ -77,7 +78,7 @@ async function readDeezer(
   options: SearchExternalOptions,
 ): Promise<DeezerRead | typeof REFUSED> {
   const fetcher = options.fetcher ?? fetch;
-  const response = await measureOutboundCall(
+  const response = await measureOutboundRead(
     'deezer',
     async () => await fetcher(url, { headers: { Accept: 'application/json' } }),
   );

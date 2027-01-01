@@ -56,6 +56,7 @@ export function TeamPanel({ ownId, phase }: TeamPanelProps) {
       </ul>
       {opened === undefined ? null : (
         <TeamMemberSheet
+          key={opened.id}
           member={opened}
           onClose={() => {
             setOpenedId(null);

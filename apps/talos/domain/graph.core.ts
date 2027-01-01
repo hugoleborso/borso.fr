@@ -1,3 +1,5 @@
+import { ISO_DATE_PATTERN } from './todo.core';
+
 export interface GraphRelation {
   readonly source: string;
   readonly relation: string;
@@ -52,6 +54,11 @@ export function computeUpperBound(date: string): string {
   if (bare.length === YEAR_LENGTH) return `${bare}-12-31`;
   if (bare.length === MONTH_LENGTH) return `${bare}-31`;
   return bare;
+}
+
+export function isPeriodOrdered(since: string, until: string): boolean {
+  const [start, end] = [computeLowerBound(since), computeUpperBound(until)];
+  return !ISO_DATE_PATTERN.test(start) || !ISO_DATE_PATTERN.test(end) || start <= end;
 }
 
 export function hasRelationStartedBy(relation: RelationPeriod, date: string): boolean {

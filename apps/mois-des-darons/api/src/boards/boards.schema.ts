@@ -1,6 +1,6 @@
 import { pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
-import { countCells } from '@domain/board-layout.core';
+import { areComponentsStorable, isBoardComplete } from '@domain/board-layout.core';
 import { isBoardComponentAllowed } from '@domain/board-rules.core';
 import {
   ADDITIVE_MEASURES,
@@ -141,18 +141,10 @@ const componentSchema = z
 
 export const boardContentSchema = z.strictObject({
   name: z.string().trim().max(INPUT_BOUNDS.boardNameLength.maximum),
-  components: z
-    .array(componentSchema)
-    .refine((components) => countCells(components) <= INPUT_BOUNDS.boardCells.maximum)
-    .refine((components) => new Set(components.map(({ id }) => id)).size === components.length)
-    .readonly(),
+  components: z.array(componentSchema).refine(areComponentsStorable).readonly(),
 }) satisfies z.ZodType<BoardContent>;
 
-export const boardProposalSchema = boardContentSchema.refine(
-  ({ name, components }) =>
-    name.length >= INPUT_BOUNDS.boardNameLength.minimum &&
-    countCells(components) >= INPUT_BOUNDS.boardCells.minimum,
-);
+export const boardProposalSchema = boardContentSchema.refine(isBoardComplete);
 
 export const boardIdParamSchema = z.object({ id: z.guid() });
 

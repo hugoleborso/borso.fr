@@ -7,7 +7,7 @@ triggers:
 
 # An invariants heading is a vocabulary term
 
-Two agents of PR #410 learned this from `scripts/check-vocabulary-paths.sh`
+Two agents of PR #410 learned this from `scripts/gates/vocabulary-paths.gate.ts`
 after writing their sections. `site-agent` wrote three, and `fix-agent`
 wrote one for the rate limit of public writes.
 

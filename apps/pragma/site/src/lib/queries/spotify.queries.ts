@@ -1,7 +1,8 @@
 /** @Feature band */
 
 import { useLiveQuery } from '@tanstack/react-db';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import { ApiError, api } from '../api.client';
 import { bandListKey } from '../band/band-lists.core';
 import type { BandRow } from '../band/band-lists.setup';

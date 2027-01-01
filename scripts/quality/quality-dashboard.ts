@@ -14,7 +14,7 @@ import {
   buildGatewayIndicators,
   buildSecurityIndicators,
   buildSentryIndicators,
-  buildSentryIssueIndicators,
+  buildSentryIssueIndicator,
   isEverySourceUnavailable,
   listBuckets,
   listUnavailableSources,
@@ -30,6 +30,7 @@ import {
   buildBucketRows,
   buildDefectRows,
   buildIndicatorRows,
+  buildOpenIssueRows,
   buildWeakPointRows,
   buildWeakPointWeekRows,
 } from './quality-datasets.core';
@@ -141,7 +142,7 @@ function main(): void {
     const indicators: readonly Indicator[] = [
       ...buildGatewayIndicators(gateway, APPS, range, buckets),
       ...buildSentryIndicators(selectSentry(sentry, range), APPS, buckets),
-      ...buildSentryIssueIndicators(sentryIssues, APPS),
+      buildSentryIssueIndicator(sentryIssues),
       ...buildBugReportIndicators(bugReports, APPS, range, buckets),
       ...buildCiIndicators(ci, APPS, range, buckets, clock),
     ];
@@ -166,6 +167,7 @@ function main(): void {
         targets,
       ),
     ],
+    ['open_issues', buildOpenIssueRows(sentryIssues)],
     ['weak_points', buildWeakPointRows(engaged, weeklyCounts)],
     ['weak_point_weeks', buildWeakPointWeekRows(engaged, weeklyCounts)],
     ['defects', buildDefectRows(dots.map(placeDot))],

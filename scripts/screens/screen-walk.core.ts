@@ -4,6 +4,7 @@ import type {
   Condition,
   ScreenData,
   ScreenWalk,
+  WalkedMember,
   WalkedScreen,
   WalkStep,
 } from './screen-walk.types';
@@ -17,6 +18,8 @@ export interface Visit {
   readonly shows: string | null;
   readonly isLoading: boolean;
   readonly isFailed: boolean;
+  readonly isLive: boolean;
+  readonly member: WalkedMember | null;
   readonly answers: Answers;
   readonly device: Readonly<Record<string, string>>;
   readonly data: ScreenData;
@@ -25,7 +28,7 @@ export interface Visit {
 }
 
 const EVERY_DATA: readonly ScreenData[] = ['usual', 'extreme', 'none'];
-const EVERY_CONDITION: readonly Condition[] = ['plain', 'banner', 'offline'];
+const EVERY_CONDITION = ['plain', 'banner', 'offline'] as const;
 const OPEN_SHEET = '[role=dialog], [role=alertdialog], dialog[open]';
 const DECLARED_ROUTE = /<Route\b(?:(?!<Route\b)[\s\S])*?\spath=("[^"]*"|\{(?:`[^`]*`|[^`{}])+\})/gu;
 const WORDS = ' Maximilien-Alexandre Grandchampagne de la Rochefoucauld-Montmorency';
@@ -79,6 +82,23 @@ export function listRouteFaults(
   ];
 }
 
+export function listLiveFaults({ screens }: Pick<ScreenWalk, 'screens'>): readonly string[] {
+  const isEveryScreenLive = screens.length > 0 && screens.every(({ isLive }) => isLive === true);
+  return isEveryScreenLive
+    ? ['the walk marks every screen isLive, so its connection follows no screen']
+    : [];
+}
+
+export function listMemberFaults({
+  screens,
+  member,
+}: Pick<ScreenWalk, 'screens' | 'member'>): readonly string[] {
+  if (member !== undefined) return [];
+  return screens
+    .filter(({ isOpenedByMember }) => isOpenedByMember === true)
+    .map(({ name }) => `${name} is opened by a member, and the walk describes no member`);
+}
+
 export function selectVisits(
   visits: readonly Visit[],
   { only = '', shard }: { readonly only?: string | undefined; readonly shard: string },
@@ -90,10 +110,16 @@ export function selectVisits(
     .filter((_visit, index) => index % count === own - 1);
 }
 
+function addNewVersion(conditions: readonly Condition[], data: ScreenData): readonly Condition[] {
+  const isMeasured = conditions.length > 0;
+  return isMeasured && data === 'usual' ? [...conditions, 'new version'] : conditions;
+}
+
 function planScreen(walk: ScreenWalk, screen: WalkedScreen): readonly Visit[] {
   const conditions = (screen.conditions ?? EVERY_CONDITION).filter(
     (condition) => condition !== 'banner' || walk.banner !== undefined,
   );
+  const member = (screen.isOpenedByMember === true ? walk.member : null) ?? null;
   const opened = {
     name: screen.name,
     address: screen.address,
@@ -103,7 +129,9 @@ function planScreen(walk: ScreenWalk, screen: WalkedScreen): readonly Visit[] {
     shows: screen.shows ?? null,
     isLoading: screen.isLoading ?? false,
     isFailed: screen.isFailed ?? false,
-    answers: { ...walk.answers, ...screen.answers },
+    isLive: screen.isLive ?? false,
+    member,
+    answers: { ...walk.answers, ...member?.answers, ...screen.answers },
     device: { ...walk.device, ...screen.device },
     keptFull: [...(walk.keptFull ?? []), ...(screen.keptFull ?? [])],
   };
@@ -116,14 +144,14 @@ function planScreen(walk: ScreenWalk, screen: WalkedScreen): readonly Visit[] {
       shows: sheet.shows ?? OPEN_SHEET,
       answers: { ...opened.answers, ...sheet.answers },
       data: shown,
-      conditions,
+      conditions: addNewVersion(conditions, shown),
     })),
   );
   return [
     ...data.map((shown) => ({
       ...opened,
       data: shown,
-      conditions,
+      conditions: addNewVersion(conditions, shown),
     })),
     ...sheets,
   ];
@@ -135,8 +163,10 @@ export function planVisits(walk: ScreenWalk): readonly Visit[] {
 
 function stretchText(text: string, length: number, isOneWord: boolean): string {
   if (text === '') return text;
-  const padding = isOneWord ? ONE_WORD : WORDS;
-  return `${isOneWord ? '' : text}${padding.repeat(length)}`.slice(0, length).trim();
+  const stretched = isOneWord
+    ? `${text.replaceAll(/\s/gu, '')}${ONE_WORD.repeat(length)}`
+    : `${text}${WORDS.repeat(length)}`;
+  return stretched.slice(0, length).trim();
 }
 
 export function selectLongestTexts(
@@ -156,7 +186,7 @@ export function stretchTexts(
   length?: number,
 ): unknown {
   if (Array.isArray(value))
-    return value.map((item, index) => stretchTexts(item, longest, index % 2 === 1, length));
+    return value.map((item, index) => stretchTexts(item, longest, index % 2 === 0, length));
   if (typeof value === 'object' && value !== null)
     return Object.fromEntries(
       Object.entries(value).map(([name, inner]) => [

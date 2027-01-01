@@ -6,7 +6,7 @@ severity: low
 related-pr: '#118, #163, #167'
 fix-commits: [self]
 eradication-level: 1
-eradication-paths: [.claude/skills/adr/SKILL.md, scripts/check-adr-numbers-resolve.sh, scripts/check-numbered-sequences.sh]
+eradication-paths: [.claude/skills/adr/SKILL.md, scripts/gates/adr-numbers-resolve.gate.ts, scripts/gates/numbered-sequences.gate.ts]
 time-to-detect: hours
 tags: [adr, git, agents, orchestrator, meta]
 zone: docs/adr

@@ -91,6 +91,36 @@ export const bananaRushManifest: ArchitectureManifest = {
       realisedBy: 'database',
     },
     {
+      id: 'browser-websocket',
+      icon: '🔌',
+      name: 'WebSocket',
+      technology: 'Browser WebSocket API',
+      description:
+        'Holds the live connection while a screen reads the game, and writes what the other players do into that read.',
+      boundary: 'browser-platform',
+      access: 'open',
+    },
+    {
+      id: 'browser-scroll',
+      icon: '📜',
+      name: 'Element scrolling',
+      technology: 'Browser scroll API',
+      description:
+        'Read at start-up for how far iOS slides the page, so the elements pinned to the screen do not slide with it.',
+      boundary: 'browser-platform',
+      access: 'open',
+    },
+    {
+      id: 'browser-location',
+      icon: '🧭',
+      name: 'Page location',
+      technology: 'Browser location API',
+      description:
+        'Reloads the page when the member accepts the new version, once an answer has a shape this one does not read.',
+      boundary: 'browser-platform',
+      access: 'open',
+    },
+    {
       id: 'browser-local-storage',
       icon: '💾',
       name: 'localStorage',

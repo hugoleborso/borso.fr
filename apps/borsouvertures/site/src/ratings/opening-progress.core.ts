@@ -51,12 +51,25 @@ function foldForSearch(text: string): string {
   return text.normalize('NFD').replaceAll(/\p{M}/gu, '').toLowerCase();
 }
 
-export function selectSearchedRows<Row extends { name: string }>(
+export interface OpeningListView<Row> {
+  shownRows: Row[];
+  isNothingFound: boolean;
+  canShowMore: boolean;
+}
+
+export function describeOpeningList<Row extends { name: string }>(
   rows: readonly Row[],
   search: string,
   countWhenIdle: number,
-): Row[] {
+): OpeningListView<Row> {
   const wanted = foldForSearch(search.trim());
-  if (wanted === '') return rows.slice(0, countWhenIdle);
-  return rows.filter((row) => foldForSearch(row.name).includes(wanted));
+  const isIdle = wanted === '';
+  const shownRows = isIdle
+    ? rows.slice(0, countWhenIdle)
+    : rows.filter((row) => foldForSearch(row.name).includes(wanted));
+  return {
+    shownRows,
+    isNothingFound: shownRows.length === 0,
+    canShowMore: isIdle && rows.length > countWhenIdle,
+  };
 }

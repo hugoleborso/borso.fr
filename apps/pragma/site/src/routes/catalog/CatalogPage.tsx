@@ -23,14 +23,15 @@ import {
   CATALOG_FILTER_PARAMETER,
   CATALOG_FILTERS,
   type CatalogFilter,
+  describeCatalogBody,
   describeSongToLearn,
+  FAN_WISHES_FILTER,
   parseCatalogFilter,
   selectCatalogEmptyMessageKey,
+  selectFanWishedSongs,
   selectSongsToLearn,
   selectVisibleSongs,
   sortSongsByTitle,
-  FAN_WISHES_FILTER,
-  selectFanWishedSongs,
   TO_LEARN_FILTER,
   toSongCard,
 } from './catalog-page.core';
@@ -52,7 +53,7 @@ const FILTER_LABEL_KEY = {
 /**
  * @Blueprint route-list-page
  * @BlueprintName Route List Page
- * @BlueprintUsage Use for a route that reads a collection and renders it as a list or a grid.
+ * @BlueprintUsage Use for a route that reads a collection and renders it as a list or a grid. Read everything, then let one pure function return the finished view, and only draw it here.
  * @BlueprintDescription Calls one query hook per domain it needs, funnels their errors into a single message and their loading flags into a single flag, then hands the derivation to `catalog-page.core.ts` so sorting, filtering and the To learn projection stay pure and testable. The route owns only the search text and reads its filter from the address, so coming back from a song keeps it, and the markup below is one list organism, so the page holds no layout primitive of its own.
  */
 export function CatalogPage(): JSX.Element {
@@ -73,7 +74,6 @@ export function CatalogPage(): JSX.Element {
     ...(isToLearn ? [overviewQuery] : []),
     ...(isFanWishes ? [fanWishesQuery] : []),
   ];
-  const isLoading = selectReadOutcome([songsQuery, instrumentsQuery]) === 'loading';
 
   const songs = useMemo(() => songsQuery.data?.songs ?? NO_ROWS, [songsQuery.data]);
   const instrumentsById = useMemo(
@@ -102,7 +102,13 @@ export function CatalogPage(): JSX.Element {
   const chooseFilter = (next: CatalogFilter): void => {
     setSearchParams(buildCatalogFilterSearch(next), { replace: true });
   };
-  const isListEmpty = selectReadOutcome(listReads) === 'read' && cards.length === 0;
+  const body = describeCatalogBody(
+    {
+      cards: selectReadOutcome([songsQuery, instrumentsQuery]),
+      list: selectReadOutcome(listReads),
+    },
+    cards.length,
+  );
 
   return (
     <div className="max-w-3xl px-4 py-4 sm:px-9 sm:py-7 lg:max-w-[1280px]">
@@ -139,13 +145,15 @@ export function CatalogPage(): JSX.Element {
         </div>
       </PageHeader>
 
-      {isLoading && <p className="text-ink-soft text-meta italic">{t('common.loading')}</p>}
-      {isListEmpty && !isLoading && (
+      {body.isLoading ? (
+        <p className="text-ink-soft text-meta italic">{t('common.loading')}</p>
+      ) : null}
+      {body.isKnownEmpty ? (
         <p className="m-0 py-8 text-meta text-ink-soft italic">
           {t(selectCatalogEmptyMessageKey(search, filter))}
         </p>
-      )}
-      {!isLoading && cards.length > 0 && <CatalogList songs={cards} />}
+      ) : null}
+      {body.isListShown ? <CatalogList songs={cards} /> : null}
       <BottomActions>
         <ButtonLink variant="primary" size="lg" icon="plus" to={buildAddSongPath(search)}>
           {t('catalog.addSong')}

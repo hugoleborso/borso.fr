@@ -126,6 +126,7 @@ export function BoardComposer({
           {saveFailure}
           {isError ? <LoadFailure onRetry={refetch} /> : null}
           {data === undefined ? null : (
+            // eslint-disable-next-line borso/row-waits-for-itself -- the whole board leaves in one proposal, and no tile sends anything
             <div inert={proposal.isPending} className="flex min-h-0 flex-1 flex-col">
               <BoardGrid
                 tiles={[

@@ -8,6 +8,8 @@ import { makeBotSettings, playBotGame } from '../src/bots/bot-game.test-utils';
  * @BlueprintDescription Plays whole games through the same policy the API calls, with seeded draws, so the same arguments print the same figures. Its arguments name the table and a missing one takes its default. A games count that is not a positive whole number, or a seat count other than 2, 4 or 6, is refused with the usage line.
  */
 const TEAMS = 2;
+const POSITIVE_INTEGER_PATTERN = /^[1-9]\d*$/u;
+const USAGE = 'bot-tournament.ts [games] [2, 4 or 6 seats] [map name] [rush] [sea] [cities]';
 const RECORD_BUDGET = 6000;
 const POINT_TARGET = 10;
 const CITIES_POINT_TARGET = 13;
@@ -22,9 +24,8 @@ const mode = MODES.find((candidate) => options.includes(candidate));
 const expansions = EXPANSIONS.filter((expansion) => options.includes(expansion));
 const pointTarget = expansions.includes('cities') ? CITIES_POINT_TARGET : POINT_TARGET;
 
-if (seatCount === undefined || !Number.isInteger(games) || games <= 0) {
-  throw new Error('bot-tournament.ts [games] [2, 4 or 6 seats] [map name] [rush] [sea] [cities]');
-}
+if (seatCount === undefined) throw new Error(USAGE);
+if (!POSITIVE_INTEGER_PATTERN.test(gamesWord)) throw new Error(USAGE);
 
 for (const [index, stronger] of BOT_LEVELS.slice(1).entries()) {
   const weaker = BOT_LEVELS[index] ?? 'beginner';

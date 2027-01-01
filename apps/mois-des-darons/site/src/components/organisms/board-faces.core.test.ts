@@ -3,8 +3,9 @@ import { buildBoard, buildBoardContent } from '../../../../test/board-content-ut
 import {
   canCompose,
   findOpenedBoard,
+  followOpenedBoard,
   getVersionAddressName,
-  selectVersionLabelKey,
+  listVersionTabs,
 } from './board-faces.core';
 
 const PUBLISHED = buildBoardContent({ name: 'Publié' });
@@ -72,9 +73,17 @@ describe('the words of a version', () => {
     ['published', 'publie'],
     ['waiting', 'attente'],
     ['draft', 'brouillon'],
-  ] as const)('names "%s" in the address and on the switch', (version, addressName) => {
+  ] as const)('names "%s" in the address', (version, addressName) => {
     expect(getVersionAddressName(version)).toBe(addressName);
-    expect(selectVersionLabelKey(version)).toBe(`boards.version.${version}`);
+  });
+
+  it('offers a switch only between several versions', () => {
+    expect(listVersionTabs(['published'])).toEqual([]);
+    expect(listVersionTabs(['published', 'waiting', 'draft'])).toEqual([
+      { value: 'published', labelKey: 'boards.version.published' },
+      { value: 'waiting', labelKey: 'boards.version.waiting' },
+      { value: 'draft', labelKey: 'boards.version.draft' },
+    ]);
   });
 });
 
@@ -84,5 +93,36 @@ describe('canCompose', () => {
     const waiting = findOpenedBoard([AS_AUTHOR], 'b', 'attente')!;
     expect([canCompose(draft, 'before'), canCompose(draft, 'running')]).toEqual([true, true]);
     expect([canCompose(draft, 'over'), canCompose(waiting, 'running')]).toEqual([false, false]);
+  });
+});
+
+describe('followOpenedBoard', () => {
+  const PLACE = { boardId: 'b', boardVersion: 'publie' };
+  const follow = (place: typeof PLACE, lastShown: Parameters<typeof followOpenedBoard>[2]) =>
+    followOpenedBoard([AS_AUTHOR], place, lastShown);
+
+  it('opens the version of the address, then stays on the one shown', () => {
+    const first = follow(PLACE, null);
+    expect([first.opened?.version, first.hasMoved]).toEqual(['published', true]);
+    const next = follow(PLACE, { id: 'b', version: 'draft' });
+    expect([next.opened?.version, next.hasMoved]).toEqual(['draft', false]);
+  });
+
+  it('reads the address again for another board', () => {
+    const { opened, hasMoved } = follow(PLACE, { id: 'other', version: 'published' });
+    expect([opened?.version, hasMoved]).toEqual(['published', true]);
+  });
+
+  it('moves when the version shown no longer exists', () => {
+    const lastShown = { id: 'b', version: 'draft' } as const;
+    const { opened, hasMoved } = followOpenedBoard([AS_MEMBER], PLACE, lastShown);
+    expect([opened?.version, hasMoved]).toEqual(['published', true]);
+  });
+
+  it('is still while no board is opened', () => {
+    expect(followOpenedBoard([], { boardId: null, boardVersion: null }, null)).toEqual({
+      opened: null,
+      hasMoved: false,
+    });
   });
 });

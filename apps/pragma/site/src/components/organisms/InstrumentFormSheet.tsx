@@ -6,7 +6,7 @@ import {
   type InstrumentFamily,
   type InstrumentIcon,
 } from '@domain/instrument.core';
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -53,9 +53,7 @@ export function InstrumentFormSheet({
   const form = useForm({
     defaultValues: initialValues,
     onSubmit: async ({ value }) => {
-      const trimmedName = value.name.trim();
-      if (trimmedName.length === 0) return;
-      await onSave({ ...value, name: trimmedName });
+      await onSave({ ...value, name: value.name.trim() });
     },
   });
   const title = isNew ? t('instruments.newTitle') : t('instruments.editTitle');
@@ -71,15 +69,9 @@ export function InstrumentFormSheet({
         void form.handleSubmit().catch(() => undefined);
       }}
       footer={
-        <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting]}>
-          {([canSubmit, isSubmitting]) => (
-            <Button
-              icon="check"
-              type="submit"
-              variant="primary"
-              size="lg"
-              disabled={!canSubmit || isSubmitting}
-            >
+        <form.Subscribe selector={(state) => state.isSubmitting}>
+          {(isSubmitting) => (
+            <Button icon="check" type="submit" variant="primary" size="lg" disabled={isSubmitting}>
               {t('common.save')}
             </Button>
           )}

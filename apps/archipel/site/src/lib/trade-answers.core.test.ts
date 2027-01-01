@@ -7,6 +7,7 @@ import {
   readAnswer,
   readCounterForProposer,
   readSentAnswer,
+  requiresTwoAnswerRows,
 } from './trade-answers.core';
 
 const COUNTER = { kind: 'counter', give: { brick: 1 }, receive: { wool: 2 } } as const;
@@ -68,5 +69,11 @@ describe('the answers to an offer', () => {
     expect(readSentAnswer(COUNTER)).toEqual({ ...nothing, counter: COUNTER });
     expect(readSentAnswer({ kind: 'accept' })).toEqual({ ...nothing, hasAccepted: true });
     expect(readSentAnswer({ kind: 'refuse' })).toEqual(nothing);
+  });
+});
+
+describe('requiresTwoAnswerRows', () => {
+  it('breaks the answers in two rows from the fourth', () => {
+    expect([3, 4].map(requiresTwoAnswerRows)).toEqual([false, true]);
   });
 });

@@ -77,7 +77,7 @@ export function askCheck({ game, text, movesUci }: HiddenMoves): BlindfoldQuesti
 
 export function askCaptures({ game, text, movesUci }: HiddenMoves): BlindfoldQuestion | null {
   const captures = game.moves().map((san) => CAPTURE_SQUARE.exec(san)?.[1]);
-  const squares = [...new Set(captures)].filter((square) => square !== undefined).toSorted();
+  const squares = [...new Set(captures)].filter((square) => square !== undefined).sort();
   const isAskable =
     squares.length > 0 && squares.length <= MOST_CAPTURES && !EN_PASSANT_FEN.test(game.fen());
   if (!isAskable) return null;

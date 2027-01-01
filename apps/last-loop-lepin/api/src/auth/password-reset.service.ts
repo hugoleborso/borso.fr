@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { sendPasswordResetEmail } from './account-handling.adapter';
 import {
   isOverBudget,

@@ -61,7 +61,7 @@ together, so the next edit to one left the other wrong and no gate read both.*
 suffix list lived only inside a regex literal, so a config could not import
 it, and the configs had no preset to inherit from.
 
-`scripts/check-coupled-lists.sh:13-14`, read this session: "both halves read
+`scripts/gates/coupled-lists.gate.ts:13-14`, read this session: "both halves read
 correctly on their own, and only the pair is wrong."
 
 ## Detection failure causes
@@ -75,13 +75,13 @@ correctly on their own, and only the pair is wrong."
 
 Two pairs were subtracted in PR #49. The link text became one constant read
 by the producer and the guard. The page stopped being committed, so the
-guard's subject changed shape. `scripts/check-coupled-lists.sh` read both
+guard's subject changed shape. `scripts/gates/coupled-lists.gate.ts` read both
 copies of the remaining pairs in pre-commit and CI, comparing meaning rather
 than text, and failing loudly when an extraction read nothing.
 
 ## Eradication
 
-**Now, level 1.** Every `vitest.config.ts` sets `coverage: coverageGate(...)` from `scripts/vitest-coverage-gate.ts`, which owns the provider, the reporter, the per-run `reportsDirectory`, the per-file thresholds and the include glob built from `GATED_FILE_SUFFIXES`. `lint-rules/impurity.js` builds `TESTED_FILE_PATTERN` from the same `GATED_FILE_SUFFIXES`, so the sibling-test rule and the coverage gate cannot name different suffixes. Section 2 of `scripts/check-coupled-lists.sh` is deleted. `scripts/check-app-registration.sh` refuses an app whose `vitest.config.ts` writes its own coverage block.
+**Now, level 1.** Every `vitest.config.ts` sets `coverage: coverageGate(...)` from `scripts/vitest-coverage-gate.ts`, which owns the provider, the reporter, the per-run `reportsDirectory`, the per-file thresholds and the include glob built from `GATED_FILE_SUFFIXES`. `lint-rules/impurity.js` builds `TESTED_FILE_PATTERN` from the same `GATED_FILE_SUFFIXES`, so the sibling-test rule and the coverage gate cannot name different suffixes. Section 2 of `scripts/gates/coupled-lists.gate.ts` is deleted. `scripts/gates/app-registration.gate.ts` refuses an app whose `vitest.config.ts` writes its own coverage block.
 
 The rung recorded below is what held before; it is gone.
 
@@ -118,7 +118,7 @@ disagreement becomes impossible (level 1). The same preset would carry the
 per-run `reportsDirectory` of
 [two-coverage-runs-shared-one-scratch-folder.md](./two-coverage-runs-shared-one-scratch-folder.md).
 
-**Similar instances:** `grep -n "^# [0-9]\." scripts/check-coupled-lists.sh`
+**Similar instances:** `grep -n "^# [0-9]\." scripts/gates/coupled-lists.gate.ts`
 lists the pairs the check reads today: the suffixes, a migration's tables
 against the back-e2e harness's two lists, pragma's preview clone against its
 ADR, and the blueprint tooling's layer suffixes against the naming standard. Each is a second hand-written copy, and each could be read from its

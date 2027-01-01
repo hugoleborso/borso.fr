@@ -29,6 +29,10 @@ const FILLED_VALUES: BarFormValues = {
   availableSupport: ['pa-system'],
 };
 
+function readCapacityRefusal(capacity: string) {
+  return barFormValuesSchema.safeParse({ ...FILLED_VALUES, capacity }).error?.issues[0];
+}
+
 // @FollowsBlueprint test-pure-unit
 describe('barFormValuesSchema', () => {
   it('accepts a filled form', () => {
@@ -43,6 +47,16 @@ describe('barFormValuesSchema', () => {
     expect(barFormValuesSchema.safeParse({ ...FILLED_VALUES, capacity: '12a' }).success).toBe(
       false,
     );
+  });
+
+  it('refuses the capacity the API refuses, and says up to which figure', () => {
+    expect(readCapacityRefusal('100000')).toBeUndefined();
+    expect(readCapacityRefusal('100001')).toMatchObject({
+      code: 'too_big',
+      origin: 'number',
+      maximum: 100_000,
+    });
+    expect(readCapacityRefusal('300 p')).toMatchObject({ code: 'invalid_format' });
   });
 });
 

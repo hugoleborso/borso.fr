@@ -1,4 +1,4 @@
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { randomUUID } from 'node:crypto';
 import { assertCompetitionIsOpen } from '../helpers/competition/competition-gate.core';
 import { CompetitionRefusalError } from '../helpers/errors/competition-refusal.types';
@@ -8,7 +8,7 @@ import { resolvePhotoStore } from './photo-store.setup';
 import type { PhotoOwnership } from './photo.types';
 
 export { readRequestNow } from '../helpers/clock/request-clock.environment';
-export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
+export { refuseInvalidInput } from '../helpers/errors/invalid-input.setup';
 
 const ADDRESS_LIFETIME_SECONDS = 300;
 

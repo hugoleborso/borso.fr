@@ -59,10 +59,11 @@ function buildWrapper(queryClient: QueryClient) {
 function useOrderAndAddress(
   practiceSetlists: Parameters<typeof useOrderPracticeSongs>[1],
   practiceSongs: Parameters<typeof useOrderPracticeSongs>[2],
+  practice = PRACTICE,
 ) {
   const { pathname, search } = useLocation();
   return {
-    ...useOrderPracticeSongs(PRACTICE, practiceSetlists, practiceSongs),
+    ...useOrderPracticeSongs(practice, practiceSetlists, practiceSongs),
     address: `${pathname}${search}`,
   };
 }
@@ -165,22 +166,39 @@ async function createEmptyAnswer(): Promise<Response> {
   return jsonResponse({}, 201);
 }
 
+async function neverAnswers(): Promise<Response> {
+  return await new Promise(() => undefined);
+}
+
 async function refuseAsMissing(): Promise<Response> {
   return jsonResponse({ error: 'not-found' }, 404);
 }
 
+function readSaveStatuses(queryClient: QueryClient): string[] {
+  return queryClient
+    .getMutationCache()
+    .getAll()
+    .map(({ state }) => state.status);
+}
+
 async function openPractice(
   answerWrite: () => Promise<Response>,
-  ...[setlists, songs]: Parameters<typeof useOrderAndAddress>
+  setlists: Parameters<typeof useOrderAndAddress>[0],
+  songs: Parameters<typeof useOrderAndAddress>[1],
 ) {
   const stub = keepOpen(stubBand(LISTS, answerWrite));
   const queryClient = createIsolatedQueryClient();
   failureNoticeOf(queryClient);
-  const { result } = renderHook(() => useOrderAndAddress(setlists, songs), {
-    wrapper: buildWrapper(queryClient),
-  });
+  const { result, rerender } = renderHook(
+    ({ practice }) => useOrderAndAddress(setlists, songs, practice),
+    { wrapper: buildWrapper(queryClient), initialProps: { practice: PRACTICE } },
+  );
   await whenBandIsRead(queryClient);
-  return { result, stub };
+  const whenSaveEnded = async (): Promise<void> => {
+    await waitFor(() => expect(readSaveStatuses(queryClient)).toEqual(['success']));
+    await act(async () => await Promise.resolve());
+  };
+  return { result, rerender, stub, whenSaveEnded };
 }
 
 describe('useOrderPracticeSongs', () => {
@@ -223,11 +241,27 @@ describe('useOrderPracticeSongs', () => {
   });
 
   it('stays on the practice when it has no setlist and no song to order', async () => {
-    const { result, stub } = await openPractice(createEmptyAnswer, [], NOTHING_CHOSEN);
+    const { result, stub, whenSaveEnded } = await openPractice(
+      createEmptyAnswer,
+      [],
+      NOTHING_CHOSEN,
+    );
     act(() => result.current.order());
-    await waitFor(() => expect(result.current.isPending).toBe(false));
+    await whenSaveEnded();
     expect(listWrites(stub)).toEqual([]);
     expect(result.current.address).toBe(START_ADDRESS);
+  });
+
+  it('waits for the songs of its own practice, never for those of the one left', async () => {
+    const { result, rerender } = await openPractice(neverAnswers, [], {
+      ...NOTHING_CHOSEN,
+      songIds: ['s1'],
+    });
+    act(() => result.current.order());
+    await waitFor(() => expect(result.current.isPending).toBe(true));
+
+    rerender({ practice: { ...PRACTICE, id: 'practice-2' } });
+    expect(result.current.isPending).toBe(false);
   });
 
   it('stays on the practice, and has the notice tell, when the server refuses the songs', async () => {

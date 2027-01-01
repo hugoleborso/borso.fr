@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#107'
 fix-commits: [a28ffcfdb9, 75d966d8c8, 40af66de99]
 eradication-level: 2
-eradication-paths: [scripts/check-app-registration.sh, apps/pragma/test/dev-database.setup.ts]
+eradication-paths: [scripts/gates/app-registration.gate.ts, apps/pragma/test/dev-database.setup.ts]
 time-to-detect: weeks
 tags: [pragma, banana-rush, local-dev, dsql, gates, pre-commit]
 zone: apps/pragma/package.json
@@ -82,7 +82,7 @@ verified from an emptied `public` schema.
 **Type:** DevX check (level 2)
 
 **Reference:** commit [`40af66de99`](https://github.com/hugoleborso/borso.fr/commit/40af66de99).
-`scripts/check-app-registration.sh` fails an app that owns
+`scripts/gates/app-registration.gate.ts` fails an app that owns
 `api/src/database/migrations/` while its `dev:db` names neither
 `test/dev-database.setup.ts` nor `dev-db.sh`:
 

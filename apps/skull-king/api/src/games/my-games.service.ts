@@ -1,4 +1,4 @@
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { listGamesOpenedBy, listPlayersOfGames, listRoundEntriesOfGames } from './games.repository';
 import { buildMyGames, type MyGameView } from './my-games.core';
 

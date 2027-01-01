@@ -10,10 +10,7 @@ import {
 } from '@borso/shared/notifications/web-push';
 import { assertCompetitionIsOpen } from '../helpers/competition/competition-gate.core';
 import { reportUnexpectedFailure } from '../helpers/observability/error-reporting.adapter';
-import {
-  addWideEventFields,
-  measureOutboundCall,
-} from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields, measureOutboundCall } from '@borso/shared/observability/wide-event';
 import { listAdminIds } from '../members/members.service';
 import {
   buildAlertPayload,
@@ -35,7 +32,7 @@ import {
 import type { PushSubscriptionInput } from './notifications.schema';
 
 export { readRequestNow } from '../helpers/clock/request-clock.environment';
-export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
+export { refuseInvalidInput } from '../helpers/errors/invalid-input.setup';
 
 const PUSH_SEND_DEADLINE_MILLISECONDS = 5_000;
 const PUSH_SOCKET_TIMEOUT_MILLISECONDS = 3_000;

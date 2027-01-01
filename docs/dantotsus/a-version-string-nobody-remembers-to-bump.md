@@ -111,3 +111,7 @@ into the bundle, and a build without it writes `buster:"local"`.
 
 **Similar instances:** `grep -rn "buster" apps --include=*.ts` finds pragma's
 only. The other apps persist no query cache.
+
+| Way | Run | Result |
+| --- | --- | --- |
+| an answer kept by a service worker, or read by a page left open through a deploy, in [the site trusted a type that had read no answer](./the-site-trusted-a-type-that-had-read-no-answer.md) | `grep -n "response.json()" apps/pragma/site/src/lib/queries/songs.queries.ts` at `d3ebba2a3` | passes |

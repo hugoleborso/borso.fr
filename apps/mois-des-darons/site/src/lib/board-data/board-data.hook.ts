@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useBoards } from '../queries/boards.queries';
+import { isReadMissing } from '../queries/failed-reads.core';
 import { useSuccesses } from '../queries/successes.queries';
 import { useTasks } from '../queries/tasks.queries';
 import { type BoardData, buildBoardData } from './board-facts.core';
@@ -28,7 +29,7 @@ export function useBoardData(now: string): BoardDataReading {
   );
   return {
     data: boardData,
-    isError: reads.some((read) => read.data === undefined && read.isError),
+    isError: isReadMissing(reads),
     refetch: () => {
       for (const read of reads) void read.refetch();
     },

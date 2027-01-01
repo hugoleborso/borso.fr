@@ -190,3 +190,32 @@ export function seatAccount(
     avatar: regular?.avatar ?? suggestAvatar(ACCOUNT_SEAT),
   };
 }
+
+export interface HomeTableFacts {
+  readonly account: AccountMark | null;
+  readonly regulars: readonly Regular[];
+  readonly table: readonly RosterPlayer[];
+  readonly isCreating: boolean;
+}
+
+export interface HomeTableView {
+  readonly accountSeat: RosterPlayer | null;
+  readonly seated: readonly RosterPlayer[];
+  readonly offeredRegulars: readonly RosterPlayer[];
+  readonly canAdd: boolean;
+  readonly isStartBlocked: boolean;
+}
+
+// @FollowsBlueprint core-view-projection
+export function describeHomeTable(facts: HomeTableFacts): HomeTableView {
+  const accountSeat = seatAccount(facts.account, facts.regulars);
+  const seated = withAccountFirst(accountSeat, facts.table);
+  const canAdd = canSeatAnother(seated);
+  return {
+    accountSeat,
+    seated,
+    offeredRegulars: canAdd ? selectAbsentRegulars(facts.regulars, seated) : [],
+    canAdd,
+    isStartBlocked: !canStartGame(seated) || facts.isCreating,
+  };
+}

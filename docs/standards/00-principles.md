@@ -142,21 +142,21 @@ generated artefact is therefore named in prose and never linked.
   non-empty line match a known annotation or directive. That is why a
   `@Blueprint` block passes whole, a `/** @type {…} */` on a JavaScript module
   passes, and a block pairing a tag with a sentence does not.
-- `script:scripts/check-no-comments-in-styles-and-markup.sh` asks the same
+- `script:scripts/gates/no-comments-in-styles-and-markup.gate.ts` asks the same
   question of the two file kinds oxlint does not lint here, `.css` and
   `.html`. It keeps the `@third-party-dom` markers
-  `scripts/check-stylesheet-contents.sh` parses, and a conditional comment,
+  `scripts/gates/stylesheet-contents.gate.ts` parses, and a conditional comment,
   which is markup rather than prose.
 - `script:scripts/docs/check-doc-links.ts` fails a document that links a file
   which is not there. It skips a placeholder, a GitHub-relative target and
   anything inside a fenced block. What it skips beyond that is a
   **dated record** — a `validation/` verdict or a `runs/` agent journal — whose
   links describe a tree that has since moved and which nobody may edit anyway;
-  `scripts/check-dated-records-are-append-only.sh` is the gate that says so.
+  `scripts/gates/dated-records-are-append-only.gate.ts` is the gate that says so.
   The exclusion was `docs/features/` wholesale until 2026-09-16, which also
   took every `spec/` and `plan/` with it — the documents an implementer opens
   first, and the six dead links narrowing it found were all in those.
-- `script:scripts/check-named-paths-exist.sh` fails a path this repository
+- `script:scripts/gates/named-paths-exist.gate.ts` fails a path this repository
   names in prose and does not have, across two surfaces the markdown link check
   cannot see. **A `docs/….md` cited from a script, hook or workflow:** the line
   at the top of a gate saying which dantotsu it eradicates is the only thread

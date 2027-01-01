@@ -49,7 +49,7 @@ export function buildSetlistPreview(
   entries: readonly PreviewEntry[],
   songsById: RowsById<PreviewSong>,
 ): SetlistPreview {
-  const ordered = entries.toSorted(byPosition);
+  const ordered = [...entries].sort(byPosition);
   const rows = ordered.slice(0, SETLIST_PREVIEW_SIZE).map((entry): SetlistPreviewRow => {
     const song = findKnown(songsById, entry.songId);
     const lineup = compactLineup(lineupOf(entry, songsById));
@@ -228,6 +228,15 @@ export function isSessionPillRowCrowded(pills: SessionPills): boolean {
 // @FollowsBlueprint core-decision
 export function isSessionPillRowEmpty(pills: SessionPills): boolean {
   return countShownPills(pills) === 0;
+}
+
+export type PillVariant = 'primary' | 'secondary';
+export type PillLabel = 'icon-only' | 'wide-only' | 'always';
+
+// @FollowsBlueprint core-decision
+export function selectPillLabel(variant: PillVariant, isRowCrowded: boolean): PillLabel {
+  if (variant === 'primary') return 'always';
+  return isRowCrowded ? 'icon-only' : 'wide-only';
 }
 
 export const SESSION_VIEW_PARAM = 'view';

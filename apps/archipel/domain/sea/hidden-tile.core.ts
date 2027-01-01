@@ -59,7 +59,7 @@ export function listTilesToReveal(state: GameState, action: Action): TileId[] {
   );
   return [...new Set(reached)]
     .filter((tile) => requireTile(state.board, tile).face.kind === 'hidden')
-    .toSorted((left, right) => left - right);
+    .sort((left, right) => left - right);
 }
 
 function isDrawableFrom(pool: HiddenTilePool, reveal: RevealedTile): boolean {

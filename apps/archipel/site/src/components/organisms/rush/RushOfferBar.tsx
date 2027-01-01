@@ -3,9 +3,9 @@ import { CountBadge } from '@site/components/atoms/CountBadge';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { IconButton } from '@site/components/molecules/IconButton';
 import { LogCards } from '@site/components/molecules/LogCards';
-import { isOfferCrowded, type LogSeat } from '@site/lib/log-line.core';
+import type { LogSeat } from '@site/lib/log-line.core';
 import { SeatFace } from '@site/components/molecules/SeatFace';
-import { listShownCards } from '@site/lib/log-entries.core';
+import { describeRushOffer } from '@site/lib/rush-screen.core';
 import { useSpokenTerms } from '@site/lib/spoken-names.hook';
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
@@ -21,7 +21,6 @@ interface RushOfferBarProps {
 
 const FACE_SIZE = 30;
 const ARROW_SIZE = 18;
-const MOST_LARGE_KINDS_A_SIDE = 2;
 const CARDS_CLASS = 'flex min-w-min flex-wrap items-center gap-1';
 
 // @FollowsBlueprint organism-presentational
@@ -36,11 +35,9 @@ export function RushOfferBar({
   const { t } = useTranslation('rush');
   const { t: translateGame } = useTranslation('game');
   const spokenTerms = useSpokenTerms();
-  const hasManyOffers = offerCount > 1;
-  const [given, asked] = [listShownCards(offer.give), listShownCards(offer.receive)];
-  const isCounted = isOfferCrowded([...given, ...asked]);
-  const hasLongSide = Math.max(given.length, asked.length) > MOST_LARGE_KINDS_A_SIDE;
-  const pictureClass = hasLongSide ? 'text-[min(1.625rem,14cqi)]' : 'type-26';
+  const view = describeRushOffer({ offer, offerCount, isSending, canAccept });
+  const { given, asked, isCounted } = view;
+  const pictureClass = view.hasLongSide ? 'text-[min(1.625rem,14cqi)]' : 'type-26';
   const cardsClass = clsx(CARDS_CLASS, isCounted ? 'text-base' : pictureClass);
   return (
     <div
@@ -77,14 +74,14 @@ export function RushOfferBar({
           label={translateGame('trade.accept')}
           tone="go"
           size="square"
-          isDisabled={isSending || !canAccept}
+          isDisabled={view.isAcceptHeld}
           onPress={() => onAnswer('accept')}
         />
-        {hasManyOffers ? (
+        {view.waitingCount === null ? null : (
           <span className="absolute -top-1 -right-1">
-            <CountBadge value={offerCount} />
+            <CountBadge value={view.waitingCount} />
           </span>
-        ) : null}
+        )}
       </span>
     </div>
   );

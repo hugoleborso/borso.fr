@@ -5,6 +5,7 @@ import type { RefusedChange } from './refused-changes.core';
 import {
   describeToldRefusal,
   findDeletion,
+  planSendAgain,
   sortTold,
   type WrittenRoot,
 } from './told-refusals.core';
@@ -161,5 +162,20 @@ describe('sortTold', () => {
     );
     if (late === undefined || early === undefined) throw new Error('nothing was told');
     expect(sortTold([late, early])).toEqual([early, late]);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('planSendAgain', () => {
+  it('keeps the key of a change that may have been applied, and gives any other a new one', () => {
+    expect(planSendAgain(buildRefusedChange({ status: 500 }), 'new').key).toBe('key-1');
+    expect(planSendAgain(buildRefusedChange({ status: 409 }), 'new').key).toBe('new');
+  });
+
+  it('shows the rows of a change, unless it holds none or the earlier version left it', () => {
+    const handedOver = buildRefusedChange({ request: HANDED_OVER });
+    expect(planSendAgain(buildRefusedChange(), 'new').hasRowsToShow).toBe(true);
+    expect(planSendAgain(buildRefusedChange({ mutations: [] }), 'new').hasRowsToShow).toBe(false);
+    expect(planSendAgain(handedOver, 'new').hasRowsToShow).toBe(false);
   });
 });

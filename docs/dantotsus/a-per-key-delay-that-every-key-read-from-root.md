@@ -6,7 +6,7 @@ severity: low
 related-pr: '#278'
 fix-commits: [self]
 eradication-level: 2
-eradication-paths: [scripts/check-stylesheet-contents.sh]
+eradication-paths: [scripts/gates/stylesheet-contents.gate.ts]
 time-to-detect: minutes
 tags: [tailwind, css, animation, pragma]
 zone: apps/pragma/site/src/styles/tokens.css
@@ -84,7 +84,7 @@ the `var()` into the utility so it resolves on each key.
 **Reference:** the commit that adds this file.
 
 A property that no `@theme` or `:root` rule declares can only be meant per
-element. `scripts/check-stylesheet-contents.sh` now records every property
+element. `scripts/gates/stylesheet-contents.gate.ts` now records every property
 those blocks declare, and refuses a `var()` of any other inside a static
 `@theme`. It runs in pre-commit on a staged `.css` file and in CI. A global
 token read through `var()` still passes.

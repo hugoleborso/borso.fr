@@ -89,7 +89,7 @@ describe('the palette', () => {
       expect.arrayContaining([
         'hidden',
         '[@media(display-mode:standalone)]:block',
-        'fixed',
+        'pinned',
         'top-0',
         'bg-page',
         'bg-clip-text',
@@ -115,7 +115,7 @@ describe('the page', () => {
       content: PAGE_SHELL.replace(/<div\s+data-top-strip[^>]*>/, ''),
     };
     const fixing = [...SOURCES, page].filter(({ content }) =>
-      /(?<![\w-])fixed(?![\w-])/.test(content),
+      /(?<![\w-])(?:fixed|pinned)(?![\w-])/.test(content),
     );
     expect(fixing.map(({ path }) => path)).toEqual(['lib/motion.setup.ts']);
   });

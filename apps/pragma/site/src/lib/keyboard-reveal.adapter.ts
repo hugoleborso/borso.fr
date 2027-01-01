@@ -9,6 +9,7 @@ export function focusFieldAboveKeyboard(field: HTMLElement | null): void {
   if (field === null) return;
   const revealField = (): void => field.scrollIntoView(FIELD_AT_TOP);
   field.addEventListener('focus', () => {
+    // eslint-disable-next-line borso/no-visual-viewport-in-layout -- listens to the resize alone and reads no figure
     window.visualViewport?.addEventListener('resize', revealField, ONE_RESIZE);
   });
   field.focus();
@@ -30,6 +31,7 @@ export function keepFocusedFieldAboveKeyboard(host: KeyboardHost = window): void
     const isTypedField = field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement;
     if (isTypedField) field.scrollIntoView(NEAREST_EDGE);
   };
+  // eslint-disable-next-line borso/no-visual-viewport-in-layout -- listens to the resize alone and reads no figure
   host.visualViewport?.addEventListener('resize', () => {
     host.requestAnimationFrame(revealFocusedField);
   });

@@ -8,10 +8,9 @@ import {
   runWithWritesToTableHeld,
   truncateAllTables,
 } from '../../../test/database-utils';
-import { getDatabase } from '../database/client';
 import { LONGEST_RUN_MILLISECONDS } from '../memory/memory-changes-response.core';
 import { listRecentEvents } from '../memory/memory.repository';
-import { didClaimChangeBatch } from '../memory/memory-write.repository';
+import { runTakingBatchKey } from '../memory/memory-change-batch.repository';
 
 const MAC = { authorization: `Bearer ${TEST_SECRETS['agent-token-mac'] ?? ''}` };
 const ALICE = 'second-brain/personnes/alice-martin';
@@ -32,6 +31,8 @@ async function postChanges(operations: unknown[], idempotencyKey = `cle-${String
     },
   });
 }
+
+const exportedTablesSchema = z.object({ tables: z.record(z.string(), z.unknown()) });
 
 const changeAnswerSchema = z.looseObject({ replayed: z.boolean() });
 
@@ -97,6 +98,8 @@ const SEED = [
   },
 ];
 
+const LONGEST_HOOK_OUTPUT = 10_000;
+
 async function claimBatchLeftUnfinished(appliedAt: Date) {
   const unfinished = {
     applied: 0,
@@ -105,11 +108,14 @@ async function claimBatchLeftUnfinished(appliedAt: Date) {
     chunks: [{ from: 0, to: SEED.length - 1, committed: false }],
     error: 'lot interrompu avant la fin',
   };
-  await didClaimChangeBatch(getDatabase(), {
+  const batch = {
     idempotencyKey: 'nuit-1',
     actor: 'routine:nuit',
     appliedAt,
     result: JSON.stringify(unfinished),
+  };
+  await runTakingBatchKey(batch, async () => {
+    await Promise.resolve();
   });
   return unfinished;
 }
@@ -416,6 +422,41 @@ describe('/api/agent', () => {
     });
   });
 
+  it.each([
+    ['until', { op: 'fact.add', slug: ALICE, value: 'Lyon', since: '2026-09', until: '2026-05' }],
+    [
+      'until',
+      { op: 'relation.add', from: ALICE, verb: 'client', to: ACME, since: '2026', until: '2025' },
+    ],
+    [
+      'expiresOn',
+      {
+        op: 'proposal.upsert',
+        slug: 'propositions/relire',
+        category: 'outil',
+        status: 'proposee',
+        title: 'Relire',
+        priority: 'P1',
+        createdOn: '2026-10-16',
+        expiresOn: '2026-10-01',
+        body: 'Relire',
+      },
+    ],
+  ])(
+    'refuses a period that ends before it starts, on %s, and stores nothing of %o',
+    async (field, operation) => {
+      await postChanges(SEED);
+      const { tables } = exportedTablesSchema.parse(await getJson('/api/agent/export'));
+      const refused = await postChanges([operation]);
+      expect(refused.status).toBe(400);
+      expect(await refused.json()).toMatchObject({
+        operationIndex: 0,
+        issues: [{ path: [field] }],
+      });
+      expect(await getJson('/api/agent/export')).toMatchObject({ tables });
+    },
+  );
+
   it('refuses a todo.add extra pair holding a separator and stores no todo', async () => {
     const refused = await postChanges([
       {
@@ -471,6 +512,27 @@ describe('/api/agent', () => {
         { slug: COMMITMENT, via: { verb: 'client', direction: 'in' } },
       ],
     });
+  });
+
+  it('serves the names it judges, and every column it serves is one a query may read', async () => {
+    const { app } = buildTestContext();
+    const answer = await requestJson(app, '/api/agent/shape', { headers: MAC });
+    const { markdown } = z.object({ markdown: z.string() }).parse(await answer.json());
+    const tables = [...markdown.matchAll(/^- (memory_\w+) : (.*)$/gm)];
+    expect(tables).toHaveLength(17);
+    expect(markdown.length).toBeLessThan(LONGEST_HOOK_OUTPUT);
+    expect(markdown).toContain('- memory_draft : slug, channel, recipients, subject (null)');
+    expect(markdown).toContain('due? (string | null)');
+    for (const [, table, described = ''] of tables) {
+      const columns = described.split(/(?: \([^)]*\))?(?:, |$)/).filter(Boolean);
+      const query = `SELECT ${columns.join(', ')} FROM ${table ?? ''} LIMIT 1`;
+      const read = await requestJson(app, '/api/agent/sql', {
+        method: 'POST',
+        headers: MAC,
+        body: { query },
+      });
+      expect(await read.json()).toMatchObject({ columns });
+    }
   });
 
   it('answers a read-only select and refuses anything else', async () => {

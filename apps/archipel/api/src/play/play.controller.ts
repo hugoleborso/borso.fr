@@ -1,6 +1,7 @@
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
-import { readPlayerToken, requirePlayerToken } from '../games/player-token.middleware';
+import { readBearerToken } from '@borso/shared/http/bearer-token';
+import { requirePlayerToken } from '../games/player-token.middleware';
 import {
   advanceSchema,
   joinCodeParamSchema,
@@ -55,7 +56,12 @@ export function buildPlayRouter() {
       async (context) => {
         const { code } = context.req.valid('param');
         const { revisionSeen } = context.req.valid('json');
-        const answer = await advanceGame(code, readPlayerToken(context), revisionSeen, new Date());
+        const answer = await advanceGame(
+          code,
+          readBearerToken(context.req.header('authorization')),
+          revisionSeen,
+          new Date(),
+        );
         return context.json(answer);
       },
     )
@@ -74,7 +80,12 @@ export function buildPlayRouter() {
       zValidator('json', reactionSchema, refuseInvalidInput),
       async (context) => {
         const { code } = context.req.valid('param');
-        await sendReaction(code, readPlayerToken(context), context.req.valid('json'), new Date());
+        await sendReaction(
+          code,
+          readBearerToken(context.req.header('authorization')),
+          context.req.valid('json'),
+          new Date(),
+        );
         return context.body(null, NO_CONTENT);
       },
     );

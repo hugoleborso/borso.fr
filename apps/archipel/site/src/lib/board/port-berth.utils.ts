@@ -45,7 +45,7 @@ export const WIDE_BERTHS: readonly Berth[] = Array.from({ length: WIDE.stepsBeyo
   .filter(
     ({ beyond, aside }) => Math.hypot(beyond, aside) + FINEST_STEP.beyond * HALF <= WIDEST_BERTH,
   )
-  .toSorted((one, other) => measureDrift(one) - measureDrift(other));
+  .sort((one, other) => measureDrift(one) - measureDrift(other));
 const NUDGE = { step: 0.05, steps: 6 };
 const NUDGES = Array.from({ length: NUDGE.steps * HALF + 1 }, (_, step) => step - NUDGE.steps);
 

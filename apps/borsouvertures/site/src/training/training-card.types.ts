@@ -52,6 +52,7 @@ export interface MovesStep {
   solutionUci: string[];
   acceptedFirstMovesUci: string[];
   feedback: TextRef | null;
+  hiddenMoves?: never;
 }
 
 export interface SquaresStep {

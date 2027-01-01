@@ -6,7 +6,7 @@ severity: low
 related-pr: '#568'
 fix-commits: [self]
 eradication-level: 1
-eradication-paths: [commitlint.config.js, scripts/check-app-registration.sh]
+eradication-paths: [commitlint.config.js, scripts/gates/app-registration.gate.ts]
 time-to-detect: 1 day
 tags: [ci, app-registration, previews, commitlint, meta]
 zone: commitlint.config.js
@@ -57,7 +57,7 @@ for the edge function.
 
 - `commitlint.config.js` reads the scopes from the folders of `apps/`. No list is
   left to forget, and the check that guarded it is deleted.
-- `scripts/check-app-registration.sh` compares `SINGLE_PAGE_APPS` at the commit,
+- `scripts/gates/app-registration.gate.ts` compares `SINGLE_PAGE_APPS` at the commit,
   and the test in `infra/cdk` is deleted. The function runs at the edge, with no
   file system, so its list stays.
 - The push lints every commit of the branch, as CI does.

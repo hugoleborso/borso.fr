@@ -1,7 +1,7 @@
 import { getAccountWithProfile } from '../auth/auth.service';
 import { getEditionSettingsOfExistingEdition } from '../edition/edition-settings.service';
 import { runInKeptEdition } from '../edition/edition.service';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import {
   buildTeamViews,
   getAllocation,

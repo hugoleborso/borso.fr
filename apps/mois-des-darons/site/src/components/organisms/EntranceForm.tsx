@@ -1,7 +1,8 @@
 /** @Feature account */
 
 import { INPUT_BOUNDS } from '@domain/input-bounds.core';
-import { useForm, useSelector } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
+import { useSelector } from '@tanstack/react-form';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSignIn, useSignUp } from '../../lib/queries/account.queries';
@@ -11,12 +12,11 @@ import { SegmentedChoice } from '../atoms/SegmentedChoice';
 import { TextField } from '../atoms/TextField';
 import { PasswordField } from '../molecules/PasswordField';
 import {
+  describeEntranceForm,
   EMPTY_ENTRANCE_VALUES,
   type EntranceMode,
   type EntranceErrorKey,
-  isAttemptOf,
   readEntranceSubmission,
-  selectEntranceErrorKeys,
   selectInvalidFields,
 } from './entrance-form.core';
 
@@ -55,11 +55,12 @@ export function EntranceForm({ onSignedUp }: EntranceFormProps) {
   });
   const values = useSelector(form.store, (state) => state.values);
   const [submittedMode, setSubmittedMode] = useState<EntranceMode | null>(null);
-  const errorKeys = selectEntranceErrorKeys(values, submittedMode);
-  const isSignUp = values.mode === 'sign-up';
-  const isPending = signUp.isPending || signIn.isPending;
-  const attempt = isSignUp ? signUp : signIn;
-  const failure = isAttemptOf(attempt.variables, values) ? attempt.error : null;
+  const { isSignUp, errorKeys, isPending, failure } = describeEntranceForm({
+    values,
+    submittedMode,
+    signUp,
+    signIn,
+  });
 
   const sayError = (key: EntranceErrorKey | undefined) =>
     key === undefined ? undefined : t(key, ENTRANCE_BOUNDS);

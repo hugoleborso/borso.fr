@@ -25,7 +25,7 @@ invariant, and chose on 2026-12-10 to keep only the first kind.
 4. A section left with no rule is removed, with the `Invariants:` line of its
    term in the application's `VOCABULARY.md`. A file left with no section is
    deleted.
-   Evidence: `scripts/check-vocabulary-paths.sh` refuses a section with no
+   Evidence: `scripts/gates/vocabulary-paths.gate.ts` refuses a section with no
    rule.
 5. A test cited for a kept rule asserts the property on the data, read back
    after the write, and not only the answer of one route.

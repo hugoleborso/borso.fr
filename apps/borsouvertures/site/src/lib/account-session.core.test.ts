@@ -7,6 +7,7 @@ import {
   SignInRefusedError,
   selectAccountLinkView,
   selectSignInFailure,
+  selectSubmitKey,
 } from './account-session.core';
 
 // @FollowsBlueprint test-pure-unit
@@ -83,5 +84,12 @@ describe('readAccountSession', () => {
   it('answers null for a page that is not the API, such as the index served by a static host', () => {
     expect(readAccountSession({ signedIn: 'yes' })).toBeNull();
     expect(readAccountSession('<!doctype html>')).toBeNull();
+  });
+});
+
+describe('selectSubmitKey', () => {
+  it('says that the password is on its way', () => {
+    expect(selectSubmitKey(false)).toBe('account.submit');
+    expect(selectSubmitKey(true)).toBe('account.submitting');
   });
 });

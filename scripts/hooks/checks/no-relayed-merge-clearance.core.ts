@@ -1,4 +1,5 @@
 // @FollowsBlueprint utils-pure-module
+import { onActions } from '../agent-actions.core.ts';
 import { type Check, PASS, refuse, type Verdict } from '../check.core.ts';
 
 const RULE = 'no-relayed-merge-clearance';
@@ -8,8 +9,7 @@ const CLEARANCE =
 
 export const noRelayedMergeClearance: Check = {
   name: RULE,
-  tools:
-    /^(mcp__claude-code-remote__send_message|mcp__ccd_session_mgmt__send_message|SendMessage)$/u,
+  ...onActions('send a message'),
   run(input): Verdict {
     const message = input.tool_input?.['message'];
     if (typeof message !== 'string') return PASS;

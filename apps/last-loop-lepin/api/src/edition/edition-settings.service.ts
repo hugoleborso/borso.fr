@@ -18,7 +18,7 @@ import {
 import type { EditionSettingsInput, UpdateEditionSettingsInput } from './edition-settings.schema';
 import { runInOneTransaction } from './edition.repository';
 import { EditionNotFoundError, getEdition, lockEdition } from './edition.service';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 export { EDITION_PART_CHANGED_ERROR } from '@domain/edition-merge.core';
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';

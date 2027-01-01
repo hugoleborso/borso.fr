@@ -4,7 +4,12 @@ import { type Key, ToggleButton, ToggleButtonGroup } from 'react-aria-components
 import { chipVariants } from '../atoms/chip.variants';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
-import { INSTRUMENT_ICON_GLYPH, selectInstrumentIdsNamedInWords } from './lineup-slots.core';
+import {
+  EVERYONE_KEY,
+  INSTRUMENT_ICON_GLYPH,
+  selectChosenInstrumentIds,
+  selectInstrumentIdsNamedInWords,
+} from './lineup-slots.core';
 
 export interface InstrumentToggleOption {
   readonly id: string;
@@ -20,7 +25,6 @@ export interface InstrumentToggleGroupProps {
   readonly onChange: (selectedIds: string[]) => void;
 }
 
-const EVERYONE_KEY = 'everyone';
 const CHIP_GAP_CLASS = { withEveryone: 'gap-1 sm:gap-2', instrumentsOnly: 'gap-2' } as const;
 const CHIP_CLASS = chipVariants({ tone: 'choice', size: 'md' });
 
@@ -32,18 +36,8 @@ export function InstrumentToggleGroup({
   selectedIds,
   onChange,
 }: InstrumentToggleGroupProps): JSX.Element {
-  const choose = (keys: ReadonlySet<Key>): void => {
-    const isEveryonePicked = keys.has(EVERYONE_KEY) && selectedIds.length > 0;
-    if (isEveryonePicked) {
-      onChange([]);
-      return;
-    }
-    onChange(
-      instruments
-        .filter((instrument) => keys.has(instrument.id))
-        .map((instrument) => instrument.id),
-    );
-  };
+  const choose = (keys: ReadonlySet<Key>): void =>
+    onChange(selectChosenInstrumentIds(instruments, keys, selectedIds));
   const gapClass = CHIP_GAP_CLASS[everyoneLabel === undefined ? 'instrumentsOnly' : 'withEveryone'];
   const namedInWords = selectInstrumentIdsNamedInWords(instruments);
   return (

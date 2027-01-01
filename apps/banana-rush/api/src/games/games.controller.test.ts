@@ -30,8 +30,8 @@ import {
   startTheGame,
   stashOf,
 } from '../../../test/game-utils';
-import { GONE_STATUS_CODE } from '../realtime/broadcast.adapter';
-import { useConnectionPoster } from '../realtime/connection-poster.setup';
+import { GONE_STATUS_CODE } from '@borso/shared/realtime/broadcast';
+import { useConnectionPoster } from '@borso/shared/realtime/connection-poster';
 import { buildSocketReply } from '../realtime/realtime.service';
 import { buildJoinCode } from './join-code.utils';
 

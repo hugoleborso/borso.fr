@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { truncateAllTables } from '../../../test/database-utils';
 import { getDatabase } from '../database/client';
+import { type ChangeTransaction, runTakingBatchKey } from './memory-change-batch.repository';
 import {
   findChangeBatch,
   findCommitment,
@@ -35,7 +36,6 @@ import {
 } from './memory-search.repository';
 import {
   didInsertCitation,
-  didClaimChangeBatch,
   insertEntity,
   insertEvent,
   insertFact,
@@ -228,8 +228,10 @@ describe('memory write repository', () => {
       appliedAt: NOW,
       result: '{}',
     };
-    expect(await didClaimChangeBatch(database, batch)).toBe(true);
-    expect(await didClaimChangeBatch(database, { ...batch, actor: 'pwa' })).toBe(false);
+    const work = vi.fn(async ({ takenKey }: ChangeTransaction) => await Promise.resolve(takenKey));
+    expect(await runTakingBatchKey(batch, work)).toBe('nuit-1');
+    expect(await runTakingBatchKey({ ...batch, actor: 'pwa' }, work)).toBeNull();
+    expect(work).toHaveBeenCalledTimes(1);
     expect((await listRecentEvents(1)).map((event) => event.objectId)).toEqual(['cle-2']);
     expect((await findChangeBatch('nuit-1'))?.actor).toBe('routine:nuit');
     expect(await findChangeBatch('nuit-2')).toBeNull();

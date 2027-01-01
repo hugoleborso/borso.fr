@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { sentryVitePlugin } from '@sentry/vite-plugin';
+import { readAnswerShapes } from '@borso/shared/build/answer-shapes';
 import { OLDEST_SUPPORTED_BROWSERS } from '@borso/shared/build/browser-floor';
 import { proxyToLocalApi } from '@borso/shared/build/local-api-proxy';
 import tailwindcss from '@tailwindcss/vite';
@@ -77,7 +78,6 @@ export default defineConfig({
   resolve: {
     alias: {
       '@site': fromHere('./site/src'),
-      '@api': fromHere('./api/src'),
       '@domain': fromHere('./domain'),
     },
   },
@@ -93,6 +93,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    readAnswerShapes(fromHere('./')),
     nameStageSceneInEntryPoint(),
     ...(sentryAuthToken === undefined ? [] : [buildSourceMapUpload(sentryAuthToken)]),
   ],

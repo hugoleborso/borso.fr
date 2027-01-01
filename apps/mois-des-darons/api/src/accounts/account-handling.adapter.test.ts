@@ -37,8 +37,8 @@ vi.mock('../oauth/oauth-server.adapter', () => ({
   buildOAuthServerPlugin: (consentPage: string) => ({ id: 'oauth-provider', consentPage }),
 }));
 
-vi.mock('../oauth/oauth-request.adapter', () => ({
-  answerOAuthRequestWith: async (...call: readonly unknown[]) => {
+vi.mock('@borso/shared/oauth/oauth-request', () => ({
+  answerOAuthRequest: async (...call: readonly unknown[]) => {
     oauthRequests.push(call);
     return await Promise.resolve(new Response('answered'));
   },
@@ -185,7 +185,7 @@ describe('the account handling of Mois des darons', () => {
     const request = new Request(`${ISSUER}/oauth/authorize`);
     const response = await adapter.answerOAuthRequest(request);
     expect(await response.text()).toBe('answered');
-    expect(oauthRequests).toEqual([[{ api }, request]]);
+    expect(oauthRequests).toEqual([[{ api }, request, 600_000]]);
     expect(builds).toHaveLength(1);
   });
 

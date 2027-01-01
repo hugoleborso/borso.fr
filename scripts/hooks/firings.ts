@@ -2,7 +2,13 @@
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, globSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { FIRING_LOG, foldFirings, TALLY_DIRECTORY, totalFirings } from './firings.core.ts';
+import {
+  FIRING_LOG,
+  foldFirings,
+  renderFiringTotal,
+  TALLY_DIRECTORY,
+  totalFirings,
+} from './firings.core.ts';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
 const USAGE = 'usage: node scripts/hooks/firings.ts fold | report\n';
@@ -26,13 +32,10 @@ function fold(): void {
 
 async function report(): Promise<void> {
   const { CHECKS_BY_EVENT } = await import('./hook-events.ts');
-  const names = Object.values(CHECKS_BY_EVENT).flatMap((checks) => checks.map(({ name }) => name));
   const files = globSync(`${TALLY_DIRECTORY}/**/*.tsv`, { cwd: ROOT });
   const tallies = files.map((file) => readFileSync(join(ROOT, file), 'utf8'));
-  const lines = totalFirings(names, tallies).map(
-    ({ check, count, lastDay }) => `${count}\t${lastDay ?? 'never'}\t${check}\n`,
-  );
-  process.stdout.write(lines.join(''));
+  const totals = totalFirings(Object.values(CHECKS_BY_EVENT).flat(), tallies);
+  process.stdout.write(totals.map(renderFiringTotal).join(''));
 }
 
 const command = process.argv[2];

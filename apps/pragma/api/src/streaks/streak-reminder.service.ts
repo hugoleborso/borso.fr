@@ -1,5 +1,5 @@
 import { parisCalendarDay } from '@domain/paris-day.core';
-import { recordProductEvent } from '../helpers/observability/product-event.adapter';
+import { recordProductEvent } from '@borso/shared/observability/product-event';
 import { parisWallTimeOf } from '../helpers/paris-time/paris-time.core';
 import { readPushAudience, sendPersonalPush } from '../notifications/notifications.service';
 import {
@@ -12,7 +12,7 @@ import {
   STREAK_CATEGORY,
 } from './streak-reminder.core';
 import { readMemberFlames } from './streaks.service';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 const STREAK_PUSH_FAILED = 'streak_push_failed';
 

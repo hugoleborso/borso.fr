@@ -1,7 +1,9 @@
 // @FollowsBlueprint utils-pure-module
 import { resolve } from 'node:path';
+import { type AgentAction, isCallTo, onActions } from './agent-actions.core.ts';
 import type { HookInput, HookWorld } from './check.core.ts';
 import { listShellCalls, type ShellCall, type ShellWord } from './shell-command.core.ts';
+import { selectStartDirectory } from './worked-checkout.core.ts';
 
 export type TextReading = { readonly text: string } | { readonly unreadable: string };
 
@@ -15,7 +17,7 @@ export type PullRequestCall =
       readonly kind: 'create';
       readonly head: string;
       readonly base: string;
-      readonly title: TextReading | null;
+      readonly title: TextReading;
       readonly body: TextReading | null;
     })
   | (PullRequestTarget & {
@@ -49,14 +51,17 @@ interface Located {
   readonly world: HookWorld;
 }
 
-export const PULL_REQUEST_TOOLS =
-  /^(Bash|mcp__github__create_pull_request|mcp__github__update_pull_request|mcp__github__merge_pull_request)$/u;
+export const ON_PULL_REQUEST_CALLS = onActions(
+  'open a pull request',
+  'edit a pull request',
+  'merge a pull request',
+);
 
-const MCP_KINDS: ReadonlyMap<string | undefined, CallKind> = new Map([
-  ['mcp__github__create_pull_request', 'create'],
-  ['mcp__github__update_pull_request', 'update'],
-  ['mcp__github__merge_pull_request', 'merge'],
-]);
+const KIND_BY_ACTION: readonly (readonly [AgentAction, CallKind])[] = [
+  ['open a pull request', 'create'],
+  ['edit a pull request', 'update'],
+  ['merge a pull request', 'merge'],
+];
 const PORCELAIN_KINDS: ReadonlyMap<string | undefined, CallKind> = new Map([
   ['create', 'create'],
   ['edit', 'update'],
@@ -97,6 +102,10 @@ const SELECTED_NUMBER = /(?:^#?|\/pull\/)([0-9]+)(?:[/?#]|$)/u;
 const OWNER = '{owner}';
 const REPO = '{repo}';
 const KAIZEN_MERGE = /(?:^|\/)scripts\/pr\/merge-kaizen\.sh$/u;
+const NO_TITLE: TextReading = {
+  unreadable:
+    'the call names no title, and this hook cannot read the one gh would take from the commits; pass it as --title',
+};
 const STDIN = '-';
 const FILE_PREFIX = '@';
 const BODY_CHECKER = /(?:^|\/)check-pr-body\.ts$/u;
@@ -178,7 +187,7 @@ function buildCall(
       repo,
       head: readText(readField('head')),
       base: readText(readField('base')),
-      title: readField('title'),
+      title: readField('title') ?? NO_TITLE,
       body: readField('body'),
     };
   }
@@ -305,34 +314,46 @@ function readShellCall(
   return readPorcelainCall(kind, call.words, located);
 }
 
-export function readPullRequestCall(
-  input: Pick<HookInput, 'tool_name' | 'tool_input' | 'cwd'>,
+interface LocatedPullRequestCall {
+  readonly call: PullRequestCall;
+  readonly directory: string;
+}
+
+type CallInput = Pick<HookInput, 'tool_name' | 'tool_input' | 'cwd'>;
+
+export function locatePullRequestCall(
+  input: CallInput,
   world: HookWorld,
-): PullRequestCall | null {
+): LocatedPullRequestCall | null {
+  const start = selectStartDirectory(input, world);
   const toolInput = input.tool_input ?? {};
-  const mcpKind = MCP_KINDS.get(input.tool_name);
-  if (mcpKind !== undefined) return readToolCall(mcpKind, toolInput);
+  if (input.tool_name !== 'Bash') {
+    const called = KIND_BY_ACTION.find(([action]) => isCallTo(action, input.tool_name));
+    return called === undefined
+      ? null
+      : { call: readToolCall(called[1], toolInput), directory: start };
+  }
   const command = toolInput['command'];
-  if (input.tool_name !== 'Bash' || typeof command !== 'string') return null;
-  let directory = input.cwd ?? world.projectDirectory;
+  if (typeof command !== 'string') return null;
   const written = new Map<string, string | null>();
   const changed = new Set<string>();
   const readText = (path: string): string | null =>
     changed.has(path) ? null : (written.get(path) ?? world.readText(path));
-  for (const call of listShellCalls(command)) {
-    const [target] = call.words;
-    if (call.name === 'cd' && target !== undefined && !target.isExpanded) {
-      directory = resolve(directory, target.value);
-    }
+  for (const call of listShellCalls(command, start)) {
+    const { directory } = call;
     if (call.output?.isExpanded === false) {
       const output = resolve(directory, call.output.value);
       written.set(output, call.stdin);
       if (call.stdin === null) changed.add(output);
     }
     const read = readShellCall(call, directory, { ...world, readText });
-    if (read !== null) return read;
+    if (read !== null) return { call: read, directory };
     if (call.words.some((word) => BODY_CHECKER.test(word.value))) continue;
     for (const word of call.words) changed.add(resolve(directory, word.value));
   }
   return null;
+}
+
+export function readPullRequestCall(input: CallInput, world: HookWorld): PullRequestCall | null {
+  return locatePullRequestCall(input, world)?.call ?? null;
 }

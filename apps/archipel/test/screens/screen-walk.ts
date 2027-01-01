@@ -97,6 +97,7 @@ function gameScreen(
   return {
     name: `game, ${name}`,
     address: `/${CODE}`,
+    isLive: true,
     device: table.seat < 0 ? NOT_SEATED : SEATED,
     answers: {
       'GET /api/games/:code': answer,
@@ -255,6 +256,7 @@ function lobbyScreen(
   return {
     name: `lobby, ${name}`,
     address: `/${CODE}`,
+    isLive: true,
     device: seat < 0 ? NOT_SEATED : SEATED,
     answers: {
       'GET /api/games/:code': answer,
@@ -273,6 +275,7 @@ function victoryScreen(seats: 2 | 6, groupId: string | null): WalkedScreen {
   return {
     name: `victory, ${String(seats)}${groupId === null ? '' : ', grouped'}`,
     address: `/${CODE}`,
+    isLive: true,
     device: SEATED,
     answers: {
       'GET /api/games/:code': () => answerOf(finished(seats), 0, { status: 'finished', groupId }),
@@ -343,6 +346,7 @@ const TABLE_SCREENS: readonly WalkedScreen[] = [
   {
     name: 'game, unknown code',
     isFailed: true,
+    isLive: true,
     address: `/${CODE}`,
     device: NOT_SEATED,
     answers: refusing('POST /api/games/:code/seats/me', NOT_FOUND, 'game-not-found'),
@@ -480,6 +484,17 @@ const HISTORY_SCREENS: readonly WalkedScreen[] = [
     },
     data: WITH_ROWS,
   }),
+  {
+    name: 'game, failed',
+    isFailed: true,
+    isLive: true,
+    address: `/${CODE}`,
+    device: SEATED,
+    answers: refusing('GET /api/games/:code', UNAVAILABLE, 'unexpected-failure'),
+    data: ['usual'],
+    steps: [AFTER_THE_RETRY],
+    shows: '[role=alert]',
+  },
   {
     name: 'summary, failed',
     isFailed: true,

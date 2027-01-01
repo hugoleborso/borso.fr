@@ -50,6 +50,8 @@ A FAIL row states a concrete failing case, or it is not a finding.
 - A behaviour row (categories A, D and E) names an input and the wrong result it produces, closely enough to become a test: *"`POST /api/self-punches` sent twice within one round trip for `alice` → two rows in `loop_punches` for loop 1, where the spec allows one"*.
 - A rule row (categories B and C) names the offending `file:line` and the rule it breaks, or the command and its output.
 
+A plan flaw or a spec gap quotes the two lines that disagree, each with its `file:line`. Without them the workflow reads it as a remark and goes on.
+
 A concern with no failing case, such as *"this might not scale"*, is a question in Notes.
 
 Every FAIL row is typed in its Verdict cell:
@@ -89,11 +91,11 @@ One more row: type assertions are limited to `as const` and `as unknown`, and th
 Run only what the branch affects, never `test:full-suite`, `test:mutation` or a whole suite, the browser one included. Round 2 replaces `<base>` with `<reviewed-sha>`. Capture the exit code, and the last 30 lines on failure.
 
 - Start with `scripts/pre-push-passed.sh <base>`. It prints each gate pre-push passed over the pushes between that base and HEAD. A printed `tests-<app>`, `infra-cdk`, `infra-shared` or `tooling` is the matching run below without the e2e one: give its row that line as evidence and skip the run.
-- An app: `pnpm --filter <pkg> run test:core --changed <base> --coverage --reporter=verbose`. When the diff touches its `api/` or `domain/`, also `pnpm --filter <pkg> run test:e2e --changed <base> --reporter=verbose`, which boots the local Postgres. Otherwise the e2e row reads `not run: no api/ or domain/ file changed` and is no UNVERIFIABLE, since its `--changed` selects nothing.
+- An app: `pnpm --filter <pkg> run test:core --coverage --changed <base> --reporter=verbose`. When the diff touches its `api/` or `domain/`, also `pnpm --filter <pkg> run test:e2e --changed <base> --reporter=verbose`, which boots the local Postgres. Otherwise the e2e row reads `not run: no api/ or domain/ file changed` and is no UNVERIFIABLE, since its `--changed` selects nothing.
 - `infra/cdk` or `infra/shared`: `pnpm --filter <pkg> exec vitest run --changed <base> --reporter=verbose`.
 - A changed file no workspace imports, such as a shell script under `scripts/` that a test spawns by path: `--changed` follows imports only and selects nothing. Run the test that names it, found with `grep -rl <file-name> --include='*.test.ts' .`, as `pnpm exec vitest run <test-file> --reporter=verbose`.
 - `--reporter=verbose` names each test file run, so the report can name the feature's own. A run that names no test file is not a pass.
-- Pass `<base>` and `<reviewed-sha>` as full 40-character SHAs. Print each with `git rev-parse <ref>` as a call of its own, then paste it. An all-digit short SHA made `vitest --changed` find nothing and exit 0, and the worktree guard refuses `$(git rev-parse <ref>)` inside another command.
+- Pass `<base>` and `<reviewed-sha>` as full 40-character SHAs. `$(git rev-parse <ref>)` gives one. An all-digit short SHA made `vitest --changed` find nothing and exit 0.
 - Mutation is not yours: the session runs `scripts/mutate-changed.sh` before it dispatches you, and CI runs it again.
 - When `git rev-list --merges <base>..HEAD` prints a commit, `main` was merged in above the base, and both the diff and `--changed <base>` carry what the merge brought. Take the feature's files from `git log --first-parent --no-merges --name-only --format= <base>..HEAD | sort -u`, which leaves out a file only a conflict resolution touched. Keep the `--changed` runs, which run more tests than the feature needs and miss none.
 - When the diff changes `pnpm-lock.yaml` or a version in `pnpm-workspace.yaml`'s catalog, run `pnpm --filter <pkg> run test:core --coverage` without `--changed`, in place of the run with it and whatever pre-push printed, for each full-stack app whose resolved dependencies moved. `--changed` reads no lockfile change. The e2e suite stays CI's.

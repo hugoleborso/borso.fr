@@ -4,7 +4,7 @@ triggers:
   commands:
     - '\bawk\b[^|;&]*\s-v\s'
   paths:
-    - 'scripts/check-vocabulary-paths.sh'
+    - 'scripts/gates/vocabulary-paths.gate.ts'
 ---
 
 # `awk -v` eats the backslashes of a regex
@@ -34,7 +34,7 @@ What to do:
   and write it in POSIX ERE only.
 - After moving a check from one tool to another, plant the defect it refuses
   and watch it fail. See
-  [the-shell-gates-are-only-ever-run-where-they-pass.md](./the-shell-gates-are-only-ever-run-where-they-pass.md).
+  [a-gate-is-only-ever-run-where-it-passes.md](./a-gate-is-only-ever-run-where-it-passes.md).
 
 ## mawk counts bytes
 

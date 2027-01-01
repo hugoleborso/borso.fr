@@ -19,7 +19,7 @@
     "test:lint-rules": "vitest run",
     "test:mutation": "stryker run",
     "typecheck": "pnpm -r typecheck && pnpm run typecheck:tooling",
-    "typecheck:tooling": "tsc -p tsconfig.json --noEmit"
+    "typecheck:tooling": "scripts/typecheck-workspace.sh"
   },
   "devDependencies": {
     "@aws/dsql-lint": "catalog:",
@@ -33,6 +33,7 @@
     "@vitest/coverage-v8": "catalog:",
     "agent-browser": "0.45.1",
     "d3": "7.9.2",
+    "diff2html": "3.8.22",
     "elkjs": "0.12.2",
     "esbuild": "catalog:",
     "eslint": "10.17.0",
@@ -45,16 +46,23 @@
     "oxfmt": "0.83.0",
     "oxlint": "1.98.0",
     "oxlint-tsgolint": "7.0.2009",
+    "parse5": "8.1.1",
     "playwright": "catalog:",
+    "postcss": "8.5.32",
+    "shiki": "4.8.2",
     "tsx": "catalog:",
     "typescript": "catalog:",
     "unbash": "6.0.6",
     "vitest": "catalog:",
+    "yaml": "2.9.1",
     "zod": "catalog:zod4"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
       "esbuild"
-    ]
+    ],
+    "patchedDependencies": {
+      "vitest": "patches/vitest/starts-with-the-network-closed.patch"
+    }
   }
 }

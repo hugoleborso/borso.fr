@@ -1,20 +1,34 @@
 import {
   areInterchangeable,
+  decidesOnFacts,
   isGuardClause,
   isLookupTableSwitch,
   isNamedResultOrPresenceTest,
   isNamedResultTest,
   isPlainValue,
+  isWholeCondition,
+  waitsForIdentifiers,
 } from './decisions.js';
 import { isPureFile, isTestPath } from './impurity.js';
 
 const MESSAGE =
-  'Move this decision into a pure function in a `.core.ts` or `.utils.ts` file, and store its ' +
-  'answer in a named const here (`const isLocked = isLockedPage(state)`) that the condition ' +
-  'reads: calling the function inside the condition is still a decision. A decision in impure code cannot be tested without standing up whatever the ' +
-  'surrounding code touches. A presence test, a guard clause (an `if` whose only statement is a ' +
-  '`return` or a `throw`), a test that reads a named result such as `isConcert`, and a choice between two plain ' +
-  'values are all exempt. See docs/standards/02-purity-and-core-files.md.';
+  'Move this decision into a pure function in a `.core.ts` or `.utils.ts` file. Read everything ' +
+  'first, let one pure function return the finished view or outcome, and only draw or apply it ' +
+  'here. A named const beside the condition does not move it: two facts combined, or two amounts ' +
+  'ordered, are still a decision that no test reaches without standing up what the surrounding ' +
+  'code touches. A test of null, undefined or a type, one fact on its own, and a guard clause on ' +
+  'one fact are exempt. See docs/standards/02-purity-and-core-files.md.';
+
+function onlyPicksAClass(node) {
+  let current = node.parent;
+  while (current !== undefined && current !== null && current.type !== 'JSXOpeningElement') {
+    if (current.type === 'JSXAttribute') {
+      return /classname$/i.test(current.name.name);
+    }
+    current = current.parent;
+  }
+  return false;
+}
 
 function isInsideJsx(node) {
   let current = node.parent;
@@ -44,6 +58,10 @@ function isRenderedByJsx(node) {
   return isInsideJsx(node);
 }
 
+function isNamedDecision(node) {
+  return decidesOnFacts(node) && !onlyPicksAClass(node) && !waitsForIdentifiers(node);
+}
+
 // @FollowsBlueprint lint-rule
 /** @type {import('eslint').Rule.RuleModule} */
 export default {
@@ -68,13 +86,18 @@ export default {
 
     return {
       IfStatement(node) {
-        if (isGuardClause(node) || isNamedResultOrPresenceTest(node.test)) {
+        if (
+          isNamedDecision(node.test) ||
+          isGuardClause(node) ||
+          isNamedResultOrPresenceTest(node.test)
+        ) {
           return;
         }
         report(node);
       },
       ConditionalExpression(node) {
         if (
+          isNamedDecision(node.test) ||
           isNamedResultOrPresenceTest(node.test) ||
           areInterchangeable(node.consequent, node.alternate, sourceCode)
         ) {
@@ -88,7 +111,18 @@ export default {
         }
         report(node);
       },
+      BinaryExpression(node) {
+        if (isNamedDecision(node) && isWholeCondition(node)) {
+          report(node);
+        }
+      },
       LogicalExpression(node) {
+        if (isNamedDecision(node)) {
+          if (isWholeCondition(node)) {
+            report(node);
+          }
+          return;
+        }
         if (node.operator === '??' || !isRenderedByJsx(node)) {
           return;
         }

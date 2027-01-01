@@ -1,12 +1,12 @@
 import { describeThrownValue, listKnownTexts } from '@borso/shared/observability/thrown-value';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { StreamableHTTPTransport } from '@hono/mcp';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { toJsonSchemaCompat } from '@modelcontextprotocol/sdk/server/zod-json-schema-compat.js';
 import { ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import type { Context } from 'hono';
 import type { TaggedFailure } from '../helpers/observability/error-reporting.adapter';
-import { recordProductEvent } from '../helpers/observability/product-event.adapter';
+import { recordProductEvent } from '@borso/shared/observability/product-event';
 import type { ToolActor, ToolAnswer, ToolDefinition, ToolResult } from './mcp.types';
 import {
   describeChangeConflict,

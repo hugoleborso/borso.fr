@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TalosError } from '../helpers/errors/talos-error.types';
 import {
   composeChangeResponse,
+  composeResponseAfterChunk,
   composeUnfinishedResponse,
   describeFailure,
   isBatchRunning,
@@ -84,6 +85,23 @@ describe('composeUnfinishedResponse', () => {
       ],
       error: 'lot interrompu avant la fin',
     });
+  });
+});
+
+describe('composeResponseAfterChunk', () => {
+  const chunks = [
+    { from: 0, to: 0 },
+    { from: 1, to: 1 },
+    { from: 2, to: 2 },
+  ];
+
+  it('stores the batch as unfinished until its last chunk is written', () => {
+    const middle = composeResponseAfterChunk([RESULT], chunks, 1);
+    expect(middle.chunks.map((chunk) => chunk.committed)).toEqual([true, true, false]);
+    expect(middle).toMatchObject({ applied: 1, error: 'lot interrompu avant la fin' });
+    const last = composeResponseAfterChunk([RESULT], chunks, 2);
+    expect(last.chunks.map((chunk) => chunk.committed)).toEqual([true, true, true]);
+    expect(last).not.toHaveProperty('error');
   });
 });
 

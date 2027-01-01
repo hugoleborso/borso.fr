@@ -251,7 +251,7 @@ describe('selectFailureEvent', () => {
 
 describe('selectPunchFailureKey', () => {
   it.each([
-    [new TypeError('Failed to fetch'), 'self-punch.interrupted'],
+    [new TypeError('Failed to fetch'), 'self-punch.no-connection'],
     [new ApiError(422, { error: 'out-of-zone' }), 'self-punch.interrupted'],
     [new ApiError(500, { error: 'internal' }), 'self-punch.interrupted'],
     [new ApiError(400, { error: 'runner-not-in-race' }), 'self-punch.rejected.runner-not-in-race'],

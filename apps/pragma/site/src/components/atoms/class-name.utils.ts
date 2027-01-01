@@ -43,6 +43,7 @@ export const SHADOW_TOKENS = ['leaf', 'raised', 'overlay', 'cover'] as const;
 
 const mergeTokenClassNames = extendTailwindMerge({
   extend: {
+    classGroups: { position: ['pinned'] },
     theme: {
       text: [...TEXT_ROLES],
       radius: [...RADIUS_TOKENS],

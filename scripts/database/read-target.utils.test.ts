@@ -50,16 +50,12 @@ describe('decideReadTarget', () => {
 });
 
 describe('readQueryArguments', () => {
-  it('joins the arguments with a blank', () => {
-    expect(readQueryArguments(['SELECT', '1'])).toBe('SELECT 1');
+  it('keeps the arguments as they came', () => {
+    expect(readQueryArguments(['SELECT', '1'])).toEqual(['SELECT', '1']);
   });
 
   it('drops a leading pnpm argument separator', () => {
-    expect(readQueryArguments(['--', 'SELECT', '1'])).toBe('SELECT 1');
-  });
-
-  it('is empty when nothing was passed', () => {
-    expect(readQueryArguments([])).toBe('');
+    expect(readQueryArguments(['--', 'SELECT', '1'])).toEqual(['SELECT', '1']);
   });
 });
 

@@ -1,13 +1,13 @@
-import { selectErrorReportingSettings } from '@domain/error-reporting.core';
+import { selectErrorReportingSettings } from '@borso/shared/observability/error-reporting';
 import { type ArchivedExport, archiveExport } from './backups/export-archive.adapter';
 import {
   reportUnhandledError,
   startErrorReporting,
 } from './helpers/observability/error-reporting.adapter';
-import { readErrorReportingInputs } from './helpers/observability/error-reporting.environment';
-import { runInWideEvent } from './helpers/observability/wide-event.adapter';
+import { readErrorReportingInputs } from '@borso/shared/observability/error-reporting-inputs';
+import { runInWideEvent } from './helpers/observability/wide-event.setup';
 
-startErrorReporting(selectErrorReportingSettings(readErrorReportingInputs()));
+startErrorReporting(selectErrorReportingSettings({ ...readErrorReportingInputs(), stage: 'prod' }));
 
 interface InvocationClock {
   readonly getRemainingTimeInMillis: () => number;

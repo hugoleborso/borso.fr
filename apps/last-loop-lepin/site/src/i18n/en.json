@@ -1,6 +1,8 @@
 {
   "common": {
     "loading": "Loading…",
+    "unread": "Loading failed.",
+    "unread-offline": "No connection.",
     "empty-value": "—",
     "choose-file": "Choose a file",
     "ex-aequo": "ex aequo",
@@ -8,6 +10,7 @@
     "elevation-gain": "{{metres}} m of climb",
     "loop-short": "L{{loop}}",
     "action": {
+      "new-version": "Load the new version",
       "cancel": "Cancel",
       "close": "Close",
       "retry": "Try again",
@@ -34,7 +37,6 @@
     "privacy": "Privacy"
   },
   "spectator": {
-    "server-unreachable": "The server is not answering right now. Try again in a moment.",
     "location": "Lépin-le-Lac",
     "no-announced-edition": "No edition announced",
     "race-over": "Race over",
@@ -197,6 +199,7 @@
     "sign-in-action": "Sign in"
   },
   "admin": {
+    "failure-about": "{{name}} · {{reason}}",
     "title": "Admin",
     "no-active-edition": "No active edition",
     "tab": {
@@ -226,11 +229,11 @@
       "punched": "Punched",
       "loop-count_one": "{{count}} loop",
       "loop-count_other": "{{count}} loops",
-      "already-punched": "{{name}} already punched this loop.",
-      "already-out": "{{name}} is already out.",
+      "already-punched": "Already punched this loop.",
+      "already-out": "Already out.",
       "loop-not-started": "This loop has not started yet.",
       "punch-gone": "This punch no longer exists.",
-      "runner-not-in-edition": "{{name}} is not in this edition.",
+      "runner-not-in-edition": "Not in this edition.",
       "station-gone": "This punching place no longer exists.",
       "place-label": "Where you punch",
       "place-finish": "Finish line",
@@ -510,7 +513,7 @@
     "to-sign": "Sign the release",
     "read-link": "Read the rules",
     "title": "Rules and release",
-    "unavailable": "The rules could not be loaded. Reload the page.",
+    "unavailable": "The rules could not be loaded.",
     "version": "Version {{version}} · {{hash}}",
     "translation-title": "English translation",
     "translation-note": "For information only. You sign the French text above.",
@@ -788,7 +791,7 @@
   "follow": {
     "start": "Follow {{name}}",
     "stop": "Stop following {{name}}",
-    "failed": "Following could not be saved. Try again.",
+    "failed": "Follow not saved. Try again.",
     "sheet": {
       "title": "Follow",
       "count_one": "{{count}} followed",

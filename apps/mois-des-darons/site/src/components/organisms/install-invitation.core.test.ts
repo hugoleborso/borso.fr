@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { isInstallMissing } from './install-invitation.core';
+import {
+  describeDeviceDisplay,
+  isInstallMissing,
+  isInvitationShown,
+} from './install-invitation.core';
 
 const IPHONE = {
   userAgent:
@@ -26,5 +30,32 @@ describe('isInstallMissing', () => {
 
   it('leaves an Android phone alone, since alerts work in its browser', () => {
     expect(isInstallMissing({ ...IPHONE, userAgent: ANDROID })).toBe(false);
+  });
+});
+
+describe('isInvitationShown', () => {
+  it('invites a device that lacks the app until the invitation is closed', () => {
+    expect(isInvitationShown(IPHONE, false)).toBe(true);
+    expect(isInvitationShown(IPHONE, true)).toBe(false);
+    expect(isInvitationShown({ ...IPHONE, isStandalone: true }, false)).toBe(false);
+  });
+});
+
+describe('describeDeviceDisplay', () => {
+  const { userAgent, maxTouchPoints } = IPHONE;
+
+  it.each([
+    [false, false, false],
+    [true, false, true],
+    [false, true, true],
+  ])('reads the app from its home screen (%s) or from its window (%s)', (home, own, installed) => {
+    expect(
+      describeDeviceDisplay({
+        userAgent,
+        maxTouchPoints,
+        isHomeScreenApp: home,
+        hasStandaloneDisplay: own,
+      }),
+    ).toEqual({ ...IPHONE, isStandalone: installed });
   });
 });

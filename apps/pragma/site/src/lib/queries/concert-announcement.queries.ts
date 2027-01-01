@@ -1,7 +1,7 @@
 /** @Feature concert-registrations */
 
 import { eq, useLiveQuery } from '@tanstack/react-db';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import { z } from 'zod';
 import { useBandChange } from '../band/band-change.hook';
 import type { BandRow } from '../band/band-lists.setup';

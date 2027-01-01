@@ -115,7 +115,7 @@ cmd_start() {
       sleep 0.2
     done
 
-    if ! PGPASSWORD= "${PG_BIN}/psql" -h 127.0.0.1 -p "${PG_PORT}" -U "${PG_USER_DB}" -d postgres -tAc "select 1 from pg_database where datname='${DB_NAME}'" | grep -q 1; then
+    if [ "$(PGPASSWORD= "${PG_BIN}/psql" -h 127.0.0.1 -p "${PG_PORT}" -U "${PG_USER_DB}" -d postgres -tAc "select 1 from pg_database where datname='${DB_NAME}'")" != 1 ]; then
       PGPASSWORD= "${PG_BIN}/psql" -h 127.0.0.1 -p "${PG_PORT}" -U "${PG_USER_DB}" -d postgres -c "create database \"${DB_NAME}\"" >/dev/null
     fi
   ) 9>"/tmp/borso-pg-${APP_SLUG}.lock"

@@ -1,8 +1,11 @@
 /** @DependsOnExternal archipel-api */
 
 import type { AppRouter } from '@api/app';
-import { hc, type InferRequestType, type InferResponseType } from 'hono/client';
-import { ApiError, readFailureCode } from './api-failure.core';
+import { createApiClient } from '@borso/shared/http/api-client';
+import { offerReload } from '@borso/shared/http/reload-offer';
+import i18next from 'i18next';
+import type { InferRequestType, InferResponseType } from 'hono/client';
+import { ApiError, readFailureCode } from '@borso/shared/http/api-failure';
 
 const RAW_API_BASE: unknown = import.meta.env.VITE_API_BASE;
 const API_BASE: string =
@@ -19,8 +22,9 @@ interface Answer {
 }
 
 // @FollowsBlueprint typed-api-client
-export const api = hc<AppRouter>(API_BASE === '' ? '/' : API_BASE, {
+export const api = createApiClient<AppRouter>(API_BASE === '' ? '/' : API_BASE, {
   init: { credentials: 'include' },
+  tellNewVersion: offerReload(() => i18next.t('newVersion')),
 });
 
 const gameRoute = api.api.games[':code'];

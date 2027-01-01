@@ -10,7 +10,11 @@ import { listPresent } from '../../lib/optional.utils';
 import { ErrorText } from '../atoms/ErrorText';
 import { Show } from '../atoms/Show';
 import { FormField } from '../molecules/FormField';
-import { addOrganiserEmail, removeOrganiserEmail } from './registration-settings-form.core';
+import {
+  addOrganiserEmail,
+  isOrganiserListFull,
+  removeOrganiserEmail,
+} from './registration-settings-form.core';
 
 const EMAIL_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
   regular: 'text-[13px]',
@@ -30,7 +34,7 @@ export function OrganiserListEditor({
   onEmailsChange,
 }: OrganiserListEditorProps) {
   const { t } = useTranslation();
-  const isListFull = emails.length >= MAXIMUM_ORGANISERS;
+  const isListFull = isOrganiserListFull(emails);
   const [draft, setDraft] = useState('');
   const [isDraftRefused, setIsDraftRefused] = useState(false);
 

@@ -25,7 +25,7 @@ export function flattenKeys(tree: CatalogueTree, prefix = ''): readonly string[]
       keys.push(...flattenKeys(value, path));
     }
   }
-  return keys.toSorted(compareCatalogueKeys);
+  return [...keys].sort(compareCatalogueKeys);
 }
 
 function isSupportedLanguage(candidate: string | null): candidate is SupportedLanguage {

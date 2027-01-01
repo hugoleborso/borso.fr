@@ -1,7 +1,7 @@
 import { and, eq, gt, isNull } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { authOAuthAccessTokenTable } from '@borso/shared/account-handling/account-handling-schema';
-import { hashTokenHex } from '../helpers/crypto/token-hash.utils';
+import { hashTokenHex } from '@borso/shared/crypto/token-hash';
 
 // @FollowsBlueprint repository-query
 export async function findAccessTokenOwner(

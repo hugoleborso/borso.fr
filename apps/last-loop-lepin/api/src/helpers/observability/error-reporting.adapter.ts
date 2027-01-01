@@ -4,7 +4,8 @@
 
 import * as Sentry from '@sentry/aws-serverless';
 import { redactDatabaseSpan } from '@borso/shared/observability/database-span';
-import type { ErrorReportingSettings, TaggedFailure } from './error-reporting.core';
+import type { ErrorReportingSettings } from '@borso/shared/observability/error-reporting';
+import type { TaggedFailure } from './tagged-failure.types';
 import { redactErrorEvent } from '@borso/shared/observability/failed-query';
 
 const FLUSH_TIMEOUT_MILLISECONDS = 2_000;

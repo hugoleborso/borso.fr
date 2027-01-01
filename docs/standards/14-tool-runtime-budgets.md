@@ -16,7 +16,7 @@ or, as a last resort, runs later. It is never exempted.
 | The node checks on the commit, in one process | 1 s, plus 250 ms per check past the first | the same | the reviewer |
 | The whole pre-commit hook | 4 s on a typical commit | wall clock, on a machine nothing else uses | the reviewer |
 | The pre-push hook | 60 s for a change confined to one application | wall clock | not gated yet; see the last section |
-| CI on a pull request | 5 min, less 20 s for the job another one waits for | median of each job over its last ten green runs since `ci.yml` last changed, queue apart | `scripts/quality/check-ci-job-times.ts`, in `full-suite.yml`: a warning past 280 s, a failure past 336 s |
+| CI on a pull request | 5 min, less 20 s for the job another one waits for | median of each job over its last ten green runs since `ci.yml` last changed, queue apart | `scripts/quality/check-ci-job-times.ts`, in `ci.yml` on `main`: a warning past 280 s, a failure past 336 s |
 | A CI job that hangs | 10 min | wall clock of the job | `timeout-minutes: 10` on every job of `ci.yml`, checked by `scripts/ci-runtime-budget.test.ts` |
 | One test file of an application's pure suite, or of archipel's browser suite | 20 % of the whole suite's test time, once past 30 s. In a shard, the suite counts as the shard's time times the number of shards | time of its tests | `scripts/test-file-share.setup.ts`, a reporter of `ci.yml` |
 | One application's unit suite | 30 s | wall clock | not gated yet; see the last section |
@@ -73,10 +73,12 @@ Each check in `.husky/pre-commit` names itself, its scope, and its command:
 
 ```sh
 # a whole-tree check, run when a staged path matches the scope
-run_check adr-numbers-resolve '^. docs/adr/' scripts/check-adr-numbers-resolve.sh
+run_check hooks-are-typescript '^. (\.claude/settings\.json|scripts/hooks/)' \
+  node scripts/hooks/check-settings.ts
 
 # a per-file check, handed the staged paths that match
-run_check_on_files no-null-bytes '.' scripts/check-no-null-bytes.sh
+run_check_on_files migration-sql-dsql-lint 'api/src/database/migrations/.*\.sql$' \
+  node --import ./scripts/typescript-resolve.mjs scripts/check-migration-sql-dsql-lint.ts
 
 # a check that also reads what a removal breaks: `^D ` is a deleted path,
 # or the old side of a rename
@@ -87,6 +89,10 @@ run_check doc-links '\.md$|^D ' \
 The scope is matched against one `<status> <path>` line per staged path, with a
 rename split into a removal and an addition. A change to the check's own script
 runs it too, without the scope saying so.
+
+The gates of `scripts/gates/` share one entry and one Node process. Each file
+declares its own `scope`, and `isTouched` when it judges file by file, so the
+runner opens only the gates the commit concerns.
 
 A check that cannot meet its budget even on one file moves, or its tool is
 replaced by a faster one that checks the same thing. ESLint was the largest
@@ -118,12 +124,13 @@ from a measurement on 2026-10-27:
   because node, the TypeScript resolver and the modules they share load once.
 
 The type-aware lint rules run on the commit too, over a TypeScript program of
-the staged files only. With the program of the whole workspace, one pragma
+the staged files and of the few that change their types from elsewhere. With the program of the whole workspace, one pragma
 component took 5.2 s of wall time and 12.5 s of CPU;
 `scripts/lint-staged-files.sh` lints from a temporary tree in which each
-touched workspace's `tsconfig.json` lists only the staged files it includes,
-and runs the JavaScript plugins and tsgolint side by side, so the same file
-takes about 2 s. The commit budget went from 3 s to 4 s to make room for
+touched workspace's `tsconfig.json` lists only those files, and runs the
+JavaScript plugins and tsgolint side by side, so the same file takes about 2 s.
+A commit with a finding pays the program of the whole workspace on top, because
+that one gives the answer. The commit budget went from 3 s to 4 s to make room for
 them, the operator's decision of 2026-10-27, recorded in
 [ADR-2026-10-27T2320](../adr/2026-10-27T2320-oxlint-and-oxfmt-replace-eslint-and-prettier.md). It
 was 3.5 s first; the same fixture commit on CI's runner then took 1.8 to 3.4 s
@@ -220,7 +227,7 @@ for a push that changes a pure file. Cost is the product, not either factor.
 | NUL bytes, package scripts, racy pipelines, migration SQL, manifests, instruction tools | staged files only | `ci.yml` |
 | Copy length | staged translation catalogues, the texts the commit adds or edits | `ci.yml`, over the branch's changes |
 | Vocabulary paths | when a glossary or an `INVARIANTS.md` changes, a path under `apps/` is removed, or a test a `Held by` line names is edited | `ci.yml` |
-| Application test suites | not run | pre-push runs the tests a push affects; `ci.yml` runs every suite of each changed app in `app-tests (<app>)`, except two suites of pragma: `core-ungated`, the pure tests that belong to no gated file, runs in the two shards of `app-tests (pragma-ungated)`, and `back-e2e` in `app-tests (pragma-e2e)`; `full-suite.yml` runs them all on `main` |
+| Application test suites | not run | pre-push runs the tests a push affects; `ci.yml` runs every suite of each changed app in `app-tests (<app>)`, except two suites of pragma: `core-ungated`, the pure tests that belong to no gated file, runs in the two shards of `app-tests (pragma-ungated)`, and `back-e2e` in `app-tests (pragma-e2e)` |
 | Every other check in the hook | whole tree, when the commit touches its scope | `ci.yml` |
 
 A link to a generated, gitignored report is not judged, on the commit or in
@@ -279,9 +286,6 @@ moved to pre-push and was removed on 2026-10-29.
   ended at 9 min 58 s and the runner cancelled it. Pre-push already runs only
   the tests a push affects, which is what keeps it inside its own budget.
   Bringing the suites under 30 s is its own change.
-- **The CI budget beyond `ci.yml`.** `full-suite.yml` runs on `main` after the
-  merge and is not on a pull request's path, so it carries no ten-minute
-  limit.
 
 ## Enforced by
 

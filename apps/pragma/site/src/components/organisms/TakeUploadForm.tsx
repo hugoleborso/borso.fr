@@ -1,6 +1,6 @@
 /** @Feature takes */
 
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import { type JSX, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatSessionDate } from '../../lib/formatters.utils';
@@ -111,18 +111,9 @@ export function TakeUploadForm({
         void form.handleSubmit();
       }}
       footer={
-        <form.Subscribe
-          selector={(state) =>
-            [state.canSubmit, state.isSubmitting, state.values.file !== null] as const
-          }
-        >
-          {([canSubmit, isSubmitting, hasFile]) => (
-            <Button
-              type="submit"
-              variant="primary"
-              icon="upload"
-              disabled={!canSubmit || isSubmitting || !hasFile}
-            >
+        <form.Subscribe selector={(state) => state.isSubmitting}>
+          {(isSubmitting) => (
+            <Button type="submit" variant="primary" icon="upload" disabled={isSubmitting}>
               {t('common.save')}
             </Button>
           )}

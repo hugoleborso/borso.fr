@@ -22,8 +22,8 @@ const CALENDAR_POPOVER_CLASS =
   'z-50 max-w-[calc(100vw-24px)] max-h-none! border-2 border-ink bg-paper p-3 text-ink outline-none';
 
 export const CALENDAR_POPOVER_CLASS_BY_DENSITY: Readonly<Record<DateFieldDensity, string>> = {
-  normal: `${CALENDAR_POPOVER_CLASS} foot:fixed! foot:top-auto! foot:bottom-2!`,
-  compact: `${CALENDAR_POPOVER_CLASS} low:fixed! low:top-auto! low:bottom-2!`,
+  normal: `${CALENDAR_POPOVER_CLASS} foot:pinned! foot:top-auto! foot:bottom-2!`,
+  compact: `${CALENDAR_POPOVER_CLASS} low:pinned! low:top-auto! low:bottom-2!`,
 };
 
 export const CALENDAR_NAVIGATION_CLASS =

@@ -1,7 +1,8 @@
 /** @Feature concert-registrations */
 
+import { useIsSending } from '@borso/shared/query-cache/row-mutation';
 import { SEARCH_QUERY_MAX_LENGTH } from '@domain/input-limits.core';
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import { type JSX, useState } from 'react';
 import { Autocomplete, Input, ListBox, ListBoxItem, SearchField } from 'react-aria-components';
 import { useTranslation } from 'react-i18next';
@@ -72,12 +73,20 @@ export function RegistrationFollowUpSheet({
   const members = useConcertMemberNames(true);
   const membersById = indexRows(members.data?.members);
   const amend = useAmendRegistration();
+  const isAmending = useIsSending(amend.sends, { registrationId: registration.registrationId });
   const form = useForm({
     defaultValues: NO_ANSWER,
+    validators: {
+      onSubmit: ({ value }) =>
+        keepIfStillThere(membersById, value.comingForMemberId) === null &&
+        value.wishedTrack === null
+          ? t('concerts.followUpEmpty')
+          : undefined,
+    },
     onSubmit: ({ value }) => {
       amend.mutate(
         {
-          registration,
+          ...registration,
           comingForMemberId: keepIfStillThere(membersById, value.comingForMemberId),
           wishedTrackId: value.wishedTrack?.id ?? null,
         },
@@ -146,25 +155,16 @@ export function RegistrationFollowUpSheet({
           >
             {t('concerts.skip')}
           </Button>
-          <form.Subscribe
-            selector={(state) =>
-              keepIfStillThere(membersById, state.values.comingForMemberId) !== null ||
-              state.values.wishedTrack !== null
-            }
+          <Button
+            icon="check"
+            variant="primary"
+            size="lg"
+            className="min-h-13 flex-[1.4]"
+            disabled={isAmending}
+            onClick={send}
           >
-            {(hasAnswer) => (
-              <Button
-                icon="check"
-                variant="primary"
-                size="lg"
-                className="min-h-13 flex-[1.4]"
-                disabled={!hasAnswer || amend.isPending}
-                onClick={send}
-              >
-                {t('concerts.send')}
-              </Button>
-            )}
-          </form.Subscribe>
+            {t('concerts.send')}
+          </Button>
         </div>
       }
     >

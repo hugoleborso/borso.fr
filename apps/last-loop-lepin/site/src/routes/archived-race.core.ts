@@ -143,7 +143,7 @@ function listEliminationMarks(
         },
       ];
     })
-    .toSorted((left, right) => left.atMs - right.atMs);
+    .sort((left, right) => left.atMs - right.atMs);
 }
 
 function listLoopStartMarks(input: ReplayInput, bounds: ReplayBounds): readonly LoopStartMark[] {
@@ -297,7 +297,7 @@ function describeFinish(standings: ReplayStandings): ReplayCaption | null {
 }
 
 function describeLatestElimination(marks: ReplayMarks, instantMs: number): ReplayCaption {
-  const latest = marks.eliminations.findLast((mark) => mark.atMs <= instantMs);
+  const latest = [...marks.eliminations].reverse().find((mark) => mark.atMs <= instantMs);
   if (latest === undefined) return { key: 'archived-race.caption.start' };
   if (latest.outAtLoop === 0) {
     return { key: 'archived-race.caption.did-not-start', name: latest.runnerName };

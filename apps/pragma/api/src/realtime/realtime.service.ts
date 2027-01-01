@@ -1,8 +1,8 @@
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { buildStaleMessage, type WrittenRoot } from '@domain/stale-scope.core';
 import { getAppConfig } from '../auth/auth.service';
 import type { TaggedFailure } from '../helpers/observability/error-reporting.adapter';
-import { postToConnection } from './broadcast.adapter';
+import { postToConnection } from '@borso/shared/realtime/broadcast';
 import {
   BROADCAST_FAILED,
   type BroadcastOutcome,
@@ -10,7 +10,7 @@ import {
   listRejectionReasons,
   selectBroadcastFailure,
 } from './broadcast-outcome.core';
-import { resolveConnectionPoster } from './connection-poster.setup';
+import { resolveConnectionPoster } from '@borso/shared/realtime/connection-poster';
 import { readRealtimeClientUrl } from './realtime.environment';
 import { buildRealtimeTicket, verifyRealtimeTicket } from './realtime-ticket.utils';
 import {

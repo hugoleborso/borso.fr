@@ -39,7 +39,7 @@ export function selectNextSession<TSession extends ScheduledSession>(
 ): TSession | null {
   const today = bandDayOf(now);
   return (
-    sessions.filter((session) => isComing(session, today)).toSorted(compareEarliestFirst)[0] ?? null
+    sessions.filter((session) => isComing(session, today)).sort(compareEarliestFirst)[0] ?? null
   );
 }
 
@@ -49,7 +49,7 @@ export function selectComingSessions<TSession extends ScheduledSession>(
   now: Date,
 ): TSession[] {
   const today = bandDayOf(now);
-  return sessions.filter((session) => isComing(session, today)).toSorted(compareEarliestFirst);
+  return sessions.filter((session) => isComing(session, today)).sort(compareEarliestFirst);
 }
 
 // @FollowsBlueprint domain-shared-selection
@@ -58,7 +58,7 @@ export function selectPastSessions<TSession extends ScheduledSession>(
   now: Date,
 ): TSession[] {
   const today = bandDayOf(now);
-  return sessions.filter((session) => !isComing(session, today)).toSorted(compareNewestFirst);
+  return sessions.filter((session) => !isComing(session, today)).sort(compareNewestFirst);
 }
 
 // @FollowsBlueprint domain-shared-selection

@@ -147,11 +147,7 @@ function openBand(): void {
 function openApp(address: string): void {
   history.replaceState(null, '', address);
   render(
-    <PersistQueryClientProvider
-      client={queryClient}
-      persistOptions={queryCachePersistOptions}
-      onSuccess={openBand}
-    >
+    <PersistQueryClientProvider client={queryClient} persistOptions={queryCachePersistOptions}>
       <App />
     </PersistQueryClientProvider>,
   );
@@ -204,6 +200,15 @@ function listReadsWithNothingToShow(): readonly string[] {
     .getQueryCache()
     .findAll({ type: 'active' })
     .flatMap((query) => (query.state.data === undefined ? [query.queryHash] : []));
+}
+
+async function readOnlineKeepingNothing(address: string): Promise<ShownByView> {
+  connect();
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+  await openOnlineKeepingNothing(address);
+  const online = await readEveryView(true);
+  closeApp();
+  return online;
 }
 
 function hasFailedRead(): boolean {
@@ -287,7 +292,6 @@ function buildCopyOfEarlierVersion(): string {
 
 // @FollowsBlueprint test-component-render
 describe('the band on a phone that signed in, then lost the network', () => {
-  const shownOnline = new Map<string, ShownByView>();
   const started = Date.now();
 
   beforeAll(async () => {
@@ -305,11 +309,6 @@ describe('the band on a phone that signed in, then lost the network', () => {
       if (!isWholeBandKept) throw new Error('a collection is not on the disk after signing in');
     }, DISK_WAIT);
     closeApp();
-    for (const address of ADDRESSES) {
-      await openOnlineKeepingNothing(address);
-      shownOnline.set(address, await readEveryView(true));
-      closeApp();
-    }
   }, 60_000);
 
   afterAll(() => {
@@ -339,10 +338,13 @@ describe('the band on a phone that signed in, then lost the network', () => {
   it.each(ADDRESSES)(
     'shows on %s, never opened before, all that it shows with the network',
     async (address) => {
+      const online = await readOnlineKeepingNothing(address);
+      cutNetwork();
+      await writeDisk(phone.diskAfterSignIn);
       await openOffline(address);
       const offline = await readEveryView(false);
 
-      expect(listMissing(shownOnline.get(address) ?? new Map(), offline)).toEqual([]);
+      expect(listMissing(online, offline)).toEqual([]);
       expect(listReadsWithNothingToShow()).toEqual([]);
       expect(listShownTexts()).not.toContain(READ_FAILED);
     },

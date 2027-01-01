@@ -4,7 +4,7 @@
 
 import { NotFound, S3Client } from '@aws-sdk/client-s3';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { runInWideEvent } from '../helpers/observability/wide-event.adapter';
+import { runInWideEvent } from '../helpers/observability/wide-event.setup';
 import { openS3PhotoStore } from './s3-photo-store.adapter';
 
 const BUCKET = 'mois-des-darons-test-photos';
@@ -80,6 +80,18 @@ describe('openS3PhotoStore', () => {
         input: { Bucket: BUCKET, Key: OBJECT_KEY, Body: bytes, ContentType: 'image/jpeg' },
       }),
     );
+  });
+
+  it('counts the save of a photo on the wide event, without the key', async () => {
+    const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+    stubAnswer(() => Promise.resolve({}));
+    const bytes = new Uint8Array([1, 2, 3]);
+    await runInWideEvent({}, async () => {
+      await openS3PhotoStore(BUCKET).save(OBJECT_KEY, bytes);
+    });
+    const line = String(write.mock.calls[0]?.[0]);
+    expect(JSON.parse(line)).toMatchObject({ 'photo_store.calls': 1, 'photo_store.failures': 0 });
+    expect(line).not.toContain(OBJECT_KEY);
   });
 
   it('finds a photo the bucket holds', async () => {

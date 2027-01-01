@@ -124,7 +124,7 @@ export function selectRevealedMove(
 }
 
 export function selectHiddenMoves(step: TrainingStep): StepHiddenMoves | null {
-  return step.kind === 'moves' ? null : (step.hiddenMoves ?? null);
+  return step.hiddenMoves ?? null;
 }
 
 export function selectHiddenMovesReplay(
@@ -140,4 +140,17 @@ export function selectHiddenMovesReplay(
 export function hasNothingToRead(card: TrainingCard, step: TrainingStep, isLast: boolean): boolean {
   if (selectHiddenMoves(step) !== null) return false;
   return step.feedback === null && !(isLast && card.explanation !== null);
+}
+
+export interface SquareCount {
+  found: number;
+  total: number;
+}
+
+export function selectSquareCount(
+  step: TrainingStep,
+  { foundSquares }: Pick<TrainingSnapshot, 'foundSquares'>,
+): SquareCount | null {
+  if (step.kind !== 'squares' || step.answerSquares.length <= 1) return null;
+  return { found: foundSquares.length, total: step.answerSquares.length };
 }

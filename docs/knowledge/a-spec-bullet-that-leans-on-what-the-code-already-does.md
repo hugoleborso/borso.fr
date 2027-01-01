@@ -126,4 +126,4 @@ and quoted no sentence, while the screens say something else. Five visual
 reports carried the first as UNVERIFIABLE and three wrote a note on the second.
 Before a bullet names a control or a message, `grep` the site and its locale
 files for it, then quote the text or say the control is to be built.
-`scripts/check-docs-state-no-moment.sh` refuses "as today".
+`scripts/gates/docs-state-no-moment.gate.ts` refuses "as today".

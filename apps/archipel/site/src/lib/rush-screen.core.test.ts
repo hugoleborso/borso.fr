@@ -13,6 +13,7 @@ import {
   readCornerTally,
   selectMainAction,
   selectRushCorner,
+  describeRushOffer,
 } from './rush-screen.core';
 
 const LIVE: RushState = {
@@ -208,5 +209,44 @@ describe('readCornerTally', () => {
 
   it('writes nothing for a corner without a tally', () => {
     expect(readCornerTally({ kind: 'paused' })).toBeNull();
+  });
+});
+
+const FACTS = { offer: makeOffer({}), offerCount: 1, isSending: false, canAccept: true };
+
+function isLong(change: Partial<TradeOffer>): boolean {
+  return describeRushOffer({ ...FACTS, offer: makeOffer(change) }).hasLongSide;
+}
+
+describe('describeRushOffer', () => {
+  it('shows both sides of the only offer, ready to accept', () => {
+    expect(describeRushOffer(FACTS)).toStrictEqual({
+      given: [{ card: 'wood', count: 1, isSeveral: false }],
+      asked: [{ card: 'ore', count: 1, isSeveral: false }],
+      isCounted: false,
+      hasLongSide: false,
+      isAcceptHeld: false,
+      waitingCount: null,
+    });
+  });
+
+  it('counts the offers from the second', () => {
+    expect(describeRushOffer({ ...FACTS, offerCount: 2 }).waitingCount).toBe(2);
+  });
+
+  it('holds the accept while an answer leaves, or when the cards are missing', () => {
+    expect(describeRushOffer({ ...FACTS, isSending: true }).isAcceptHeld).toBe(true);
+    expect(describeRushOffer({ ...FACTS, canAccept: false }).isAcceptHeld).toBe(true);
+  });
+
+  it('shrinks the cards from three kinds on either side', () => {
+    expect(isLong({ give: { wood: 1, brick: 1 }, receive: { ore: 1, wool: 1 } })).toBe(false);
+    expect(isLong({ give: { wood: 1, brick: 1, wool: 1 } })).toBe(true);
+    expect(isLong({ receive: { wood: 1, brick: 1, wool: 1 } })).toBe(true);
+  });
+
+  it('counts the cards of an offer too full to draw them all, both sides together', () => {
+    const full = { give: { wood: 2, brick: 2, wool: 2 }, receive: { ore: 2, wheat: 2 } };
+    expect(describeRushOffer({ ...FACTS, offer: makeOffer(full) }).isCounted).toBe(true);
   });
 });

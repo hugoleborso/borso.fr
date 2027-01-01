@@ -16,13 +16,9 @@ const HELP_FLAGS: ReadonlySet<string | undefined> = new Set(['-h', '--help']);
 const PRIVATE_INDEX = /^GIT_INDEX_FILE=./u;
 
 function listStagingDirectories(command: string, start: string): string[] {
-  let directory = start;
   const found: string[] = [];
-  for (const { name, words } of listShellCalls(command)) {
+  for (const { name, words, directory } of listShellCalls(command, start)) {
     const values = words.map((word) => word.value);
-    if (name === 'cd' && words[0]?.isExpanded === false) {
-      directory = posix.resolve(directory, words[0].value);
-    }
     if (name === 'export' && values.some((value) => PRIVATE_INDEX.test(value))) return found;
     const explicit = values[0] === '-C' ? values[1] : undefined;
     const [verb, flag] = explicit === undefined ? values : values.slice(2);

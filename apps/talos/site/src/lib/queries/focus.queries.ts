@@ -1,5 +1,6 @@
 import type { FocusItem } from '@domain/focus.core';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import { ApiError, api, readApiError } from '../api.client';
 import { useMutationToasts } from '../toast.hook';
 import { FOCUS_SAVED_TOAST } from './mutation-toasts.core';

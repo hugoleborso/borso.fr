@@ -149,6 +149,7 @@ describe('RequireSession', () => {
     expect(raw).toEqual([`POST ${READ_BATCH_PATH}`]);
     expect(fetchStub.calls.map((call) => new URL(call.url).pathname).toSorted()).toEqual([
       '/api/instruments',
+      '/api/me',
       '/api/songs',
     ]);
     songs.resolve(jsonResponse(['Creep']));

@@ -31,7 +31,7 @@ The client id and secret need nothing more. The parameter
 The playlist feature is deployed, and the "Spotify" row of the Band tab on
 `https://pragma-music.fr` names the account a member just connected.
 
-`APP=pragma scripts/db-read.sh "SELECT count(spotify_track_id) FROM song"` then
+`APP=pragma scripts/db-read.sh <mark> "SELECT count(spotify_track_id) FROM song"` then
 answers near 128, the count the ISRC search resolved on 2026-12-26 (measured).
 A lower count can mean the first pass met its time budget. The next export asks
 about the songs left.

@@ -3,7 +3,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { hashTokenHex } from '../helpers/crypto/token-hash.utils';
+import { hashTokenHex } from '@borso/shared/crypto/token-hash';
 import { AUTHORIZATION_CODE_LIFETIME_MS, buildOAuthServerOptions } from './oauth-server.core';
 
 const CONSENT_PAGE = 'https://mois-des-darons.example/';

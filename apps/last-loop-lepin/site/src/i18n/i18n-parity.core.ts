@@ -17,10 +17,7 @@ export function diffCatalogues(english: CatalogueTree, french: CatalogueTree): C
   for (const key of englishKeys) {
     if (!frenchKeys.has(key)) missingInFrench.push(key);
   }
-  return {
-    missingInEnglish: missingInEnglish.toSorted(compareCatalogueKeys),
-    missingInFrench: missingInFrench.toSorted(compareCatalogueKeys),
-  };
+  return { missingInEnglish, missingInFrench };
 }
 
 export function isInParity(diff: CatalogueParityDiff): boolean {
@@ -52,5 +49,5 @@ export function listIdenticalValueKeys(
 ): readonly string[] {
   const identical: string[] = [];
   collectIdenticalValueKeys(english, french, '', identical);
-  return identical.toSorted(compareCatalogueKeys);
+  return [...identical].sort(compareCatalogueKeys);
 }

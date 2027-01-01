@@ -14,7 +14,7 @@ export interface BottomSheetProps {
 
 const DIALOG_CLASS_NAME =
   // eslint-disable-next-line borso/no-vertical-scroll-container -- a full sheet is taller than a phone held sideways, and its actions are at its end.
-  'fixed inset-0 m-0 p-0 w-full max-w-none h-dvh max-h-none open:flex flex-col overflow-y-auto bg-transparent text-ink backdrop:bg-transparent';
+  'pinned inset-0 m-0 p-0 w-full max-w-none h-dvh max-h-none open:flex flex-col overflow-y-auto bg-transparent text-ink backdrop:bg-transparent';
 
 const SHEET_CLASS_NAME =
   'relative flex flex-col w-full max-w-[560px] mt-auto mx-auto rounded-t-lg bg-surface-raised shadow-2 px-4 pt-2 pb-[max(16px,env(safe-area-inset-bottom))]';
@@ -48,7 +48,7 @@ export function BottomSheet({
         aria-hidden="true"
         data-sheet-scrim=""
         onClick={onClose}
-        className="fixed inset-0 w-full h-full bg-scrim border-0 cursor-default"
+        className="pinned inset-0 w-full h-full bg-scrim border-0 cursor-default"
       />
       <div className={composeClassName(SHEET_CLASS_NAME, HEIGHT_CLASS_NAME[height])}>
         <div className="relative flex justify-end">

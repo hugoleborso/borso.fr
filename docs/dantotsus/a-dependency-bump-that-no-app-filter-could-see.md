@@ -6,7 +6,7 @@ severity: high
 related-pr: '#65, #66'
 fix-commits: [21ed4b0b46]
 eradication-level: 2
-eradication-paths: [.github/path-filters.yml, .github/workflows/ci.yml, scripts/check-app-registration.sh]
+eradication-paths: [.github/path-filters.yml, .github/workflows/ci.yml, scripts/gates/app-registration.gate.ts]
 time-to-detect: days
 tags: [ci, gates, github-actions, pnpm, deploy]
 zone: .github/path-filters.yml

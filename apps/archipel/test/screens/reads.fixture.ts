@@ -1,4 +1,5 @@
 import type { PlayerColour } from '@domain/game-settings.types';
+import type { ReplayView } from '@domain/views/replay-view.types';
 import type { PlayerView } from '@site/lib/account/account.queries';
 import type { GroupSummary, LeaderboardAnswer } from '@site/lib/groups/groups.queries';
 import type { HistoryPage, StatisticsAnswer } from '@site/lib/history/history.queries';
@@ -104,9 +105,9 @@ export const STATISTICS: StatisticsAnswer = {
   },
 };
 
-export function replayAnswer() {
-  const { settings, records } = playedGame(SIX);
-  return { code: CODE, replay: { state: { settings }, records } };
+export function replayAnswer(): { readonly code: string; readonly replay: ReplayView } {
+  const { state, records } = playedGame(SIX);
+  return { code: CODE, replay: { revision: state.revision, state, records } };
 }
 
 const MEMBERS = numbered((index) => ({

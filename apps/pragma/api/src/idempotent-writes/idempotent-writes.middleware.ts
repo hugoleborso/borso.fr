@@ -4,8 +4,8 @@ import { getCookie } from 'hono/cookie';
 import { SESSION_COOKIE_NAME } from '../auth/account-handling.adapter';
 import { readSessionMemberId } from '../auth/credentials.service';
 import { rememberMemberId } from '../auth/member-session.middleware';
-import { hashTokenHex } from '../helpers/crypto/token-hash.utils';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { hashTokenHex } from '@borso/shared/crypto/token-hash';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import {
   describeRequest,
   describeVisitor,
@@ -39,6 +39,7 @@ async function readWriteOwner(context: Context): Promise<WriteOwner | null> {
 
 async function fingerprintRequest(context: Context): Promise<string> {
   const { pathname, search } = new URL(context.req.url);
+  // eslint-disable-next-line borso/request-schema-in-schema-file -- the text is hashed and never read, and the route behind checks it
   const body = await context.req.text();
   return hashTokenHex(
     describeRequest({ method: context.req.method, target: `${pathname}${search}`, body }),

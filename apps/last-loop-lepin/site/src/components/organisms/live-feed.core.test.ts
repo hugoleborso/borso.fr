@@ -326,6 +326,6 @@ describe('filterLiveFeed', () => {
 describe('listLiveFeedFilters', () => {
   it('offers the followed filter only where following is possible', () => {
     expect(listLiveFeedFilters(true)).toEqual(['all', 'followed']);
-    expect(listLiveFeedFilters(false)).toEqual(['all']);
+    expect(listLiveFeedFilters(false)).toEqual([]);
   });
 });

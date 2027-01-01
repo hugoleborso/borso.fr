@@ -139,8 +139,8 @@ export function parseChesscomMonths(payload: unknown): string[] | null {
   return archives.data.archives
     .map((url) => MONTH_PATTERN.exec(url)?.[1])
     .filter((month) => month !== undefined)
-    .toSorted()
-    .toReversed();
+    .sort()
+    .reverse();
 }
 
 // @FollowsBlueprint core-parse-untrusted

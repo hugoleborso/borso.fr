@@ -48,6 +48,23 @@ export function fillStoredChange(text: string): string {
   return isComplete ? text : JSON.stringify({ ...stored, mutations });
 }
 
+export interface CutWake {
+  readonly wasCut: boolean;
+  readonly nextWakeAt: number;
+}
+
+// @FollowsBlueprint core-decision
+export function isWakeDue({ wasCut, nextWakeAt }: CutWake, now: number): boolean {
+  return wasCut && now >= nextWakeAt;
+}
+
+export function isAnyStillWaiting(
+  ids: readonly string[],
+  ...waiting: readonly ReadonlyMap<string, number>[]
+): boolean {
+  return ids.some((id) => waiting.some((madeAtById) => madeAtById.has(id)));
+}
+
 export interface WaitingMoment {
   readonly isOnline: boolean;
   readonly now: number;
@@ -60,4 +77,8 @@ export function countWaiting(
 ): number {
   return [...madeAtById.values()].filter((madeAt) => !isOnline || now - madeAt >= LATE_AFTER_MS)
     .length;
+}
+
+export function isMadeAfter(number: number, lastBefore: number): boolean {
+  return number > lastBefore;
 }

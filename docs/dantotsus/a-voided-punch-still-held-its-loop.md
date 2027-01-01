@@ -151,7 +151,7 @@ the decision takes no list. It still holds today:
 
 The promise is also bound to its test. `apps/last-loop-lepin/api/src/punch/INVARIANTS.md:117`
 carries `Held by: \`api/src/punch/punch.service.test.ts\` › punches a runner
-again for a loop whose punch was voided`, and `scripts/check-vocabulary-paths.sh`
+again for a loop whose punch was voided`, and `scripts/gates/vocabulary-paths.gate.ts`
 fails when that file or title is gone. That line moved from `VOCABULARY.md` to
 the folder's invariants in `2cfa2a34d` (#353).
 

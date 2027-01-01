@@ -121,7 +121,8 @@ describe('HomeScreen', () => {
   it('joins a game from a typed code', () => {
     mount(withQueries(<HomeScreen />));
     press(translate('join'));
-    expect(getButton(translate('join')).disabled).toBe(true);
+    press(translate('join'));
+    expect(window.location.pathname).toBe('/');
     typeInto(translate('code'), 'kx7pq');
     press(translate('join'));
     expect(window.location.pathname).toBe(composeScreenPath({ name: 'game', code: 'KX7PQ' }));
@@ -145,9 +146,9 @@ describe('HomeScreen', () => {
     const sheet = document.querySelector('[role="dialog"]');
     const layer = sheet?.parentElement;
     expect(layer?.hasAttribute('data-sheet')).toBe(true);
-    expect(layer?.className.split(' ')).toEqual(expect.arrayContaining(['fixed', 'inset-0']));
+    expect(layer?.className.split(' ')).toEqual(expect.arrayContaining(['pinned', 'inset-0']));
     expect(layer?.firstElementChild?.className.split(' ')).toEqual(
-      expect.arrayContaining(['fixed', 'inset-0', 'bg-scrim']),
+      expect.arrayContaining(['pinned', 'inset-0', 'bg-scrim']),
     );
   });
 

@@ -1,8 +1,9 @@
+import { useForm } from '@borso/shared/form/form';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PLAYER_NAME_MAX_LENGTH } from '@domain/player-mark.core';
 import { useCreateAccount, useSignIn, useSignOut } from '@site/lib/queries/account.queries';
-import { readRejectionCode } from '@site/lib/rejection-code.core';
+import { readRejectionCode } from '@borso/shared/http/rejection-code';
 import { type RosterPlayer, trimPlayerName } from '@site/lib/roster.core';
 import { Button } from '../atoms/Button';
 import { ErrorNote } from '../atoms/ErrorNote';
@@ -25,10 +26,16 @@ export function AccountSheet({ account, suggestedMark, onClose }: AccountSheetPr
   const signIn = useSignIn();
   const signOut = useSignOut();
   const createAccount = useCreateAccount();
-  const [draft, setDraft] = useState<RosterPlayer | null>(null);
+  const [draft, setDraft] = useState<Omit<RosterPlayer, 'name'> | null>(null);
   const failure = readRejectionCode(signIn.error ?? signOut.error ?? createAccount.error);
   const registrationFailure = readRejectionCode(createAccount.error);
-  const draftName = trimPlayerName(draft?.name ?? '');
+  const form = useForm({
+    defaultValues: { name: '' },
+    onSubmit: ({ value }) => {
+      if (draft === null) return;
+      createAccount.mutate({ ...draft, name: trimPlayerName(value.name) }, { onSuccess: onClose });
+    },
+  });
 
   if (account !== null) {
     return (
@@ -74,15 +81,20 @@ export function AccountSheet({ account, suggestedMark, onClose }: AccountSheetPr
           <PlayerMark avatar={draft.avatar} color={draft.color} size="hero" />
           <label className="flex min-w-0 flex-1">
             <span className="sr-only">{t('picker.name')}</span>
-            <TextInput
-              value={draft.name}
-              maxLength={PLAYER_NAME_MAX_LENGTH}
-              placeholder={t('home.playerName')}
-              onChange={(event) => {
-                setDraft({ ...draft, name: event.target.value });
-              }}
-              className="w-full font-display text-3xl font-normal"
-            />
+            <form.Field name="name">
+              {(field) => (
+                <TextInput
+                  value={field.state.value}
+                  required
+                  maxLength={PLAYER_NAME_MAX_LENGTH}
+                  placeholder={t('home.playerName')}
+                  onChange={(event) => {
+                    field.handleChange(event.target.value);
+                  }}
+                  className="w-full font-display text-3xl font-normal"
+                />
+              )}
+            </form.Field>
           </label>
         </div>
         <MarkPicker
@@ -97,9 +109,9 @@ export function AccountSheet({ account, suggestedMark, onClose }: AccountSheetPr
           variant="primary"
           aria-label={t('account.createWithPasskey')}
           className="w-full"
-          disabled={draftName === '' || createAccount.isPending}
+          disabled={createAccount.isPending}
           onClick={() => {
-            createAccount.mutate({ ...draft, name: draftName }, { onSuccess: onClose });
+            void form.handleSubmit();
           }}
         >
           <Glyph name="key" className="size-6" />
@@ -133,7 +145,7 @@ export function AccountSheet({ account, suggestedMark, onClose }: AccountSheetPr
           size="huge"
           aria-label={t('account.create')}
           onClick={() => {
-            setDraft({ ...suggestedMark, name: '' });
+            setDraft(suggestedMark);
           }}
         >
           <Glyph name="person" className="size-6" />

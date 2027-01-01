@@ -5,10 +5,7 @@ import {
 } from '@borso/shared/account-handling/account-email';
 import { deliverToRecorder } from '@borso/shared/account-handling/recorded-account-email';
 import { deliverThroughSes } from '@borso/shared/account-handling/ses-account-email';
-import {
-  addWideEventFields,
-  measureOutboundCall,
-} from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields, measureOutboundCall } from '@borso/shared/observability/wide-event';
 import { composeAccountEmail } from './account-email.core';
 import { readAccountEmailSender } from './accounts.environment';
 

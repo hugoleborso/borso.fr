@@ -93,7 +93,7 @@ impossibility. No code executes the table: `grep -rl adrIndex` over the
 `.ts`, `.js` and `.sh` files finds nothing. Nothing refuses a `plan.md` that
 skips an ADR.
 
-**Proposed:** a pre-commit check in the shape of `scripts/check-spec-records.sh`.
+**Proposed:** a pre-commit check in the shape of `scripts/gates/spec-records.gate.ts`.
 For a `plan.md` added on the branch, it reads the spec's Q.O.D. rows and
 refuses the plan when a row carries neither an ADR id that resolves under
 `docs/adr/` nor a dated "no ADR" answer from the operator. A plan could then

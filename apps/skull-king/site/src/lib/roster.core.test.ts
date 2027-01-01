@@ -4,6 +4,7 @@ import { MAXIMUM_PLAYERS } from '@domain/round.core';
 import { describe, expect, it } from 'vitest';
 import {
   canSeatAnother,
+  describeHomeTable,
   canStartGame,
   readRegulars,
   rememberRegulars,
@@ -296,5 +297,40 @@ describe('seatAccount', () => {
 
   it('dresses an account no regular matches as the pirate of the first seat', () => {
     expect(seatAccount(account, [HUGO])?.avatar).toEqual(suggestAvatar(0));
+  });
+});
+
+describe('describeHomeTable', () => {
+  const facts = { account: null, regulars: [HUGO, LEA], table: [], isCreating: false } as const;
+
+  it('offers a guest every regular not seated yet', () => {
+    expect(describeHomeTable({ ...facts, table: [LEA] })).toEqual({
+      accountSeat: null,
+      seated: [LEA],
+      offeredRegulars: [HUGO],
+      canAdd: true,
+      isStartBlocked: true,
+    });
+  });
+
+  it('seats the account first, and no longer offers it as a regular', () => {
+    const view = describeHomeTable({ ...facts, account: HUGO, table: [MAX] });
+    expect(view.accountSeat).toEqual(HUGO);
+    expect(view.seated).toEqual([HUGO, MAX]);
+    expect(view.offeredRegulars).toEqual([LEA]);
+  });
+
+  it('offers nobody once the table is full', () => {
+    expect(describeHomeTable({ ...facts, table: aFullTable() })).toMatchObject({
+      offeredRegulars: [],
+      canAdd: false,
+      isStartBlocked: false,
+    });
+  });
+
+  it('starts with three players, and holds the button while the game is created', () => {
+    const table = [HUGO, LEA, MAX];
+    expect(describeHomeTable({ ...facts, table }).isStartBlocked).toBe(false);
+    expect(describeHomeTable({ ...facts, table, isCreating: true }).isStartBlocked).toBe(true);
   });
 });

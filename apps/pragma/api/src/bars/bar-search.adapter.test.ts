@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { type BarSearchState, type PlacesFetcher, searchPlacesForBars } from './bar-search.adapter';
-import { runInWideEvent } from '../helpers/observability/wide-event.adapter';
+import { runInWideEvent } from '../helpers/observability/wide-event.setup';
 
 const BODY = [{ place_id: 1, name: 'Le Zinc', display_name: 'Le Zinc, Paris' }];
 

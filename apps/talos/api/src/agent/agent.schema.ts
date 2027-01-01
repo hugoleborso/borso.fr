@@ -41,11 +41,13 @@ export const neighboursQuerySchema = z.object({
   depth: z.coerce.number().int().min(1).max(MAXIMUM_GRAPH_DEPTH).default(1),
 });
 
-export const pathQuerySchema = z.object({
-  from: slugSchema,
-  to: slugSchema,
-  date: isoDateSchema.optional(),
-});
+export const pathQuerySchema = z
+  .object({
+    from: slugSchema,
+    to: slugSchema,
+    date: isoDateSchema.optional(),
+  })
+  .meta({ inAnyOrder: { 'two pages, not two dates': ['from', 'to'] } });
 
 export const sqlBodySchema = z.object({ query: z.string().min(1).max(MAXIMUM_QUERY_LENGTH) });
 

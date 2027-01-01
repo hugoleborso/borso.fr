@@ -195,18 +195,11 @@ real survivor was in `deck-folders.adapter.ts`, in the `# survived` column.
 Read the survivors from the `[Survived]` lines above the table, which name the
 file and line, not from a column count.
 
-## A test that needs its neighbour kills every mutant it covers
+## A test that needs its neighbour killed every mutant it covered
 
-Stryker runs only the tests that cover a mutant. A test that passes after the
-one before it and fails alone then fails for any mutant, and each failure
-counts as a kill. On PR #552, 9 tests in 6 page files did that. The score read
-100, and 14 mutants survived in 9 files once each test passed alone (logged by
-`main` and `alone`).
-
-The tell: a mutant plain Vitest passes is reported Killed, by a test about
-something else. Run that test alone with `vitest run <file> -t '<name>'`. If it
-fails, give it its own setup, or join it to the test it follows.
-
-`--sequence.shuffle.tests` asks for more than this. Tried on borsouvertures
-after the fix, it failed 9 tests that all pass alone, because a page suite
-shares one application's stores. It is not a gate for those files.
+Stryker's Vitest runner replays only the tests that cover a mutant, and asks for
+tests that pass alone. On PR #552, 9 tests in 6 page files did not, and each
+failure counted as a kill. `stryker-zero-test-guard.js` now plays the same tests
+once without the mutant, and refuses the run when they fail there too, with
+« these tests fail without the mutant too ». Give the test its own setup in a
+`beforeEach`.

@@ -1,7 +1,7 @@
 import { PageShell } from '@site/components/atoms/PageShell';
 import { IconButton } from '@site/components/molecules/IconButton';
 import { useEscapeKey } from '@site/lib/escape-key.hook';
-import { openAsModalDialog } from '@site/lib/modal-dialog.adapter';
+import { openAsModalDialog } from '@borso/shared/modal-dialog/modal-dialog';
 import { useTranslation } from 'react-i18next';
 
 interface RulesViewerProps {
@@ -27,7 +27,7 @@ export function RulesViewer({ onClose }: RulesViewerProps) {
       ref={openAsModalDialog}
       aria-label={t('settings.rules.title')}
       data-over-sea
-      className="pt-safe px-safe fixed inset-0 h-full max-h-none w-full max-w-none bg-transparent backdrop:bg-transparent"
+      className="pt-safe px-safe pinned inset-0 h-full max-h-none w-full max-w-none bg-transparent backdrop:bg-transparent"
       onClose={(event) => {
         if (!event.currentTarget.open) onClose();
       }}

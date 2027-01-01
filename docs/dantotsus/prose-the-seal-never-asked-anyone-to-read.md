@@ -6,7 +6,7 @@ severity: low
 related-pr: '#63'
 fix-commits: [957846c4d2]
 eradication-level: 5
-eradication-paths: [.claude/agents/technical-validator.md, scripts/check-vocabulary-paths.sh]
+eradication-paths: [.claude/agents/technical-validator.md, scripts/gates/vocabulary-paths.gate.ts]
 time-to-detect: 3 hours
 tags: [standards, documentation, tooling, ci]
 zone: .claude/skills/technical-validation
@@ -95,13 +95,13 @@ review on 2026-10-29. Two mechanisms hold today.
 - Commit `2cfa2a34d4` (PR #353) split each vocabulary into a glossary and an
   `INVARIANTS.md` beside the code. The Galaxy's rules now live in
   `apps/borso-fr/site/src/components/organisms/INVARIANTS.md`.
-  `scripts/check-vocabulary-paths.sh` fails when a `Held by:` test file or title
+  `scripts/gates/vocabulary-paths.gate.ts` fails when a `Held by:` test file or title
   is gone. The Galaxy's bullets carry no `Held by:` line, so nothing checks them.
 
 **Proof it can fail:** none for this class. A change to `Galaxy.tsx` that leaves
 its `INVARIANTS.md` false passes every gate.
 
-**Proposed:** make `scripts/check-vocabulary-paths.sh` refuse an `INVARIANTS.md`
+**Proposed:** make `scripts/gates/vocabulary-paths.gate.ts` refuse an `INVARIANTS.md`
 section that carries a rule bullet and no `Held by:` line. The script already
 parses every section and fails when a named test file or title is gone, so the
 refusal is one more condition in the same loop. Each behaviour claim would then

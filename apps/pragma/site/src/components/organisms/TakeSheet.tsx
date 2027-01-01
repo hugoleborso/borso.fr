@@ -1,7 +1,7 @@
 /** @Feature takes */
 
 import { TAKE_COMMENT_MAX_LENGTH } from '@domain/take-upload.core';
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import { type JSX, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
@@ -27,7 +27,12 @@ import { useNewRecordId } from '../molecules/new-record-id.hook';
 import { ReadableText } from '../molecules/ReadableText';
 import { Sheet } from '../molecules/Sheet';
 import { formatDuration } from '../molecules/song-duration.utils';
-import { placeMomentMarks, isMomentToggleOn, selectCommentMoment } from './take-player.core';
+import {
+  isMomentToggleOn,
+  isTakePlayable,
+  placeMomentMarks,
+  selectCommentMoment,
+} from './take-player.core';
 
 export interface TakeSheetProps {
   readonly take: ListedTake;
@@ -69,7 +74,7 @@ export function TakeSheet({ take, songTitle, onClose }: TakeSheetProps): JSX.Ele
   const { t } = useTranslation();
   const isOnline = useIsOnline();
   const [isPaused, setIsPaused] = useState(true);
-  const isPlayable = isOnline || !isPaused;
+  const isPlayable = isTakePlayable(isOnline, isPaused);
   const playbackQuery = useTakePlaybackUrl(isPlayable ? take.objectKey : null);
   const commentsQuery = useTakeComments(take.id);
   const createComment = useCreateTakeComment();
@@ -182,6 +187,7 @@ export function TakeSheet({ take, songTitle, onClose }: TakeSheetProps): JSX.Ele
                     {/* eslint-disable-next-line borso/no-raw-interactive-element -- an invisible tap area laid over the waveform at the comment's moment; the waveform draws the mark, and a Button's icon and fill would hide it */}
                     <button
                       type="button"
+                      // eslint-disable-next-line borso/row-waits-for-itself -- no send is read here, and every mark plays the same recording
                       disabled={!isPlayable}
                       className="absolute top-0 h-11 w-11 -ml-5.5 p-0 bg-transparent border-0 cursor-pointer pointer-events-auto disabled:cursor-not-allowed"
                       style={{ left: `${mark.offsetInReachPercent}%` }}
@@ -231,14 +237,9 @@ export function TakeSheet({ take, songTitle, onClose }: TakeSheetProps): JSX.Ele
                 moment: formatDuration(Math.floor(currentSeconds)),
               })}
             </label>
-            <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting] as const}>
-              {([canSubmit, isSubmitting]) => (
-                <Button
-                  icon="check"
-                  type="submit"
-                  variant="primary"
-                  disabled={!canSubmit || isSubmitting}
-                >
+            <form.Subscribe selector={(state) => state.isSubmitting}>
+              {(isSubmitting) => (
+                <Button icon="check" type="submit" variant="primary" disabled={isSubmitting}>
                   {t('takes.player.send')}
                 </Button>
               )}

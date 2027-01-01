@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#100'
 fix-commits: [948204d50a, 4154b33a23]
 eradication-level: 4
-eradication-paths: [scripts/check-numbered-sequences.sh, .github/workflows/ci.yml]
+eradication-paths: [scripts/gates/numbered-sequences.gate.ts, .github/workflows/ci.yml]
 time-to-detect: hours
 tags: [dsql, pragma, gates, pre-commit, ci, git]
 zone: apps/pragma/api/src/database/migrations
@@ -44,7 +44,7 @@ something that reads the whole merged folder can see a double claim.*
 **Machine:** the numbering convention asks the writer to allocate a shared id
 from a local view. No tool allocates it.
 
-`scripts/check-numbered-sequences.sh:9-12`, read this session: "Two branches
+`scripts/gates/numbered-sequences.gate.ts:9-12`, read this session: "Two branches
 open at once each read the tree, each see the highest number, each take the
 next one. The files have different names, so git merges them cleanly and the
 duplicate reaches main without a conflict."
@@ -71,7 +71,7 @@ statement in it is `IF NOT EXISTS`.
 
 **Reference:** PR #102 shipped `scripts/check-migration-numbering.sh`.
 Commit `4154b33a23` merged it with its sibling into
-`scripts/check-numbered-sequences.sh`
+`scripts/gates/numbered-sequences.gate.ts`
 (see [the-loop-shipped-the-same-gate-twice.md](./the-loop-shipped-the-same-gate-twice.md)).
 It runs in `.husky/pre-commit` (line 372, on a staged migration or ADR) and
 in `ci.yml` (line 86).

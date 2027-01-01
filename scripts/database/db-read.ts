@@ -13,7 +13,18 @@ import {
   readMisplacedApplication,
   readQueryArguments,
 } from './read-target.utils';
-import { formatRows, readInvocationOutcome } from './reader-invocation.utils';
+import {
+  formatRows,
+  type InvocationOutcome,
+  readInvocationOutcome,
+} from './reader-invocation.utils';
+import {
+  describeSchemaShape,
+  describeUnreadTables,
+  readMarkedStatement,
+  readSchemaShape,
+  SHAPE_QUERY,
+} from './schema-shape.core';
 
 const REGION = process.env.AWS_REGION ?? 'eu-west-3';
 const USAGE_EXIT_CODE = 2;
@@ -48,15 +59,16 @@ function runAws(argumentsForAws: readonly string[], output = 'text'): string {
 const misplacedApplication = readMisplacedApplication(process.argv.slice(2));
 if (misplacedApplication !== undefined) {
   fail(
-    `"${misplacedApplication}" is an application, not a statement: choose it with APP=${misplacedApplication} scripts/db-read.sh "<statement>"`,
+    `"${misplacedApplication}" is an application, not a statement: APP=${misplacedApplication} scripts/db-read.sh prints its tables and their mark`,
     USAGE_EXIT_CODE,
   );
 }
 
-const query = readQueryArguments(process.argv.slice(2));
-if (query === '') {
+const { mark, statement } = readMarkedStatement(readQueryArguments(process.argv.slice(2)));
+if (statement === '' && process.env.APP === undefined) {
   fail(
-    'usage: scripts/db-read.sh "<one SELECT or WITH … SELECT statement>"\n' +
+    'usage: APP=<app> scripts/db-read.sh prints the tables of an application and their mark.\n' +
+      '  APP=<app> scripts/db-read.sh <mark> "<one SELECT or WITH … SELECT statement>" runs the statement.\n' +
       `  APP and STAGE pick the schema, ${DEFAULT_APP} and ${DEFAULT_STAGE} by default. Readable: ${READABLE_TARGETS_LABEL}.\n` +
       "  The statement is assessed and run inside the application's reader Lambda (ADR-2026-10-28T2126), never here.",
     USAGE_EXIT_CODE,
@@ -82,42 +94,55 @@ process.stderr.write(
   `[db:read] ${target.app} schema ${target.schemaName} through ${functionName}, read only\n`,
 );
 
-const responseDirectory = mkdtempSync(join(tmpdir(), TEMPORARY_DIRECTORY_PREFIX));
-const responsePath = join(responseDirectory, RESPONSE_FILE_NAME);
-const payloadPath = join(responseDirectory, PAYLOAD_FILE_NAME);
-try {
-  writeFileSync(payloadPath, JSON.stringify({ query }));
-  const invocation = runAws(
-    [
-      'lambda',
-      'invoke',
-      '--function-name',
-      functionName,
-      '--payload',
-      `fileb://${payloadPath}`,
-      responsePath,
-    ],
-    'json',
-  );
-  const invocationReport: unknown = JSON.parse(invocation);
-  const functionError =
-    typeof invocationReport === 'object' &&
-    invocationReport !== null &&
-    'FunctionError' in invocationReport &&
-    typeof invocationReport.FunctionError === 'string'
-      ? invocationReport.FunctionError
-      : undefined;
+type ReadRows = Extract<InvocationOutcome, { kind: 'rows' }>;
 
-  const outcome = readInvocationOutcome(readFileSync(responsePath, 'utf8'), functionError);
-  if (outcome.kind === 'refused') fail(`refused: ${outcome.reason}`, REFUSAL_EXIT_CODE);
-  if (outcome.kind === 'failed') fail(outcome.reason, FAILURE_EXIT_CODE);
+function runStatement(query: string): ReadRows {
+  const responseDirectory = mkdtempSync(join(tmpdir(), TEMPORARY_DIRECTORY_PREFIX));
+  const responsePath = join(responseDirectory, RESPONSE_FILE_NAME);
+  const payloadPath = join(responseDirectory, PAYLOAD_FILE_NAME);
+  try {
+    writeFileSync(payloadPath, JSON.stringify({ query }));
+    const invocation = runAws(
+      [
+        'lambda',
+        'invoke',
+        '--function-name',
+        functionName,
+        '--payload',
+        `fileb://${payloadPath}`,
+        responsePath,
+      ],
+      'json',
+    );
+    const invocationReport: unknown = JSON.parse(invocation);
+    const functionError =
+      typeof invocationReport === 'object' &&
+      invocationReport !== null &&
+      'FunctionError' in invocationReport &&
+      typeof invocationReport.FunctionError === 'string'
+        ? invocationReport.FunctionError
+        : undefined;
 
-  process.stdout.write(formatRows(outcome.rows).join('\n'));
-  process.stdout.write('\n');
-  process.stderr.write(
-    `[db:read] ${String(outcome.rows.length)} row(s) as ${outcome.role}` +
-      `${outcome.capped ? ', capped — narrow the query to see the rest' : ''}\n`,
-  );
-} finally {
-  rmSync(responseDirectory, { recursive: true, force: true });
+    const outcome = readInvocationOutcome(readFileSync(responsePath, 'utf8'), functionError);
+    if (outcome.kind === 'refused') fail(`refused: ${outcome.reason}`, REFUSAL_EXIT_CODE);
+    if (outcome.kind === 'failed') fail(outcome.reason, FAILURE_EXIT_CODE);
+    return outcome;
+  } finally {
+    rmSync(responseDirectory, { recursive: true, force: true });
+  }
 }
+
+const shape = readSchemaShape(runStatement(SHAPE_QUERY).rows);
+const refusal = describeUnreadTables(mark, shape);
+if (statement === '' || refusal !== undefined) {
+  process.stdout.write(`${describeSchemaShape(shape, target.app)}\n`);
+}
+if (statement === '') process.exit(0);
+if (refusal !== undefined) fail(refusal, REFUSAL_EXIT_CODE);
+
+const read = runStatement(statement);
+process.stdout.write(`${formatRows(read.rows).join('\n')}\n`);
+process.stderr.write(
+  `[db:read] ${String(read.rows.length)} row(s) as ${read.role}` +
+    `${read.capped ? ', capped — narrow the query to see the rest' : ''}\n`,
+);

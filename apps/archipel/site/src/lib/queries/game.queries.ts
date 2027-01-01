@@ -3,7 +3,8 @@
 import type { Action, Refusal } from '@domain/action.types';
 import type { PlayerColour } from '@domain/game-settings.types';
 import type { Reaction } from '@domain/views/live-message.types';
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import {
   api,
   type CreateGameBody,
@@ -115,6 +116,7 @@ async function changeLobby(
 export function useCreateGame() {
   const queryClient = useQueryClient();
   return useMutation({
+    content: ['nickname'],
     mutationFn: async (game: CreateGameBody) => {
       const response = await api.api.games.$post({ json: game });
       await refuseUnlessAccepted(response);
@@ -131,6 +133,7 @@ export interface JoinRequest {
 export function useJoinGame(code: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    content: ['nickname'],
     mutationFn: async ({ nickname, colour }: JoinRequest) => {
       const response = await gameRoute.seats.$post({ param: { code }, json: { nickname } });
       await refuseUnlessAccepted(response);
@@ -184,6 +187,7 @@ export interface PlayOutcome {
 export function usePlayAction(code: string, token: string | null, onError: () => void) {
   const queryClient = useQueryClient();
   return useMutation({
+    content: ['revisionSeen'],
     mutationFn: async (variables: {
       action: Action;
       revisionSeen: number;

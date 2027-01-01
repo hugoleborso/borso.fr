@@ -1,3 +1,4 @@
+import type { SyncStatus } from '@/review/sync.core';
 import type { Skill } from '@/training/training-card.types';
 
 export type AppTab = 'coach' | 'train' | 'games' | 'progress';
@@ -107,10 +108,26 @@ const KINDS_WITH_ROOM_FOR_A_BAND: ReadonlySet<AppScreenKind> = new Set([
   'credits',
 ]);
 
-export function hasRoomForABand(screen: AppScreen): boolean {
+function hasRoomForABand(screen: AppScreen): boolean {
   return KINDS_WITH_ROOM_FOR_A_BAND.has(screen.kind);
 }
 
-export function hasRoomForTheNavigation(screen: AppScreen): boolean {
-  return screen.kind !== 'training-session';
+export interface TrainerShellView {
+  room: `${boolean}`;
+  isSyncPausedShown: boolean;
+}
+
+export function describeTrainerShell(screen: AppScreen, syncStatus: SyncStatus): TrainerShellView {
+  return {
+    room: `${screen.kind !== 'training-session'}`,
+    isSyncPausedShown: syncStatus === 'paused' && hasRoomForABand(screen),
+  };
+}
+
+export function isSessionExpiryShown(
+  screen: AppScreen,
+  syncStatus: SyncStatus,
+  session: { readonly signedIn: boolean } | undefined,
+): boolean {
+  return syncStatus === 'expired' && session?.signedIn === false && hasRoomForABand(screen);
 }

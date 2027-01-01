@@ -81,8 +81,8 @@ function decideLeaver(ply: number, readerSide: Side, moves: readonly BookMove[])
 
 function listMovesToShow(moves: readonly BookMove[], readerSide: Side): string[] {
   const isInHisDeck = (move: BookMove) => move.deckSides.includes(readerSide);
-  return moves
-    .toSorted(
+  return [...moves]
+    .sort(
       (left, right) =>
         Number(isInHisDeck(right)) - Number(isInHisDeck(left)) || right.lineCount - left.lineCount,
     )

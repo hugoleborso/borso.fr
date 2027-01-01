@@ -1,6 +1,6 @@
 import type { PageTitles } from '@domain/markdown-page.core';
-import { type FocusItem, isFocusOverloaded, RECOMMENDED_FOCUS_ITEMS } from '@domain/focus.core';
-import { useForm } from '@tanstack/react-form';
+import { type FocusItem, focusTitleSchema, RECOMMENDED_FOCUS_ITEMS } from '@domain/focus.core';
+import { useForm } from '@borso/shared/form/form';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -23,14 +23,14 @@ import {
   addOwnCandidate,
   buildChoiceList,
   buildFocusItems,
-  canValidateSelection,
+  describeFocusForm,
   editHorizon,
   type FocusCandidateShape,
   type FocusChoices,
   NO_FOCUS_CHOICES,
   readHorizon,
-  readOwnTitle,
   selectKeptCandidates,
+  selectOwnTitleRefusal,
   selectRank,
   selectReadsPhase,
   selectWeekStart,
@@ -113,15 +113,19 @@ function FocusChoiceForm({
   const ownItemForm = useForm({
     defaultValues: { title: '' },
     onSubmit: ({ value, formApi }) => {
-      const ownTitle = readOwnTitle(list, value.title);
-      if (ownTitle === null) return;
-      const added = addOwnCandidate(ownItems, choices, kept, ownTitle);
+      const added = addOwnCandidate(ownItems, choices, kept, value.title.trim());
       setOwnItems(added.ownItems);
       setChoices(added.choices);
       formApi.reset();
     },
   });
-  const isOverloaded = isFocusOverloaded(kept.length);
+  const { isOverloaded, isEmptyNoteShown, canValidate } = describeFocusForm({
+    list,
+    kept,
+    isReadMissing: onRetry !== null,
+    isCurrentFocusUnknown,
+    isSending: replaceFocus.isPending,
+  });
   const weekStart = selectWeekStart(generatedAt);
   const progress = t('focus.choice.progress', {
     count: kept.length,
@@ -146,7 +150,7 @@ function FocusChoiceForm({
           <QueryState layout="row" isPending={isRetrying} onRetry={onRetry} />
         </div>
       )}
-      {list.length === 0 && onRetry === null ? (
+      {isEmptyNoteShown ? (
         <p className="m-0 py-2 text-body-sm text-ink-muted">{t('focus.choice.empty')}</p>
       ) : null}
       <ScrollingList className="flex flex-col flex-1 gap-[calc(var(--room)*2/3)] *:shrink-0">
@@ -172,7 +176,16 @@ function FocusChoiceForm({
         }}
         className="flex items-center gap-2 mt-(--room) shrink-0"
       >
-        <ownItemForm.Field name="title">
+        <ownItemForm.Field
+          name="title"
+          validators={{
+            onChange: focusTitleSchema,
+            onSubmit: ({ value }) => {
+              const refusal = selectOwnTitleRefusal(list, value);
+              return refusal === null ? undefined : t(refusal);
+            },
+          }}
+        >
           {(field) => (
             <Input
               value={field.state.value}
@@ -183,19 +196,15 @@ function FocusChoiceForm({
             />
           )}
         </ownItemForm.Field>
-        <ownItemForm.Subscribe selector={(state) => state.values.title}>
-          {(title) => (
-            <Button type="submit" variant="secondary" disabled={readOwnTitle(list, title) === null}>
-              {t('focus.choice.own-add')}
-            </Button>
-          )}
-        </ownItemForm.Subscribe>
+        <Button type="submit" variant="secondary">
+          {t('focus.choice.own-add')}
+        </Button>
       </form>
       <Button
         variant="primary"
         size="lg"
         className="w-full mt-(--room) mb-[calc(var(--room)*4/3)] shrink-0 short:mb-0"
-        disabled={isCurrentFocusUnknown || !canValidateSelection(kept) || replaceFocus.isPending}
+        disabled={!canValidate}
         onClick={() => {
           replaceFocus.mutate(
             { items: buildFocusItems(kept, editedHorizons) },

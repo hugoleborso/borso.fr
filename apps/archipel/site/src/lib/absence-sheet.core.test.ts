@@ -1,6 +1,12 @@
 import { BUILT_PIECES, type AbsenceSummary } from '@domain/views/live-message.types';
 import { describe, expect, it } from 'vitest';
-import { BUILT_CONCEPTS, projectAbsence } from './absence-sheet.core';
+import {
+  BUILT_CONCEPTS,
+  projectAbsence,
+  answerAbsence,
+  keepAbsence,
+  NO_ABSENCE_KEPT,
+} from './absence-sheet.core';
 
 const SUMMARY: AbsenceSummary = {
   reason: 'turn-timer',
@@ -22,6 +28,7 @@ describe('projectAbsence', () => {
       received: { wood: 3, ore: 1 },
       stolen: { wool: 1 },
       built: [{ piece: 'road', count: 2 }],
+      isBuiltCrowded: false,
       points: { before: 3, after: 4 },
       isCounted: true,
     });
@@ -43,6 +50,7 @@ describe('projectAbsence', () => {
       received: { wood: 1, brick: 1 },
       stolen: null,
       built: null,
+      isBuiltCrowded: false,
       points: null,
       isCounted: false,
     });
@@ -62,6 +70,7 @@ describe('projectAbsence', () => {
       received: null,
       stolen: null,
       built: null,
+      isBuiltCrowded: false,
       points: null,
       isCounted: false,
     });
@@ -79,5 +88,43 @@ describe('BUILT_CONCEPTS', () => {
       'action.build-defender',
       'action.improve-city',
     ]);
+  });
+});
+
+function builtOf(kinds: number) {
+  const built = BUILT_PIECES.slice(0, kinds).map((piece) => ({ piece, count: 1 }));
+  return projectAbsence({ ...SUMMARY, built });
+}
+
+describe('the pieces built while away', () => {
+  it('are crowded from the fifth kind', () => {
+    expect(builtOf(4).isBuiltCrowded).toBe(false);
+    expect(builtOf(5).isBuiltCrowded).toBe(true);
+  });
+});
+
+describe('the summary kept for a seat', () => {
+  const KEPT = { summary: SUMMARY, isAnswered: false };
+  const ANSWERED = { summary: SUMMARY, isAnswered: true };
+
+  it('keeps each new summary while the seat is away, and asks again', () => {
+    const later = { ...SUMMARY, turns: 6 };
+    expect(keepAbsence(NO_ABSENCE_KEPT, SUMMARY, true)).toStrictEqual(KEPT);
+    expect(keepAbsence(ANSWERED, later, true)).toStrictEqual({ summary: later, isAnswered: false });
+  });
+
+  it('changes nothing on a summary already kept, nor on none', () => {
+    expect(keepAbsence(ANSWERED, SUMMARY, true)).toBe(ANSWERED);
+    expect(keepAbsence(KEPT, null, true)).toBe(KEPT);
+  });
+
+  it('keeps the summary once the seat is back, until it was answered', () => {
+    expect(keepAbsence(KEPT, { ...SUMMARY, turns: 6 }, false)).toBe(KEPT);
+    expect(keepAbsence(ANSWERED, null, false)).toBe(NO_ABSENCE_KEPT);
+  });
+
+  it('remembers an answer given while away, and forgets the summary answered once back', () => {
+    expect(answerAbsence(KEPT, true)).toStrictEqual(ANSWERED);
+    expect(answerAbsence(KEPT, false)).toStrictEqual({ summary: null, isAnswered: false });
   });
 });

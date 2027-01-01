@@ -33,7 +33,10 @@ export default defineConfig({
             'site/src/**/*.test.{ts,tsx}',
           ],
           globalSetup: ['../../scripts/vitest-cdk-outdir-teardown.js'],
-          setupFiles: ['@borso/shared/build/jsdom-missing-apis'],
+          setupFiles: [
+            '@borso/shared/build/jsdom-missing-apis',
+            '@borso/shared/build/waits-counted-in-turns',
+          ],
           sequence: { groupOrder: 0 },
           testTimeout: 60_000,
         },

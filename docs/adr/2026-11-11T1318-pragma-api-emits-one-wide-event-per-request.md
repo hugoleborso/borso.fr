@@ -64,7 +64,7 @@ The scheduled streak reminder and the WebSocket handler run inside the same scop
 - `-` The final result of work that outlives its budget is lost. A realtime broadcast that fails after its 1.5 s budget reads `late`, never `failed`, and push sends still running at their deadline report nothing more.
 - `~` `recordProductEvent` keeps writing its own line, because the specs that define those events read them by name. Inside a request, it also appends the name to `product.events`.
 - `~` `free_slots_computed` stops being its own `console.info` line. It becomes `free_slots.*` fields on the `GET /api/free-slots` event. The practice-free-slots spec's p90 watch now reads `free_slots.duration_ms`.
-- `~` last-loop-lepin, banana-rush and talos follow the same shape, each with its own copy, because apps do not import each other. Since 2026-12-23 the fields of a failure come from `packages/shared/observability/`, which keeps a query's parameters out of them. They write to stdout only, because none of them records a Sentry request span (last-loop-lepin sets `tracesSampleRate: 0`, banana-rush and talos set none). They carry no identity field, because the lepin admin session id is a bearer credential, talos has one owner and banana-rush players are anonymous. The `no-console` ban covers every `apps/*/api/src` tree.
+- `~` last-loop-lepin, banana-rush and talos follow the same shape. Every API runs the one module of `packages/shared/observability/` (ADR-2026-12-29T1811), which keeps a query's parameters out of the fields of a failure. They write to stdout only, because none of them records a Sentry request span (last-loop-lepin sets `tracesSampleRate: 0`, banana-rush and talos set none). They carry no identity field, because the lepin admin session id is a bearer credential, talos has one owner and banana-rush players are anonymous. The `no-console` ban covers every `apps/*/api/src` tree.
 
 ## Alternatives considered
 
@@ -117,5 +117,13 @@ The scheduled streak reminder and the WebSocket handler run inside the same scop
 - Spec: none. The operator asked for it directly, citing loggingsucks.com.
 - Plan: none.
 - Commit: {{SHA, stamped on merge}}
-- Files: `apps/pragma/api/src/helpers/observability/wide-event.{core,adapter,middleware}.ts`, `apps/pragma/api/src/app.ts`, `apps/pragma/api/src/main.ts`, `apps/pragma/api/src/main.websocket.ts`, `.oxlintrc.json`
+- Files: `packages/shared/observability/wide-event.{core,adapter,middleware}.ts`, `apps/pragma/api/src/app.ts`, `apps/pragma/api/src/main.ts`, `apps/pragma/api/src/main.websocket.ts`, `.oxlintrc.json`
 - Related ADRs: ADR-2026-10-10T0457 (Sentry, which this extends with a member identifier), ADR-2026-11-05T0445 (read batches, whose reads this logs again one by one), ADR-2026-08-15T0234 (outbound calls in `*.adapter.ts`).
+
+## Revisions
+
+### Revision 2026-12-29 — one module instead of one copy per application
+
+What changed: this record had each application hold its own copy of the wide event. ADR-2026-12-29T1811 moves it to `packages/shared/observability/`.
+Why: `packages/shared/` did not exist when this was decided, and a correction made in one copy left the others wrong.
+Implication for the original decision: still valid

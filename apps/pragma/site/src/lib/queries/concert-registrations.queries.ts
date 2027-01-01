@@ -1,7 +1,8 @@
 /** @Feature concert-registrations */
 
 import { PRAGMA_REQUEST_HEADERS } from '@domain/request-headers.core';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import type { InferResponseType } from 'hono/client';
 import { z } from 'zod';
 import { ApiError, api } from '../api.client';
@@ -69,6 +70,7 @@ export interface RegisterVariables {
 // @FollowsBlueprint query-pessimistic-mutation
 export function useRegisterForConcert() {
   return useMutation({
+    content: ['firstName', 'email'],
     mutationFn: async (variables: RegisterVariables): Promise<StoredRegistration> => {
       const response = await concertRegistrationsApi.concerts[':sessionId'].registrations.$post({
         param: { sessionId: variables.sessionId },
@@ -118,8 +120,7 @@ export function useRememberedRegistrationCheck(
   });
 }
 
-interface AmendVariables {
-  readonly registration: StoredRegistration;
+interface AmendVariables extends StoredRegistration {
   readonly comingForMemberId: string | null;
   readonly wishedTrackId: string | null;
 }
@@ -127,10 +128,11 @@ interface AmendVariables {
 // @FollowsBlueprint query-pessimistic-mutation
 export function useAmendRegistration() {
   return useMutation({
+    content: ['editToken'],
     mutationFn: async (variables: AmendVariables) => {
       const response = await concertRegistrationsApi.registrations[':registrationId'].$patch(
         {
-          param: { registrationId: variables.registration.registrationId },
+          param: { registrationId: variables.registrationId },
           json: {
             comingForMemberId: variables.comingForMemberId,
             ...(variables.wishedTrackId === null ? {} : { wishedTrackId: variables.wishedTrackId }),
@@ -138,7 +140,7 @@ export function useAmendRegistration() {
         },
         {
           headers: {
-            [PRAGMA_REQUEST_HEADERS.registrationToken]: variables.registration.editToken,
+            [PRAGMA_REQUEST_HEADERS.registrationToken]: variables.editToken,
           },
         },
       );

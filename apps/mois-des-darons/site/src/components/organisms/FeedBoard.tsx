@@ -85,7 +85,7 @@ export function FeedBoard({
           <li key={day} aria-labelledby={day} className="lg:contents">
             <h2
               id={day}
-              className="sticky top-0 z-10 bg-ink px-5 py-2.5 text-[0.9375rem] font-bold text-paper lg:sr-only"
+              className="sticky-to-page z-10 bg-ink px-5 py-2.5 text-[0.9375rem] font-bold text-paper lg:sr-only"
             >
               {formatWeekday(day)}
             </h2>

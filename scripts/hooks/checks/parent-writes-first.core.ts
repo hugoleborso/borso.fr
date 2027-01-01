@@ -1,4 +1,5 @@
 // @FollowsBlueprint utils-pure-module
+import { onActions } from '../agent-actions.core.ts';
 import { type Check, PASS, refuse } from '../check.core.ts';
 import { readRows, type Row } from '../transcript.core.ts';
 
@@ -27,7 +28,7 @@ function listParents(own: string, rows: readonly Row[]): readonly (string | unde
 
 export const parentWritesFirst: Check = {
   name: RULE,
-  tools: /^mcp__claude-code-remote__send_message$/u,
+  ...onActions('write to a cloud session'),
   run(input, world) {
     const own = world.readEnvironment('CLAUDE_CODE_REMOTE_SESSION_ID')?.replace(SESSION_ID, '');
     const transcript = world.readText(String(input.transcript_path));

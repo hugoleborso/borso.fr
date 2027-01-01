@@ -1,6 +1,6 @@
 import type { OAuthOptions, Scope } from '@better-auth/oauth-provider';
-import { hashTokenHex } from '../helpers/crypto/token-hash.utils';
-import { OFFLINE_ACCESS_SCOPE } from './oauth-path-alias.utils';
+import { hashTokenHex } from '@borso/shared/crypto/token-hash';
+import { OFFLINE_ACCESS_SCOPE } from '@borso/shared/oauth/oauth-path-alias';
 
 const AUTHORIZATION_CODE_LIFETIME_SECONDS = 60;
 const MILLISECONDS_PER_SECOND = 1000;

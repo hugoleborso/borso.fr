@@ -1,8 +1,10 @@
 /** @Feature transitions */
 
+import { useIsSending } from '@borso/shared/query-cache/row-mutation';
 import { TRANSITION_COMMENT_MAX_LENGTH } from '@domain/input-limits.core';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
+import { isSubmitDisabled } from '../../lib/form-submit.utils';
 import { followSaving } from '../../lib/saving-follow-up.setup';
 import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import { Button } from '../atoms/Button';
@@ -39,11 +41,14 @@ export function TransitionCommentModal({
   const { t } = useTranslation();
   const notes = useTransitionCommentsList();
   const save = useSaveTransitionComment();
+  const isSaving = useIsSending(save.sends, { a: songAId, b: songBId });
   const drafts = useTransitionDraft(songAId, songBId);
 
   const stored = findStoredComment(notes.data?.comments ?? NO_NOTES, songAId, songBId);
   const saved = notes.data === undefined ? null : (stored ?? '');
   const draft = drafts.kept?.text ?? saved;
+
+  const isLoading = draft === null;
 
   const saveComment = (): void => {
     if (draft === null) return;
@@ -70,7 +75,7 @@ export function TransitionCommentModal({
           icon="check"
           variant="primary"
           onClick={saveComment}
-          disabled={draft === null || save.isPending}
+          disabled={isSubmitDisabled(!isLoading, isSaving)}
         >
           {t('common.save')}
         </Button>

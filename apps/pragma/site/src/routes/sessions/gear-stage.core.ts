@@ -93,7 +93,7 @@ export function listStageRows<Item extends StageGearItem>(
   return listBandGear(items)
     .filter((item) => holderKey === null || gearHoldingChoiceKey(item) === holderKey)
     .filter((item) => !(isInstalledHidden && item.isInstalled))
-    .toSorted((left, right) => left.position - right.position || left.id.localeCompare(right.id));
+    .sort((left, right) => left.position - right.position || left.id.localeCompare(right.id));
 }
 
 export function findSelectedItem<Item extends StageGearItem>(

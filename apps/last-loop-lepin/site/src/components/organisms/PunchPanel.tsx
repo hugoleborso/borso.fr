@@ -1,4 +1,3 @@
-import clsx from 'clsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatLoopIndex } from '../../lib/formatters.utils';
@@ -19,65 +18,47 @@ import { HeadlineTicket } from '../atoms/HeadlineTicket';
 import { Select } from '../atoms/Select';
 import { Show } from '../atoms/Show';
 import { UndoBar } from '../atoms/UndoBar';
-import { type AdminErrorMessage, selectPunchError } from './admin-errors.core';
+import type { Refusal, SendSubject } from './admin-errors.core';
 import { BibKeypad } from './BibKeypad';
 import {
   buildUndoRequests,
-  collectStationPassers,
+  describePunchPanel,
+  selectMarkFact,
   describeRunnerForPunch,
-  countPunchedTiles,
   EMPTY_PUNCH_OVERLAY,
-  filterPunchTiles,
   FINISH_PLACE,
   type LastMark,
-  listPunchTiles,
-  listStationTiles,
   projectPunchLoopClock,
   type PunchMode,
   type PunchOverlay,
   type PunchTileFilter,
-  type PunchTileTone,
   readPunchId,
-  selectPunchTileTone,
-  selectRunnerBibText,
   withoutPendingPunch,
   withPendingPunch,
   withPunchBack,
 } from './punch-panel.core';
 import { PunchModeSwitch } from './PunchModeSwitch';
+import { PunchTile } from './PunchTile';
 import { RaceOverBanner } from './RaceOverBanner';
+import { type ReportFailure, sendAbout, type SendOf } from './send-about.utils';
 import { hasEditionEnded } from './spectator.core';
 
 const EMPTY_STATIONS: readonly StationDto[] = [];
-const EMPTY_PASSAGES: readonly {
-  readonly runnerSlug: string;
-  readonly stationId: string;
-  readonly loopIndex: number;
-}[] = [];
-
-const TILE_CLASS =
-  'flex min-h-16 w-full min-w-0 flex-col items-center justify-center gap-0.5 border-2 border-ink px-[3px] py-1 transition-transform duration-150 active:scale-[0.97] disabled:cursor-progress disabled:opacity-60';
-
-const TILE_CLASS_BY_TONE: Readonly<Record<PunchTileTone, string>> = {
-  pending: 'bg-bg-elev text-ink',
-  punched: 'bg-forest text-paper',
-  late: 'bg-bg-elev text-ink border-warn',
-};
-
+const NO_SLUG: ReadonlySet<string> = new Set();
 interface PunchPanelProps {
   readonly edition: RaceEditionDto;
   readonly ranked: readonly RankedRunnerDto[];
   readonly now: Date;
   readonly isFinishPrompted: boolean;
   readonly isFailureShown: boolean;
-  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
+  readonly onFailureChange: ReportFailure;
 }
 
 /**
  * @Blueprint organism-mutation-panel
  * @BlueprintName Organism Mutation Panel
- * @BlueprintUsage Use for a panel whose controls each fire a mutation and have to look applied before the server answers.
- * @BlueprintDescription Each tile's click handler writes an immutable overlay through `withPendingPunch` and then awaits `mutateAsync`, whose refusal puts the overlay back with `withoutPendingPunch` and reaches the page even once the panel is gone, so the optimistic state is a value rather than an effect watching the request. The overlay carries the loop it belongs to, so the next loop simply stops matching it and nothing has to clear it. The tiles themselves come from `listPunchTiles`, a pure projection over the standings, the clock and the overlay.
+ * @BlueprintUsage Use for a panel whose controls each fire a mutation and have to look applied before the server answers. Read everything, then let one pure function return the finished view, and only draw it here.
+ * @BlueprintDescription Each tile's click handler writes an immutable overlay through `withPendingPunch` and then sends the write through `sendAbout`, whose refusal names the runner, puts the overlay back with `withoutPendingPunch` and reaches the page even once the panel is gone, so the optimistic state is a value rather than an effect watching the request. Each tile is a component that waits for its own write alone, asked with `useIsSending` and the race and runner it draws, because several writes leave together. The tile stays at its place until another filter or place is chosen, so no other runner slides under a second tap. The overlay carries the loop it belongs to, so the next loop simply stops matching it and nothing has to clear it. Every fact the panel reads goes to `describePunchPanel`, one pure function that answers the finished view: which tiles show, in which tone, which stay in place and what the counts say. The markup reads that view and decides nothing.
  */
 export function PunchPanel({
   edition,
@@ -91,6 +72,7 @@ export function PunchPanel({
   const [overlay, setOverlay] = useState<PunchOverlay>(EMPTY_PUNCH_OVERLAY);
   const [mode, setMode] = useState<PunchMode>('grid');
   const [tileFilter, setTileFilter] = useState<PunchTileFilter>('to-punch');
+  const [slugsKeptInPlace, setSlugsKeptInPlace] = useState<ReadonlySet<string>>(NO_SLUG);
   const [punchPlace, setPunchPlace] = useState<string>(FINISH_PLACE);
   const [lastMark, setLastMark] = useState<LastMark | null>(null);
   const registerPunch = useRegisterPunch();
@@ -107,108 +89,113 @@ export function PunchPanel({
   const clock = projectPunchLoopClock(edition.startsAt, edition.intervalMinutes, now.getTime());
   const loopIndex = clock.currentLoopIndex;
   const station = stations.find((candidate) => candidate.id === punchPlace) ?? null;
-  const tiles =
-    station === null
-      ? listPunchTiles(ranked, clock, overlay)
-      : listStationTiles(
-          ranked,
-          clock,
-          overlay,
-          collectStationPassers(passages.data?.passages ?? EMPTY_PASSAGES, station.id, loopIndex),
-        );
-  const isPending = registerPunch.isPending || recordPassage.isPending;
-  const punchedCount = countPunchedTiles(tiles);
-  const hasReadPassers = station === null || passages.data !== undefined;
+  const place = { editionSlug: edition.slug, stationId: station?.id ?? null };
+  const { tiles, shownTiles, counts, isTicketTight, isNobodyNoteShown } = describePunchPanel({
+    ranked,
+    clock,
+    overlay,
+    stationId: place.stationId,
+    passages: passages.data?.passages,
+    filter: tileFilter,
+    slugsKeptInPlace,
+    isFinishPrompted,
+    isFailureShown,
+  });
   const unread = t('common.empty-value');
   const tileFilterChips: readonly FilterChip<PunchTileFilter>[] = [
     {
       value: 'to-punch',
       label: t('admin.punch.filter-to-punch', {
-        total: hasReadPassers ? tiles.length - punchedCount : unread,
+        total: counts?.toPunch ?? unread,
       }),
       tone: 'alert',
     },
     {
       value: 'punched',
-      label: t('admin.punch.filter-punched', { total: hasReadPassers ? punchedCount : unread }),
+      label: t('admin.punch.filter-punched', { total: counts?.punched ?? unread }),
       tone: 'done',
     },
   ];
 
-  function undoPending(runner: RunnerDto, error: unknown): void {
-    setOverlay((current) => withoutPendingPunch(current, loopIndex, runner.slug));
-    onFailureChange(selectPunchError(error, runner.displayName));
+  function sendMark<Variables>(
+    runner: RunnerDto,
+    fact: SendSubject['fact'],
+    send: SendOf<Variables>,
+    variables: Variables,
+    onSent: (answer: unknown) => void,
+  ): void {
+    setOverlay((current) => withPendingPunch(current, loopIndex, runner.slug));
+    sendAbout(onFailureChange, {
+      send,
+      variables,
+      about: { fact, name: runner.displayName },
+      onSent,
+      onRefused: () => {
+        setOverlay((current) => withoutPendingPunch(current, loopIndex, runner.slug));
+      },
+    });
   }
 
   function markRunner(runner: RunnerDto): void {
-    onFailureChange(null);
-    setOverlay((current) => withPendingPunch(current, loopIndex, runner.slug));
+    const target = { editionSlug: edition.slug, runnerSlug: runner.slug };
+    const mark = {
+      runnerSlug: runner.slug,
+      name: runner.displayName,
+      label: describeRunnerForPunch(runner),
+      loopIndex,
+    };
     if (station !== null) {
-      void recordPassage
-        .mutateAsync({
-          editionSlug: edition.slug,
-          runnerSlug: runner.slug,
-          loopIndex,
-          stationId: station.id,
-        })
-        .then(
-          () => {
-            setLastMark({
-              kind: 'passage',
-              stationId: station.id,
-              runnerSlug: runner.slug,
-              label: describeRunnerForPunch(runner),
-              loopIndex,
-            });
-          },
-          (error: unknown) => {
-            undoPending(runner, error);
-          },
-        );
+      sendMark(
+        runner,
+        selectMarkFact({ ...target, loopIndex, stationId: station.id }),
+        recordPassage,
+        { ...target, loopIndex, stationId: station.id },
+        () => {
+          setLastMark({ kind: 'passage', stationId: station.id, ...mark });
+        },
+      );
       return;
     }
-    void registerPunch.mutateAsync({ editionSlug: edition.slug, runnerSlug: runner.slug }).then(
-      (body: unknown) => {
-        recordAnalyticsEvent('loop_punched', {
-          editionSlug: edition.slug,
-          runnerSlug: runner.slug,
-        });
-        const punchId = readPunchId(body);
-        if (punchId === null) return;
-        setLastMark({
-          kind: 'punch',
-          punchId,
-          runnerSlug: runner.slug,
-          label: describeRunnerForPunch(runner),
-          loopIndex,
-        });
-      },
-      (error: unknown) => {
-        undoPending(runner, error);
-      },
-    );
+    sendMark(runner, selectMarkFact(target), registerPunch, target, (body) => {
+      recordAnalyticsEvent('loop_punched', target);
+      const punchId = readPunchId(body);
+      if (punchId === null) return;
+      setLastMark({ kind: 'punch', punchId, ...mark });
+    });
+  }
+
+  function markShownRunner(runner: RunnerDto): void {
+    setSlugsKeptInPlace((current) => new Set([...current, runner.slug]));
+    markRunner(runner);
   }
 
   function undoLastMark(mark: LastMark): void {
-    onFailureChange(null);
     setLastMark(null);
     setOverlay((current) => withoutPendingPunch(current, mark.loopIndex, mark.runnerSlug));
-    const onError = (error: unknown) => {
-      const refusal = selectPunchError(error, mark.label);
-      onFailureChange(refusal);
-      if (refusal.key === 'admin.punch.punch-gone') return;
-      setLastMark((current) => current ?? mark);
-      setOverlay((current) => withPunchBack(current, mark.loopIndex, mark.runnerSlug));
+    const undo = {
+      about: { fact: selectMarkFact(mark), name: mark.name },
+      onRefused: (refusal: Refusal) => {
+        if (refusal.reason === 'admin.punch.punch-gone') return;
+        setLastMark((current) => current ?? mark);
+        setOverlay((current) => withPunchBack(current, mark.loopIndex, mark.runnerSlug));
+      },
     };
     const requests = buildUndoRequests(mark, edition.slug);
-    for (const variables of listPresent(requests.voidPunch))
-      voidPunch.mutateAsync(variables).catch(onError);
+    for (const variables of listPresent(requests.voidPunch)) {
+      sendAbout(onFailureChange, { ...undo, send: voidPunch, variables });
+    }
     for (const variables of listPresent(requests.deletePassage)) {
-      deletePassage.mutateAsync(variables).catch(onError);
+      sendAbout(onFailureChange, { ...undo, send: deletePassage, variables });
     }
   }
 
+  function selectTileFilter(next: PunchTileFilter): void {
+    setTileFilter(next);
+    setSlugsKeptInPlace(NO_SLUG);
+  }
+
   function selectPunchPlace(next: string): void {
+    setSlugsKeptInPlace(NO_SLUG);
     setPunchPlace(next);
     setOverlay(EMPTY_PUNCH_OVERLAY);
     setLastMark(null);
@@ -235,10 +222,10 @@ export function PunchPanel({
         stubLabel={t('admin.punch.ticket.top-label')}
         stubValue={t('admin.punch.ticket.top-minutes', { minutes: clock.minutesToNextTop })}
         stubNote={t('admin.punch.ticket.punched', {
-          punched: hasReadPassers ? punchedCount : unread,
+          punched: counts?.punched ?? unread,
           runners: tiles.length,
         })}
-        isTight={isFinishPrompted || isFailureShown}
+        isTight={isTicketTight}
       />
       <div className="grid shrink-0 auto-cols-fr grid-flow-col gap-1.5">
         <Show when={stations.length > 0}>
@@ -257,48 +244,26 @@ export function PunchPanel({
         </Show>
         <PunchModeSwitch mode={mode} onModeChange={setMode} />
       </div>
-      <Show when={tiles.length === 0 && !isFinishPrompted}>
+      <Show when={isNobodyNoteShown}>
         <div className="text-ink-3">{t('admin.punch.nobody')}</div>
       </Show>
       <Show when={mode === 'grid'}>
-        <FilterChips chips={tileFilterChips} selected={tileFilter} onSelect={setTileFilter} />
+        <FilterChips chips={tileFilterChips} selected={tileFilter} onSelect={selectTileFilter} />
         <ul
           // eslint-disable-next-line borso/no-vertical-scroll-container -- The bibs are the one list of this screen.
           className="m-0 grid min-h-0 list-none grid-cols-4 content-start gap-1 overflow-y-auto p-0 sm:grid-cols-8 sm:gap-1.5 lg:grid-cols-10"
         >
-          {filterPunchTiles(tiles, tileFilter).map((tile) => {
-            const tone = selectPunchTileTone(tile.isPunched, tile.isLate);
-            const runner = tile.entry.runner;
-            return (
-              <li key={runner.slug} className="flex min-w-0">
-                <button
-                  type="button"
-                  className={clsx(TILE_CLASS, TILE_CLASS_BY_TONE[tone])}
-                  data-tone={tone}
-                  aria-label={t('admin.punch.tile-label', {
-                    runner: describeRunnerForPunch(runner),
-                  })}
-                  onClick={() => {
-                    markRunner(runner);
-                  }}
-                  disabled={isPending}
-                >
-                  <span className="font-display type-24 leading-none tabular-nums">
-                    {selectRunnerBibText(runner.bib)}
-                  </span>
-                  <span className="max-w-full break-words font-display text-[11px] font-bold leading-tight tracking-[-0.02em] lg:text-[13px] lg:tracking-normal">
-                    {runner.displayName}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
+          {shownTiles.map((tile) => (
+            <li key={tile.entry.runner.slug} className="flex min-w-0">
+              <PunchTile tile={tile} place={place} onMark={markShownRunner} />
+            </li>
+          ))}
         </ul>
       </Show>
       <Show when={mode === 'keypad'}>
         <BibKeypad
           tiles={tiles}
-          isPending={isPending}
+          place={place}
           isTight={isFailureShown}
           onPunch={markRunner}
           lastMark={lastMarkBar}

@@ -88,7 +88,9 @@ function StatisticsBody({
         <TableCard>
           <DiceHistogram bars={statistics.dice} rollCount={statistics.rollCount} />
         </TableCard>
-        <h2 className="text-ink-soft text-label short:leading-4">{t('stats.received')}</h2>
+        <h2 className="text-ink-soft text-label short:leading-4 with-offer:short:sr-only">
+          {t('stats.received')}
+        </h2>
         <TableCard>
           <SeatCountsTable
             caption={t('stats.received')}
@@ -106,7 +108,9 @@ function StatisticsBody({
   if (tab === 'cards') {
     return (
       <>
-        <h2 className="text-ink-soft text-label short:leading-4">{t('stats.exchanges')}</h2>
+        <h2 className="text-ink-soft text-label short:leading-4 with-offer:short:sr-only">
+          {t('stats.exchanges')}
+        </h2>
         <TableCard>
           <SeatCountsTable
             caption={t('stats.exchanges')}
@@ -143,7 +147,9 @@ function StatisticsBody({
             ))}
           </ul>
         </TableCard>
-        <h2 className="text-ink-soft text-label short:leading-4">{t('stats.awards')}</h2>
+        <h2 className="text-ink-soft text-label short:leading-4 with-offer:short:sr-only">
+          {t('stats.awards')}
+        </h2>
         <TableCard>
           <ul className="flex flex-col">
             <AwardLine answer={answer} award="longest-road" />
@@ -199,13 +205,13 @@ export function StatisticsScreen({ code, onBack }: StatisticsScreenProps) {
           },
         ]}
       />
-      {statistics.isSuccess ? <StatisticsBody answer={statistics.data} tab={tab} /> : null}
+      {statistics.data === undefined ? null : <StatisticsBody answer={statistics.data} tab={tab} />}
       {statistics.isPending ? (
         <p className="text-ink-soft py-8 text-center" aria-busy="true">
           {t('loading')}
         </p>
       ) : null}
-      {statistics.isError ? (
+      {statistics.isLoadingError ? (
         <div
           role="alert"
           className="flex flex-col items-center gap-2 py-8 text-center text-balance"

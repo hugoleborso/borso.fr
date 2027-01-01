@@ -1,10 +1,6 @@
 // @vitest-environment jsdom
-import {
-  type QueryClient,
-  QueryClientProvider,
-  useMutation,
-  useQuery,
-} from '@tanstack/react-query';
+import { type QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { JSX, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -20,9 +16,11 @@ import {
 } from '../../lib/queries/queries.test-utils';
 import { noteMemberScreen } from '../../lib/failure-notice.store';
 import { NOTICE_HEIGHT_PROPERTY } from '../../lib/page-header-room.adapter';
+import { noteNewVersion } from '../../lib/new-version.store';
 import { NetworkDropError } from '../../lib/read-batch.core';
 import { FailureSentence } from '../molecules/FailureSentence';
 import { Sheet } from '../molecules/Sheet';
+import * as recovery from '../../lib/recovery.adapter';
 import { FailureNotice } from './FailureNotice';
 
 const READ_FAILED = 'The latest data could not be loaded. Check the connection.';
@@ -134,6 +132,28 @@ describe('FailureNotice', () => {
 
     retry.resolve([]);
     await waitFor(() => expect(readAlerts()).toEqual([]));
+  });
+
+  it('reads again what it says could not be loaded, and nothing else', async () => {
+    const readAgain = vi.fn<() => Promise<unknown>>(refuseRead);
+    const readOnce = vi.fn(async () => await Promise.resolve([]));
+    await client.query({ queryKey: ['bars'], queryFn: readOnce });
+    render(around(client, <SongsScreen read={readAgain} />));
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    const readsBefore = readAgain.mock.calls.length;
+    readAgain.mockResolvedValue([]);
+    fireEvent.click(retry);
+    await screen.findByText('success');
+    expect(readAlerts()).toEqual([]);
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(readAgain).toHaveBeenCalledTimes(readsBefore + 1);
+    expect(readOnce).toHaveBeenCalledOnce();
+  });
+
+  it('offers no other try for a record that is gone', async () => {
+    render(around(client, <SongsScreen read={readDeletedSong} />));
+    await screen.findByRole('alert');
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 
   it('tells a failed read over a saved copy', async () => {
@@ -370,9 +390,9 @@ describe('FailureNotice', () => {
     const view = render(around(client, scene));
     await screen.findByText(READ_FAILED);
     expect(readAlerts()).toEqual([READ_FAILED]);
-    expect(screen.getByRole('alert').closest('.fixed')).toBeNull();
+    expect(screen.getByRole('alert').closest('.pinned')).toBeNull();
     view.rerender(around(client, <SongsScreen read={refuseRead} />));
-    await waitFor(() => expect(screen.getByRole('alert').closest('.fixed')).not.toBeNull());
+    await waitFor(() => expect(screen.getByRole('alert').closest('.pinned')).not.toBeNull());
     expect(readAlerts()).toEqual([READ_FAILED]);
   });
 
@@ -400,5 +420,23 @@ describe('FailureNotice', () => {
     expect(screen.getByRole('dialog', { name: 'Edit' })).toBeTruthy();
     expect(alert.closest('[inert], [aria-hidden="true"]')).toBeNull();
     expect(alert.closest('[data-failure-notice]')?.classList.contains('z-55')).toBe(true);
+  });
+});
+
+describe('FailureNotice in a page of an older version', () => {
+  afterEach(cleanup);
+
+  it('reloads in place of blaming the connection in a page of an older version', async () => {
+    await i18next.changeLanguage('en');
+    const reload = vi.spyOn(recovery, 'reload').mockReturnValue(undefined);
+    const readAgain = vi.fn<() => Promise<unknown>>(refuseRead);
+    render(around(createIsolatedQueryClient(), <SongsScreen read={readAgain} />));
+    expect(await screen.findByText(READ_FAILED)).toBeTruthy();
+
+    act(noteNewVersion);
+    expect(readAlerts()).toEqual(['A new version is out.']);
+    fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
+    expect(reload).toHaveBeenCalledOnce();
+    expect(readAgain).toHaveBeenCalledOnce();
   });
 });

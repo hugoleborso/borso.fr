@@ -14,7 +14,7 @@ import { renderLapsCsv } from './laps-csv.core';
 import { computeStandings } from '@domain/standings.core';
 import { formatStandingsAsCsv, mostRecentCorrectionAt } from './ranking.core';
 import type { RankedRelayTeam, RankedRunner, RelayFacts, Standings } from './ranking.types';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 export type RankedRunnerWithDto = Omit<RankedRunner, 'runner'> & { readonly runner: RunnerDto };
 

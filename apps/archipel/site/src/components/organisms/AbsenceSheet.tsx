@@ -24,14 +24,13 @@ interface AbsenceSheetProps {
 const FACE_SIZE = 58;
 const PIECE_SIZE = 36;
 const CROWDED_PIECE_SIZE = 30;
-const MOST_LARGE_PIECES = 4;
 const ARROW_SIZE = 18;
 
 // @FollowsBlueprint organism-presentational
 export function AbsenceSheet({ summary, colour, resumeStatus, onResume }: AbsenceSheetProps) {
   const { t } = useTranslation('game');
   const { t: translateLobby } = useTranslation('lobby');
-  const { turns, reason, dice, received, stolen, built, points, isCounted } =
+  const { turns, reason, dice, received, stolen, built, isBuiltCrowded, points, isCounted } =
     projectAbsence(summary);
   const title = turns === null ? t('resume.title') : t('resume.titleOfTurns', { turns });
   const hasResumeFailed = resumeStatus === 'error';
@@ -85,7 +84,7 @@ export function AbsenceSheet({ summary, colour, resumeStatus, onResume }: Absenc
                     <ConceptIcon
                       concept={BUILT_CONCEPTS[piece]}
                       colour={colour}
-                      size={built.length > MOST_LARGE_PIECES ? CROWDED_PIECE_SIZE : PIECE_SIZE}
+                      size={isBuiltCrowded ? CROWDED_PIECE_SIZE : PIECE_SIZE}
                     />
                     {count}
                   </span>

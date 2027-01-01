@@ -33,3 +33,16 @@ export function getReadableProofKey(success: ProofFacts, viewer: SuccessViewer):
   }
   return success.proofKey;
 }
+
+interface DeclaredProof {
+  readonly proofKey?: string | undefined;
+  readonly isProofAdminsOnly: boolean;
+}
+
+export function selectStoredProof({
+  proofKey,
+  isProofAdminsOnly,
+}: DeclaredProof): Pick<ProofFacts, 'proofKey' | 'isProofAdminsOnly'> {
+  if (proofKey === undefined) return { proofKey: null, isProofAdminsOnly: false };
+  return { proofKey, isProofAdminsOnly };
+}

@@ -48,10 +48,13 @@ const ROLL_PROCEEDS: ReadonlySet<string> = new Set<ActionRecord['action']['type'
 ]);
 
 function findCurrentTakeover(records: readonly ActionRecord[], seat: SeatIndex): Takeover | null {
-  const index = records.findLastIndex(
-    ({ action }) =>
-      (action.type === 'seat-taken-over' || action.type === 'seat-resumed') && action.seat === seat,
-  );
+  const index = records
+    .map(
+      ({ action }) =>
+        (action.type === 'seat-taken-over' || action.type === 'seat-resumed') &&
+        action.seat === seat,
+    )
+    .lastIndexOf(true);
   const action = records[index]?.action;
   return action?.type === 'seat-taken-over' ? { index, reason: action.reason } : null;
 }

@@ -17,7 +17,7 @@ export function MapCreditButton({ isShown, creditId, onToggle }: MapCreditButton
       aria-label={t('course-map.credit')}
       title={t('course-map.credit')}
       onClick={onToggle}
-      className="absolute right-2 bottom-2 z-1001 flex h-11 w-11 items-center justify-center border-2 border-ink bg-bg-elev font-mono text-[18px] text-ink"
+      className="absolute right-2 with-offer:short:right-[60px] bottom-2 z-1001 flex h-11 w-11 items-center justify-center border-2 border-ink bg-bg-elev font-mono text-[18px] text-ink"
     >
       ©
     </button>

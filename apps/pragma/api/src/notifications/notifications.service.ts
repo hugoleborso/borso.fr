@@ -4,10 +4,7 @@
 
 import type { NotificationCategory } from '@domain/notification-category.core';
 import { describeThrownValue, listKnownTexts } from '@borso/shared/observability/thrown-value';
-import {
-  addWideEventFields,
-  measureOutboundCall,
-} from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields, measureOutboundCall } from '@borso/shared/observability/wide-event';
 import {
   deliverWebPush,
   generateVapidKeyPair,
@@ -17,7 +14,7 @@ import {
 import { isConflictAbort } from '@borso/shared/persistence/database/conflict-abort';
 import type { DatabaseExecutor } from '../database/client';
 import { reportTaggedFailure } from '../helpers/observability/error-reporting.adapter';
-import { recordProductEvent } from '../helpers/observability/product-event.adapter';
+import { recordProductEvent } from '@borso/shared/observability/product-event';
 import {
   buildCategoryToggles,
   buildNotificationPayload,

@@ -49,7 +49,7 @@ export function findDevelopmentPlay(
         case 'monopoly':
           return picked.length === 1 && play.resource === picked[0];
         case 'year-of-plenty':
-          return play.resources.toSorted().join() === picked.toSorted().join();
+          return [...play.resources].sort().join() === [...picked].sort().join();
       }
     }) ?? null
   );

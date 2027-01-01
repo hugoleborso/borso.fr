@@ -1,3 +1,4 @@
+import { useIsSending } from '@borso/shared/query-cache/row-mutation';
 import { isDecisionRevocable, isProposalPending } from '@domain/proposal.core';
 import type { JSX } from 'react';
 import { useState } from 'react';
@@ -14,6 +15,7 @@ import {
   useCancelProposalDecision,
   useDecideProposal,
   useProposals,
+  sendsOfProposals,
 } from '../../lib/queries/proposals.queries';
 import { PendingProposal } from './PendingProposal';
 import {
@@ -37,7 +39,7 @@ export function ProposalView({ slug }: ProposalViewProps): JSX.Element {
   const [today] = useState(() => toIsoDay(new Date()));
   const [wasTouchedHere, setWasTouchedHere] = useState(false);
   const proposal = findProposal(proposals.data ?? [], slug);
-  const isWriting = decideProposal.isPending || cancelDecision.isPending;
+  const isWriting = useIsSending(sendsOfProposals, { slug });
   if (proposals.data === undefined) {
     return (
       <>

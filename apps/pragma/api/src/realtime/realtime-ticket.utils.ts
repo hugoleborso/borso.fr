@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
-import { parseJsonOrNull } from '../helpers/json/json.core';
+import { parseJsonOrNull } from '@borso/shared/json/json';
 
 export const REALTIME_TICKET_TTL_MS = 60 * 1000;
 

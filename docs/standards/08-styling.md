@@ -124,7 +124,7 @@ and `lg:` for wider screens. See
 
 ## Enforced by
 
-- `check-stylesheet-contents` rejects a fixed size of 20 px or more, in a class
+- `stylesheet-contents` rejects a fixed size of 20 px or more, in a class
   such as `text-[26px]` and in a `--text-*` token.
 - `gate:screens` names a text wider than its box, on the six sizes, even when it
   touches nothing.
@@ -152,6 +152,19 @@ and `lg:` for wider screens. See
   borsouvertures scrolls a `div` inside a page locked by `overflow: hidden`
   instead, because iOS lays a `fixed` bar out late after a turn of the phone when
   the page is open edge to edge, as an installed app is.
+- `oxlint:borso/fixed-is-pinned` rejects `fixed` in every site. Write `pinned`, from
+  `@borso/shared/styles/pinned`, with the same `inset`, `top` or `bottom`. A `fixed`
+  element ends at the page's height, minus its own `bottom`, minus
+  `visualViewport.offsetTop`. iOS slides the page that way whenever it believes a
+  keyboard is open, even one of another app, and `pinned` gives the slide back. The
+  rule also rejects a full-width bottom bar without `while-typing:hidden`.
+- The offer of a new version takes `--reload-offer-room` at the top of the page. A
+  heading that sticks to the page itself, not to a list of its own, is written
+  `sticky-to-page` in place of `sticky top-0`.
+- `oxlint:borso/no-visual-viewport-in-layout` rejects `visualViewport` and a
+  `--visual-viewport-*` class in every site. `visualViewport.height` is the page minus
+  the last keyboard iOS announced, never the height of the screen. A sheet alone
+  follows the keyboard, through the height React Aria keeps on its overlay.
 - `oxlint:borso/no-arbitrary-tailwind-value (pragma/site)` rejects a
   `text-[`, `bg-[`, `rounded-[` or `shadow-[` class and a raw hex, `rgb(`,
   `rgba(` or `hsl(` colour in a class string, a `*_CLASS` constant, a
@@ -180,7 +193,7 @@ and `lg:` for wider screens. See
   listed text pair under 4.5:1 in either scheme, and compiles every colour,
   text, radius and shadow utility in any string under `site/src`, a lone class
   outside `className` included.
-- `script:scripts/check-stylesheet-contents.sh` fails an application that ships
+- `script:scripts/gates/stylesheet-contents.gate.ts` fails an application that ships
   more than one `.css` file under its site directory, or whose site reads a
   `--name` nothing declares. It reads that one file and rejects
   a class selector, an id selector other than `#root`, and an element rule

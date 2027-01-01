@@ -5,7 +5,6 @@ import { RunnerPhotoRejectedError, RunnerPhotoUploadFailedError } from './runner
 import { sendFileToPresignedUrl } from '../../lib/object-upload.adapter';
 
 export interface RunnerPhotoUpload {
-  readonly isPending: boolean;
   readonly uploadPhoto: (runnerSlug: string, photo: File | null) => Promise<string | null>;
 }
 
@@ -31,5 +30,5 @@ export function useRunnerPhotoUpload(editionSlug: string): RunnerPhotoUpload {
     return objectKey;
   }
 
-  return { isPending: presign.isPending, uploadPhoto };
+  return { uploadPhoto };
 }

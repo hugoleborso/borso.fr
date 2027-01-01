@@ -16,7 +16,11 @@ import {
 } from './setlist-editor.utils';
 import { buildLineupColumn, type SlotInstrument } from '../molecules/lineup-slots.core';
 import { SetlistBreakRow } from './SetlistBreakRow';
-import { groupBreaksBySongsBefore, type PlacedBreak } from './setlist-breaks.core';
+import {
+  groupBreaksBySongsBefore,
+  listTrailingBreakCounts,
+  type PlacedBreak,
+} from './setlist-breaks.core';
 import type { RenameBreak } from './setlist-breaks.hook';
 import { TransitionStrip } from './TransitionStrip';
 import {
@@ -83,9 +87,7 @@ export function SetlistEntriesList(props: SetlistEntriesListProps): JSX.Element 
         onRemove={() => props.onRemoveBreak?.(setlistBreak.id)}
       />
     ));
-  const trailingBreakCounts = [...breaksBySongsBefore.keys()].filter(
-    (songsBefore) => songsBefore >= props.entries.length,
-  );
+  const trailingBreakCounts = listTrailingBreakCounts(breaksBySongsBefore, props.entries.length);
   const renderTransitionBefore = (fullIndex: number): JSX.Element | null => {
     if (props.inFilteredMode || breaksBySongsBefore.has(fullIndex)) return null;
     const leftEntry = props.entries[fullIndex - 1];

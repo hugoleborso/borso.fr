@@ -64,7 +64,7 @@ trigger returned nothing (run 2026-11-11).
 
 ## Detection failure causes
 
-- **`scripts/check-knowledge-triggers.sh`:** it runs
+- **`scripts/gates/knowledge-triggers.gate.ts`:** it runs
   `scripts/knowledge-triggers.py check`, which verifies that an entry has a
   trigger and that each regex compiles in Python and in jq. It never matches
   a trigger against an example of its moment.

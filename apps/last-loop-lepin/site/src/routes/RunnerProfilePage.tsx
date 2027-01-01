@@ -6,6 +6,7 @@ import { WhenRead } from '../components/molecules/WhenRead';
 import { Screen } from '../components/atoms/Screen';
 import { Show } from '../components/atoms/Show';
 import { StandingBadge } from '../components/atoms/StandingBadge';
+import { useFollowStars } from '../components/organisms/follow-stars.hook';
 import { countValidPunches } from '../components/organisms/runner-loop-history.core';
 import { RunnerProfileHeader } from '../components/organisms/RunnerProfileHeader';
 import { RunnerSplitsPanel } from '../components/organisms/RunnerSplitsPanel';
@@ -14,7 +15,7 @@ import { isNotFoundError } from '../lib/api-error.utils';
 import { listPresent } from '../lib/optional.utils';
 import { usePublicRegistrationSettings } from '../lib/queries/edition-settings.queries';
 import { useCurrentEdition, useEdition } from '../lib/queries/editions';
-import { useFollowedRunners, useToggleFollow } from '../lib/queries/follows.queries';
+import { useFollowedRunners } from '../lib/queries/follows.queries';
 import { useEditionPassages } from '../lib/queries/passages.queries';
 import { useRunnerPunches } from '../lib/queries/punches';
 import { useRunner } from '../lib/queries/runners';
@@ -49,13 +50,13 @@ export function RunnerProfilePage({ editionSlug, runnerSlug }: RunnerProfilePage
   );
   const edition = useEdition(profileSlug);
   const runner = useRunner(profileSlug, runnerSlug);
-  const standings = useStandings(profileSlug);
   const punches = useRunnerPunches(profileSlug, runnerSlug);
   const liveSlug = selectLiveEditionSlug(edition.data?.edition);
+  const standings = useStandings(profileSlug, liveSlug !== '');
   const settings = usePublicRegistrationSettings(liveSlug);
   const passages = useEditionPassages(liveSlug);
   const followed = useFollowedRunners(liveSlug);
-  const toggleFollow = useToggleFollow(liveSlug);
+  const followStars = useFollowStars(liveSlug);
   const nowMs = useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime);
 
   const entry = findRankedEntry(
@@ -85,7 +86,7 @@ export function RunnerProfilePage({ editionSlug, runnerSlug }: RunnerProfilePage
       </Show>
       <Show when={isLoadingRunnerProfile(isMissing, runner.data !== undefined)}>
         <Screen width="cards">
-          <Card>
+          <Card className="group-has-[[data-first-read-failed]]/app:hidden">
             <CardBody className="text-ink-3">{t('common.loading')}</CardBody>
           </Card>
         </Screen>
@@ -105,16 +106,13 @@ export function RunnerProfilePage({ editionSlug, runnerSlug }: RunnerProfilePage
               ))}
               isFollowable={liveSlug !== ''}
               isFollowing={isFollowing}
-              isFollowPending={toggleFollow.isPending}
+              runnerSlug={runnerSlug}
+              followSends={followStars.sends}
+              followRefusal={followStars.refusal}
               onToggleFollow={() => {
-                toggleFollow.mutate({ runnerSlug, isFollowing });
+                followStars.toggle(profile, isFollowing);
               }}
             />
-            <Show when={toggleFollow.isError}>
-              <p role="alert" className="m-0 font-mono text-[12px] text-danger">
-                {t('follow.failed')}
-              </p>
-            </Show>
             {listPresent(entry).map((ranked) => (
               <RunnerStandingPanel
                 key="standing"

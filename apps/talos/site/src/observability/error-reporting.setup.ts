@@ -1,5 +1,11 @@
-import { selectBrowserReportingSettings } from '@domain/error-reporting.core';
+import { selectBrowserReportingSettings } from '@borso/shared/observability/browser-reporting-settings';
 import { startErrorReporting } from './error-reporting.adapter';
-import { readErrorReportingInputs } from './error-reporting.environment';
 
-startErrorReporting(selectBrowserReportingSettings(readErrorReportingInputs()));
+startErrorReporting(
+  selectBrowserReportingSettings({
+    dsn: import.meta.env.VITE_SENTRY_DSN,
+    stage: 'prod',
+    apiBase: undefined,
+    pageOrigin: window.location.origin,
+  }),
+);

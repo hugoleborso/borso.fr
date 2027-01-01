@@ -126,7 +126,7 @@ describe('Sheet', () => {
     }
   });
 
-  it('runs to the bottom of the screen and lifts its content above the keyboard', () => {
+  it('runs to the bottom of the screen and lifts its content while a field is typed in', () => {
     renderSheet(
       root,
       <Sheet title={TITLE} label={TITLE} onClose={vi.fn()}>
@@ -135,7 +135,9 @@ describe('Sheet', () => {
     );
     const sheet = document.querySelector('[data-sheet]');
     expect(sheet?.parentElement?.className).toContain('inset-0');
-    expect(sheet?.className).toContain('pb-(--visual-viewport-bottom-gap)');
+    expect(sheet?.className).toContain(
+      'while-typing:pb-[calc(100dvh-var(--visual-viewport-height,100dvh))]',
+    );
   });
 
   it('calls onClose from the Close button', () => {

@@ -21,6 +21,11 @@ export interface TopicGroup<Todo, Commitment, Topic> {
 }
 
 const AWAITED_DIRECTION = 'awaited';
+const ONE_GLANCE_TITLE_LENGTH = 80;
+
+export function isReadAtOneGlance(title: string): boolean {
+  return title.length <= ONE_GLANCE_TITLE_LENGTH;
+}
 
 export function selectAwaitedCommitments<Commitment extends { readonly direction: string | null }>(
   commitments: readonly Commitment[],
@@ -47,7 +52,7 @@ export function groupTodosByTopic<
   awaitedCommitments: readonly Commitment[],
   today: string,
 ): TopicGroup<Todo, Commitment, Topic>[] {
-  const shownTodos = todos.filter((todo) => isShownOnDay(todo, today)).toSorted(compareByDueDate);
+  const shownTodos = todos.filter((todo) => isShownOnDay(todo, today)).sort(compareByDueDate);
   const commitmentsByPath = new Map(
     awaitedCommitments.map((commitment) => [commitment.path, commitment]),
   );

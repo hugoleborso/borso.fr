@@ -82,7 +82,6 @@ export function LearningEntries({
         <LearningSheet
           learning={opened}
           isUndecided={isProposalPending(opened, today)}
-          isWriting={decideProposal.isPending || cancelDecision.isPending}
           onDecide={(payload) => {
             decideProposal.mutate({ slug: opened.slug, ...payload });
             closeSheet();

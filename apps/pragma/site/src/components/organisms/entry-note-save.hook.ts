@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useUpdateSetlistEntry } from '../../lib/queries/setlist-entries.queries';
-import { reportEntryNoteSaveFailed } from '../../observability/error-reporting.adapter';
+import { tellEntryNoteUnsaved } from '../../lib/told-failures.setup';
 import { type LatestTextSaveOutcome, useLatestTextSave } from '../molecules/latest-text-save.hook';
 import { selectTextSaveDisplay, type TextSaveDisplay } from '../molecules/latest-text-save.utils';
 
@@ -43,7 +43,7 @@ export function useEntryNoteSave({
           seen: seenText === null ? 'as-shown' : { notes: seenText },
         })
         .catch((error: unknown) => {
-          reportEntryNoteSaveFailed(setlistId);
+          tellEntryNoteUnsaved(setlistId);
           throw error;
         }),
   });

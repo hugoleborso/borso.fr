@@ -19,7 +19,7 @@ export function flattenKeys(tree: CatalogTree, prefix = ''): readonly string[] {
       keys.push(...flattenKeys(value, path));
     }
   }
-  return keys.toSorted();
+  return [...keys].sort();
 }
 
 export function detectInitialLocale(navigatorLanguage: string | undefined): SupportedLocale {

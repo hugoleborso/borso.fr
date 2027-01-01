@@ -1,6 +1,7 @@
 import { MINIMUM_INTERVAL_MINUTES } from '@domain/edition-limits.core';
 import { buildBibText, buildRunnerBibLabel } from '@domain/bib-label.core';
 import type { RankedRunnerDto } from '../../lib/race.types';
+import type { SendSubject } from './admin-errors.core';
 
 const MINUTES_TO_MS = 60_000;
 const LATE_PROGRESS_THRESHOLD = 0.85;
@@ -164,11 +165,65 @@ export function countPunchedTiles(tiles: readonly PunchTile[]): number {
 
 export type PunchTileFilter = 'to-punch' | 'punched';
 
-export function filterPunchTiles(
-  tiles: readonly PunchTile[],
+export function filterPunchTiles<Tile extends PunchTile>(
+  tiles: readonly Tile[],
   filter: PunchTileFilter,
-): readonly PunchTile[] {
-  return tiles.filter((tile) => tile.isPunched === (filter === 'punched'));
+  slugsKeptInPlace: ReadonlySet<string>,
+): readonly Tile[] {
+  if (filter === 'punched') return tiles.filter((tile) => tile.isPunched);
+  return tiles.filter((tile) => !tile.isPunched || slugsKeptInPlace.has(tile.entry.runner.slug));
+}
+
+export interface PunchPanelFacts {
+  readonly ranked: readonly RankedRunnerDto[];
+  readonly clock: PunchLoopClock;
+  readonly overlay: PunchOverlay;
+  readonly stationId: string | null;
+  readonly passages: readonly StationPassageView[] | undefined;
+  readonly filter: PunchTileFilter;
+  readonly slugsKeptInPlace: ReadonlySet<string>;
+  readonly isFinishPrompted: boolean;
+  readonly isFailureShown: boolean;
+}
+
+export interface PunchTileView extends PunchTile {
+  readonly tone: PunchTileTone;
+  readonly isKeptInPlace: boolean;
+}
+
+export interface PunchPanelView {
+  readonly tiles: readonly PunchTileView[];
+  readonly shownTiles: readonly PunchTileView[];
+  readonly counts: { readonly punched: number; readonly toPunch: number } | null;
+  readonly isTicketTight: boolean;
+  readonly isNobodyNoteShown: boolean;
+}
+
+// @FollowsBlueprint core-view-projection
+export function describePunchPanel(facts: PunchPanelFacts): PunchPanelView {
+  const { ranked, clock, overlay, stationId, passages } = facts;
+  const isAtFinish = stationId === null;
+  const passers =
+    isAtFinish || passages === undefined
+      ? new Set<string>()
+      : collectStationPassers(passages, stationId, clock.currentLoopIndex);
+  const marked = isAtFinish
+    ? listPunchTiles(ranked, clock, overlay)
+    : listStationTiles(ranked, clock, overlay, passers);
+  const tiles = marked.map((tile) => ({
+    ...tile,
+    tone: selectPunchTileTone(tile.isPunched, tile.isLate),
+    isKeptInPlace: tile.isPunched && facts.slugsKeptInPlace.has(tile.entry.runner.slug),
+  }));
+  const punched = countPunchedTiles(tiles);
+  return {
+    tiles,
+    shownTiles: filterPunchTiles(tiles, facts.filter, facts.slugsKeptInPlace),
+    counts:
+      isAtFinish || passages !== undefined ? { punched, toPunch: tiles.length - punched } : null,
+    isTicketTight: facts.isFinishPrompted || facts.isFailureShown,
+    isNobodyNoteShown: tiles.length === 0 && !facts.isFinishPrompted,
+  };
 }
 
 export function selectRunnerBibLabel(bib: number | null): string {
@@ -196,6 +251,7 @@ export type LastMark =
       readonly kind: 'punch';
       readonly punchId: string;
       readonly runnerSlug: string;
+      readonly name: string;
       readonly label: string;
       readonly loopIndex: number;
     }
@@ -203,6 +259,7 @@ export type LastMark =
       readonly kind: 'passage';
       readonly stationId: string;
       readonly runnerSlug: string;
+      readonly name: string;
       readonly label: string;
       readonly loopIndex: number;
     };
@@ -244,4 +301,21 @@ export function describeRunnerForPunch(runner: {
   readonly displayName: string;
 }): string {
   return `${selectRunnerBibLabel(runner.bib)} ${runner.displayName}`.trim();
+}
+
+interface PunchedRunner {
+  readonly runnerSlug: string;
+  readonly stationId?: undefined;
+}
+
+interface PassedStation {
+  readonly runnerSlug: string;
+  readonly stationId: string;
+  readonly loopIndex: number;
+}
+
+export function selectMarkFact(mark: PunchedRunner | PassedStation): SendSubject['fact'] {
+  return mark.stationId === undefined
+    ? `punch:${mark.runnerSlug}`
+    : `passage:${mark.stationId}:${String(mark.loopIndex)}:${mark.runnerSlug}`;
 }

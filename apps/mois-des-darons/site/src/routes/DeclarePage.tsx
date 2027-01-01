@@ -10,6 +10,7 @@ import { WonPointsPanel } from '../components/organisms/WonPointsPanel';
 import { useCompetitionNow } from '../lib/countdown.hook';
 import { openScreen } from '../lib/navigation.core';
 import { navigateTo, replaceWith, usePlace } from '../lib/navigation.store';
+import { isReadMissing } from '../lib/queries/failed-reads.core';
 import { useSuccesses } from '../lib/queries/successes.queries';
 import { useTasks } from '../lib/queries/tasks.queries';
 import { listTaskChoices } from '../lib/task-choice.core';
@@ -35,12 +36,12 @@ export function DeclarePage({ member, competition }: ScreenPageProps) {
     );
   }
   if (tasks.data === undefined || successes.data === undefined) {
-    const isFailed = tasks.isError || successes.isError;
+    const hasFailed = isReadMissing([tasks, successes]);
     const retry = () => {
       void tasks.refetch();
       void successes.refetch();
     };
-    return isFailed ? <LoadFailure onRetry={retry} /> : null;
+    return hasFailed ? <LoadFailure onRetry={retry} /> : null;
   }
 
   const won = findOwnWin(successes.data.successes, successId, member.id);

@@ -94,6 +94,14 @@ describe('selectAnalysedCard', () => {
     ]);
   });
 
+  it('takes the last moves asked of a card that asked for moves twice', () => {
+    const firstStep = buildMovesStep({ solutionUci: ['g2g3'] });
+    const card = buildCard({ steps: [firstStep, buildMovesStep()] });
+    expect(selectAnalysedCard(card, answer([]))?.lines).toEqual([
+      { id: 'solution', movesUci: SOLUTION },
+    ]);
+  });
+
   it('refuses a card not answered yet, one that asked for no move and one without a board', () => {
     expect(selectAnalysedCard(buildCard(), answer([], { cardOutcome: null }))).toBeNull();
     expect(selectAnalysedCard(buildCard({ steps: [buildChoiceStep()] }), answer([]))).toBeNull();

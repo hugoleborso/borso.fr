@@ -3,7 +3,7 @@ import {
   readMemoryFile,
   readMemoryFiles,
 } from '../memory/memory-files.service';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 export type { FileEdit, FileEditor } from './content.types';
 

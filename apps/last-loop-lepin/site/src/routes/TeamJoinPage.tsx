@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { type ComponentType, Fragment, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../components/atoms/Button';
 import { ErrorText } from '../components/atoms/ErrorText';
@@ -11,13 +11,14 @@ import { ShrinkingGap } from '../components/atoms/ShrinkingGap';
 import { StubTicket } from '../components/atoms/StubTicket';
 import { ActionLink } from '../components/molecules/ActionLink';
 import {
-  isTeamFull,
   selectRegistrationErrorKey,
   selectRegistrationPath,
 } from '../components/organisms/registration-status.core';
 import { SignInStep } from '../components/organisms/SignInStep';
 import { TeamJoinForm } from '../components/organisms/TeamJoinForm';
 import { TeamRoster } from '../components/organisms/TeamRoster';
+import type { RegistrationDto, TeamDto } from '../lib/race.types';
+import { selectSignInOffer, selectTeamSeat, type TeamSeat, isTeamUnknown } from './team-join.core';
 import { listPresent } from '../lib/optional.utils';
 import { useSignedInAccount } from '../lib/queries/auth';
 import { usePublicRegistrationSettings } from '../lib/queries/edition-settings.queries';
@@ -28,6 +29,68 @@ import {
   useMyRegistration,
   useTeamByCode,
 } from '../lib/queries/registration.queries';
+
+interface SeatBodyProps {
+  readonly team: TeamDto;
+  readonly registration: RegistrationDto | null;
+  readonly roster: ReactNode;
+  readonly children: ReactNode;
+}
+
+function RosterAlone({ roster }: SeatBodyProps) {
+  return roster;
+}
+
+function OwnSeat({ registration, roster }: SeatBodyProps) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {roster}
+      {listPresent(registration).map((existing) => (
+        <div key={existing.requestId} className="flex shrink-0 flex-col gap-3">
+          <MonoNote>{t('team.already-registered')}</MonoNote>
+          <ActionLink href={selectRegistrationPath(existing)}>
+            {t('team.see-my-registration')}
+          </ActionLink>
+        </div>
+      ))}
+    </>
+  );
+}
+
+function FullTeam({ team, roster }: SeatBodyProps) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {roster}
+      <StubTicket
+        testId="team-full"
+        title={t('team.full.title')}
+        stub={t('team.full.seats', {
+          count: team.completeness.memberCount,
+          size: team.completeness.size,
+        })}
+      />
+    </>
+  );
+}
+
+function OpenSeat({ children }: SeatBodyProps) {
+  return (
+    <>
+      <ShrinkingGap />
+      {children}
+    </>
+  );
+}
+
+// @FollowsBlueprint component-lookup-table
+const SEAT_BODY: Readonly<Record<TeamSeat, ComponentType<SeatBodyProps>>> = {
+  mine: OwnSeat,
+  full: FullTeam,
+  open: OpenSeat,
+  unread: RosterAlone,
+};
 
 interface TeamJoinPageProps {
   readonly teamCode: string;
@@ -48,20 +111,21 @@ export function TeamJoinPage({ teamCode }: TeamJoinPageProps) {
   const waiver = useCurrentWaiver();
   const [hasAskedToSignIn, setHasAskedToSignIn] = useState(false);
   const myRegistration = registration.data?.registration ?? null;
-  const canJoin = registration.isSuccess && myRegistration === null && profile.isSuccess;
-
-  const isSignedOut = signedIn.isSuccess && account === null;
+  const signInOffer = selectSignInOffer({
+    account: signedIn,
+    hasAskedToSignIn,
+  });
 
   return (
     <Screen>
-      <Show when={isSignedOut && hasAskedToSignIn}>
+      <Show when={signInOffer === 'form'}>
         <SignInStep
           onBack={() => {
             setHasAskedToSignIn(false);
           }}
         />
       </Show>
-      <Show when={isSignedOut && !hasAskedToSignIn}>
+      <Show when={signInOffer === 'button'}>
         <PageHeading
           size="compact"
           eyebrow={t('team.join-eyebrow')}
@@ -77,7 +141,7 @@ export function TeamJoinPage({ teamCode }: TeamJoinPageProps) {
           {t('account.password.sign-in')}
         </Button>
       </Show>
-      <Show when={team.isError}>
+      <Show when={isTeamUnknown(team)}>
         <PageHeading eyebrow={t('team.join-eyebrow')} title={t('team.join-not-found')} />
         <ErrorText>{t(selectRegistrationErrorKey(team.error))}</ErrorText>
       </Show>
@@ -85,31 +149,18 @@ export function TeamJoinPage({ teamCode }: TeamJoinPageProps) {
         const roster = (
           <TeamRoster team={joinedTeam} bibLabel={null} origin={globalThis.location.origin} />
         );
-        const canFillSeat = canJoin && !isTeamFull(joinedTeam.completeness);
+        const SeatBody =
+          SEAT_BODY[
+            selectTeamSeat({
+              registration,
+              profile,
+              completeness: joinedTeam.completeness,
+            })
+          ];
         return (
           <Fragment key={joinedTeam.code}>
             <PageHeading size="compact" eyebrow={t('team.join-eyebrow')} title={joinedTeam.name} />
-            <Show when={!canFillSeat}>{roster}</Show>
-            {listPresent(myRegistration).map((existing) => (
-              <div key={existing.requestId} className="flex shrink-0 flex-col gap-3">
-                <MonoNote>{t('team.already-registered')}</MonoNote>
-                <ActionLink href={selectRegistrationPath(existing)}>
-                  {t('team.see-my-registration')}
-                </ActionLink>
-              </div>
-            ))}
-            <Show when={canJoin && !canFillSeat}>
-              <StubTicket
-                testId="team-full"
-                title={t('team.full.title')}
-                stub={t('team.full.seats', {
-                  count: joinedTeam.completeness.memberCount,
-                  size: joinedTeam.completeness.size,
-                })}
-              />
-            </Show>
-            <Show when={canFillSeat}>
-              <ShrinkingGap />
+            <SeatBody team={joinedTeam} registration={myRegistration} roster={roster}>
               {listPresent(settings.data?.registration).map((registrationSettings) =>
                 listPresent(waiver.data?.waiver.version).map((waiverVersion) => (
                   <TeamJoinForm
@@ -123,7 +174,7 @@ export function TeamJoinPage({ teamCode }: TeamJoinPageProps) {
                   />
                 )),
               )}
-            </Show>
+            </SeatBody>
           </Fragment>
         );
       })}

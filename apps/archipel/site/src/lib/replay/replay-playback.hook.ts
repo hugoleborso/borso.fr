@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore } from 'react';
-import { createPlaybackStore, type Playback, type PlaybackStore } from './replay-playback.store';
+import type { Playback } from './replay-playback.core';
+import { createPlaybackStore, type PlaybackStore } from './replay-playback.store';
 
 export interface PlaybackControls extends Playback {
   readonly play: PlaybackStore['play'];

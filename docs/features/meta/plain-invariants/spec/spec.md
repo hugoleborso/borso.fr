@@ -17,7 +17,7 @@ them, 226 rules run over 200 characters and 16 lines are prose outside any rule.
 
 1. Every line under a `## ` section of an `INVARIANTS.md` is a rule bullet, a
    bullet's indented continuation, a `Held by:` line or blank.
-   Evidence: `scripts/check-vocabulary-paths.sh` refuses any other line.
+   Evidence: `scripts/gates/vocabulary-paths.gate.ts` refuses any other line.
 2. A rule is one plain sentence, or two, of at most 200 characters, with no
    code in backticks. It says what is guaranteed and, when that is not
    obvious, why.

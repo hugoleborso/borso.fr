@@ -1,7 +1,7 @@
 /** @Feature auth */
 
 import { PASSWORD_MIN_LENGTH } from '@domain/input-limits.core';
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import type { JSX, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -76,13 +76,13 @@ export function SignInForm({ refusal, onSubmit }: SignInFormProps): JSX.Element 
           />
         )}
       </form.Field>
-      <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting]}>
-        {([canSubmit, isSubmitting]) => (
+      <form.Subscribe selector={(state) => state.isSubmitting}>
+        {(isSubmitting) => (
           <Button
             icon="arrowR"
             type="submit"
             variant="primary"
-            disabled={!canSubmit || isSubmitting}
+            disabled={isSubmitting}
             className="mt-2"
           >
             {t('auth.submit')}

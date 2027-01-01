@@ -6,7 +6,6 @@ import {
   FRONT_END_APPS,
   FULL_STACK_APPS,
   RANGES,
-  SENTRY_APPS,
   SECONDS_PER_WEEK,
   bucketOf,
   buildBugReportIndicators,
@@ -15,7 +14,7 @@ import {
   buildMetricQueries,
   buildSecurityIndicators,
   buildSentryIndicators,
-  buildSentryIssueIndicators,
+  buildSentryIssueIndicator,
   isEverySourceUnavailable,
   judgeAgainstTarget,
   listBuckets,
@@ -125,9 +124,8 @@ describe('the apps the board lists', () => {
     expect(FULL_STACK_APPS.toSorted()).toEqual(withApi.toSorted());
   });
 
-  it('shows every app of the repository, Sentry included', () => {
+  it('shows every app of the repository', () => {
     expect([...FULL_STACK_APPS, ...FRONT_END_APPS].toSorted()).toEqual(folders.toSorted());
-    expect(SENTRY_APPS.toSorted()).toEqual(folders.toSorted());
   });
 });
 
@@ -692,22 +690,13 @@ describe('Sentry', () => {
       label: 'Sentry errors, previews',
       current: 4,
     });
-    expect(find(indicators, 'sentry-errors-preview', 'other-app')).toEqual({
-      id: 'sentry-errors-preview',
-      pillar: 'stability',
-      label: 'Sentry errors, previews',
-      unit: 'count',
-      app: 'other-app',
-      current: null,
-      points: EMPTY_WEEKS,
-      status: { kind: 'not-applicable', reason: 'no Sentry' },
-    });
   });
 
   it('passes an unavailable source through', () => {
     const indicators = buildSentryIndicators(UNAVAILABLE, ['pragma'], WEEK_BUCKETS);
     expect(indicators.map((indicator) => indicator.status)).toEqual([UNAVAILABLE, UNAVAILABLE]);
     expect(indicators.every((indicator) => indicator.current === null)).toBe(true);
+    expect(indicators.map((indicator) => indicator.points)).toEqual([EMPTY_WEEKS, EMPTY_WEEKS]);
   });
 });
 
@@ -717,52 +706,43 @@ const REPORTS = [
   { id: 'id-3', status: 'planned', createdAt: '2026-10-12T08:00:00Z', title: 'A' },
 ];
 
+const VALID_SNAPSHOT = {
+  sentry: { unavailable: 'x' },
+  sentryIssues: { unavailable: 'x' },
+  improvements: { unavailable: 'x' },
+  dependabot: { unavailable: 'x' },
+  secretScanning: 0,
+  ci: { unavailable: 'x' },
+};
+
 describe('Sentry issues', () => {
-  it('counts the open issues of each application, and skips an app with no Sentry', () => {
-    const indicators = buildSentryIssueIndicators(
-      {
+  it('counts every open issue, whatever the date of its last event', () => {
+    expect(
+      buildSentryIssueIndicator({
         kind: 'ok',
-        value: [
-          { app: 'pragma', count: 5 },
-          { app: 'pragma', count: 1 },
-          { app: 'talos', count: 0 },
-        ],
-      },
-      ['pragma', 'talos', 'nowhere'],
-    );
-    expect(find(indicators, 'sentry-issues-open', 'pragma')).toEqual({
+        value: { open: ['BORSOFR-1', 'BORSOFR-3'], closed: ['BORSOFR-2'] },
+      }),
+    ).toEqual({
       id: 'sentry-issues-open',
       pillar: 'stability',
       label: 'Sentry issues open',
       unit: 'count',
-      app: 'pragma',
+      app: 'repository',
       points: [],
-      current: 6,
+      current: 2,
       status: { kind: 'ok' },
-    });
-    expect(find(indicators, 'sentry-issues-open', 'talos')).toMatchObject({
-      current: 0,
-      status: { kind: 'ok' },
-    });
-    expect(find(indicators, 'sentry-issues-open', 'nowhere')).toMatchObject({
-      current: null,
-      status: { kind: 'not-applicable', reason: 'no Sentry' },
     });
   });
 
-  it('refuses to read a missing row as zero, because the call that fills it can fail', () => {
-    const indicators = buildSentryIssueIndicators(
-      { kind: 'ok', value: [{ app: 'pragma', count: 5 }] },
-      ['pragma', 'talos'],
+  it('refuses a snapshot that forgets an issue which went quiet', () => {
+    const quiet = { open: ['BORSOFR-4'], closed: ['BORSOFR-1'] };
+    expect(() => readSnapshot({ ...VALID_SNAPSHOT, sentryIssues: quiet })).toThrow(
+      'the snapshot gives no status for BORSOFR-2, BORSOFR-3',
     );
-    expect(find(indicators, 'sentry-issues-open', 'talos')).toMatchObject({
-      current: null,
-      status: { kind: 'unavailable', reason: 'no issue count collected for this app' },
-    });
   });
 
   it('passes an unavailable source through', () => {
-    expect(buildSentryIssueIndicators(UNAVAILABLE, ['pragma']).at(0)).toMatchObject({
+    expect(buildSentryIssueIndicator(UNAVAILABLE)).toMatchObject({
       current: null,
       status: UNAVAILABLE,
     });
@@ -861,7 +841,7 @@ describe('readSnapshot', () => {
         hour: [{ app: 'pragma', environment: 'prod', count: 1 }],
         minute: [],
       },
-      sentryIssues: [{ app: 'pragma', count: 5 }],
+      sentryIssues: { open: ['BORSOFR-1'], closed: ['BORSOFR-2'] },
       improvements: [improvement, { ...improvement, id: 'id-2', kind: 'idea' }],
       dependabot: { criticalOrHigh: 1, other: 0 },
       secretScanning: 0,
@@ -890,7 +870,10 @@ describe('readSnapshot', () => {
         },
       ],
     });
-    expect(snapshot.sentryIssues).toEqual({ kind: 'ok', value: [{ app: 'pragma', count: 5 }] });
+    expect(snapshot.sentryIssues).toEqual({
+      kind: 'ok',
+      value: { open: ['BORSOFR-1'], closed: ['BORSOFR-2'] },
+    });
     expect(snapshot.dependabot).toEqual({ kind: 'ok', value: { criticalOrHigh: 1, other: 0 } });
     expect(snapshot.secretScanning).toEqual({ kind: 'ok', value: 0 });
   });
@@ -1035,19 +1018,21 @@ describe('security with every source read', () => {
   });
 });
 
-describe('targets', () => {
-  const targets = readTargets(
+const readTwoTargets = (): ReturnType<typeof readTargets> =>
+  readTargets(
     '| Indicator | App | Ceiling |\n| --- | --- | --- |\n| `latency-p95` | pragma | 1500 |\n| `errors-prod` | talos | 0 |\n| latency-p50 | pragma | 10 |\n',
   );
 
+describe('targets', () => {
   it('reads one target per row that names an indicator in backticks', () => {
-    expect(targets).toEqual([
+    expect(readTwoTargets()).toEqual([
       { indicatorId: 'latency-p95', app: 'pragma', ceiling: 1500 },
       { indicatorId: 'errors-prod', app: 'talos', ceiling: 0 },
     ]);
   });
 
   it('judges a value at its ceiling as within, above it as over, and no target as none', () => {
+    const targets = readTwoTargets();
     expect(judgeAgainstTarget(speedIndicator('latency-p95', 'pragma', 1500), targets)).toBe(
       'within',
     );
@@ -1055,6 +1040,16 @@ describe('targets', () => {
     expect(judgeAgainstTarget(speedIndicator('latency-p95', 'talos', 9000), targets)).toBe('none');
     expect(judgeAgainstTarget(speedIndicator('errors-prod', 'pragma', 9), targets)).toBe('none');
     expect(judgeAgainstTarget(speedIndicator('errors-prod', 'talos', null), targets)).toBe('none');
+  });
+
+  it('holds an application created after a row for every app, unless a row names it', () => {
+    const targets = readTargets(
+      ['| `errors-prod` | every app | 0 |', '| `errors-prod` | talos | 3 |'].join('\n'),
+    );
+    const judgeErrors = (app: string, count: number): string =>
+      judgeAgainstTarget(speedIndicator('errors-prod', app, count), targets);
+    expect(judgeErrors('skull-king', 1)).toBe('over');
+    expect(judgeErrors('talos', 3)).toBe('within');
   });
 });
 

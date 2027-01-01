@@ -11,7 +11,7 @@ Skip the gate when there is no spec and no ADR stands in for one, when the branc
 
 ## Dispatch
 
-Dispatch the `technical-validator` agent in a fresh `Agent` call with `isolation: "worktree"`, and pass the brief of [`template.md`](./template.md) with its inputs and nothing else. The implementer has already convinced itself the code is fine, and a summary of the implementation carries that bias into the review.
+Dispatch the `technical-validator` agent in a fresh `Agent` call with `isolation: "worktree"`, and pass the brief of [`template.md`](./template.md) with its inputs and nothing else. A summary of the implementation would carry its author's bias into the review.
 
 Run `scripts/mutate-changed.sh origin/main apps/<app>` first, in the background, and kill each survivor. Then commit and push, and run `pnpm exec tsx scripts/pr/check-feature-records.ts`, which names each changed application still lacking a spec or a report. The agent reviews only what is committed, and a `pre-push` gate that fails once the validator runs means stopping it and starting again.
 
@@ -62,5 +62,7 @@ When a workflow run pilots this skill, its brief says so and asks for a verdict 
 | FAIL (plan flaw) | `failed` | `replan` with `scope: '<plan section>'` |
 | FAIL (spec gap) | `failed` | `escalate` with `reason: 'spec-gap-<short>'` |
 | FAIL (validator crash) | `failed` | `escalate` with `reason: 'validator-crash-<short>'` |
+
+`next` stops the run only when `failingRuns` shows the two lines that disagree, or that no report exists.
 
 `summary:` is the report's headline, and `artifacts:` the report's path.

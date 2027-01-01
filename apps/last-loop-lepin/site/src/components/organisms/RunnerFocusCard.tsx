@@ -7,6 +7,7 @@ import { type NameSize, selectNameSize } from '../../lib/name-size.utils';
 import { listPresent } from '../../lib/optional.utils';
 import { composeEditionRunnerPath } from '../../routes/route.core';
 import { WhenRead } from '../molecules/WhenRead';
+import type { FollowControls } from './follow-controls.types';
 import { FollowStar } from './FollowStar';
 import { type RunnerFocus, selectFocusRankLabel, selectFocusWhereLabel } from './runner-focus.core';
 import { StationTimeline } from './StationTimeline';
@@ -22,18 +23,12 @@ const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
   long: 'text-[13px] leading-tight lg:text-[18px]',
 };
 
-interface FocusFollowControls {
-  readonly isFollowing: boolean;
-  readonly isPending: boolean;
-  readonly onToggle: () => void;
-}
-
 interface RunnerFocusCardProps {
   readonly editionSlug: string;
   readonly focus: RunnerFocus;
   readonly loopDistanceMetres: number;
   readonly loopFraction: number | null;
-  readonly follow: FocusFollowControls | null;
+  readonly follow: FollowControls | null;
   readonly isRaceOver: boolean;
   readonly isPositionRead: boolean;
 }
@@ -88,11 +83,14 @@ export function RunnerFocusCard({
         </a>
         {listPresent(follow).map((controls) => (
           <FollowStar
+            runnerSlug={runner.slug}
             key="follow"
             runnerName={runner.displayName}
-            isFollowing={controls.isFollowing}
-            isPending={controls.isPending}
-            onToggle={controls.onToggle}
+            isFollowing={controls.followedSlugs.has(runner.slug)}
+            sends={controls.sends}
+            onToggle={() => {
+              controls.onToggle(runner, controls.followedSlugs.has(runner.slug));
+            }}
           />
         ))}
       </div>

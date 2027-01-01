@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from 'react';
+import { type ReactNode, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { readPasswordResetToken } from '@domain/password-reset-link.core';
 import { AccountMenu } from '../components/organisms/AccountMenu';
@@ -16,6 +16,7 @@ import { listPresent } from '../lib/optional.utils';
 import { useSignedInAccount } from '../lib/queries/auth';
 import { useCurrentEdition } from '../lib/queries/editions';
 import { useMyProfile, useMyRegistration } from '../lib/queries/registration.queries';
+import { type AccountLayout, describeAccountPage } from './account-page.core';
 
 type AccountTab = 'registration' | 'account';
 
@@ -39,13 +40,16 @@ function AccountOverview() {
   const registration = useMyRegistration(editionSlug, isSignedIn);
   const profile = useMyProfile(isSignedIn);
 
-  const hasRegistration =
-    isSignedIn && (registration.data?.registration ?? null) !== null && profile.isSuccess;
+  const { layout, isSummaryShown } = describeAccountPage({
+    account: signedIn,
+    registration,
+    profile,
+  });
   const menu = listPresent(account).map((signedInAccount) => (
     <AccountMenu key={signedInAccount.id} account={signedInAccount} />
   ));
   const summary = (
-    <Show when={isSignedIn && registration.isSuccess && profile.isSuccess}>
+    <Show when={isSummaryShown}>
       <RegistrationSummary
         registration={registration.data?.registration ?? null}
         profile={profile.data?.profile ?? null}
@@ -58,12 +62,11 @@ function AccountOverview() {
     </Show>
   );
 
-  return (
-    <>
-      <Show when={signedIn.isSuccess && account === null}>
-        <SignInPanel place="account" />
-      </Show>
-      <Show when={hasRegistration}>
+  const bodyByLayout: Readonly<Record<AccountLayout, ReactNode>> = {
+    unread: null,
+    'signed-out': <SignInPanel place="account" />,
+    tabs: (
+      <>
         <TabStrip
           idPrefix={ID_PREFIX}
           label={t('nav.account')}
@@ -74,13 +77,17 @@ function AccountOverview() {
         <TabPanel idPrefix={ID_PREFIX} value={selectedTab}>
           {{ registration: summary, account: menu }[selectedTab]}
         </TabPanel>
-      </Show>
-      <Show when={!hasRegistration}>
+      </>
+    ),
+    stacked: (
+      <>
         {menu}
         {summary}
-      </Show>
-    </>
-  );
+      </>
+    ),
+  };
+
+  return bodyByLayout[layout];
 }
 
 // @FollowsBlueprint route-list-page

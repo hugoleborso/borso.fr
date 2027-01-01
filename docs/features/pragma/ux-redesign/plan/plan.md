@@ -186,7 +186,7 @@ These are implementation choices the spec leaves open. None changes what a membe
 7. `pnpm --filter @borso-app/pragma run test:mutation -- --mutate <the changed *.utils.ts and *.core.ts, comma separated>`.
 8. `pnpm --filter @borso-app/pragma build`.
 9. `pnpm exec knip`.
-10. `pnpm exec tsx scripts/standards/enforcement-ledger.ts --check`, `pnpm exec tsx .claude/skills/blueprint/blueprint-indexing.ts --check`, `pnpm exec tsx scripts/standards/convention-drift.ts --check`, `pnpm exec tsx scripts/architecture/architecture-graph.ts --check`, `scripts/check-vocabulary-paths.sh`, `pnpm exec tsx scripts/docs/check-doc-links.ts`.
+10. `pnpm exec tsx scripts/standards/enforcement-ledger.ts --check`, `pnpm exec tsx .claude/skills/blueprint/blueprint-indexing.ts --check`, `pnpm exec tsx scripts/standards/convention-drift.ts --check`, `pnpm exec tsx scripts/architecture/architecture-graph.ts --check`, `scripts/gates/vocabulary-paths.gate.ts`, `pnpm exec tsx scripts/docs/check-doc-links.ts`.
 11. `pnpm exec tsx scripts/standards/gate-canaries.ts --inventory` lists a canary for each new rule.
 12. `pnpm --filter @borso-app/pragma run task-metrics -- --routes --tasks all --out ../../docs/features/pragma/ux-redesign/validation/slice-1-after.json`, then every slice 1 row of the spec's acceptance table checked against it.
 13. `/visual-validation docs/features/pragma/ux-redesign/spec/spec.md`, scoped to slice 1, at 375x667 and 390x844 in both schemes, touch through `scripts/argent.sh`.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RankedRunnerDto } from '../../lib/race.types';
 import {
+  describeDidNotFinishPanel,
   selectMissedLoop,
   selectOutAtLoop,
   selectOutReasonKey,
@@ -90,5 +91,30 @@ describe('selectOutReasonKey', () => {
 
   it('falls back to the automatic reason for a runner still going', () => {
     expect(selectOutReasonKey(RUNNING)).toBe('admin.did-not-finish.reason-late');
+  });
+});
+
+describe('describeDidNotFinishPanel', () => {
+  const FIELD = [RUNNING, OUT_LATE, OUT_MANUAL];
+
+  it('counts each list whichever one is open', () => {
+    const { totals } = describeDidNotFinishPanel([...FIELD, RUNNING], 'out', false);
+    expect(totals).toEqual({ pending: 1, out: 2, 'in-race': 2 });
+  });
+
+  it.each([
+    { view: 'pending', slugs: ['bob'] },
+    { view: 'out', slugs: ['bob', 'carla'] },
+    { view: 'in-race', slugs: ['alice'] },
+  ] as const)('shows the runners of the list $view', ({ view, slugs }) => {
+    const panel = describeDidNotFinishPanel(FIELD, view, false);
+    expect(panel.shown.map((entry) => entry.runner.slug)).toEqual(slugs);
+    expect(panel.isEmptyNoteShown).toBe(false);
+  });
+
+  it('notes an empty list, except where the prompt to finish the race already says it', () => {
+    expect(describeDidNotFinishPanel([], 'in-race', false).isEmptyNoteShown).toBe(true);
+    expect(describeDidNotFinishPanel([], 'in-race', true).isEmptyNoteShown).toBe(false);
+    expect(describeDidNotFinishPanel([], 'pending', true).isEmptyNoteShown).toBe(true);
   });
 });

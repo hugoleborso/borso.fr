@@ -6,7 +6,7 @@ severity: low
 related-pr: '#89'
 fix-commits: [96a3ed4ad5]
 eradication-level: 2
-eradication-paths: [scripts/check-named-paths-exist.sh, scripts/docs/check-doc-links.ts]
+eradication-paths: [scripts/gates/named-paths-exist.gate.ts, scripts/docs/check-doc-links.ts]
 time-to-detect: days
 tags: [documentation, gates, ci, pre-commit, meta, tooling]
 zone: scripts/docs/check-doc-links.ts
@@ -112,7 +112,7 @@ differed on the day they were written.
 **Type:** DevX check (level 2), with a measured gap.
 
 **Reference:** commit `96a3ed4ad`, in `scripts/docs/check-doc-links.ts` and
-`scripts/check-named-paths-exist.sh`. Both hold today.
+`scripts/gates/named-paths-exist.gate.ts`. Both hold today.
 
 ```diff
 -const HISTORICAL_PREFIX = 'docs/features/';
@@ -123,7 +123,7 @@ differed on the day they were written.
 ```
 
 Every `spec/` and `plan/` is link-checked on every commit and in CI. The same
-commit added `scripts/check-named-paths-exist.sh`, which refuses a path named
+commit added `scripts/gates/named-paths-exist.gate.ts`, which refuses a path named
 in a shell header or in backticks that does not exist. That surface had rotted
 too: two gate headers cited dantotsus that were never written.
 

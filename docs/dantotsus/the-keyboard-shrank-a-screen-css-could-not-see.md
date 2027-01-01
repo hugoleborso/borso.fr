@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#131'
 fix-commits: [self]
 eradication-level: 1
-eradication-paths: [scripts/check-viewport-follows-keyboard.sh, apps/pragma/site/index.html, apps/talos/site/index.html, apps/borsouvertures/site/index.html, apps/banana-rush/site/index.html, apps/last-loop-lepin/site/index.html, apps/borso-fr/site/index.html]
+eradication-paths: [scripts/gates/viewport-follows-keyboard.gate.ts, apps/pragma/site/index.html, apps/talos/site/index.html, apps/borsouvertures/site/index.html, apps/banana-rush/site/index.html, apps/last-loop-lepin/site/index.html, apps/borso-fr/site/index.html]
 time-to-detect: days
 tags: [frontend, css, mobile, pragma, talos, borsouvertures]
 zone: apps/pragma/site/index.html
@@ -97,17 +97,21 @@ sends its User-Agent and nothing else, and the installed apps tag
 `display.mode` (ADR-2026-11-15T0620). Read `browser.version`: from Safari 26
 the User-Agent freezes the iOS version at 18.x.
 
-So pragma's emulation stays for older iPhones:
-`visual-viewport.adapter.ts`, `keyboard-reveal.adapter.ts`, and
-`screen-placement.adapter.ts`, which reports a tab bar or a focused field off
-the visible screen to Sentry. Where `resizes-content` applies, the first
+So part of pragma's emulation stays for older iPhones:
+`visual-viewport.adapter.ts`, which pads a sheet above the keyboard while a field is typed in, and
+`keyboard-reveal.adapter.ts`. `screen-placement.adapter.ts` reports a focused
+field the keyboard hides. The bottom bars left the emulation on 2026-12-29,
+because it moved them off the screen itself
+([the entry](./the-tab-bar-moved-by-the-script-that-placed-it.md)). Where `resizes-content` applies, the first
 writes a gap of 0, because `innerHeight` and `visualViewport.height` shrink
 together. Its existing test *writes no gap while the visible area fills the
 layout viewport* covers that state.
 
 The sandbox cannot open a keyboard, so the change was not seen on a device.
-It is verified on the next iPhone that runs Safari 27.3, by the
-screen-placement alarm staying silent.
+This entry first named the silence of the screen-placement alarm as the proof
+on Safari 27.3. That alarm judged the tab bar with the figures that placed it,
+so its silence proved nothing about the bar. Only its focused-field half
+speaks of the keyboard.
 
 ## Eradication
 
@@ -121,7 +125,7 @@ screen-placement alarm staying silent.
 +      content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
 ```
 
-`scripts/check-viewport-follows-keyboard.sh` reads every tracked HTML file
+`scripts/gates/viewport-follows-keyboard.gate.ts` reads every tracked HTML file
 under `apps/` that declares a viewport, so a new app or page is checked
 without a list. It reads the tag across lines, because oxfmt wraps it, and it
 fails when it finds no viewport at all: its first version matched one line,
@@ -145,6 +149,11 @@ Similar instances, found with
 - borso-fr: `StudioRail`, fixed at the top with `max-h-[88dvh]`.
 
 All of them follow the keyboard wherever `resizes-content` applies. On an
-iPhone below Safari 27.3 they stay exposed. pragma alone has the emulation
-and the alarm there (inferred, not seen on a device). The class is eradicated
+iPhone below Safari 27.3 they stay exposed. pragma alone pads its
+sheets and reports a hidden field there (inferred, not seen on a device). The class is eradicated
 on supporting browsers, not yet on older iPhones.
+
+| Way | Run | Result |
+| --- | --- | --- |
+| A page whose viewport lacks `interactive-widget=resizes-content` | `scripts/gates/viewport-follows-keyboard.gate.ts`, on the page above | refused |
+| A bar moved off the screen by the script that emulates the keyboard, in [Pragma: the tab bar is 252 px above the bottom of the screen instead of 0 px](./the-tab-bar-moved-by-the-script-that-placed-it.md) | `scripts/gates/viewport-follows-keyboard.gate.ts`, which reads the viewport tag and no script | passes |

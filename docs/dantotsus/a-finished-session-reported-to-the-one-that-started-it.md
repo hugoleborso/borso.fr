@@ -5,7 +5,7 @@ detected-at: production
 severity: low
 related-pr: '#628'
 fix-commits: [self]
-eradication-level: 2
+eradication-kind: check
 eradication-paths: [scripts/hooks/checks/parent-writes-first.core.ts]
 time-to-detect: days
 tags: [agents, harness, process]
@@ -71,10 +71,7 @@ The sentence is gone from `check-feature-success`. The rule needs no copy.
 
 ## Eradication
 
-**Type:** DevX check (level 2), a refusal at the moment of the call, for `@parent` and for the exact id. Two limits:
-
-- Within the hour after that session wrote, an unasked message passes with the answer.
-- A useful warning nobody asked for is refused. The session tells the operator instead.
+A hook refuses the call when it is made, for `@parent` and for the exact id. A useful warning nobody asked for is refused too, and the session tells the operator instead.
 
 **Reference:** the commit adding this line, `scripts/hooks/checks/parent-writes-first.core.ts`.
 
@@ -86,7 +83,7 @@ return refuse(RULE, 'wrote unasked to the session that started this one', [ … 
 
 A session that does not know which one started it is told to call `get_session` first.
 
-**Proof it can fail:** the four real messages, replayed on the transcript as it stood.
+The four real messages, replayed on the transcript as it stood.
 
 ```text
 2026-12-27 19:53  @parent            refuse   « the pull request is open »
@@ -95,4 +92,7 @@ A session that does not know which one started it is told to call `get_session` 
 2026-12-29 01:33  @parent            refuse   « the pull request is merged »
 ```
 
-**Similar instances:** `git grep -n "end its prompt\|its prompt says" -- .claude/skills` finds no other rule carried by a prompt.
+| Way | Run | Result |
+| --- | --- | --- |
+| An unasked message to `@parent`, on 27 and 29 December | `scripts/hooks/checks/parent-writes-first.core.ts` on the transcript of that session | refused |
+| An unasked message in the hour after that session wrote | `scripts/hooks/checks/parent-writes-first.core.ts`, whose `hasJustWritten` answers yes | passes |

@@ -42,7 +42,7 @@ export function AppShell({ children }: AppShellProps) {
           })}
         </nav>
       </header>
-      <main className="mx-auto flex w-full max-w-lg flex-1 flex-col px-4 pb-3 pt-3 short:pb-2 short:pt-1">
+      <main className="mx-auto flex w-full max-w-lg flex-1 flex-col px-4 pb-3 pt-3 short:pb-2 short:pt-1 with-offer:short:py-0">
         {children}
       </main>
     </div>

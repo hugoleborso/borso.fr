@@ -1,5 +1,5 @@
 import { areSecretsEqual } from '../helpers/crypto/secret-comparison.utils';
-import { readBearerToken } from '../helpers/http/bearer-token.core';
+import { readBearerToken } from '@borso/shared/http/bearer-token';
 
 export const AGENT_TOKEN_NAMES = ['lecture', 'build', 'mac'] as const;
 export type AgentTokenName = (typeof AGENT_TOKEN_NAMES)[number];

@@ -75,7 +75,7 @@ export function orderTracks(
     rankById.get(track.deezerTrackId) ?? orderedTrackIds.length;
   return withTracks(
     draft,
-    draft.sourceTracks.toSorted((left, right) => rankOf(left) - rankOf(right)),
+    [...draft.sourceTracks].sort((left, right) => rankOf(left) - rankOf(right)),
   );
 }
 

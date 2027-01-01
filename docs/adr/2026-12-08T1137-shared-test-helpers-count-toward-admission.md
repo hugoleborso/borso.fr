@@ -72,5 +72,5 @@ first ADR's own reason, so it enters the package like any other module.
 - Spec: none, a kaizen of PR #464
 - Plan: `docs/features/meta/lessons-from-pr-464/inventory.md`, row 25
 - Commit: stamped by /after-task-kaizen on merge
-- Files: `scripts/quality/shared-package-admission.core.ts`, `packages/shared/persistence/database/lock-waiters.adapter.ts`
+- Files: `scripts/quality/shared-package-admission.core.ts`, `packages/shared/persistence/database/lock-waiters.test-utils.ts`
 - Related ADRs: ADR-2026-11-29T1315, amended by this one

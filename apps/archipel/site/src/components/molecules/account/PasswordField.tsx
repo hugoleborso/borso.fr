@@ -1,8 +1,11 @@
+import { MAXIMUM_PASSWORD_LENGTH } from '@domain/account.types';
 import { Eye, EyeOff, Lock } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccountField } from '@site/components/atoms/account/AccountField';
 import { TableButton } from '@site/components/atoms/TableButton';
+
+const AT_MOST_THE_LIMIT = `.{0,${String(MAXIMUM_PASSWORD_LENGTH)}}`;
 
 interface PasswordFieldProps {
   readonly autoComplete: 'current-password' | 'new-password';
@@ -24,6 +27,8 @@ export function PasswordField({ autoComplete, minLength, hint }: PasswordFieldPr
       type={isShown ? 'text' : 'password'}
       autoComplete={autoComplete}
       minLength={minLength}
+      pattern={AT_MOST_THE_LIMIT}
+      patternReason={t('signUp.passwordLimit', { count: MAXIMUM_PASSWORD_LENGTH })}
       hint={hint}
       trailing={
         <TableButton

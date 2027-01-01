@@ -94,6 +94,25 @@ export function isOrganiser(
   );
 }
 
+export type AccountAccess = 'any-account' | 'organiser';
+
+export type AccessDecision<Account> =
+  | { readonly ok: true; readonly account: Account }
+  | { readonly ok: false; readonly error: 'sign-in-required'; readonly status: 401 }
+  | { readonly ok: false; readonly error: 'organiser-required'; readonly status: 403 };
+
+// @FollowsBlueprint core-decision
+export function decideAccountAccess<Account extends { readonly isOrganiser: boolean }>(
+  access: AccountAccess,
+  account: Account | null,
+): AccessDecision<Account> {
+  if (account === null) return { ok: false, error: 'sign-in-required', status: 401 };
+  if (access === 'organiser' && !account.isOrganiser) {
+    return { ok: false, error: 'organiser-required', status: 403 };
+  }
+  return { ok: true, account };
+}
+
 export const SESSION_COOKIE_NAME = 'lastloop_session';
 
 // @FollowsBlueprint core-decision

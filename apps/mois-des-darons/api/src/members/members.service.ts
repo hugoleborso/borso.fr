@@ -1,4 +1,4 @@
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { assertCompetitionIsOpen } from '../helpers/competition/competition-gate.core';
 import { CompetitionRefusalError } from '../helpers/errors/competition-refusal.types';
 import { assertAdminChangeIsAllowed, assertPasswordCanBeReplaced } from './admin-change.core';
@@ -22,7 +22,7 @@ import {
 } from './members.repository';
 
 export { readRequestNow } from '../helpers/clock/request-clock.environment';
-export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
+export { refuseInvalidInput } from '../helpers/errors/invalid-input.setup';
 export type { BoardMember, MemberView } from './member-view.core';
 
 export interface AdminRightChange {

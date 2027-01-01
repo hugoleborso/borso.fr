@@ -1,4 +1,4 @@
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { clearEditionPassagesWithin } from '../passage/passage.service';
 import { clearEditionPunchHistoryWithin } from '../punch/punch.service';
 import { clearEditionRoster } from '../runner/runner.service';

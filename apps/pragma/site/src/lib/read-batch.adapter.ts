@@ -1,6 +1,7 @@
-import { MOST_READS_IN_FLIGHT, READ_BATCH_PATH, type BatchedAnswer } from '@domain/read-batch.core';
+import { READ_BATCH_PATH, type BatchedAnswer } from '@domain/read-batch.core';
 import { DeadlineError, LONGEST_ANSWER_WAIT_MS, withinDeadline } from './band/deadline.utils';
 import {
+  canNextBatchLeave,
   isRefusedBatch,
   isRetryableStatus,
   keepCallers,
@@ -233,7 +234,8 @@ export function createReadTransport(options: ReadTransportOptions): ReadTranspor
 
   function drain(): void {
     waiting = keepCallers(waiting, isStillWaiting);
-    if (readsInFlight >= MOST_READS_IN_FLIGHT || waiting.length === 0) return;
+    const canLeave = canNextBatchLeave(readsInFlight, waiting.length);
+    if (!canLeave) return;
     const { batch, rest } = takeNextBatch(waiting);
     waiting = rest;
     leave(batch);

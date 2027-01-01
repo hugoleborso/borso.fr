@@ -1,4 +1,5 @@
 import {
+  MAXIMUM_STATIONS,
   MAXIMUM_STATION_DISTANCE_METERS,
   MAXIMUM_STATION_ID_LENGTH,
 } from '@domain/registration-limits.core';
@@ -51,7 +52,11 @@ export function buildStationId(name: string, takenIds: readonly string[]): strin
 }
 
 export function sortStationsByDistance(stations: readonly StationDto[]): readonly StationDto[] {
-  return stations.toSorted((left, right) => left.distanceMeters - right.distanceMeters);
+  return [...stations].sort((left, right) => left.distanceMeters - right.distanceMeters);
+}
+
+export function isStationListFull(stations: readonly StationDto[]): boolean {
+  return stations.length >= MAXIMUM_STATIONS;
 }
 
 export interface StationDraft {

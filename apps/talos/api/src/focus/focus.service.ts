@@ -9,7 +9,7 @@ import {
 } from '../memory/memory-pwa.service';
 import { type FocusCandidates, parseFocusCandidates } from './focus-candidates.core';
 import { projectStoredFocus } from './focus.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 const FOCUS_COMMIT_MESSAGE = 'pwa : focus mis à jour';
 const FOCUS_CANDIDATES_PATH = 'etat/focus-candidats.json';

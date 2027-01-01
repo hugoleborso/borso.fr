@@ -1,5 +1,6 @@
 import { MAXIMUM_TEAM_NAME_LENGTH } from '@domain/registration-limits.core';
-import { useForm, useSelector } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
+import { useSelector } from '@tanstack/react-form';
 import clsx from 'clsx';
 import { Fragment, type ReactNode, useState } from 'react';
 import { Icon } from '../atoms/Icon';
@@ -27,30 +28,26 @@ import {
 import { FormGapsNote } from './FormGapsNote';
 import {
   deriveShotgunFormGaps,
-  hasNoGap,
   type RegistrationFormTab,
   selectOpeningTab,
-  selectSubmitIconName,
 } from './form-gaps.core';
 import { RegistrationFormTabs } from './RegistrationFormTabs';
 import { RunnerProfileFields } from './RunnerProfileFields';
 import {
-  areOfferedKindsFull,
   buildProfilePayload,
   buildProfileFormDefaults,
   buildShotgunRequestPayload,
-  isKindFull,
-  listOfferedKinds,
   selectKindLabelKey,
   selectKindTabState,
   selectPriceCents,
   selectSeatTally,
-  selectSubmitLabelKey,
   type ShotgunChoice,
   STORED_PROFILE_FIELDS,
 } from './shotgun-card.core';
+import { describeShotgunForm } from './shotgun-view.core';
 
 const ID_PREFIX = 'shotgun';
+const GAPS_NOTE_ID = 'shotgun-gaps';
 const PAYMENT_PATH = '/paiement';
 
 const KIND_TAB_CLASS =
@@ -151,14 +148,16 @@ export function ShotgunForm({
   });
   const values = useSelector(form.store, (state) => state.values.edited);
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
-  const gaps = deriveShotgunFormGaps(
-    { ...values, ...choice },
-    settings.requiresLicenceOrPps,
+  const view = describeShotgunForm({
+    values,
+    choice,
+    settings,
+    isOpen,
     isSignedIn,
-  );
-  const hasWaiverItNeeds = !isSignedIn || hasAcceptedWaiver;
-  const canSubmit = isOpen && hasNoGap(gaps) && hasWaiverItNeeds && !isSubmitting;
-  const isChosenKindFull = isOpen && isKindFull(settings, choice.kind);
+    hasAcceptedWaiver,
+    isSubmitting,
+  });
+  const { gaps, canSubmit } = view;
 
   const teamName = (
     <Show when={choice.kind === 'relay'}>
@@ -178,10 +177,10 @@ export function ShotgunForm({
   const ticket = (
     <>
       {card}
-      <Show when={listOfferedKinds(settings).length > 1}>
+      <Show when={view.kindChoices.length > 0}>
         <ShrinkingGap />
         <div className="flex" role="group" aria-label={t('shotgun.kind-label')}>
-          {listOfferedKinds(settings).map((kind) => (
+          {view.kindChoices.map((kind) => (
             <button
               key={kind}
               type="button"
@@ -210,7 +209,7 @@ export function ShotgunForm({
           {t('shotgun.relay-team-size', { size: settings.relayTeamSize })}
         </p>
       </Show>
-      <Show when={isChosenKindFull && !areOfferedKindsFull(settings)}>
+      <Show when={view.isChosenKindFullNoted}>
         <ShrinkingGap />
         <StubTicket
           testId="shotgun-full"
@@ -232,8 +231,8 @@ export function ShotgunForm({
 
   const submitLabel = (
     <>
-      {t(selectSubmitLabelKey(isSubmitting, isChosenKindFull))}
-      <Icon name={selectSubmitIconName(canSubmit, isChosenKindFull)} />
+      {t(view.submitLabelKey)}
+      <Icon name={view.submitIconName} />
     </>
   );
 
@@ -283,9 +282,14 @@ export function ShotgunForm({
         </Show>
         {teamName}
         <ShrinkingGap />
-        <FormGapsNote gaps={gaps} />
+        <FormGapsNote id={GAPS_NOTE_ID} gaps={gaps} />
         <ShrinkingGap />
-        <button type="submit" disabled={!canSubmit} className={SUBMIT_CLASS}>
+        <button
+          type="submit"
+          disabled={!canSubmit}
+          aria-describedby={GAPS_NOTE_ID}
+          className={SUBMIT_CLASS}
+        >
           {submitLabel}
         </button>
       </Show>

@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import '@borso/shared/styles/type-scale';
+@import '@borso/shared/styles/pinned';
 
 @custom-variant short {
   @media (height < 41.6875rem) and (width < 64rem) {
@@ -221,6 +222,12 @@
   background: color-mix(in oklch, var(--color-bg-elev) 92%, transparent);
   color: var(--color-ink-3);
   font-size: 11px;
+
+  @variant with-offer {
+    @variant short {
+      margin-right: 112px;
+    }
+  }
 }
 
 .course-map .leaflet-control-attribution a {
@@ -241,6 +248,14 @@
   width: var(--size-touch-target-floor);
   height: var(--size-touch-target-floor);
   line-height: var(--size-touch-target-floor);
+}
+
+.course-map .leaflet-control-zoom {
+  @variant with-offer {
+    @variant short {
+      display: flex;
+    }
+  }
 }
 
 .course-map .leaflet-marker-icon {

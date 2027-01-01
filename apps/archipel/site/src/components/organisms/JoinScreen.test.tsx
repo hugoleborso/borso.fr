@@ -133,7 +133,10 @@ describe('JoinScreen', () => {
     expect(verb?.textContent).toBe(translate('join.invites'));
     expect(verb?.className).not.toMatch(/truncate|line-clamp/);
     expect(getButton(translate('colour.red')).disabled).toBe(true);
-    expect(getButton(translate('join.submit')).disabled).toBe(true);
+    press(translate('join.submit'));
+    await settle();
+    expect(fetchStub).not.toHaveBeenCalledWith('/api/games/KX7PQ/seats', expect.anything());
+    expect(findLabelled(translate('seats.nickname'))?.matches(':invalid')).toBe(true);
     expect(getButton(translate('join.submit')).className).toContain(RAISED_BUTTON_CLASS_BY_TONE.go);
     typeInto(translate('seats.nickname'), 'Léa');
     press(translate('colour.green'));

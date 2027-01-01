@@ -15,7 +15,7 @@
     "build": "tsx scripts/build-decks.setup.ts && vite build",
     "preview": "vite preview",
     "lint": "../../scripts/lint-workspace.sh",
-    "typecheck": "tsc -p tsconfig.cdk.json --noEmit && tsc --noEmit",
+    "typecheck": "../../scripts/typecheck-workspace.sh tsconfig.api.json tsconfig.site.json tsconfig.cdk.json tsconfig.json",
     "test:core": "vitest run --project core",
     "test:e2e": "DATABASE_URL=$(../../scripts/local-postgres.sh start borsouvertures) vitest run --project back-e2e",
     "test:full-suite": "pnpm run test:core && pnpm run test:e2e",
@@ -33,7 +33,6 @@
     "build:puzzles": "tsx scripts/build-puzzles.setup.ts"
   },
   "dependencies": {
-    "@aws-sdk/dsql-signer": "catalog:",
     "@borso/infra": "workspace:*",
     "@borso/shared": "workspace:*",
     "@hono/aws-lambda": "catalog:",
@@ -41,7 +40,6 @@
     "@sentry/aws-serverless": "catalog:",
     "@sentry/react": "catalog:",
     "@tailwindcss/vite": "catalog:",
-    "@tanstack/react-form": "catalog:",
     "@tanstack/react-query": "catalog:",
     "chess.js": "^1.0.0",
     "drizzle-orm": "catalog:",
@@ -74,7 +72,7 @@
     "concurrently": "catalog:",
     "constructs": "catalog:",
     "drizzle-kit": "catalog:",
-    "fake-indexeddb": "6.2.9",
+    "fake-indexeddb": "catalog:",
     "jsdom": "catalog:",
     "tsx": "catalog:",
     "typescript": "catalog:",

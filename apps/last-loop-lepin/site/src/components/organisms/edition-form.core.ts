@@ -78,7 +78,7 @@ export const editionFormValuesSchema = z
       .string()
       .min(MINIMUM_EDITION_SLUG_LENGTH)
       .max(MAXIMUM_EDITION_SLUG_LENGTH)
-      .regex(SLUG_CHARACTERS_PATTERN, 'lowercase letters, digits and dashes only'),
+      .regex(SLUG_CHARACTERS_PATTERN, 'a-z 0-9 -'),
     displayName: z.string().min(1).max(MAXIMUM_EDITION_NAME_LENGTH),
     startsAt: z.string().min(1),
     endsAt: z.string().min(1),
@@ -238,4 +238,28 @@ export function selectCreateFormTitleKey(
 ): 'admin.setup.create-title' | 'admin.setup.create-another-title' {
   if (edition === null) return 'admin.setup.create-title';
   return 'admin.setup.create-another-title';
+}
+
+export interface EditionWrites {
+  readonly isAnyBeingWritten: boolean;
+  readonly isSaving: boolean;
+  readonly isStarting: boolean;
+  readonly isDeleting: boolean;
+}
+
+export interface EditionActionsView {
+  readonly isBusy: boolean;
+  readonly saveKey: 'admin.setup.updating' | 'admin.setup.update-action';
+  readonly startKey: 'admin.setup.starting' | 'admin.setup.start-action';
+  readonly deleteKey: 'admin.setup.deleting' | 'admin.setup.delete';
+}
+
+// @FollowsBlueprint core-view-projection
+export function describeEditionActions(writes: EditionWrites): EditionActionsView {
+  return {
+    isBusy: writes.isSaving || writes.isAnyBeingWritten,
+    saveKey: writes.isSaving ? 'admin.setup.updating' : 'admin.setup.update-action',
+    startKey: writes.isStarting ? 'admin.setup.starting' : 'admin.setup.start-action',
+    deleteKey: writes.isDeleting ? 'admin.setup.deleting' : 'admin.setup.delete',
+  };
 }

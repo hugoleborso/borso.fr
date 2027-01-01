@@ -23,7 +23,9 @@ const server = vi.hoisted(() => ({
   logout: vi.fn<() => Promise<unknown>>(),
 }));
 
-const cachedRegistration = vi.hoisted(() => ({ isSuccess: false }));
+const cachedRegistration = vi.hoisted((): { answer: object | undefined } => ({
+  answer: undefined,
+}));
 
 vi.mock('../lib/api', async () => ({
   ...(await import('../lib/api-error')),
@@ -53,8 +55,8 @@ vi.mock('../lib/queries/editions', () => ({ useCurrentEdition: () => ({ data: un
 
 vi.mock('../lib/queries/registration.queries', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../lib/queries/registration.queries')>()),
-  useMyRegistration: () => ({ data: undefined, isSuccess: cachedRegistration.isSuccess }),
-  useMyProfile: () => ({ data: undefined, isSuccess: cachedRegistration.isSuccess }),
+  useMyRegistration: () => ({ data: cachedRegistration.answer }),
+  useMyProfile: () => ({ data: cachedRegistration.answer }),
 }));
 
 const { AccountPage } = await import('./AccountPage');
@@ -107,7 +109,7 @@ describe('AccountPage, a forgotten password', () => {
     server.resetRequest.mockReset().mockResolvedValue(answering(200, { ok: true }));
     server.reset.mockReset().mockResolvedValue(answering(200, { ok: true }));
     server.logout.mockReset().mockResolvedValue(answering(200, { ok: true }));
-    cachedRegistration.isSuccess = false;
+    cachedRegistration.answer = undefined;
   });
 
   afterEach(() => {
@@ -204,7 +206,7 @@ describe('AccountPage, a forgotten password', () => {
   });
 
   it('shows the sign-in form alone after a sign-out, without the registration of the account that left', async () => {
-    cachedRegistration.isSuccess = true;
+    cachedRegistration.answer = { registration: null, profile: null };
     server.me.mockResolvedValue(answering(200, { account: SIGNED_IN_ACCOUNT }));
     renderWithQueries(<AccountPage />);
     expect(await screen.findByText(NO_REGISTRATION)).toBeDefined();

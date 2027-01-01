@@ -1,6 +1,7 @@
 /** @Feature successes */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import type { InferResponseType } from 'hono/client';
 import { api, refuseUnlessAccepted } from '../api.client';
 import { uploadPhoto } from './photos.queries';
@@ -73,6 +74,7 @@ export function useDeclareSuccess() {
 export function useRefuseSuccess() {
   const writeFeed = useWriteFeed();
   return useMutation({
+    content: ['reason'],
     mutationFn: async ({ successId, reason }: Refusal) => {
       const response = await refusalRoute({ param: { id: successId }, json: { reason } });
       await refuseUnlessAccepted(response);

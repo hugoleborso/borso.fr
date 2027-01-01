@@ -105,7 +105,7 @@ By default the keyboard shrinks only the visual viewport. `position: fixed`,
 `%` and `dvh` measure the layout viewport, which keeps its full height, so a
 bar or a field lands under the keyboard or slides off the visible screen.
 Every app page now declares `interactive-widget=resizes-content`, and
-`scripts/check-viewport-follows-keyboard.sh` refuses a page without it. See
+`scripts/gates/viewport-follows-keyboard.gate.ts` refuses a page without it. See
 [`../dantotsus/the-keyboard-shrank-a-screen-css-could-not-see.md`](../dantotsus/the-keyboard-shrank-a-screen-css-could-not-see.md).
 
 Scrolling moves the screen too. Safari's toolbar collapses and expands while
@@ -116,10 +116,13 @@ PR #458), so no pass here can show it. Use `svh` in the flow. See
 [`../dantotsus/a-poster-sized-on-the-toolbar-resized-at-every-scroll.md`](../dantotsus/a-poster-sized-on-the-toolbar-resized-at-every-scroll.md).
 
 Safari honours it from iOS 27.3 (MDN browser-compat-data 8.1.9, read
-2026-11-15). Below that, only pragma copes, in JavaScript:
-`visual-viewport.adapter.ts` and `keyboard-reveal.adapter.ts`. Do not copy
-them into another app. Move an element in-flow, or hide it while typing, before
-reaching for `visualViewport`.
+2026-11-15). Below that, pragma's sheets pad themselves above the keyboard with
+the `--visual-viewport-height` React Aria keeps on their overlay, and
+`keyboard-reveal.adapter.ts` brings its fields into view. Never place a fixed bar
+from `visualViewport`, which `borso/no-visual-viewport-in-layout` refuses: after a
+bounce or a return to the app its figures match no screen, and pragma's tab bar
+followed them off it. Place the bar with `pinned bottom-0` and hide it while typing. See
+[`../dantotsus/the-tab-bar-moved-by-the-script-that-placed-it.md`](../dantotsus/the-tab-bar-moved-by-the-script-that-placed-it.md).
 
 Chromium here opens no keyboard and has no rubber-band bounce, so these states
 never occur in the sandbox. The simulator opens the keyboard:
@@ -130,7 +133,12 @@ never occur in the sandbox. The simulator opens the keyboard:
 | Keyboard open on a field inside a sheet | The sheet shrinks, the field stays where it was | The setlist note was hidden under the keyboard (#332) |
 | Bounce past the top or the bottom of the page | `offsetTop` leaves the range 0 to keyboard height, with no keyboard open | The tab bar rose at the top (#333) |
 | Bounce while a sticky header holds a horizontal strip | The compositor can drop the strip's layer | The filter chips vanished after a bounce (#337) |
-| Back from another app, home-screen app | `innerHeight` changes after the last `visualViewport` event, so a gap written on that event stays stale until the next resize | The tab bar sat 45 px below the visible bottom (Sentry `ScreenPlacementBreach`, 2026-11-30). #451 rewrites the gap on `resize`, `pageshow` and `visibilitychange` too |
+| Back from another app, home-screen app | `innerHeight` changes after the last `visualViewport` event, so a gap written on that event stays stale until the next resize | The tab bar sat 45 px below the visible bottom (Sentry `ScreenPlacementBreach`, 2026-11-30). CSS alone places the bars since |
+| Boxes read with the keyboard open | On iOS `getBoundingClientRect` counts from the visible screen, so an element at `top: 0; position: fixed` reads `-offsetTop`. Chromium counts from the layout viewport. `documentElement`'s top plus `visualViewport.pageTop` minus `offsetTop` is where the layout viewport starts in both | pragma's `ScreenPlacementBreach` compared a field's box with `offsetTop` as it came, so it reported a field in sight and missed one under the keyboard. `layoutSpanOf` converts the box first |
+| Page pinched by two fingers | `innerHeight` shrinks, and `clientHeight` and a `fixed` element keep the layout. `visualViewport.scale` can stay at an older value once the fingers are up, so read the zoom as `clientWidth` over `visualViewport.width` | The alarm compared a bar with `innerHeight` and reported one in place |
+| Page pinched below its width and held there | `innerHeight` grows past the screen, 1020 for 714, and at the top of the page `offsetTop` goes negative. A `fixed` element ends at their sum. | The alarm took `innerHeight` for the bottom of the layout and reported a bar in place |
+| Keyboard closing on iOS 26.2 and 27.2 | For 421 to 499 ms, `offsetTop` and `height` still give the open keyboard, `fixed` elements are already back, and no event says so | Only the top of a `fixed` element, read in each frame, tells it. A timer reads it up to a frame late |
+| Page pulled down from its top in Safari | `innerHeight` shrinks and `visualViewport.height` does not. A long pull reloads the page | Not seen in an app |
 | Tab sent to the background, then back | Safari drops the tab's WebGL context, and a canvas with no `webglcontextlost` handler stays blank | The home galaxy showed the bare page colour `#05070d` (#472) |
 
 The lost context is reproducible here, though the backgrounding is not.
@@ -143,8 +151,9 @@ PR #472). See
 #337 turned pragma's document bounce off, and #343 turned it back on. Below
 `lg` the page header and the tab bar are fixed, so the bounce moves only the
 content. pragma also reports to Sentry, as `ScreenPlacementBreach`, a tab
-bar off the bottom of the visible screen or a focused field the keyboard
-hides (`screen-placement.adapter.ts`). Search Sentry for it before closing an
+bar whose rectangle leaves the bottom of the layout viewport or a focused field
+the keyboard hides (`screen-placement.adapter.ts`). A bar iOS draws elsewhere
+while its rectangle stays put is not reported, so look at a picture. Search Sentry for it before closing an
 iOS screen fix.
 
 Every site sends its User-Agent to Sentry, and pragma, talos and banana-rush

@@ -12,7 +12,6 @@ import { selectPushBellScope } from './push-permission.core';
 import { PushAlertToggle } from './PushAlertToggle';
 import { formatEuros } from './registration-status.core';
 import {
-  areOfferedKindsFull,
   countOfferedSeats,
   listOfferedKinds,
   selectPriceCents,
@@ -22,9 +21,8 @@ import {
   selectSeatTally,
   type ShotgunCardPlace,
   type ShotgunPhase,
-  selectShotgunPhase,
-  splitCountdown,
 } from './shotgun-card.core';
+import { describeShotgunCard } from './shotgun-view.core';
 
 const SHOTGUN_PATH = '/shotgun';
 
@@ -68,7 +66,11 @@ const CARD_CLASS_BY_PLACE: Readonly<
   Record<ShotgunCardPlace, Readonly<Record<ShotgunPhase, string>>>
 > = {
   home: { unscheduled: '', 'before-opening': 'short:p-2', open: '' },
-  shotgun: { unscheduled: '', 'before-opening': COUNTDOWN_CARD_CLASS, open: 'short:p-2' },
+  shotgun: {
+    unscheduled: '',
+    'before-opening': COUNTDOWN_CARD_CLASS,
+    open: 'short:p-2 with-offer:short:py-0.5',
+  },
 };
 
 interface ShotgunCardProps {
@@ -90,10 +92,8 @@ export function ShotgunCard({
   onAttempt,
 }: ShotgunCardProps) {
   const { t } = useTranslation();
-  const phase = selectShotgunPhase(settings.shotgunOpensAt, nowMs);
+  const { phase, isFull, countdown } = describeShotgunCard(settings, nowMs);
   const opensAt = listPresent(settings.shotgunOpensAt).map((instant) => new Date(instant));
-  const countdown = splitCountdown((opensAt[0]?.getTime() ?? nowMs) - nowMs);
-  const isFull = phase === 'open' && areOfferedKindsFull(settings);
   const Title = TITLE_TAG_BY_PLACE[place];
   const prices = listKindsPricedOnCard(place, settings).flatMap((kind) =>
     listPresent(selectPriceCents(settings, kind)).map((priceCents) =>

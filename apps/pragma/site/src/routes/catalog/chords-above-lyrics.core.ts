@@ -118,7 +118,7 @@ function fenceTabStaves(lines: readonly string[]): readonly string[] {
 
 function placeChordsInLyric(chords: readonly PlacedChord[], lyric: string): string {
   let merged = lyric;
-  for (const chord of chords.toReversed()) {
+  for (const chord of [...chords].reverse()) {
     const padded = merged.padEnd(chord.column, ' ');
     merged = `${padded.slice(0, chord.column)}[${chord.symbol}]${padded.slice(chord.column)}`;
   }

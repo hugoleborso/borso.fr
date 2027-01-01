@@ -20,13 +20,20 @@ export function groupBreaksBySongsBefore<TBreak extends PlacedBreak>(
   breaks: readonly TBreak[],
 ): ReadonlyMap<number, readonly TBreak[]> {
   const grouped = new Map<number, TBreak[]>();
-  const inOrder = breaks.toSorted((left, right) => left.position - right.position);
+  const inOrder = [...breaks].sort((left, right) => left.position - right.position);
   for (const setlistBreak of inOrder) {
     const group = grouped.get(setlistBreak.songsBefore) ?? [];
     group.push(setlistBreak);
     grouped.set(setlistBreak.songsBefore, group);
   }
   return grouped;
+}
+
+export function listTrailingBreakCounts(
+  grouped: ReadonlyMap<number, unknown>,
+  entryCount: number,
+): number[] {
+  return [...grouped.keys()].filter((songsBefore) => songsBefore >= entryCount);
 }
 
 export function interleaveBreaks<TEntry, TBreak extends PlacedBreak>(
@@ -40,9 +47,7 @@ export function interleaveBreaks<TEntry, TBreak extends PlacedBreak>(
     ...breakLines(songIndex),
     { kind: 'song', entry, songIndex },
   ]);
-  const trailing = [...grouped.keys()]
-    .filter((songsBefore) => songsBefore >= entries.length)
-    .flatMap(breakLines);
+  const trailing = listTrailingBreakCounts(grouped, entries.length).flatMap(breakLines);
   return [...lines, ...trailing];
 }
 

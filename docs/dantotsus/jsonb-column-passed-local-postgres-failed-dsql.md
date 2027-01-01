@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#26'
 fix-commits: [8776ee26d6]
 eradication-level: 2
-eradication-paths: [scripts/check-migration-sql-dsql-compat.sh, docs/knowledge/dsql-postgres-compat-gaps.md]
+eradication-paths: [scripts/gates/migration-sql-dsql-compat.gate.ts, docs/knowledge/dsql-postgres-compat-gaps.md]
 tags: [dsql, postgres, drizzle, ddl, deploy]
 zone: apps/pragma/api/src/database/migrations
 recurs: [dsql-alter-table-only-add-column]
@@ -41,7 +41,7 @@ The document that held the answer existed and was absent from the agent's contex
 ## Detection failure causes
 
 - **Typing:** Drizzle types `jsonb()` as valid, because it is valid Postgres.
-- **Pre-deploy DDL lint:** `scripts/check-migration-sql-dsql-compat.sh` existed and ran in pre-commit and CI. It is a deny-list of forms met so far (`ALTER TABLE`, `ADD CONSTRAINT`, `DROP COLUMN`, after [dsql-alter-table-only-add-column](dsql-alter-table-only-add-column.md)), so a type nobody had met yet passed it.
+- **Pre-deploy DDL lint:** `scripts/gates/migration-sql-dsql-compat.gate.ts` existed and ran in pre-commit and CI. It is a deny-list of forms met so far (`ALTER TABLE`, `ADD CONSTRAINT`, `DROP COLUMN`, after [dsql-alter-table-only-add-column](dsql-alter-table-only-add-column.md)), so a type nobody had met yet passed it.
 - **CI tests:** back-e2e ran on local Postgres, whose DDL surface is a superset of DSQL's ([local-postgres-without-docker](../knowledge/local-postgres-without-docker.md)).
 - **CloudFormation:** caught it at deploy, the most expensive place.
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  decideAccountAccess,
   httpStatusForAuthDenial,
   isOrganiser,
   isOverBudget,
@@ -255,5 +256,34 @@ describe('isPasswordResetTokenMalformed', () => {
     ['a null byte, which the database refuses', 'abc\u0000def'],
   ])('refuses %s', (_case, token) => {
     expect(isPasswordResetTokenMalformed(token)).toBe(true);
+  });
+});
+
+describe('decideAccountAccess', () => {
+  const runner = { id: 'lou', isOrganiser: false };
+  const organiser = { id: 'hugo', isOrganiser: true };
+
+  it.each(['any-account', 'organiser'] as const)(
+    'asks a visitor to sign in first, for %s',
+    (access) => {
+      expect(decideAccountAccess(access, null)).toEqual({
+        ok: false,
+        error: 'sign-in-required',
+        status: 401,
+      });
+    },
+  );
+
+  it('refuses a runner where an organiser is needed, and lets an organiser through', () => {
+    expect(decideAccountAccess('organiser', runner)).toEqual({
+      ok: false,
+      error: 'organiser-required',
+      status: 403,
+    });
+    expect(decideAccountAccess('organiser', organiser)).toEqual({ ok: true, account: organiser });
+  });
+
+  it('lets every account through where any account will do', () => {
+    expect(decideAccountAccess('any-account', runner)).toEqual({ ok: true, account: runner });
   });
 });

@@ -1,3 +1,4 @@
+import { useForm } from '@borso/shared/form/form';
 import { MAXIMUM_NICKNAME_LENGTH } from '@domain/game-settings.types';
 import { predictSeatColours } from '@domain/seat-colour.core';
 import { ColourDisc } from '@site/components/atoms/ColourDisc';
@@ -10,17 +11,11 @@ import { ScreenHeader } from '@site/components/molecules/ScreenHeader';
 import { SeatsEditor } from '@site/components/organisms/SeatsEditor';
 import { useMe } from '@site/lib/account/account.queries';
 import { loadProfile } from '@site/lib/device-profile.store';
-import {
-  canOpenLobby,
-  canRemoveSeat,
-  composeCreateBody,
-  shuffleGuestSeats,
-} from '@site/lib/game-draft.core';
+import { canRemoveSeat, composeCreateBody, shuffleGuestSeats } from '@site/lib/game-draft.core';
 import { updateDraft, useGameDraft } from '@site/lib/game-draft.store';
 import { goBack, navigateTo, replaceWith } from '@site/lib/navigation.store';
 import { useCreateGame } from '@site/lib/queries/game.queries';
 import { paintPlayerColour } from '@site/styles/player-colours.utils';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const HOST_COLOUR = 'red';
@@ -29,7 +24,6 @@ const HOST_COLOUR = 'red';
 export function CreateSeatsScreen() {
   const { t } = useTranslation('lobby');
   const draft = useGameDraft();
-  const [nickname, setNickname] = useState(() => loadProfile().nickname);
   const createGame = useCreateGame();
   const account = useMe();
   // eslint-disable-next-line borso/no-default-on-unread-data -- red is the colour a host without an account plays, and the server deals the real one
@@ -39,14 +33,17 @@ export function CreateSeatsScreen() {
     { seat: 0, colour: hostColour },
   ]);
 
-  const openLobby = () => {
-    createGame.mutate(composeCreateBody(draft, nickname), {
-      onSuccess: (cache) => {
-        replaceWith({ name: 'home' });
-        navigateTo({ name: 'game', code: cache.code });
-      },
-    });
-  };
+  const form = useForm({
+    defaultValues: { nickname: loadProfile().nickname },
+    onSubmit: ({ value }) => {
+      createGame.mutate(composeCreateBody(draft, value.nickname), {
+        onSuccess: (cache) => {
+          replaceWith({ name: 'home' });
+          navigateTo({ name: 'game', code: cache.code });
+        },
+      });
+    },
+  });
 
   return (
     <PageShell isScrollable canTighten>
@@ -62,13 +59,18 @@ export function CreateSeatsScreen() {
             <GameIcon concept="ui.host" size={20} />
           </ColourDisc>
           <div className="min-w-0 flex-1">
-            <TextField
-              value={nickname}
-              label={t('seats.nickname')}
-              placeholder={t('seats.nicknamePlaceholder')}
-              onChange={setNickname}
-              maxLength={MAXIMUM_NICKNAME_LENGTH}
-            />
+            <form.Field name="nickname">
+              {(field) => (
+                <TextField
+                  value={field.state.value}
+                  label={t('seats.nickname')}
+                  placeholder={t('seats.nicknamePlaceholder')}
+                  onChange={field.handleChange}
+                  maxLength={MAXIMUM_NICKNAME_LENGTH}
+                  isRequired
+                />
+              )}
+            </form.Field>
           </div>
         </div>
         <SeatsEditor
@@ -91,9 +93,8 @@ export function CreateSeatsScreen() {
       <TableButton
         tone="primary"
         size="action"
-        isDisabled={!canOpenLobby(nickname)}
         isBusy={createGame.isPending}
-        onPress={openLobby}
+        onPress={() => void form.handleSubmit()}
       >
         <GameIcon concept="ui.open-lobby" size={22} />
         {t('seats.open')}

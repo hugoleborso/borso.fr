@@ -2,11 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { formatParisDate } from '../helpers/calendar/paris-clock.utils';
 import { TalosError } from '../helpers/errors/talos-error.types';
 import {
+  canRetryWrite,
   chunkOperations,
   composeEventSummary,
   isEventRecorded,
-  isRetryableConflict,
-  MAXIMUM_CONFLICT_ATTEMPTS,
   type OperationChunk,
   selectOperationSubject,
 } from './memory-changes.core';
@@ -35,6 +34,7 @@ import {
 import {
   type ChangeResponse,
   composeChangeResponse,
+  composeResponseAfterChunk,
   composeUnfinishedResponse,
   isBatchRunning,
   type OperationResult,
@@ -63,14 +63,16 @@ import {
   removeDraftOperation,
   upsertDraftOperation,
 } from './memory-draft-operations.service';
-import { findChangeBatch, type MemoryExecutor } from './memory.repository';
+import { findChangeBatch } from './memory.repository';
 import {
-  didClaimChangeBatch,
-  insertEvent,
-  runInMemoryTransaction,
-  updateChangeBatchResult,
-} from './memory-write.repository';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+  type ChangeTransaction,
+  runTakingBatchKey,
+  runUnderBatchKey,
+  storeBatchAnswer,
+  type TakenKey,
+} from './memory-change-batch.repository';
+import { insertEvent } from './memory-write.repository';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 const MAXIMUM_BATCH_READS = 20;
 const BATCH_READ_INTERVAL_MILLISECONDS = 250;
@@ -114,6 +116,11 @@ const OPERATION_HANDLERS: { readonly [Name in OperationName]: OperationHandler<N
   'document.append': appendDocumentOperation,
   'state.set': setStateOperation,
 };
+
+interface AppliedChunk {
+  readonly takenKey: TakenKey;
+  readonly chunkResults: readonly OperationResult[];
+}
 
 export interface ChangeCaller {
   readonly tokenName: string | null;
@@ -161,13 +168,13 @@ function composeNextEventId(occurredAt: Date): string {
 }
 
 async function applyChunk(
-  executor: MemoryExecutor,
+  transaction: ChangeTransaction,
   request: ChangeRequest,
   operations: readonly ChangeOperation[],
   chunk: OperationChunk,
   caller: ChangeCaller,
 ): Promise<OperationResult[]> {
-  const context = { executor, now: caller.now, today: formatParisDate(caller.now) };
+  const context = { ...transaction, now: caller.now, today: formatParisDate(caller.now) };
   const appliedResults: OperationResult[] = [];
   for (let index = chunk.from; index <= chunk.to; index += 1) {
     const operation = operations[index];
@@ -176,7 +183,7 @@ async function applyChunk(
     const subject = selectOperationSubject(operation);
     const isRecorded = isEventRecorded(outcome);
     if (isRecorded)
-      await insertEvent(executor, {
+      await insertEvent(transaction.executor, {
         id: composeNextEventId(caller.now),
         occurredAt: caller.now,
         actor: request.actor,
@@ -206,25 +213,24 @@ async function applyChunkWithRetry<Outcome>(
   try {
     return await work();
   } catch (error) {
-    if (attempt >= MAXIMUM_CONFLICT_ATTEMPTS || !isRetryableConflict(error)) throw error;
+    if (!canRetryWrite(error, attempt)) throw error;
     addWideEventFields({ 'memory.write_attempts': attempt + 1 });
     return await applyChunkWithRetry(work, attempt + 1);
   }
 }
 
-async function didClaimBatch(
-  executor: MemoryExecutor,
+function composeTakenBatch(
   request: ChangeRequest,
   caller: ChangeCaller,
   chunks: readonly OperationChunk[],
-): Promise<boolean> {
-  return await didClaimChangeBatch(executor, {
+) {
+  return {
     idempotencyKey: request.idempotencyKey,
     runId: request.runId ?? null,
     actor: request.actor,
     appliedAt: caller.now,
     result: JSON.stringify(composeUnfinishedResponse([], chunks, [])),
-  });
+  };
 }
 
 async function readAppliedBatch(
@@ -262,37 +268,40 @@ export async function applyChanges(
   const chunks = chunkOperations(operations);
   const appliedResults: OperationResult[] = [];
   const committed = chunks.map(() => false);
+  const batch = composeTakenBatch(request, caller, chunks);
+  let heldKey: TakenKey | null = null;
   for (const [chunkIndex, chunk] of chunks.entries()) {
-    const isLastChunk = chunkIndex === chunks.length - 1;
-    const committedAfterChunk = chunks.map((_chunk, index) => index <= chunkIndex);
+    const applyUnderKey = async (transaction: ChangeTransaction): Promise<AppliedChunk> => {
+      const chunkResults = await applyChunk(transaction, request, operations, chunk, caller);
+      const response = composeResponseAfterChunk(
+        [...appliedResults, ...chunkResults],
+        chunks,
+        chunkIndex,
+      );
+      await storeBatchAnswer(transaction, JSON.stringify(response));
+      return { takenKey: transaction.takenKey, chunkResults };
+    };
+    const takenKey: TakenKey | null = heldKey;
     try {
-      const applied = await applyChunkWithRetry(() =>
-        runInMemoryTransaction(async (executor) => {
-          const isOwnBatch =
-            chunkIndex > 0 || (await didClaimBatch(executor, request, caller, chunks));
-          if (!isOwnBatch) return null;
-          const chunkResults = await applyChunk(executor, request, operations, chunk, caller);
-          const appliedSoFar = [...appliedResults, ...chunkResults];
-          const response = isLastChunk
-            ? composeChangeResponse(appliedSoFar, chunks, committedAfterChunk, null)
-            : composeUnfinishedResponse(appliedSoFar, chunks, committedAfterChunk);
-          await updateChangeBatchResult(executor, request.idempotencyKey, JSON.stringify(response));
-          return chunkResults;
-        }),
+      const applied: AppliedChunk | null = await applyChunkWithRetry(() =>
+        takenKey === null
+          ? runTakingBatchKey(batch, applyUnderKey)
+          : runUnderBatchKey(takenKey, applyUnderKey),
       );
       if (applied === null) return await replayBatchAppliedMeanwhile(request.idempotencyKey);
       addWideEventFields({
-        'memory.operations': applied.map((result) => result.op),
-        'memory.operation_statuses': applied.map((result) => result.status),
+        'memory.operations': applied.chunkResults.map((result) => result.op),
+        'memory.operation_statuses': applied.chunkResults.map((result) => result.status),
       });
-      appliedResults.push(...applied);
+      appliedResults.push(...applied.chunkResults);
       committed[chunkIndex] = true;
+      heldKey = applied.takenKey;
     } catch (error) {
       addWideEventFields({ 'memory.failed_chunk': chunkIndex, 'memory.chunks': chunks.length });
-      if (chunkIndex === 0) throw error;
+      if (takenKey === null) throw error;
       const partial = composeChangeResponse(appliedResults, chunks, committed, error);
-      await runInMemoryTransaction(async (executor) => {
-        await updateChangeBatchResult(executor, request.idempotencyKey, JSON.stringify(partial));
+      await runUnderBatchKey(takenKey, async (transaction) => {
+        await storeBatchAnswer(transaction, JSON.stringify(partial));
       });
       return partial;
     }

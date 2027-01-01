@@ -1,5 +1,5 @@
 import type { DatabaseExecutor } from '../database/client';
-import { recordProductEvent } from '../helpers/observability/product-event.adapter';
+import { recordProductEvent } from '@borso/shared/observability/product-event';
 import { projectInspirationViews, selectInspirationDeletion } from './inspirations.core';
 import {
   deleteInspirationWithin,
@@ -19,7 +19,7 @@ import type {
   InspirationView,
   InspirationWriteOutcome,
 } from './inspirations.types';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 interface ActorCommand {
   readonly memberId: string;

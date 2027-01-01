@@ -205,6 +205,7 @@ describe('the mark on the board', () => {
     expect(listAnswerArrows(snap({ card, cardOutcome: 'recalled' }))).toEqual(['d7d5']);
     expect(listAnswerArrows(snap({ card, cardOutcome: 'missed' }))).toEqual(['d7d5']);
     expect(listAnswerArrows(snap({ card: choiceCard, cardOutcome: 'missed' }))).toEqual([]);
+    expect(listAnswerArrows(snap({ cardOutcome: 'missed' }))).toEqual([]);
   });
 
   it('sits on the last square tapped', () => {
@@ -236,6 +237,7 @@ describe('selectSquareTones', () => {
   it('paints the squares found, then every answer and the wrong tap', () => {
     expect(selectSquareTones(snap({}))).toEqual({});
     expect(selectSquareTones(snap({ card: choiceCard }))).toEqual({});
+    expect(selectSquareTones(snap({ card: choiceCard, stepOutcome: 'missed' }))).toEqual({});
     expect(selectSquareTones(snap({ card: squaresCard, foundSquares: ['c3'] }))).toEqual({
       c3: 'right',
     });

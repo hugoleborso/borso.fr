@@ -9,7 +9,11 @@ import {
   StartBackupJobCommand,
   StartRestoreJobCommand,
 } from '@aws-sdk/client-backup';
-import { addWideEventFields, measureOutboundCall } from '../observability/wide-event.adapter';
+import {
+  addWideEventFields,
+  measureOutboundCall,
+  measureOutboundRead,
+} from '@borso/shared/observability/wide-event';
 
 const DEFAULT_REGION = 'eu-west-3';
 
@@ -44,7 +48,7 @@ async function readRecoveryPointsPage(
   resourceArn: string,
   nextToken: string | undefined,
 ): Promise<ListRecoveryPointsByBackupVaultCommandOutput> {
-  return await measureOutboundCall(
+  return await measureOutboundRead(
     'backup_vault',
     async () =>
       await getClient().send(

@@ -1,4 +1,4 @@
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { orderCommentsByTime } from './takes.core';
 import { listAllComments } from './takes.repository';
 import type { TakeCommentView } from './takes.types';

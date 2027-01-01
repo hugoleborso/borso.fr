@@ -5,7 +5,10 @@ import { useTranslation } from 'react-i18next';
 import { type NameSize, selectNameSize } from '../../lib/name-size.utils';
 import { listPresent } from '../../lib/optional.utils';
 import { Show } from '../atoms/Show';
+import type { AdminErrorMessage } from './admin-errors.core';
+import type { FollowStars } from './follow-stars.hook';
 import { FollowStar } from './FollowStar';
+import { RefusalText } from './RefusalText';
 
 const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
   regular: 'type-22',
@@ -26,7 +29,9 @@ interface RunnerProfileHeaderProps {
   readonly badge: ReactNode;
   readonly isFollowable: boolean;
   readonly isFollowing: boolean;
-  readonly isFollowPending: boolean;
+  readonly runnerSlug: string;
+  readonly followSends: FollowStars['sends'];
+  readonly followRefusal: AdminErrorMessage | null;
   readonly onToggleFollow: () => void;
 }
 
@@ -40,7 +45,9 @@ export function RunnerProfileHeader({
   badge,
   isFollowable,
   isFollowing,
-  isFollowPending,
+  runnerSlug,
+  followSends,
+  followRefusal,
   onToggleFollow,
 }: RunnerProfileHeaderProps) {
   const { t } = useTranslation();
@@ -69,7 +76,10 @@ export function RunnerProfileHeader({
         {badge}
       </div>
       <div className="flex items-end justify-between gap-2">
-        <span className="font-mono text-[12px] uppercase">
+        <div className="min-w-0 font-mono text-[12px] leading-tight uppercase">
+          <div className="-mt-1 w-fit bg-paper px-1 normal-case empty:hidden short:mt-0">
+            <RefusalText failure={followRefusal} isNamedAround />
+          </div>
           {listPresent(bib).map((shownBib) =>
             t('runner-profile.header', { bib: buildRunnerBibLabel(shownBib), rank }),
           )}
@@ -77,13 +87,14 @@ export function RunnerProfileHeader({
           {listPresent(validatedCount).map(
             (count) => ` · ${t('runner-profile.validated-count', { count })}`,
           )}
-        </span>
+        </div>
         <Show when={isFollowable}>
           <span className="flex shrink-0 bg-paper">
             <FollowStar
               runnerName={displayName}
               isFollowing={isFollowing}
-              isPending={isFollowPending}
+              runnerSlug={runnerSlug}
+              sends={followSends}
               onToggle={onToggleFollow}
             />
           </span>

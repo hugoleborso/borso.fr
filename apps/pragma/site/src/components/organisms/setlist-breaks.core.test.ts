@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   groupBreaksBySongsBefore,
+  listTrailingBreakCounts,
   interleaveBreaks,
   isBreakLine,
   isSubmitKey,
@@ -152,5 +153,17 @@ describe('listIdsBefore', () => {
     ],
   ])('lists what stood before a song, with %s', (_name, shownIds, removedEarlier, before) => {
     expect(listIdsBefore(shownIds, 'b', removedEarlier)).toEqual(before);
+  });
+});
+
+describe('listTrailingBreakCounts', () => {
+  it('names the places at or past the last song, where no song draws the break', () => {
+    const grouped = new Map([
+      [0, []],
+      [2, []],
+      [3, []],
+    ]);
+    expect(listTrailingBreakCounts(grouped, 2)).toEqual([2, 3]);
+    expect(listTrailingBreakCounts(grouped, 4)).toEqual([]);
   });
 });

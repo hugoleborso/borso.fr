@@ -4,8 +4,8 @@ import type { SourceTrack } from '@domain/source-track.core';
 import { resolveSongOrigin, type SongOrigin } from '@domain/song-origin.core';
 import { SONG_STATUSES, type SongStatus } from '@domain/song-status.core';
 import type { DatabaseExecutor } from '../database/client';
-import { parseJsonOrNull } from '../helpers/json/json.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { parseJsonOrNull } from '@borso/shared/json/json';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { resolveSongCharts } from './song-charts.core';
 import {
   type chordChartSchema,

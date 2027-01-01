@@ -5,7 +5,7 @@ import type { GameView } from '@site/lib/game-view.core';
 import { canClaimSeat } from '@site/lib/my-games.core';
 import { useClaimSeat, useMe } from '@site/lib/queries/account.queries';
 import { useChangePlayer } from '@site/lib/queries/game.queries';
-import { readRejectionCode } from '@site/lib/rejection-code.core';
+import { readRejectionCode } from '@borso/shared/http/rejection-code';
 import { saveLastPirate } from '@site/lib/roster.store';
 import { Button } from '../atoms/Button';
 import { ErrorNote } from '../atoms/ErrorNote';
@@ -29,10 +29,10 @@ export function InviteScreen({ game, onPlay }: InviteScreenProps) {
   const isClaimable = canClaimSeat(game, accountId);
   const [editedId, setEditedId] = useState<string | null>(null);
   const edited = game.players.find((player) => player.id === editedId);
-  const isEditedChangedLast = changePlayer.variables?.playerId === editedId;
+  const isEditedRefusedLast = changePlayer.refused?.playerId === editedId;
 
   return (
-    <div className="mx-auto flex min-h-svh w-full max-w-lg flex-col gap-7 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-6">
+    <div className="mx-auto flex min-h-svh w-full max-w-lg flex-col gap-7 with-offer:short:gap-5 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-6">
       <Button
         variant="quiet"
         aria-label={t('common.back')}
@@ -79,7 +79,7 @@ export function InviteScreen({ game, onPlay }: InviteScreenProps) {
         <PirateSheet
           key={edited.id}
           player={edited}
-          failureCode={isEditedChangedLast ? readRejectionCode(changePlayer.error) : null}
+          failureCode={isEditedRefusedLast ? readRejectionCode(changePlayer.error) : null}
           onChange={(player, onRefused) => {
             changePlayer.mutate(
               {

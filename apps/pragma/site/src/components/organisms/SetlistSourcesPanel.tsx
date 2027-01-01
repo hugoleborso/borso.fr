@@ -71,6 +71,7 @@ export function SetlistSourcesPanel(props: SetlistSourcesPanelProps): JSX.Elemen
               detail={t('setlist.songCount', { count: setlist.songCount })}
               leading={<Icon name="setlist" className="shrink-0 text-accent" />}
               isChecked={props.pickedSetlistIds.includes(setlist.id)}
+              // eslint-disable-next-line borso/row-waits-for-itself -- the ticks are the fields of one form, and the whole form is leaving
               isDisabled={props.isDisabled}
               onToggle={() =>
                 props.onToggleSetlist(
@@ -109,6 +110,7 @@ export function SetlistSourcesPanel(props: SetlistSourcesPanelProps): JSX.Elemen
                   sourceTracks={row.song.sourceTracks}
                   pickNumber={row.pickNumber}
                   isAlreadyIn={false}
+                  // eslint-disable-next-line borso/row-waits-for-itself -- the ticks are the fields of one form, and the whole form is leaving
                   isDisabled={props.isDisabled}
                   onToggle={() => props.onToggleSong(row.song.id)}
                 />

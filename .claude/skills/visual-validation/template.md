@@ -24,9 +24,6 @@ INPUTS:
 - rows_to_check: {{rows_to_check}}  # `all` on the feature's first run; otherwise the spec rows listed below
 
 Check the rows by your definition, save evidence inside evidence_dir as absolute paths under your worktree, write the report at report_path and return only its path.
-
-Your worktree starts on main, not on {{branch}}, the branch under review. Before you read or change anything, run `git reset --hard {{branch}}` in it. You then read the branch's files, and `scripts/kaizen.sh log` writes to that branch's log.
-Claude Code's worktree guard reads the text of each Bash call and refuses one that mentions git beside anything else, such as a pipe, a loop, a heredoc or a second command. Run each git command alone on its line, and put multi-step work in a script file you run with `bash <file>`.
 ```
 
 `rows_to_check` is derived as *One full run, then rechecks* of [`SKILL.md`](./SKILL.md) says.

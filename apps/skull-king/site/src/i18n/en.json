@@ -1,6 +1,7 @@
 {
   "appName": "Skull King",
   "common": {
+    "newVersion": "Load the new version",
     "loading": "Loading…",
     "back": "Back",
     "close": "Close",

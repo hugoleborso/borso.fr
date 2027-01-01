@@ -1,0 +1,10 @@
+{
+  "extends": "../../packages/shared/build/site-program.tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@site/*": ["./site/src/*"],
+      "@domain/*": ["./domain/*"],
+      "@api/app": ["./node_modules/.cache/api-types/apps/last-loop-lepin/api/src/app"]
+    }
+  }
+}

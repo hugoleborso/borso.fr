@@ -23,7 +23,6 @@ export type AdmittingRoute = Extract<SocketRoute, { readonly kind: 'admit' }>;
 export type EnteringRoute = Extract<SocketRoute, { readonly kind: 'enter' }>;
 export type ClosingRoute = Extract<SocketRoute, { readonly kind: 'close' }>;
 
-export const GONE_STATUS_CODE = 410;
 const REFUSED_STATUS = 400;
 const ACCEPTED_STATUS = 200;
 

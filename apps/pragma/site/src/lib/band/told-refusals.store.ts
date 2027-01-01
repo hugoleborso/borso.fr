@@ -75,8 +75,7 @@ export function followBandRefusals(settings: TellingSettings): Telling {
 
   const following = refusals.collection.subscribeChanges(read, WITH_ROWS_HELD_BEFORE);
   const stopReading = queryClient.getQueryCache().subscribe((event) => {
-    const hasRefusals = refusals.collection.size > 0;
-    const isWorthReading = isBandListRead(event) && hasRefusals;
+    const isWorthReading = isBandListRead(event);
     if (isWorthReading) read();
   });
   read();

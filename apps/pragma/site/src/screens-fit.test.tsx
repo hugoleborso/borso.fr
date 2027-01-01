@@ -225,7 +225,7 @@ describe('every pragma screen shows its names whole', () => {
     expect(title.classList.contains('sm:text-stage-hero')).toBe(true);
   });
 
-  it('writes the title of a sketch clip whole, however short the clip', () => {
+  it('lets the title of a short sketch clip run past the clip, and cuts a word too long for it', () => {
     render(
       <DndContext>
         <SortableContext items={[]}>
@@ -246,7 +246,9 @@ describe('every pragma screen shows its names whole', () => {
       </DndContext>,
     );
     const block = screen.getByRole('button');
-    expect(within(block).getByText(LONG_TITLE).classList.contains('min-w-min')).toBe(true);
+    const { classList } = within(block).getByText(LONG_TITLE);
+    expect(classList.contains('min-w-20')).toBe(true);
+    expect(classList.contains('wrap-anywhere')).toBe(true);
     expect(block.classList.contains('overflow-hidden')).toBe(false);
     expect(block.style.marginLeft).toBe('80px');
   });

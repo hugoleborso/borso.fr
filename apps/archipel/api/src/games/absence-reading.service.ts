@@ -4,7 +4,7 @@ import { buildAbsenceSummary } from '@domain/views/absence-summary.core';
 import type { AbsenceSummary } from '@domain/views/live-message.types';
 import type { Viewer } from '@domain/views/seat-view.types';
 import { reportGameFailure } from '../helpers/observability/error-reporting.adapter';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 export interface PlayedLog {
   readonly code: string;

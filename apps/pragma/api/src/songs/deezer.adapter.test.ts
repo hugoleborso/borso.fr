@@ -15,7 +15,7 @@ import {
   searchExternal,
 } from './deezer.adapter';
 import type { ExternalSearchCacheEntry } from './deezer.core';
-import { runInWideEvent } from '../helpers/observability/wide-event.adapter';
+import { runInWideEvent } from '../helpers/observability/wide-event.setup';
 
 const CACHE_TTL_MS = 60_000;
 const RATE_FLOOR_MS = 100;

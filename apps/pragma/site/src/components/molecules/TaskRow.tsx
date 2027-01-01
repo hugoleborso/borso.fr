@@ -10,7 +10,7 @@ import { IconButton } from '../atoms/IconButton';
 import { MemberMark } from '../atoms/MemberMark';
 import { RecordName } from '../atoms/RecordName';
 import { ListRow } from './ListRow';
-import { TASK_STATUS_LABEL_KEY } from '../../routes/band/band-tasks.core';
+import { isDueDateLate, TASK_STATUS_LABEL_KEY } from '../../routes/band/band-tasks.core';
 
 export interface TaskAssignee {
   readonly name: string;
@@ -35,7 +35,6 @@ const OPENING_BUTTON_CLASS = 'flex-1 text-body after:absolute after:inset-0';
 export function TaskRow(props: TaskRowProps): JSX.Element {
   const { t } = useTranslation();
   const isOpen = isTaskOpen({ status: props.status });
-  const isDueDateLate = props.isOverdue && isOpen;
   return (
     <li className="relative flex items-start gap-2.5 rounded-md bg-leaf px-3 py-2 low-phone:px-2 shadow-leaf transition-colors hover:bg-hover">
       <label className="relative z-10 -my-2 -ml-1 inline-flex min-w-11 min-h-11 items-center justify-center cursor-pointer">
@@ -84,7 +83,7 @@ export function TaskRow(props: TaskRowProps): JSX.Element {
             <span
               className={composeClassName(
                 'text-meta',
-                isDueDateLate ? 'text-danger font-medium' : 'text-ink-soft',
+                isDueDateLate(props) ? 'text-danger font-medium' : 'text-ink-soft',
               )}
             >
               {props.dueLabel}

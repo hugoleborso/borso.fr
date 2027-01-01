@@ -90,8 +90,12 @@ export function computeTakeRetryDelayMilliseconds(attempt: number): number {
   return RETRY_BASE_DELAY_MILLISECONDS * RETRY_GROWTH_FACTOR ** (attempt - 1);
 }
 
-export function isTakeDrainable(take: QueuedTake): boolean {
-  return !take.hasFailed;
+// @FollowsBlueprint core-decision
+export function selectNextTakeToSend<Entry extends { readonly take: QueuedTake }>(
+  queued: readonly Entry[],
+  attempted: ReadonlySet<string>,
+): Entry | null {
+  return queued.find(({ take }) => !take.hasFailed && !attempted.has(take.id)) ?? null;
 }
 
 export function withSignedUpload(take: QueuedTake, upload: SignedTakeUpload): QueuedTake {

@@ -90,19 +90,31 @@ export function isAnotherRoundNeeded(round: SyncRound): boolean {
   return isWorkLeft && round.roundsRun < MAX_ROUNDS_PER_SYNC;
 }
 
-export function hasUnpushedEvents(events: readonly SyncedEvent[]): boolean {
-  return events.some((event) => event.receivedAt === null);
+export function hasUnpushedEvents(...logs: readonly (readonly SyncedEvent[])[]): boolean {
+  return logs.some((events) => events.some((event) => event.receivedAt === null));
+}
+
+export interface ExchangedRound {
+  readonly failure: null;
+  readonly pushed: number;
+  readonly pulled: number;
+  readonly hasMore: boolean;
+}
+
+export function mergeExchangedRounds(
+  first: ExchangedRound,
+  second: ExchangedRound,
+): ExchangedRound {
+  return {
+    failure: null,
+    pushed: first.pushed + second.pushed,
+    pulled: first.pulled + second.pulled,
+    hasMore: first.hasMore || second.hasMore,
+  };
 }
 
 export function isSessionEnded(outcome: SyncOutcome): boolean {
   return outcome === 'signed-out';
-}
-
-export function isSessionExpiryShown(
-  status: SyncStatus,
-  session: { readonly signedIn: boolean } | undefined,
-): boolean {
-  return status === 'expired' && session?.signedIn === false;
 }
 
 export function selectSyncStatus(outcome: SyncOutcome, previous: SyncStatus): SyncStatus {

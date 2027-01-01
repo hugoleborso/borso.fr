@@ -5,8 +5,8 @@ detected-at: <layer>                # typing | linter | local | ci | review | qa
 severity: <level>                   # low | medium | high
 related-pr: '#<n>'                  # the PR where the defect first lived, or none (<reason>)
 fix-commits: [<sha>, …]             # commits on main that moved the eradication; [self] = the commit adding this file; or none (<reason>)
-eradication-level: <1-5>            # 1=structural impossibility | 2=devx check | 3=vendor patch | 4=detection | 5=knowledge
-eradication-paths: [<path>, …]      # the files the eradication lives in; levels 1-4 need one that is not markdown
+eradication-kind: <kind>            # removed | structure | check | patch | detection | knowledge; the level is computed from it and the proof
+eradication-paths: [<path>, …]      # the files the eradication lives in, or that are gone; every kind but knowledge needs one that is not markdown
 time-to-detect: <minutes/hours/days>
 tags: [<topic>, …]                  # reuse existing tags: cdk, cloudfront, s3, ci, pnpm, dsql, github-actions, …
 zone: <path>                        # where the defect LIVED (not where the fix landed); must exist in the tree
@@ -27,13 +27,20 @@ and who measured them.
 
 ## Causal chain
 
-- <What the user saw>
-  - <The event that caused it>
-    - <The event that caused that, down to the faulty line>
+- <What the user saw, with its measure>
+  - because <the state of the code that makes it happen, its value instead of the expected one>
+
+    ```ts
+    <the faulty line, as it was>
+    ```
+
+    - because <why it was written so, down to the false idea of its author>
+
+**Trigger.** <The gestures, and the command that replays them.>
 
 ## Root cause of occurrence
 
-*Thought <the belief>, actually <the fact>.*
+*Thought <the belief>, actually <the fact>.* (<Man · Machine · Method · Material>)
 
 <The source you read, linked, with the quoted passage.>
 
@@ -52,11 +59,11 @@ is. Each one was built and run on the defect and on harder cases.>
 
 ## Countermeasure
 
-<The minimal change, and how it was verified.>
+<The minimal change that repairs this occurrence, and how it was verified.>
 
 ## Eradication
 
-**Type:** <structural impossibility · DevX check · vendor patch · detection · knowledge> (level <N>)
+<What is gone or refused, so that the next author with the same false idea cannot write the defect in any application.>
 
 **Reference:** commit [`<sha>`](url), or "the commit adding this file" for `fix-commits: [self]`. Its pull request is the one `git log` names, never a number guessed before it opens.
 
@@ -65,6 +72,12 @@ is. Each one was built and run on the defect and on harder cases.>
 + <added>
 ```
 
-**Proof it can fail:** <the check's refusal on a planted defect>
+<A `removed` entry ends on these two lines, any other kind on the table.>
 
-**Similar instances:** <the search command and what it found>
+**Gone:** <the exemption, copy, step or file that let the defect in>
+**Search:** `<command>`, <what it prints, which shows no other copy is left>
+
+| Way | Run | Result |
+| --- | --- | --- |
+| <the reported defect> | `<path from the root of the script that ran it, or of a test titled with the way>` | refused |
+| <each way the dantotsu-reviewer returned, or that came back since> | `<command or test>` | passes |

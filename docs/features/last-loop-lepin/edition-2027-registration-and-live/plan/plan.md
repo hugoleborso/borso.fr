@@ -264,7 +264,7 @@ const CLAIM_WINDOW_MINUTES = 10; // domain/registration-limits.core.ts, read by 
 | The panel polls every 2 seconds while a click is live, each call reads the whole edition | certain | One call per browser for all its clicks, stops when no click is live | `http.route` = `/api/shotgun-requests/lookup` wide events |
 | The migration empties the preview's registrations | certain, preview only | Prod has none yet | the preview deploy log |
 
-**Gates.** `pnpm --filter @borso-app/last-loop-lepin run test:core` at 100 % coverage, `scripts/mutate-changed.sh HEAD apps/last-loop-lepin` at 100, `pnpm --filter @borso-app/last-loop-lepin run test:e2e api/src/registration`, `typecheck`, `lint`, `bash scripts/check-vocabulary-paths.sh`, `bash scripts/check-migration-sql-dsql-compat.sh`.
+**Gates.** `pnpm --filter @borso-app/last-loop-lepin run test:core` at 100 % coverage, `scripts/mutate-changed.sh HEAD apps/last-loop-lepin` at 100, `pnpm --filter @borso-app/last-loop-lepin run test:e2e api/src/registration`, `typecheck`, `lint`, `bash scripts/gates/vocabulary-paths.gate.ts`, `bash scripts/gates/migration-sql-dsql-compat.gate.ts`.
 
 ### S10 `password-accounts`, an email and a password next to Google
 
@@ -332,7 +332,7 @@ interface SignInBudget { maxAttempts: number; windowMilliseconds: number } // 5 
 | A forgotten password needs an organiser | certain | Row 44, the organiser sets a temporary password the owner replaces at sign-in | e2e "lets an organiser set a temporary password that its owner must replace at sign-in" |
 | A temporary password told aloud is reused by someone else | low | The owner must replace it at the first sign-in, and the reset signs every device out | e2e "makes the owner of a reset account choose a new password" |
 
-**Gates.** `pnpm exec vitest run --project core --coverage` at 100 %, `pnpm run typecheck`, `pnpm run lint`, `scripts/mutate-changed.sh HEAD apps/last-loop-lepin` at 100, `bash scripts/check-vocabulary-paths.sh`, the back-e2e files of `api/src/auth/` and `test/race-scenarios/shotgun-2027.test.ts`, and a screen check at 375 and 1280 px, light and dark, fr and en.
+**Gates.** `pnpm exec vitest run --project core --coverage` at 100 %, `pnpm run typecheck`, `pnpm run lint`, `scripts/mutate-changed.sh HEAD apps/last-loop-lepin` at 100, `bash scripts/gates/vocabulary-paths.gate.ts`, the back-e2e files of `api/src/auth/` and `test/race-scenarios/shotgun-2027.test.ts`, and a screen check at 375 and 1280 px, light and dark, fr and en.
 
 ## Pattern coherence
 

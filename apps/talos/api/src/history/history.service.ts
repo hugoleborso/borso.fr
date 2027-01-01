@@ -15,7 +15,7 @@ import {
   readReview,
   selectHistoryIndex,
 } from './history.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 const JOURNAL_DIRECTORY = 'journal';
 

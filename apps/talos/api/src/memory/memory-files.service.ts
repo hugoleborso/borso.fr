@@ -17,7 +17,7 @@ import {
 import { readMemoryPage } from './memory-page.service';
 import { listCommitments, listStates } from './memory.repository';
 import { type ProposalRecord, renderProposalPage, renderRecordPage } from './page-rendering.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 interface RecordRow {
   readonly slug: string;
@@ -54,7 +54,7 @@ async function readPageMarkdown(slug: string): Promise<string | null> {
   try {
     return (await readMemoryPage(slug)).markdown;
   } catch (error) {
-    if (error instanceof TalosError && error.code === 'memory-not-found') return null;
+    if (error instanceof TalosError && error.code === 'memory-slug-absent') return null;
     throw error;
   }
 }

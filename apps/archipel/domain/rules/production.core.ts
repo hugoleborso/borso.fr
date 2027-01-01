@@ -63,9 +63,7 @@ function listCardGrants(source: HarvestSource, total: number, card: HandCard): C
 // @FollowsBlueprint core-decision
 export function listHarvest(source: HarvestSource, total: number): SeatHarvest[] {
   const grants = HAND_CARDS.flatMap((card) => listCardGrants(source, total, card));
-  const seats = [...new Set(grants.map((grant) => grant.seat))].toSorted(
-    (left, right) => left - right,
-  );
+  const seats = [...new Set(grants.map((grant) => grant.seat))].sort((left, right) => left - right);
   return seats.map((seat) => ({
     seat,
     cards: grants

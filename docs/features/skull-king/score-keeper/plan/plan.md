@@ -22,7 +22,7 @@ The app is a copy of banana-rush's shape with its game logic removed. The plan n
 | Sync | Socket pushes, never commands | `api/src/realtime/` kept from banana-rush, `$connect` needs only `code` | `socket-route.core.test.ts` refuses a connect without `code` |
 | Screens | Query routing, `/?game=CODE` | `site/src/App.tsx` reads `useSearchParams` | A preview deep link `/?game=BRIG&view=scores` opens the scores screen |
 | Screens | Official card images | `site/public/cards/*.jpg`, one constant table maps `BonusKind` to its file | `ls site/public/cards` matches `BONUS_KINDS` plus `kraken` |
-| Registration | New app known to CI | `.github/path-filters.yml`, commitlint, knip, Sentry DSN in both workflows, quality dashboard, prod reader | `scripts/check-app-registration.sh` passes |
+| Registration | New app known to CI | `.github/path-filters.yml`, commitlint, knip, Sentry DSN in both workflows, quality dashboard, prod reader | `scripts/gates/app-registration.gate.ts` passes |
 | CDK | Bucket name free of collisions | `cdk/lib/stack.ts` `frontend.bucketNameSuffix: 'account'` | Same check script |
 
 Pattern coherence. banana-rush keeps the private part of a broadcast (`viewerBid`) and merges it. This app has no private part, so the merge becomes the `readAt` comparison and nothing else. The player token, bearer middleware and seat claims are dropped, not inherited.

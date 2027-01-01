@@ -133,3 +133,7 @@ new range shape no case names can still over-gate, so this is not eradicated.
 now, so a fifth fix cannot undo one of them unseen. The test unsets `GIT_DIR`
 and its siblings, which git sets inside a hook run from a worktree
 ([`git-sets-git-dir-inside-a-hook.md`](../knowledge/git-sets-git-dir-inside-a-hook.md)).
+
+| Way | Run | Result |
+| --- | --- | --- |
+| A new branch name on a commit gated under another name, in [Pre-push: 1,911 files gated under a new branch name instead of 7](./the-new-branch-name-that-gated-a-gated-commit.md) | `scripts/pre-push-range.sh ""` on `76897fb56`, before that entry | passes |

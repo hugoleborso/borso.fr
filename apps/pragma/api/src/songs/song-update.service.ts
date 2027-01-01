@@ -3,7 +3,7 @@ import {
   keepSpotifyAnswers,
   resolveSavedDuration,
 } from '@domain/source-track.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { refuseUnseenChange } from '@borso/shared/persistence/database/seen-change';
 import { findSongByIdWithin, type SongRow } from './song-row.repository';
 import { mergeSavedSourceTracks } from './song-source-tracks.core';
@@ -17,7 +17,7 @@ import {
 
 export type SongUpdateOutcome =
   | { readonly kind: 'written'; readonly song: SongRow; readonly isMerged: boolean }
-  | { readonly kind: 'conflict' }
+  | { readonly kind: 'conflict'; readonly isMerged: false }
   | { readonly kind: 'missing' };
 
 const MISSING: SongUpdateOutcome = { kind: 'missing' };
@@ -39,7 +39,7 @@ export async function updateSong(id: string, updates: SongUpdateShape): Promise<
     if (stored === null) return MISSING;
     refuseUnseenChange(seen, otherUpdates, stored);
     const merge = mergeSavedSourceTracks(updates, stored);
-    if (merge.kind === 'conflict') return merge;
+    if (merge.kind === 'conflict') return { kind: 'conflict', isMerged: false };
     const song = await writeSongWithin(executor, id, {
       ...otherUpdates,
       durationSeconds: resolveSavedDuration(

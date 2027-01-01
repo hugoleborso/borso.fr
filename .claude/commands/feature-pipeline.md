@@ -57,9 +57,11 @@ agent recorded.
 
 Each agent of the run writes a verdict file under
 `docs/features/<app>/<slug>/runs/<run-id>/agents/`, and the skills that are
-piloted by the workflow write the same block. The script reads these fields
-and nothing else of an agent's work. An agent that returns none counts as
-`blocked` with `next.kind: escalate`.
+piloted by the workflow write the same block. It is the record for whoever
+reads the run. The script stops on no field of it. What stops a run is the
+`failingRuns` an agent returns, each a command with what it printed, or an
+agent that returns nothing. `next` then picks the outcome. A question, a plan
+flaw or a spec gap shows there the two lines that disagree.
 
 ```yaml
 ---

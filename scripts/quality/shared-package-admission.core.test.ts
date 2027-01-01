@@ -37,6 +37,13 @@ describe('readExportedSpecifiers', () => {
     ).toStrictEqual(['@borso/shared']);
   });
 
+  it('names an export that is closed to the sites', () => {
+    const closed = { './platform/wide-event': { site: null, default: './wide-event.core.ts' } };
+    expect(readExportedSpecifiers(JSON.stringify({ exports: closed }))).toStrictEqual([
+      '@borso/shared/platform/wide-event',
+    ]);
+  });
+
   it('refuses a manifest whose exports are not a map of paths', () => {
     expect(() => readExportedSpecifiers(JSON.stringify({ exports: './index.ts' }))).toThrow();
   });
@@ -50,7 +57,7 @@ describe('readImportedSpecifiers', () => {
       "import 'third';",
       "const later = await import('fourth');",
       "export { c } from 'fifth';",
-      "setupFiles: ['sixth'],",
+      "setupFiles:  [\n  'sixth',\n  'seventh',\n], name: 'core',",
     ].join('\n');
     expect([...readImportedSpecifiers(text)]).toStrictEqual([
       'first',
@@ -59,6 +66,7 @@ describe('readImportedSpecifiers', () => {
       'fourth',
       'fifth',
       'sixth',
+      'seventh',
     ]);
   });
 

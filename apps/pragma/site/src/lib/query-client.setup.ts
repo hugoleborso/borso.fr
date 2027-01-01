@@ -1,3 +1,4 @@
+import { describeBuiltAnswers, isKeptAnswerReadable } from '@borso/shared/http/api-client';
 import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import { hashKey, MutationCache, type Query, QueryCache, QueryClient } from '@tanstack/react-query';
@@ -16,7 +17,7 @@ import { onSessionEnded } from './api.client';
 import { readMemberPresence } from './member-presence.setup';
 import { authKeys, isSignedIn, type SessionProbeResult } from './queries/auth.queries';
 import { signedInMemberKeys } from './queries/signed-in-member.queries';
-import { selectProfileMemberId } from './queries/signed-in-member.utils';
+import { selectMemberToRemember } from './queries/signed-in-member.utils';
 import {
   forgetSessionMarker,
   hasSessionMarker,
@@ -24,12 +25,14 @@ import {
   rememberSessionMember,
 } from './session-marker.adapter';
 import { writeKeepingStaleness } from './queries/cache-write.queries';
-import { isLeftUnread } from './queries/read-failure.core';
+import { isJustLeftUnread, isStillLeftUnread } from './queries/read-failure.core';
 import { isReadAgainOnReturn, selectNetworkRetryDelay } from './queries/network-retry.core';
+import { listReadPaths } from './queries/query-read-roots.core';
 import {
   isQueryPersisted,
   OTHER_READS_MAX_AGE_MS,
   reopenKeptReads,
+  signKeptReads,
 } from './queries/persisted-query.core';
 
 const DEFAULT_STALE_TIME_MS = 300_000;
@@ -99,9 +102,24 @@ async function takeOverEarlierCopy(): Promise<PersistedClient | undefined> {
   return moved;
 }
 
+function describeAnswersOf(queryRoot: string) {
+  return describeBuiltAnswers(listReadPaths(queryRoot));
+}
+
+async function persistSigned(client: PersistedClient): Promise<void> {
+  await queryCachePersister.persistClient(signKeptReads(client, describeAnswersOf));
+}
+
 async function restoreKeptReads(): Promise<PersistedClient | undefined> {
   const kept = (await queryCachePersister.restoreClient()) ?? (await takeOverEarlierCopy());
-  return kept === undefined ? undefined : reopenKeptReads(kept, __BUILD_VERSION__, Date.now());
+  if (kept === undefined) return undefined;
+  return reopenKeptReads(kept, {
+    build: __BUILD_VERSION__,
+    now: Date.now(),
+    describe: describeAnswersOf,
+    isReadable: ({ queryKey, state }) =>
+      isKeptAnswerReadable(listReadPaths(queryKey[0]), state.data),
+  });
 }
 
 function isMutationPersisted(): boolean {
@@ -109,7 +127,11 @@ function isMutationPersisted(): boolean {
 }
 
 export const queryCachePersistOptions = {
-  persister: { ...queryCachePersister, restoreClient: restoreKeptReads },
+  persister: {
+    ...queryCachePersister,
+    persistClient: persistSigned,
+    restoreClient: restoreKeptReads,
+  },
   maxAge: Number.POSITIVE_INFINITY,
   buster: __BUILD_VERSION__,
   dehydrateOptions: {
@@ -121,20 +143,22 @@ export const queryCachePersistOptions = {
 const PROFILE_QUERY_HASH = hashKey(signedInMemberKeys.profile());
 
 queryClient.getQueryCache().subscribe((event) => {
-  if (event.type !== 'added' && event.type !== 'updated') return;
   if (event.query.queryHash !== PROFILE_QUERY_HASH) return;
-  const memberId = selectProfileMemberId(event.query.state.data);
-  const isNews = memberId !== null && hasSessionMarker() && readSessionMember() !== memberId;
-  if (!isNews) return;
+  const memberId = selectMemberToRemember(
+    { type: event.type, profile: event.query.state.data },
+    { hasMarker: hasSessionMarker(), memberId: readSessionMember() },
+  );
+  if (memberId === null) return;
   rememberSessionMember(memberId);
   startSessionBand(queryClient);
 });
 
-queryClient.getQueryCache().subscribe(({ type, query: { queryHash, state } }) => {
-  if (type !== 'updated' || !isLeftUnread(state)) return;
+queryClient.getQueryCache().subscribe((event) => {
+  const isUnread = isJustLeftUnread(event);
+  if (!isUnread) return;
   const leftUnread = {
     type: 'active',
-    predicate: (query: Query) => query.queryHash === queryHash && isLeftUnread(query.state),
+    predicate: (query: Query) => isStillLeftUnread(query, event.query.queryHash),
   } as const;
   void Promise.resolve().then(async () => await queryClient.refetchQueries(leftUnread));
 });

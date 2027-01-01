@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { indexRows } from '../../lib/found-row.utils';
-import { listChangesSince } from './vote-close-changes.core';
+import { describeVoteClosing, listChangesSince } from './vote-close-changes.core';
 
 const SETTINGS = { energy: null, keyOverride: null, capo: null, notes: '', lineupOverride: null };
 const NAIMA = { id: 'entry-1', songId: 'naima', ...SETTINGS };
@@ -63,5 +63,31 @@ describe('listChangesSince', () => {
   it('says nothing of an item added or removed since, which a close leaves alone', () => {
     const added = { id: 'entry-3', songId: 'naima', ...SETTINGS };
     expect(listSince([added, NAIMA, SO_WHAT])).toEqual([]);
+  });
+});
+
+describe('describeVoteClosing', () => {
+  const CLOSING = {
+    keptSongIds: ['a', 'b'],
+    addableSongs: [{ id: 'b' }, { id: 'c' }],
+    targetSongCount: 2,
+    isClosing: false,
+  };
+
+  it('offers the songs left out, and closes at the target', () => {
+    expect(describeVoteClosing(CLOSING)).toEqual({
+      leftOutSongs: [{ id: 'c' }],
+      isOverTarget: false,
+      isCloseDisabled: false,
+    });
+  });
+
+  it('says when more songs are kept than the target', () => {
+    expect(describeVoteClosing({ ...CLOSING, targetSongCount: 1 }).isOverTarget).toBe(true);
+  });
+
+  it('closes on no empty set, nor twice', () => {
+    expect(describeVoteClosing({ ...CLOSING, keptSongIds: [] }).isCloseDisabled).toBe(true);
+    expect(describeVoteClosing({ ...CLOSING, isClosing: true }).isCloseDisabled).toBe(true);
   });
 });

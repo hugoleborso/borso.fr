@@ -4,9 +4,10 @@ import { EDITION_PART_CHANGED_ERROR } from '@domain/edition-merge.core';
 import { BIB_TAKEN_REASON } from '@domain/runner-limits.core';
 import { ApiError } from '../../lib/api-error';
 import type { PhotoRejection } from './runner-form.core';
-import { type PasswordResetErrorKey, selectPasswordResetErrorKey } from './password-reset.core';
-import { type RegistrationErrorKey, selectRegistrationErrorKey } from './registration-status.core';
+import type { PasswordResetErrorKey } from './password-reset.core';
+import type { RegistrationErrorKey } from './registration-status.core';
 import { RunnerPhotoRejectedError, RunnerPhotoUploadFailedError } from './runner-photo.errors';
+import type { SelfPunchFailureKey } from './self-punch.core';
 import { summariseZodError } from './setup-form.utils';
 
 const CONFLICT_STATUS = 409;
@@ -39,6 +40,9 @@ export type AdminErrorKey =
   | PasswordResetErrorKey
   | 'self-punch.rejected.race-finished'
   | 'self-punch.no-connection'
+  | 'follow.failed'
+  | 'push.failed'
+  | SelfPunchFailureKey
   | 'common.error-detail';
 
 const EDITION_PART_LABEL_KEYS = {
@@ -73,26 +77,38 @@ export type ChangedPartName =
   | { readonly labelKey: EditionPartLabelKey | SettingsPartLabelKey }
   | { readonly name: string };
 
+type WrittenFact = 'follow' | 'passage' | 'password' | 'punch' | 'registration' | 'standing';
+
+export interface SendSubject {
+  readonly fact: `${WrittenFact}:${string}`;
+  readonly name: string;
+}
+
+export interface Refusal extends SendSubject {
+  readonly reason: AdminErrorKey;
+}
+
 export interface AdminErrorMessage {
   readonly key: AdminErrorKey;
+  readonly about?: readonly string[];
+  readonly refusals?: readonly Refusal[];
   readonly changedParts?: readonly ChangedPartName[];
   readonly isSettingsSave?: true;
   readonly parameters: {
     readonly summary: string;
     readonly detail: string;
-    readonly name: string;
     readonly contentType: string;
     readonly status: string;
   };
 }
 
-function buildMessage(
+export function buildMessage(
   key: AdminErrorKey,
   overrides: Partial<AdminErrorMessage['parameters']> = {},
 ) {
   return {
     key,
-    parameters: { summary: '', detail: '', name: '', contentType: '', status: '', ...overrides },
+    parameters: { summary: '', detail: '', contentType: '', status: '', ...overrides },
   };
 }
 
@@ -105,6 +121,7 @@ const KEY_BY_REFUSAL_CODE: ReadonlyMap<string, AdminErrorKey> = new Map<string, 
   ['race-not-started', 'admin.punch.loop-not-started'],
   ['race-finished', 'self-punch.rejected.race-finished'],
   ['already-punched-this-loop', 'admin.punch.already-punched'],
+  ['already-passed', 'admin.punch.already-punched'],
   ['already-out', 'admin.punch.already-out'],
   ['runner-not-in-race', 'admin.punch.runner-not-in-edition'],
   ['unknown-station', 'admin.punch.station-gone'],
@@ -123,16 +140,14 @@ function selectRefusalKey(body: unknown): AdminErrorKey | undefined {
   return refusal.success ? KEY_BY_REFUSAL_CODE.get(refusal.data.error) : undefined;
 }
 
-function selectCauseKey(error: unknown): AdminErrorKey | undefined {
+export function selectCauseKey(error: unknown): AdminErrorKey | undefined {
   if (error instanceof TypeError) return 'self-punch.no-connection';
   return error instanceof ApiError ? selectRefusalKey(error.body) : undefined;
 }
 
-function fallbackMessage(error: unknown, runnerName = ''): AdminErrorMessage {
+function fallbackMessage(error: unknown): AdminErrorMessage {
   if (error instanceof ApiError) {
-    return buildMessage(selectRefusalKey(error.body) ?? 'registration.error.generic', {
-      name: runnerName,
-    });
+    return buildMessage(selectRefusalKey(error.body) ?? 'registration.error.generic');
   }
   if (error instanceof TypeError) return buildMessage('self-punch.no-connection');
   return buildMessage('common.error-detail', { detail: readErrorDetail(error) });
@@ -144,7 +159,14 @@ function isBibTaken(error: unknown): boolean {
   return error instanceof ApiError && bibTakenBodySchema.safeParse(error.body).success;
 }
 
-const endsBeforeStartBodySchema = z.object({ reason: z.literal(EDITION_ENDS_BEFORE_START_REASON) });
+const endsBeforeStartBodySchema = z.union([
+  z.object({ reason: z.literal(EDITION_ENDS_BEFORE_START_REASON) }),
+  z.object({
+    error: z.object({
+      issues: z.tuple([z.object({ message: z.literal(EDITION_ENDS_BEFORE_START_REASON) })]),
+    }),
+  }),
+]);
 
 const editionPartChangedBodySchema = z.object({
   error: z.literal(EDITION_PART_CHANGED_ERROR),
@@ -247,36 +269,6 @@ export function selectRunnerCreateError(error: unknown): AdminErrorMessage {
   return fallbackMessage(error);
 }
 
-export function selectPunchError(error: unknown, runnerName: string): AdminErrorMessage {
-  if (readStatus(error) === CONFLICT_STATUS) {
-    return buildMessage('admin.punch.already-punched', { name: runnerName });
-  }
-  return fallbackMessage(error, runnerName);
-}
-
-export function selectRegistrationActionError(error: unknown): AdminErrorMessage {
-  return buildMessage(selectCauseKey(error) ?? selectRegistrationErrorKey(error));
-}
-
-export interface SheetRefusal {
-  readonly requestId: string;
-  readonly failure: AdminErrorMessage | null;
-}
-
-export function selectSheetFailure(
-  refusal: SheetRefusal | null,
-  openRequestId: string,
-  latestFailure: AdminErrorMessage | null,
-): AdminErrorMessage | null {
-  if (refusal?.requestId !== openRequestId) return null;
-  if (refusal.failure !== latestFailure) return null;
-  return latestFailure;
-}
-
-export function selectPasswordResetError(error: unknown): AdminErrorMessage {
-  return buildMessage(selectPasswordResetErrorKey(error));
-}
-
 export function selectSettingsSaveError(error: unknown): AdminErrorMessage {
   const changed = settingsPartChangedBodySchema.safeParse(
     error instanceof ApiError ? error.body : null,
@@ -302,21 +294,7 @@ export function forgetSettingsSaveFailure(
   return failure?.isSettingsSave === true ? null : failure;
 }
 
-const LONGEST_LIST_OF_CHANGED_NAMES = 40;
-const NAME_SEPARATOR = ', ';
-
-export function selectShownNames(names: readonly string[]): string {
-  const [first = '', ...others] = names;
-  let shown = first;
-  let hiddenCount = others.length;
-  for (const name of others) {
-    const longer = `${shown}${NAME_SEPARATOR}${name}`;
-    if (longer.length > LONGEST_LIST_OF_CHANGED_NAMES) break;
-    shown = longer;
-    hiddenCount -= 1;
-  }
-  return hiddenCount === 0 ? shown : `${shown} +${hiddenCount}`;
-}
+export const ALERTS_FAILURE: AdminErrorMessage = buildMessage('push.failed');
 
 export const ORGANISER_SIGN_OUT_FAILURE: AdminErrorMessage = buildMessage(
   'registration.error.generic',

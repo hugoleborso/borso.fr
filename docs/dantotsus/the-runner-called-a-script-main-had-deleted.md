@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#216'
 fix-commits: [bff04a955]
 eradication-level: 2
-eradication-paths: [scripts/check-named-paths-exist.sh, .github/workflows/ci.yml]
+eradication-paths: [scripts/gates/named-paths-exist.gate.ts, .github/workflows/ci.yml]
 time-to-detect: days
 tags: [gates, pre-commit, ci, harness, pragma]
 zone: apps/pragma/scripts/task-metrics/run-task-metrics.sh
@@ -72,7 +72,7 @@ Every `scripts/…{sh,ts,mjs,js,py}` that a shell script, a hook or a workflow c
 
 On this entry's case, CI on the branch fails once the merge is pushed. No local hook refuses the merge itself, which is why the level stays at 2 with a gap.
 
-**Proposed:** add `.husky/pre-merge-commit` that runs `scripts/check-named-paths-exist.sh` on the whole tree, as CI does. A clean merge that brings a deletion onto a branch still calling the deleted script would then be refused at the merge, before any push.
+**Proposed:** add `.husky/pre-merge-commit` that runs `scripts/gates/named-paths-exist.gate.ts` on the whole tree, as CI does. A clean merge that brings a deletion onto a branch still calling the deleted script would then be refused at the merge, before any push.
 
 **Proof it can fail:** on a scratch worktree at `6dd6eac9^`, the tree just before the repair (recorded by the first version of this entry):
 

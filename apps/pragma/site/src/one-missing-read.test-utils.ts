@@ -414,7 +414,7 @@ const BODY_BY_PATH: Readonly<Record<string, object>> = {
     accountId: 'account-1',
     accountName: 'Hugo B.',
   },
-  '/api/realtime/ticket': { ticket: 'ticket' },
+  '/api/realtime/ticket': { url: null, ticket: 'ticket' },
   '/api/notifications/vapid-public-key': { publicKey: 'key' },
   ...Object.fromEntries(
     SESSIONS.flatMap((session) => [
@@ -470,6 +470,12 @@ export function listAddresses(routes: string = appSource): readonly string[] {
     if (param === undefined) return [path];
     return listExamples(param).map((id) => path.replace(`:${param}`, id));
   });
+}
+
+const PUBLIC_ROUTES = appSource.slice(0, appSource.indexOf('<RequireSession />'));
+
+export function listPublicAddresses(): readonly string[] {
+  return listAddresses(PUBLIC_ROUTES);
 }
 
 export function listSignedInAddresses(): readonly string[] {

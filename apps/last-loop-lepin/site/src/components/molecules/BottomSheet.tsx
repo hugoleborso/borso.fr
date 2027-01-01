@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { openAsModalDialog } from '../../lib/modal-dialog.adapter';
+import { openAsModalDialog } from '@borso/shared/modal-dialog/modal-dialog';
 import { Icon } from '../atoms/Icon';
 
 const DIALOG_CLASS =
-  'fixed inset-0 m-0 flex h-full max-h-none w-full max-w-none items-end-safe justify-center border-0 bg-scrim p-0 backdrop:bg-transparent sm:items-center-safe';
+  'pinned inset-0 m-0 flex h-full max-h-none w-full max-w-none items-end-safe justify-center border-0 bg-scrim p-0 backdrop:bg-transparent sm:items-center-safe';
 
 interface BottomSheetProps {
   readonly title: string;

@@ -34,13 +34,13 @@ export function spreadApart<Item extends Spread>(
   { from, to }: { readonly from: number; readonly to: number },
 ): readonly Item[] {
   let ceiling = to;
-  const pushedBack = wanted.toReversed().map((item) => {
+  const pushedBack = [...wanted].reverse().map((item) => {
     const center = Math.min(item.center, ceiling - item.room * HALF);
     ceiling = center - item.room * HALF;
     return { ...item, center };
   });
   let floor = from;
-  return pushedBack.toReversed().map((item) => {
+  return [...pushedBack].reverse().map((item) => {
     const center = Math.max(item.center, floor + item.room * HALF);
     floor = center + item.room * HALF;
     return { ...item, center };

@@ -13,7 +13,7 @@ import {
   projectPublicRegistrationSettings,
   type PublicRegistrationSettings,
 } from '../edition/edition-settings.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import type { DatabaseExecutor } from '../database/client';
 import { hasRunnerAPassage } from '../passage/passage.service';
 import { hasRunnerAManualDidNotFinish, hasRunnerAnActivePunch } from '../punch/punch.service';
@@ -21,6 +21,7 @@ import {
   findRunnerLockedWithin,
   listRunners,
   removeConfirmedRunner,
+  NoBibLeftError,
 } from '../runner/runner.service';
 import {
   projectTeamView,
@@ -292,10 +293,14 @@ export async function getRequestById(requestId: string): Promise<ShotgunRequestR
 }
 
 const EDITION_NOT_FOUND_STATUS = 404;
+const NO_BIB_LEFT_STATUS = 409;
 
 export interface RegistrationErrorAnswer {
   readonly body: { readonly error: string; readonly opensAt: string | null };
-  readonly status: RegistrationRefusalStatus | typeof EDITION_NOT_FOUND_STATUS;
+  readonly status:
+    | RegistrationRefusalStatus
+    | typeof EDITION_NOT_FOUND_STATUS
+    | typeof NO_BIB_LEFT_STATUS;
 }
 
 export function answerRegistrationError(error: unknown): RegistrationErrorAnswer {
@@ -310,6 +315,9 @@ export function answerRegistrationError(error: unknown): RegistrationErrorAnswer
       body: { error: 'edition-not-found', opensAt: null },
       status: EDITION_NOT_FOUND_STATUS,
     };
+  }
+  if (error instanceof NoBibLeftError) {
+    return { body: { error: 'no-bib-left', opensAt: null }, status: NO_BIB_LEFT_STATUS };
   }
   throw error;
 }

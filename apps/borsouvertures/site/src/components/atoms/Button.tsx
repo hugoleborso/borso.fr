@@ -41,7 +41,8 @@ interface ButtonProps {
   variant?: ButtonVariant;
   size?: ButtonSize;
   isDisabled?: boolean;
-  onActivate: () => void;
+  type?: 'button' | 'submit';
+  onActivate?: () => void;
 }
 
 // @FollowsBlueprint atom-lookup-variants
@@ -50,11 +51,12 @@ export function Button({
   variant = 'default',
   size = 'regular',
   isDisabled = false,
+  type = 'button',
   onActivate,
 }: ButtonProps) {
   const look = LOOK_BY_VARIANT[variant][size];
   return (
-    <button type="button" className={look.edge} disabled={isDisabled} onClick={onActivate}>
+    <button type={type} className={look.edge} disabled={isDisabled} onClick={onActivate}>
       <span className={look.face}>{label}</span>
     </button>
   );

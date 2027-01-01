@@ -1,6 +1,7 @@
 /** @Feature groups */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import type { InferResponseType } from 'hono/client';
 import { api, refuseUnlessAccepted } from '../api.client';
 import { saveSeatToken } from '../device-profile.store';
@@ -68,6 +69,7 @@ export function useLeaderboard(id: string) {
 export function useCreateGroup() {
   const queryClient = useQueryClient();
   return useMutation({
+    content: ['name'],
     mutationFn: async (creation: GroupCreation) => {
       const response = await groupsRoute.$post({ json: creation });
       await refuseUnlessAccepted(response);

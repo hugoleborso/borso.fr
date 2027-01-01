@@ -3,12 +3,12 @@
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { readSecureParameter } from '../helpers/secrets/parameter-store.client';
+import { readSecureParameter } from '@borso/shared/secrets/parameter-store';
 import { putJsonObject } from '../helpers/storage/object-store.client';
 import { archiveExport, ExportArchiveError, type ExportFetcher } from './export-archive.adapter';
-import { runInWideEvent } from '../helpers/observability/wide-event.adapter';
+import { runInWideEvent } from '../helpers/observability/wide-event.setup';
 
-vi.mock('../helpers/secrets/parameter-store.client', () => ({ readSecureParameter: vi.fn() }));
+vi.mock('@borso/shared/secrets/parameter-store', () => ({ readSecureParameter: vi.fn() }));
 vi.mock('../helpers/storage/object-store.client', () => ({ putJsonObject: vi.fn() }));
 
 const EXPORT_URL = 'https://talos.borso.fr/api/agent/export/page';

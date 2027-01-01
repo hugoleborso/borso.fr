@@ -90,7 +90,8 @@ export function playTableSounds(
   isSoundOn: boolean = loadProfile().isSoundOn,
 ): void {
   const { context } = audio;
-  if (context?.state !== RUNNING_STATE || !isSoundOn) return;
+  if (!isSoundOn) return;
+  if (context?.state !== RUNNING_STATE) return;
   for (const { sound, startsAt } of scheduleSounds(sounds, context.currentTime)) {
     const recording = audio.recordings.get(sound);
     if (recording === undefined) continue;

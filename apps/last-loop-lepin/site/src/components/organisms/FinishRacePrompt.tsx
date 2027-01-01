@@ -1,3 +1,4 @@
+import { useIsSending } from '@borso/shared/query-cache/row-mutation';
 import { useTranslation } from 'react-i18next';
 import { selectLabel } from '../../lib/label.utils';
 import { listWhen } from '../../lib/optional.utils';
@@ -23,6 +24,8 @@ export function FinishRacePrompt({
     onFailureChange(selectEditionWriteError(error));
   });
 
+  const isFinishing = useIsSending(transition.sends, { slug: edition.slug });
+
   function finishRace(): void {
     const isConfirmed = globalThis.confirm(t('admin.finish.confirm', { runners: totalRunners }));
     onFailureChange(null);
@@ -40,8 +43,8 @@ export function FinishRacePrompt({
         </small>
       </p>
       <div className="flex shrink-0 whitespace-nowrap short:-my-0.5 short:-mr-0.5 short:self-stretch">
-        <Button variant="primary" size="small" onClick={finishRace} disabled={transition.isPending}>
-          {t(selectLabel(transition.isPending, 'admin.finish.pending', 'admin.finish.action'))}
+        <Button variant="primary" size="small" onClick={finishRace} disabled={isFinishing}>
+          {t(selectLabel(isFinishing, 'admin.finish.pending', 'admin.finish.action'))}
         </Button>
       </div>
     </div>

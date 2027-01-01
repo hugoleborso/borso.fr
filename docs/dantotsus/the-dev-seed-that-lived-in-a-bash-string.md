@@ -42,7 +42,7 @@ checking a screen, did not start on `main`.
       - last-loop-lepin seeded its dev database from bash, while pragma and
         banana-rush ran `test/dev-database.setup.ts` with `tsx` after
         `pnpm-dev-served-an-empty-database`.
-        - Commit `40af66de9` made `scripts/check-app-registration.sh` accept a
+        - Commit `40af66de9` made `scripts/gates/app-registration.gate.ts` accept a
           `dev:db` that names "test/dev-database.setup.ts or dev-db.sh, the two
           shapes that apply migrations". The bash shape stayed legal, so
           nothing moved the third app (Machine).
@@ -104,7 +104,7 @@ seed that dies at start is still found by the next person who runs it.
 dev database on 2026-11-11, as the countermeasure records.
 
 **Similar instances:** `ls apps/*/dev-db.sh` finds none left. But
-`scripts/check-app-registration.sh:51` still accepts `dev-db\.sh`, so the next
+`scripts/gates/app-registration.gate.ts:51` still accepts `dev-db\.sh`, so the next
 app can write its seed in bash again. The level above holds for this app only.
 
 **Proposed:** delete `|dev-db\.sh` from that regex. The operator rejected

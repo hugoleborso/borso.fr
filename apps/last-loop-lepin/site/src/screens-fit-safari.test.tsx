@@ -13,8 +13,12 @@ import {
   CALENDAR_POPOVER_CLASS_BY_DENSITY,
 } from './components/molecules/date-picker-styles';
 import { HomeScreenHint } from './components/molecules/HomeScreenHint';
-import { AdminFailure } from './components/organisms/AdminFailure';
-import { selectPunchError } from './components/organisms/admin-errors.core';
+import { RefusalText } from './components/organisms/RefusalText';
+import {
+  buildRefusal,
+  joinRefusal,
+  selectSendReason,
+} from './components/organisms/send-refusal.core';
 import { BibKeypad } from './components/organisms/BibKeypad';
 import { FinishRacePrompt } from './components/organisms/FinishRacePrompt';
 import { RegistrationSettingsForm } from './components/organisms/RegistrationSettingsForm';
@@ -130,7 +134,7 @@ describe('screens-fit-safari', () => {
     render(
       <HomeScreenHint title="Alertes" steps={['Partager']} closeLabel="x" onClose={onClose} />,
     );
-    expect(screen.getByRole('dialog', { name: 'Alertes' }).className).toContain('fixed inset-0');
+    expect(screen.getByRole('dialog', { name: 'Alertes' }).className).toContain('pinned inset-0');
   });
 
   it('1. shrinks the gaps of a page before anything else', () => {
@@ -267,10 +271,10 @@ describe('screens-fit-safari', () => {
   it('3. shows every week of the calendar, at the foot of the window', () => {
     const { normal, compact } = CALENDAR_POPOVER_CLASS_BY_DENSITY;
     expect(normal.split(' ')).toEqual(
-      expect.arrayContaining(['foot:fixed!', 'foot:bottom-2!', 'max-h-none!']),
+      expect.arrayContaining(['foot:pinned!', 'foot:bottom-2!', 'max-h-none!']),
     );
     expect(compact.split(' ')).toEqual(
-      expect.arrayContaining(['low:fixed!', 'low:bottom-2!', 'max-h-none!']),
+      expect.arrayContaining(['low:pinned!', 'low:bottom-2!', 'max-h-none!']),
     );
     expect(listShortClasses(CALENDAR_DAY_CLASS)).toEqual([]);
   });
@@ -290,7 +294,14 @@ describe('screens-fit-safari', () => {
     });
     expect(smaller).toEqual([]);
     show(
-      <BibKeypad isTight={false} tiles={[]} isPending={false} onPunch={vi.fn()} lastMark={null} />,
+      <BibKeypad
+        isTight={false}
+        tiles={[]}
+        place={{ editionSlug: EDITION.slug, stationId: null }}
+
+        onPunch={vi.fn()}
+        lastMark={null}
+      />,
     );
     expect(screen.getByRole('button', { name: 'Chiffre 1' }).className).toContain('min-h-11');
     expect(screen.getByRole('button', { name: 'Pointer' }).className).toContain('min-h-12');
@@ -345,9 +356,12 @@ describe('a failure naming a long runner', () => {
     'writes a name of %i characters whole, smaller past forty and on a short phone',
     (length, isSmaller) => {
       const name = 'W'.repeat(length);
-      const refusal = selectPunchError(new ApiError(409, null), name);
+      const refusal = joinRefusal(
+        null,
+        buildRefusal(new ApiError(409, null), { fact: 'punch:w', name }, selectSendReason),
+      );
       cleanup();
-      show(<AdminFailure failure={refusal} />);
+      show(<RefusalText failure={refusal} />);
       const alert = screen.getByRole('alert');
       expect(alert.textContent).toContain(name);
       expect(alert.classList.contains('leading-tight!')).toBe(isSmaller);

@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const findParameter = vi.fn<(parameterName: string) => Promise<string | null>>();
+const readSecureParameter = vi.fn<(parameterName: string) => Promise<string | undefined>>();
 
-vi.mock('../helpers/secrets/parameter-store.adapter', () => ({ findParameter }));
+vi.mock('@borso/shared/secrets/parameter-store', () => ({ readSecureParameter }));
 
 const PARAMETER_NAME = '/mois-des-darons/first-admin-pseudo';
 
@@ -14,7 +14,7 @@ async function importService() {
 // @FollowsBlueprint test-back-e2e
 describe('findFirstAdminKey', () => {
   beforeEach(() => {
-    findParameter.mockReset();
+    readSecureParameter.mockReset();
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.stubEnv('FIRST_ADMIN_PSEUDO', '');
     vi.stubEnv('FIRST_ADMIN_PARAMETER', '');
@@ -29,7 +29,7 @@ describe('findFirstAdminKey', () => {
     vi.stubEnv('FIRST_ADMIN_PSEUDO', 'Grand Daron');
     const service = await importService();
     expect(await service.findFirstAdminKey()).toBe('grand daron');
-    expect(findParameter).not.toHaveBeenCalled();
+    expect(readSecureParameter).not.toHaveBeenCalled();
   });
 
   it('names nobody when the stage sets neither variable', async () => {
@@ -39,19 +39,19 @@ describe('findFirstAdminKey', () => {
 
   it('reads the parameter in production, once a minute at most', async () => {
     vi.stubEnv('FIRST_ADMIN_PARAMETER', PARAMETER_NAME);
-    findParameter.mockResolvedValueOnce('Papa Poule').mockResolvedValueOnce('Mamie Gâteau');
+    readSecureParameter.mockResolvedValueOnce('Papa Poule').mockResolvedValueOnce('Mamie Gâteau');
     const service = await importService();
     expect(await service.findFirstAdminKey()).toBe('papa poule');
     vi.setSystemTime(Date.now() + 59_000);
     expect(await service.findFirstAdminKey()).toBe('papa poule');
-    expect(findParameter).toHaveBeenCalledExactlyOnceWith(PARAMETER_NAME);
+    expect(readSecureParameter).toHaveBeenCalledExactlyOnceWith(PARAMETER_NAME);
     vi.setSystemTime(Date.now() + 2_000);
     expect(await service.findFirstAdminKey()).toBe('mamie gâteau');
   });
 
   it('runs without a first admin when the parameter cannot be read, and tries again next time', async () => {
     vi.stubEnv('FIRST_ADMIN_PARAMETER', PARAMETER_NAME);
-    findParameter.mockResolvedValueOnce(null).mockResolvedValueOnce('Papa Poule');
+    readSecureParameter.mockResolvedValueOnce(undefined).mockResolvedValueOnce('Papa Poule');
     const service = await importService();
     expect(await service.findFirstAdminKey()).toBeNull();
     expect(await service.findFirstAdminKey()).toBe('papa poule');

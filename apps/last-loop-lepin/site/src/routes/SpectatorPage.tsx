@@ -14,7 +14,10 @@ import {
   projectLoopProgressBySlug,
 } from '../components/organisms/course-map-markers.core';
 import { EditionAnnouncement } from '../components/organisms/EditionAnnouncement';
+import type { AdminErrorMessage } from '../components/organisms/admin-errors.core';
+import type { FollowControls } from '../components/organisms/follow-controls.types';
 import { FollowedRunnersStrip } from '../components/organisms/FollowedRunnersStrip';
+import { useFollowStars } from '../components/organisms/follow-stars.hook';
 import { FollowSheet } from '../components/organisms/FollowSheet';
 import type { LiveAction } from '../components/organisms/live-failure.core';
 import { buildLiveFeed } from '../components/organisms/live-feed.core';
@@ -31,12 +34,12 @@ import {
 } from '../components/organisms/runner-focus.core';
 import { RunnerFocusCard } from '../components/organisms/RunnerFocusCard';
 import { RunnerList } from '../components/organisms/RunnerList';
-import { currentLoopIndex } from '../components/organisms/runner-splits.core';
 import { SelfPunchModal } from '../components/organisms/SelfPunchModal';
 import {
+  describeRaceReads,
+  describeRaceTicker,
   isRaceOver,
   isShowingAnnouncement,
-  projectNextLoopBoundaryMs,
   readCorrectionInstant,
   selectRaceClockMs,
   selectRacingEdition,
@@ -48,7 +51,7 @@ import { useSelfPunch } from '../lib/queries/punches';
 import { useApplyPushBell } from '../lib/queries/push.queries';
 import { usePublicRegistrationSettings } from '../lib/queries/edition-settings.queries';
 import { useCurrentEdition } from '../lib/queries/editions';
-import { useFollowedRunners, useToggleFollow } from '../lib/queries/follows.queries';
+import { useFollowedRunners } from '../lib/queries/follows.queries';
 import { useMyRegistration } from '../lib/queries/registration.queries';
 import { useEditionPassages } from '../lib/queries/passages.queries';
 import { useLiveEvents, useStandings } from '../lib/queries/standings';
@@ -58,7 +61,6 @@ import type {
   StationDto,
   StationPassageDto,
 } from '../lib/race.types';
-import { countStandingRunners } from '../lib/runner-status.utils';
 
 const EMPTY_STANDINGS: readonly never[] = [];
 const EMPTY_STATIONS: readonly StationDto[] = [];
@@ -72,17 +74,17 @@ export function SpectatorPage() {
   const currentEdition = useCurrentEdition();
   const edition = currentEdition.data?.edition ?? null;
   const editionSlug = edition?.slug ?? '';
-  const standings = useStandings(editionSlug);
   const registrationSettings = usePublicRegistrationSettings(editionSlug);
   const racingSlug = selectRacingEdition(edition)?.slug ?? '';
+  const standings = useStandings(racingSlug);
   const passages = useEditionPassages(racingSlug);
   const events = useLiveEvents(racingSlug);
   const followed = useFollowedRunners(racingSlug);
-  const toggleFollow = useToggleFollow(racingSlug);
+  const followStars = useFollowStars(racingSlug);
   const [latestAction, setLatestAction] = useState<LiveAction>('follow');
   const sheetBell = useApplyPushBell();
   const punch = useSelfPunch();
-  const liveAction = { latestAction, onAttempt: setLatestAction, sheetBell, punch };
+  const [punchRefusal, setPunchRefusal] = useState<AdminErrorMessage | null>(null);
   const account = useSignedInAccount().data?.account ?? null;
   const myRegistration = useMyRegistration(racingSlug, account !== null);
   const [chosenSlug, setChosenSlug] = useState<string | null>(null);
@@ -93,28 +95,36 @@ export function SpectatorPage() {
 
   const ranked = standings.data?.standings.ranked ?? EMPTY_STANDINGS;
   const relayRanked = standings.data?.standings.relayRanked ?? EMPTY_STANDINGS;
-  const areRunnersRead = standings.data !== undefined;
-  const isPositionRead = [events, passages, registrationSettings].every(
-    ({ data }) => data !== undefined,
-  );
+  const { areRunnersRead, isPositionRead, isFeedRead } = describeRaceReads(standings, [
+    events,
+    passages,
+    registrationSettings,
+  ]);
   const everyEntry = [...ranked, ...relayRanked];
+  const liveAction = {
+    latestAction,
+    onAttempt: setLatestAction,
+    sheetBell,
+    followRefusal: followStars.refusal,
+  };
   const stations = registrationSettings.data?.registration.stations ?? EMPTY_STATIONS;
   const passageRows = passages.data?.passages ?? EMPTY_PASSAGES;
   // eslint-disable-next-line borso/no-default-on-unread-data -- an unread star offers to follow, and following twice is following once
   const followedSlugs = new Set(followed.data?.runnerSlugs ?? EMPTY_FOLLOWED);
   const isOrganiser = account?.isOrganiser ?? false;
   const ownRunnerSlug = myRegistration.data?.registration?.runnerSlug ?? null;
-  const toggle = (runnerSlug: string, isFollowing: boolean) => {
-    setLatestAction('follow');
-    toggleFollow.mutate({ runnerSlug, isFollowing });
+  const follow: FollowControls = {
+    followedSlugs,
+    sends: followStars.sends,
+    onToggle: (runner, isFollowing) => {
+      setLatestAction('follow');
+      followStars.toggle(runner, isFollowing);
+    },
   };
 
   return (
     <>
-      <RaceReadState
-        isReading={currentEdition.isPending}
-        hasFailed={currentEdition.isLoadingError}
-      />
+      <RaceReadState isReading={currentEdition.isPending} />
       <Show when={isShowingAnnouncement(currentEdition.data !== undefined, edition)}>
         <EditionAnnouncement
           edition={edition}
@@ -167,14 +177,10 @@ export function SpectatorPage() {
             />
             <LiveTicker
               size="tall"
-              loopIndex={
-                isOver && !areRunnersRead ? null : currentLoopIndex(raceEdition, raceClockMs)
-              }
-              msUntilTop={projectNextLoopBoundaryMs(raceEdition, raceClockMs) - raceClockMs}
-              runnersInRace={areRunnersRead ? countStandingRunners(ranked) : null}
+              {...describeRaceTicker(raceEdition, { ranked, raceClockMs, isOver, areRunnersRead })}
               isRaceOver={isOver}
             />
-            <LiveFailure {...liveAction} follow={toggleFollow} isDialogOpen={isDialogOpen} />
+            <LiveFailure {...liveAction} punchRefusal={punchRefusal} isDialogOpen={isDialogOpen} />
             <LiveTabs
               panels={{
                 map: (
@@ -188,34 +194,25 @@ export function SpectatorPage() {
                       onPickRunner={setChosenSlug}
                       areRunnersRead={areRunnersRead}
                       footer={<CourseSummary edition={raceEdition} />}
-                      runner={listPresent(focusedRunner).map((entry) => {
-                        const isFollowing = followedSlugs.has(entry.runner.slug);
-                        return (
-                          <RunnerFocusCard
-                            key={entry.runner.slug}
-                            editionSlug={raceEdition.slug}
-                            focus={buildRunnerFocus({
-                              edition: raceEdition,
-                              entry,
-                              stations,
-                              passages: passageRows,
-                              loopFinishes: events.data?.loopFinishes ?? EMPTY_EVENTS.loopFinishes,
-                              nowMs: raceClockMs,
-                            })}
-                            loopDistanceMetres={raceEdition.gpx.distanceMeters}
-                            loopFraction={progress.get(entry.runner.slug) ?? null}
-                            isRaceOver={isOver}
-                            isPositionRead={isPositionRead}
-                            follow={{
-                              isFollowing,
-                              isPending: toggleFollow.isPending,
-                              onToggle: () => {
-                                toggle(entry.runner.slug, isFollowing);
-                              },
-                            }}
-                          />
-                        );
-                      })}
+                      runner={listPresent(focusedRunner).map((entry) => (
+                        <RunnerFocusCard
+                          key={entry.runner.slug}
+                          editionSlug={raceEdition.slug}
+                          focus={buildRunnerFocus({
+                            edition: raceEdition,
+                            entry,
+                            stations,
+                            passages: passageRows,
+                            loopFinishes: events.data?.loopFinishes ?? EMPTY_EVENTS.loopFinishes,
+                            nowMs: raceClockMs,
+                          })}
+                          loopDistanceMetres={raceEdition.gpx.distanceMeters}
+                          loopFraction={progress.get(entry.runner.slug) ?? null}
+                          isRaceOver={isOver}
+                          isPositionRead={isPositionRead}
+                          follow={follow}
+                        />
+                      ))}
                     />
                     {punchableRunner.map((entry) => (
                       <Button
@@ -237,7 +234,7 @@ export function SpectatorPage() {
                       focusedSlug={focusedRunner?.runner.slug ?? null}
                       onPick={setChosenSlug}
                       onOpenSheet={() => {
-                        if (toggleFollow.isError) toggleFollow.reset();
+                        followStars.clearRefusal();
                         setIsFollowSheetOpen(true);
                       }}
                     />
@@ -248,11 +245,7 @@ export function SpectatorPage() {
                       relayRanked={relayRanked}
                       progressBySlug={progress}
                       loopDistanceMetres={raceEdition.gpx.distanceMeters}
-                      follow={{
-                        followedSlugs,
-                        isPending: toggleFollow.isPending,
-                        onToggle: toggle,
-                      }}
+                      follow={follow}
                     />
                   </WhenRead>
                 ),
@@ -260,7 +253,7 @@ export function SpectatorPage() {
                   <RaceFeedPanel
                     entries={feed}
                     followedSlugs={followedSlugs}
-                    isRead={areRunnersRead && isPositionRead}
+                    isRead={isFeedRead}
                     {...liveAction}
                   />
                 ),
@@ -272,9 +265,7 @@ export function SpectatorPage() {
                 entries={everyEntry}
                 progressBySlug={progress}
                 loopDistanceMetres={raceEdition.gpx.distanceMeters}
-                followedSlugs={followedSlugs}
-                followStatus={toggleFollow.status}
-                onToggleFollow={toggle}
+                follow={follow}
                 {...liveAction}
                 onPick={(runnerSlug) => {
                   setChosenSlug(runnerSlug);
@@ -291,7 +282,9 @@ export function SpectatorPage() {
                 runner={runner}
                 editionSlug={raceEdition.slug}
                 loopIndex={selectPunchLoopIndex(raceEdition, nowMs)}
-                {...liveAction}
+                punch={punch}
+                onAttempt={setLatestAction}
+                onRefusalChange={setPunchRefusal}
                 onClose={() => {
                   setPunchingRunner(null);
                 }}

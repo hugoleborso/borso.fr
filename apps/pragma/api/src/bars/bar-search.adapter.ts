@@ -8,10 +8,8 @@ import {
   expiredBarSearchCacheKeys,
   mapNominatimToBarSearchHits,
 } from './bar-search.core';
-import {
-  addWideEventFields,
-  measureOutboundCall,
-} from '../helpers/observability/wide-event.adapter';
+import { computeRateWaitMs } from '../helpers/rate-slot/rate-slot.utils';
+import { addWideEventFields, measureOutboundRead } from '@borso/shared/observability/wide-event';
 
 const NOMINATIM_BASE_URL = 'https://nominatim.openstreetmap.org/search';
 const NOMINATIM_USER_AGENT = 'Pragma/1.0 (https://pragma-music.fr)';
@@ -45,10 +43,14 @@ function evictExpired(state: BarSearchState, nowMillis: number): void {
 }
 
 async function waitForRateSlot(state: BarSearchState, now: () => number): Promise<void> {
-  const elapsed = now() - state.lastCallAt;
-  if (elapsed >= SEARCH_MIN_INTERVAL_MS) return;
+  const waitMs = computeRateWaitMs({
+    lastCallAt: state.lastCallAt,
+    nowMillis: now(),
+    minimumIntervalMs: SEARCH_MIN_INTERVAL_MS,
+  });
+  if (waitMs === 0) return;
   await new Promise<void>((resolve) => {
-    setTimeout(resolve, SEARCH_MIN_INTERVAL_MS - elapsed);
+    setTimeout(resolve, waitMs);
   });
 }
 
@@ -80,7 +82,7 @@ export async function searchPlacesForBars(
   if (cached !== undefined) return { kind: 'ok', hits: [...cached.value] };
   await waitForRateSlot(state, now);
   state.lastCallAt = now();
-  const response = await measureOutboundCall(
+  const response = await measureOutboundRead(
     'nominatim',
     async () =>
       await fetcher(buildSearchUrl(trimmed), {

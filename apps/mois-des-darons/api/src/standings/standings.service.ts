@@ -1,4 +1,4 @@
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import type { TaskReading } from '../tasks/task-view.core';
 import { listTasks } from '../tasks/tasks.service';
 import { buildCalendar, type ScoredDay } from './calendar.core';

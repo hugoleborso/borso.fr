@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#89'
 fix-commits: [79562bd0a3]
 eradication-level: 2
-eradication-paths: [scripts/check-instructions-name-installed-tools.sh, .husky/pre-commit, .github/workflows/ci.yml]
+eradication-paths: [scripts/gates/instructions-name-installed-tools.gate.ts, .husky/pre-commit, .github/workflows/ci.yml]
 time-to-detect: days
 tags: [agents, skills, eslint, biome, tooling, gates, meta, documentation]
 zone: .claude/skills
@@ -96,7 +96,7 @@ not installed here.
 **Type:** DevX check (level 2)
 
 **Reference:** commit `79562bd0a` (#106),
-`scripts/check-instructions-name-installed-tools.sh`, run by
+`scripts/gates/instructions-name-installed-tools.gate.ts`, run by
 `.husky/pre-commit` and by `.github/workflows/ci.yml`.
 
 Every `pnpm exec X`, `npx X` and `node_modules/.bin/X` named in `.claude/` or
@@ -120,13 +120,13 @@ brief made the gate exit 1, naming the file and the line (measured when
 
 The gate reads commands only. A stale file name in prose passes. That gap
 let `eslint.config.js` survive in `technical-conception/standard.md:55`, and
-`scripts/check-named-paths-exist.sh`, which checks paths named in prose,
+`scripts/gates/named-paths-exist.gate.ts`, which checks paths named in prose,
 passes on it because a bare root file name is not one of its surfaces.
 
 **Proposed:** subtract the tool names. Instructions call the root scripts,
 `pnpm lint` and `pnpm format:check`, which `package.json` defines, so a tool
 swap touches only `package.json`. Then extend
-`scripts/check-named-paths-exist.sh` to backticked root-level file names
+`scripts/gates/named-paths-exist.gate.ts` to backticked root-level file names
 such as `eslint.config.js`. A swap could no longer leave an instruction that
 runs a missing tool, and a stale config name would be refused at commit.
 

@@ -28,7 +28,10 @@ const ASSISTANT_TEST_FILES = [
 const FIRST_GROUP = 0;
 const coreSuite = {
   environment: 'node' as const,
-  setupFiles: ['@borso/shared/build/jsdom-missing-apis'],
+  setupFiles: [
+    '@borso/shared/build/jsdom-missing-apis',
+    '@borso/shared/build/waits-counted-in-turns',
+  ],
   sequence: { groupOrder: FIRST_GROUP + 1 },
   testTimeout: 60_000,
 };

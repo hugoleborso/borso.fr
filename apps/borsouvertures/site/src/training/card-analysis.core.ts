@@ -56,11 +56,11 @@ function buildAnalysisLines(
 }
 
 function countMovesUntilHisLast(playedMovesUci: readonly string[]): number {
-  return playedMovesUci.findLastIndex((_uci, index) => index % PLIES_PER_TURN === 0) + 1;
+  return playedMovesUci.map((_uci, index) => index % PLIES_PER_TURN === 0).lastIndexOf(true) + 1;
 }
 
 function findMovesStep(steps: readonly TrainingStep[]) {
-  return steps.findLast((step) => step.kind === 'moves');
+  return [...steps].reverse().find((step) => step.kind === 'moves');
 }
 
 // @FollowsBlueprint core-view-projection

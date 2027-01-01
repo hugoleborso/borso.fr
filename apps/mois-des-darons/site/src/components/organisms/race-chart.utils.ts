@@ -68,7 +68,7 @@ function listMarks(race: Race, dayIndex: number, scaleTop: number): readonly Rac
       const points = cumulativePoints[dayIndex] ?? 0;
       return { memberId, pseudo, points, markTop: placePoints(points, scaleTop) };
     })
-    .toSorted((left, right) => right.points - left.points);
+    .sort((left, right) => right.points - left.points);
 }
 
 export function placeLabels(
@@ -114,7 +114,7 @@ export function selectNearestRival(
 ): string | null {
   const [nearest] = listMarks(race, reading.dayIndex, scaleTop)
     .filter(({ memberId }) => memberId !== ownMemberId)
-    .toSorted(
+    .sort(
       (left, right) => Math.abs(left.markTop - reading.top) - Math.abs(right.markTop - reading.top),
     );
   return nearest?.memberId ?? null;

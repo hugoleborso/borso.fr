@@ -8,7 +8,10 @@ import {
   isQueryKeyPersisted,
   isQueryPersisted,
   OTHER_READS_MAX_AGE_MS,
+  type Reopening,
   reopenKeptReads,
+  type SignedClient,
+  signKeptReads,
 } from './persisted-query.core';
 import { concertRegistrationKeys } from './concert-registrations.queries';
 import { songKeys } from './songs.queries';
@@ -67,6 +70,15 @@ describe('isQueryPersisted', () => {
   });
 });
 
+function reopenIn(build: string, unreadableRoot?: string): Reopening {
+  return {
+    build,
+    now: Date.now(),
+    describe: () => ({}),
+    isReadable: ({ queryKey }) => queryKey[0] !== unreadableRoot,
+  };
+}
+
 async function keepReads(build: string) {
   const client = new QueryClient();
   client.setQueryData(SONGS_READ, { songs: ['read'] });
@@ -79,7 +91,7 @@ async function keepReads(build: string) {
     })
     .catch(() => undefined);
   const clientState = dehydrate(client, { shouldDehydrateQuery: isQueryPersisted });
-  return reopenKeptReads({ timestamp: 7, buster: 'build-1', clientState }, build, Date.now());
+  return reopenKeptReads({ timestamp: 7, buster: 'build-1', clientState }, reopenIn(build));
 }
 
 describe('fillKeptRows', () => {
@@ -118,7 +130,7 @@ describe('fillKeptRows', () => {
       const client = new QueryClient();
       client.setQueryData(bandListKey(name), { etag: null, rows: [{ id: 'kept' }] });
       const kept = { timestamp: 7, buster: 'build-1', clientState: dehydrate(client) };
-      const [reopened] = reopenKeptReads(kept, 'build-2', Date.now()).clientState.queries;
+      const [reopened] = reopenKeptReads(kept, reopenIn('build-2')).clientState.queries;
       expect(reopened?.state.data).toEqual({
         etag: null,
         rows: [fillFieldsAddedSince(name, { id: 'kept' })],
@@ -130,10 +142,18 @@ describe('fillKeptRows', () => {
     const client = new QueryClient();
     client.setQueryData(SONGS_LIST, { etag: null, rows: [OLD_SONG] });
     const kept = { timestamp: 7, buster: 'build-1', clientState: dehydrate(client) };
-    const [reopened] = reopenKeptReads(kept, 'build-2', Date.now()).clientState.queries;
+    const [reopened] = reopenKeptReads(kept, reopenIn('build-2')).clientState.queries;
     expect(reopened?.state.data).toEqual({ etag: null, rows: [FILLED_SONG] });
   });
 });
+
+function isPasskeyKept(kept: SignedClient, answers: Readonly<Record<string, string>>): boolean {
+  const reopened = reopenKeptReads(kept, {
+    ...reopenIn('build-2', 'me'),
+    describe: (root) => (root === 'me' ? answers : {}),
+  });
+  return reopened.clientState.queries.some(({ queryKey }) => queryKey[1] === 'passkeys');
+}
 
 describe('reopenKeptReads', () => {
   it('opens a failed read on its copy, to be read again', async () => {
@@ -160,6 +180,60 @@ describe('reopenKeptReads', () => {
     ]);
   });
 
+  it('reads again what an earlier version kept in a shape this one does not read, and erases nothing else', () => {
+    const client = new QueryClient();
+    client.setQueryData(bandListKey('songs'), { etag: null, rows: [] });
+    client.setQueryData(authKeys.session(), { authenticated: true });
+    client.setQueryData(concertRegistrationKeys.upcoming(), { concerts: [] });
+    client.setQueryData(['free-slots'], { openSlots: [] });
+    const kept = signKeptReads(
+      { timestamp: 7, buster: 'build-1', clientState: dehydrate(client) },
+      () => ({ 'GET /api/free-slots': 'of build-1' }),
+    );
+    const listKept = (build: string) =>
+      reopenKeptReads(kept, reopenIn(build, 'free-slots')).clientState.queries.map(
+        ({ queryKey }) => queryKey,
+      );
+    const readable = [bandListKey('songs'), authKeys.session(), concertRegistrationKeys.upcoming()];
+    expect(listKept('build-2')).toEqual(readable);
+    expect(listKept('build-1')).toEqual([...readable, ['free-slots']]);
+  });
+
+  describe('a read that holds a part of its answer', () => {
+    const PASSKEYS = ['me', 'passkeys'];
+    const ROUTE = 'GET /api/me/passkeys';
+    const client = new QueryClient();
+    client.setQueryData(PASSKEYS, [{ id: 'iphone' }]);
+    client.setQueryData(bandListKey('me'), { etag: null, rows: [] });
+    client.setQueryData(bandListKey('setlists'), { etag: null, rows: [] });
+    client.setQueryData(['free-slots'], {});
+    const unsigned = { timestamp: 7, buster: 'build-1', clientState: dehydrate(client) };
+    const answersOfMe: Readonly<Record<string, string>> = { [ROUTE]: 'list' };
+    const sign = (): SignedClient =>
+      signKeptReads(unsigned, (root) => (root === 'me' ? answersOfMe : {}));
+
+    it('is signed with the answers of its root, and the lists of the band are not', () => {
+      expect(sign()).toEqual({
+        ...unsigned,
+        answersByRoot: { me: { [ROUTE]: 'list' }, 'free-slots': {} },
+      });
+    });
+
+    it('stays when no answer it reads changed, even beside a new route', () => {
+      expect(isPasskeyKept(sign(), { [ROUTE]: 'list', 'GET /api/me/feeds': 'new' })).toBe(true);
+    });
+
+    it('is read again once one of its answers changed or left', () => {
+      expect(isPasskeyKept(sign(), { [ROUTE]: 'other list' })).toBe(false);
+      expect(isPasskeyKept(sign(), {})).toBe(false);
+    });
+
+    it('stays when the copy comes from a version that signed nothing, or not its root', () => {
+      expect(isPasskeyKept(unsigned, { [ROUTE]: 'other list' })).toBe(true);
+      expect(isPasskeyKept({ ...sign(), answersByRoot: {} }, { [ROUTE]: 'list' })).toBe(true);
+    });
+  });
+
   it('keeps the lists of the band and the session until sign-out, and any other read seven days', () => {
     const client = new QueryClient();
     const now = Date.now();
@@ -169,7 +243,10 @@ describe('reopenKeptReads', () => {
     client.setQueryData(concertRegistrationKeys.upcoming(), {}, readAt(OTHER_READS_MAX_AGE_MS));
     client.setQueryData(songRead('old'), {}, readAt(8 * DAY_MS));
     const clientState = dehydrate(client);
-    const reopened = reopenKeptReads({ timestamp: 7, buster: 'a', clientState }, 'a', now);
+    const reopened = reopenKeptReads(
+      { timestamp: 7, buster: 'a', clientState },
+      { ...reopenIn('a'), now },
+    );
     expect(reopened.clientState.queries.map(({ queryKey }) => queryKey)).toEqual([
       bandListKey('songs'),
       authKeys.session(),

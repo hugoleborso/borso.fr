@@ -98,7 +98,7 @@ Commit `86f23945a` stopped publishing the shape. `ci.yml` ran
 [`9dcf74547`](https://github.com/hugoleborso/borso.fr/commit/9dcf74547)
 (PR #197) replaced Prettier with oxfmt, per
 [ADR-2026-10-27T2320](../adr/2026-10-27T2320-oxlint-and-oxfmt-replace-eslint-and-prettier.md),
-and retired the `pnpm exec prettier` grep in `scripts/check-coupled-lists.sh`.
+and retired the `pnpm exec prettier` grep in `scripts/gates/coupled-lists.gate.ts`.
 
 ```diff
 -            "command": ".claude/hooks/rtk-rewrite.sh"

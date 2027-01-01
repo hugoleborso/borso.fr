@@ -59,8 +59,7 @@ export function FinalScoreboard({
             stashBananas={player.stashBananas}
             isHost={player.isHost}
             isYou={player.id === game.viewerId}
-            hasBid={false}
-            showBidState={false}
+            isAsleep={false}
           />
         ))}
       </ul>

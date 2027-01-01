@@ -10,7 +10,7 @@ import {
 import { type KeptEdition, runInKeptEdition } from '../edition/edition.service';
 import { isConflictAbort } from '@borso/shared/persistence/database/conflict-abort';
 import { reportTaggedFailure } from '../helpers/observability/error-reporting.adapter';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { DEFAULT_PAYMENT_METHOD } from './payment-method.core';
 import { claimAccountPlaceWithin, releaseFormerPlaceWithin } from './former-place.service';
 import { settleReferenceWithin, withFreshPaymentReference } from './payment-reference.service';

@@ -15,20 +15,35 @@ export function selectVotePageState(inputs: VotePageInputs): VotePageState {
   return inputs.status === 'voting' ? 'voting' : 'locked';
 }
 
-export function isVotingPageState(
-  status: 'voting' | 'locked',
-  isClosingOpen: boolean,
-  hasBoard: boolean,
-): boolean {
-  return selectVotePageState({ hasBoard, status, isClosingOpen }) === 'voting';
-}
-
 export type VotePanel = 'ballot' | 'results';
 
 export const DEFAULT_VOTE_PANEL: VotePanel = 'ballot';
 
-export function isBallotShown(isVoting: boolean, panel: VotePanel): boolean {
-  return isVoting && panel === 'ballot';
+export interface BallotFacts {
+  readonly isVoting: boolean;
+  readonly panel: VotePanel;
+  readonly isMemberKnown: boolean;
+  readonly isDeck: boolean;
+  readonly areSongsRead: boolean;
+}
+
+export interface BallotView {
+  readonly isShown: boolean;
+  readonly isCardAlone: boolean;
+  readonly isDeckShown: boolean;
+  readonly isListShown: boolean;
+}
+
+// @FollowsBlueprint core-view-projection
+export function describeBallot(facts: BallotFacts): BallotView {
+  const isShown = facts.isVoting && facts.panel === 'ballot' && facts.isMemberKnown;
+  const hasSongs = isShown && facts.areSongsRead;
+  return {
+    isShown,
+    isCardAlone: isShown && facts.isDeck,
+    isDeckShown: hasSongs && facts.isDeck,
+    isListShown: hasSongs && !facts.isDeck,
+  };
 }
 
 export function isTallyShown(state: VotePageState, panel: VotePanel): boolean {

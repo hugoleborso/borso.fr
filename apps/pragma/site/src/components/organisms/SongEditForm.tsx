@@ -1,6 +1,6 @@
 /** @Feature songs */
 
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { composeClassName } from '../atoms/class-name.utils';
@@ -64,6 +64,10 @@ export function SongEditForm({
   const { t } = useTranslation();
   const form = useForm({
     defaultValues,
+    validators: {
+      onSubmit: ({ value }) =>
+        value.title.trim() === '' ? { fields: { title: t('catalog.titleMissing') } } : undefined,
+    },
     onSubmit: async ({ value }) => {
       await onSubmit(value);
     },
@@ -89,7 +93,6 @@ export function SongEditForm({
 
   const addLink = (): void => {
     const trimmed = newLinkUrl.trim();
-    if (trimmed.length === 0) return;
     const added = { url: trimmed, provider: detectProvider(trimmed), comment: '' };
     form.setFieldValue('links', [...form.getFieldValue('links'), added]);
     setNewLinkUrl('');
@@ -239,11 +242,9 @@ export function SongEditForm({
       )}
     >
       <form.Subscribe
-        selector={(state) =>
-          [state.values.artist, state.values.title, state.canSubmit, state.isSubmitting] as const
-        }
+        selector={(state) => [state.values.artist, state.values.title, state.isSubmitting] as const}
       >
-        {([artistValue, titleValue, canSubmit, isSubmitting]) => (
+        {([artistValue, titleValue, isSubmitting]) => (
           <SongEditHeader
             back={
               isExistingSong
@@ -253,7 +254,7 @@ export function SongEditForm({
             crumb={artistValue.length > 0 ? artistValue : t('catalog.crumb')}
             title={t(isNew ? 'catalog.newSong' : 'common.edit')}
             formId={SONG_EDIT_FORM_ID}
-            isSaveDisabled={!canSubmit || isSubmitting}
+            isSaving={isSubmitting}
             section={section}
             onSectionChange={onSectionChange}
             takenTrack={takenTrack}

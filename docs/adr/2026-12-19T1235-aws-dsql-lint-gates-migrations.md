@@ -7,7 +7,7 @@
 
 ## Context
 
-`scripts/check-migration-sql-dsql-compat.sh` checks every migration for DDL that DSQL rejects. Its header says to delete it once AWS ships an official linter. AWS now publishes `@aws/dsql-lint` (0.2.22, MIT-0). The operator asked on 2026-12-19 for it to become the gate in this pull request. Both checkers were run on a corpus of 18 planted statements and on the 71 migrations in the repository (measured, `docs/features/meta/shared-account-handling/spec/prototype/lint-corpus/`).
+`scripts/gates/migration-sql-dsql-compat.gate.ts` checks every migration for DDL that DSQL rejects. Its header, when it was a shell script, said to delete it once AWS ships an official linter. AWS now publishes `@aws/dsql-lint` (0.2.22, MIT-0). The operator asked on 2026-12-19 for it to become the gate in this pull request. Both checkers were run on a corpus of 18 planted statements and on the 71 migrations in the repository (measured, `docs/features/meta/shared-account-handling/spec/prototype/lint-corpus/`).
 
 ## Criteria
 
@@ -70,5 +70,5 @@
 - Spec: `docs/features/meta/shared-account-handling/spec/spec.md`
 - Plan: `docs/features/meta/shared-account-handling/plan/plan.md`
 - Commit: stamped by /after-task-kaizen on merge
-- Files: `scripts/check-migration-sql-dsql-compat.sh`, the pre-commit and CI steps that call it
+- Files: `scripts/gates/migration-sql-dsql-compat.gate.ts`, the pre-commit and CI steps that call it
 - Related ADRs: none

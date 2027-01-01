@@ -81,7 +81,7 @@ function findSkillWithMostDueCards(input: MissionInput, skills: readonly Skill[]
   const [mostDue] = skills
     .map((skill) => ({ skill, count: dueSkills.filter((dueSkill) => dueSkill === skill).length }))
     .filter((due) => due.count > 0)
-    .toSorted((left, right) => right.count - left.count);
+    .sort((left, right) => right.count - left.count);
   return mostDue?.skill ?? null;
 }
 
@@ -108,7 +108,7 @@ function listSkillsByNeed(input: MissionInput, skills: readonly Skill[]): Skill[
         countNeglectedDays(pastEvents, skill, input.today) * RATING_POINTS_PER_NEGLECTED_DAY +
         (weaknesses.get(skill) ?? 0),
     }))
-    .toSorted((left, right) => right.need - left.need)
+    .sort((left, right) => right.need - left.need)
     .map((ranked) => ranked.skill);
 }
 

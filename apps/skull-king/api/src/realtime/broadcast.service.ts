@@ -1,8 +1,8 @@
 import type { GameView } from '../games/games.types';
-import { postToConnection } from './broadcast.adapter';
-import { resolveConnectionPoster } from './connection-poster.setup';
+import { postToConnection } from '@borso/shared/realtime/broadcast';
+import { resolveConnectionPoster } from '@borso/shared/realtime/connection-poster';
 import { forgetConnection, listConnectionsForGame } from './realtime.repository';
-import { countInWideEvent } from '../helpers/observability/wide-event.adapter';
+import { countInWideEvent } from '@borso/shared/observability/wide-event';
 
 export interface GameBroadcast {
   readonly kind: 'game';

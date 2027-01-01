@@ -1,6 +1,6 @@
 // @FollowsBlueprint utils-pure-module
 import { type Check, type HookWorld, PASS, type Verdict } from '../check.core.ts';
-import { PULL_REQUEST_TOOLS, readPullRequestCall } from '../pull-request-call.core.ts';
+import { ON_PULL_REQUEST_CALLS, readPullRequestCall } from '../pull-request-call.core.ts';
 
 const RULE = 'one-pull-request-per-session';
 const TAG = '[one-pull-request]';
@@ -39,7 +39,7 @@ function describeUndeclared(openLine: string, declared: ReadonlySet<string | und
 
 export const onePullRequestPerSession: Check = {
   name: RULE,
-  tools: PULL_REQUEST_TOOLS,
+  ...ON_PULL_REQUEST_CALLS,
   run(input, world): Verdict {
     const call = readPullRequestCall(input, world);
     if (call?.kind !== 'create') return PASS;

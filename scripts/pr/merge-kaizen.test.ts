@@ -12,6 +12,7 @@ echo "gh $*" >> "$CALLS"
 case "$*" in
   *"-X PUT"*) echo "[merge-kaizen] merged pull request 7 as 1234567" ;;
   *"pulls?state=open"*) printf '%s' "$FAKE_OPEN" ;;
+  *contents/docs/features/meta/lessons-from-pr-5-6/inventory.md*) printf '%s\\n' "$FAKE_INVENTORY" ;;
   *check-runs*) printf '%s' "$FAKE_CHECKS" ;;
   *pulls/*) printf '%s\\n' "$FAKE_PULL" ;;
 esac
@@ -23,7 +24,8 @@ echo "git $*" >> "$CALLS"
 interface PullRequestFacts {
   readonly state?: string;
   readonly mergeState?: string;
-  readonly isKaizen?: boolean;
+  readonly title?: string;
+  readonly inventory?: string;
   readonly checks?: string;
 }
 
@@ -44,7 +46,7 @@ function mergeKaizen(argument: string | null, facts: PullRequestFacts = {}, open
     facts.state ?? 'open',
     facts.mergeState ?? 'clean',
     HEAD_SHA,
-    String(facts.isKaizen ?? true),
+    facts.title ?? 'docs: lessons from PRs #5 and #6',
   ].join('\t');
   const result = spawnSync(MERGE_KAIZEN_SCRIPT, argument === null ? [] : [argument], {
     encoding: 'utf8',
@@ -54,6 +56,7 @@ function mergeKaizen(argument: string | null, facts: PullRequestFacts = {}, open
       CALLS: calls,
       FAKE_PULL: pull,
       FAKE_OPEN: open,
+      FAKE_INVENTORY: facts.inventory ?? '| BORSOFR-1 | closed | #345 |',
       FAKE_CHECKS: facts.checks ?? '3',
     },
   });
@@ -76,7 +79,21 @@ describe('merge-kaizen.sh', () => {
   });
 
   it.each([
-    ['carries no kaizen label', { isKaizen: false }, 'it carries no kaizen label'],
+    [
+      'is no kaizen by its title',
+      { title: 'docs(meta): lessons from PR #5 and #6' },
+      'its title does not start with « docs: lessons from PR »',
+    ],
+    [
+      'judges no Sentry issue',
+      { inventory: '| 01 | post-merge | A form answered 500 |' },
+      'lessons-from-pr-5-6/inventory.md judges no Sentry issue',
+    ],
+    [
+      'names no pull request',
+      { title: 'docs: lessons from PR' },
+      'lessons-from-pr-/inventory.md judges no Sentry issue',
+    ],
     ['is already merged', { state: 'closed' }, 'it is closed'],
     ['is not clean', { mergeState: 'unstable' }, 'merge state as unstable, not clean'],
     ['has no check yet', { checks: '0' }, 'no check has run on its head'],

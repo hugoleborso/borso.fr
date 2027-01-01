@@ -14,6 +14,9 @@ Held by: `api/src/agent/agent.controller.test.ts` › stores a page without the 
 
 - Closeness is a whole score from 0 to 5.
 Held by: `api/src/agent/agent-closeness.controller.test.ts` › refuses a closeness of %s and stores nothing
+- A fact, a relation or a proposal that ends before it starts is refused and
+  writes nothing.
+Held by: `api/src/agent/agent.controller.test.ts` › refuses a period that ends before it starts, on %s, and stores nothing of %o
 - Every applied change records one event.
 Held by: `api/src/agent/agent.controller.test.ts` › applies a batch, records one event per operation, and replays the same key without writing
 - A batch sent again under the same key writes nothing a second time.

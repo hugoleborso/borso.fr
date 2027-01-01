@@ -15,7 +15,7 @@ triggers:
 Verifying that a guard refuses, by running it and printing its status:
 
 ```bash
-scripts/db-read.sh "SELECT 1 FROM member_credential" 2>&1 | tail -2
+scripts/db-read.sh <mark> "SELECT 1 FROM member_credential" 2>&1 | tail -2
 echo "exit=$?"     # prints 0
 ```
 
@@ -50,7 +50,7 @@ scripts/db-read.sh "…" | tail -2; echo "exit=${PIPESTATUS[0]}"
 The same shape has bitten this repository twice in code rather than at the
 keyboard, both times because a pipeline's status was not the one the author
 meant: the `no-swallowed-push` hook exists because `git push | tail` discards
-the push's failure, and `check-pwa-assets` reported a missing icon because
+the push's failure, and `pwa-assets` reported a missing icon because
 `printf | grep -q` races under `pipefail`. The hook covers git; nothing covers
 a verification you type once.
 

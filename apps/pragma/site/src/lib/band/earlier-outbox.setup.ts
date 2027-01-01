@@ -2,10 +2,15 @@
 
 import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import { KEPT_API_ROOTS } from '@domain/kept-write.core';
-import type { DatabaseFactoryLike } from '../indexed-records.adapter';
+import { hasBrowserDatabase } from '@borso/shared/persistence/browser/record-store';
 import type { BandChanges } from './band-changes.setup';
 import type { StorageFailure } from './change-storage.adapter';
-import { readEarlierNotes, readEarlierOutbox, toRefusedChange } from './earlier-change.core';
+import {
+  isOutboxEmptied,
+  readEarlierNotes,
+  readEarlierOutbox,
+  toRefusedChange,
+} from './earlier-change.core';
 import { openKeptRecords } from './kept-records.adapter';
 import type { RefusedChanges } from './refused-changes.setup';
 
@@ -26,7 +31,6 @@ function forgetNotes(): void {
 }
 
 export interface HandOver {
-  readonly factory: DatabaseFactoryLike | undefined;
   readonly memberId: string;
   readonly changes: Pick<
     BandChanges,
@@ -38,9 +42,10 @@ export interface HandOver {
 
 // @FollowsBlueprint machine-singleton
 export async function handOverEarlierOutbox(settings: HandOver): Promise<void> {
-  const { factory, memberId, changes, refusals, report } = settings;
-  if (factory === undefined || !changes.canWriteOnDisk()) return;
-  const disk = openKeptRecords(factory, RECORDS);
+  const { memberId, changes, refusals, report } = settings;
+  if (!hasBrowserDatabase()) return;
+  if (!changes.canWriteOnDisk()) return;
+  const disk = openKeptRecords(RECORDS);
   const stored = await disk.list();
   const isUnread = stored.kind === 'refused';
   if (isUnread) {
@@ -68,9 +73,11 @@ export async function handOverEarlierOutbox(settings: HandOver): Promise<void> {
   ];
   const removals = copies.map(async ({ key, whenCopied }) => {
     const isCopied = await whenCopied;
-    return isCopied && (await disk.remove(key)).kind === 'done';
+    if (!isCopied) return false;
+    const removal = await disk.remove(key);
+    return removal.kind === 'done';
   });
   const areRemoved = await Promise.all(removals);
-  const isEmptied = areRemoved.every(Boolean) && areRemoved.length === stored.records.length;
+  const isEmptied = isOutboxEmptied(areRemoved, stored.records.length);
   if (isEmptied) forgetNotes();
 }

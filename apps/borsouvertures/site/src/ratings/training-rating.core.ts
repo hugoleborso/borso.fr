@@ -173,6 +173,6 @@ export function findWeakSkill(ratings: ReadonlyMap<Skill, TrainingStanding>): We
   const [weakest] = [...measureSkillWeaknesses(ratings)]
     .map(([skill, pointsBelow]) => ({ skill, pointsBelow }))
     .filter((weakness) => weakness.pointsBelow >= WEAK_SKILL_GAP)
-    .toSorted((left, right) => right.pointsBelow - left.pointsBelow);
+    .sort((left, right) => right.pointsBelow - left.pointsBelow);
   return weakest ?? null;
 }

@@ -6,7 +6,7 @@ severity: low
 related-pr: none (commits 20f09637b and b0fdb01e1, straight on a feature branch of Borsouvertures)
 fix-commits: [self]
 eradication-level: 1
-eradication-paths: [packages/shared/fitted-text/fitted-text.setup.ts, packages/shared/fitted-text/fitted-text.core.ts, packages/shared/styles/type-scale.css, scripts/check-stylesheet-contents.sh]
+eradication-paths: [packages/shared/fitted-text/fitted-text.setup.ts, packages/shared/fitted-text/fitted-text.core.ts, packages/shared/styles/type-scale.css, scripts/gates/stylesheet-contents.gate.ts]
 time-to-detect: days
 tags: [borsouvertures, layout, css, visual-validation, ci]
 zone: apps/borsouvertures/site/src/components/atoms/TrainingFigure.tsx

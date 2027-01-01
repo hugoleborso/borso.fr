@@ -3,8 +3,8 @@ import { reportTaggedError } from '@/observability/error-reporting.adapter';
 import { readErrorTags } from '@/observability/error-reporting.core';
 
 interface GameRecordSource<Row extends { id: string }> {
-  readonly list: (factory: IDBFactory | undefined) => Promise<Row[]>;
-  readonly put: (factory: IDBFactory | undefined, rows: readonly Row[]) => Promise<void>;
+  readonly list: () => Promise<Row[]>;
+  readonly put: (rows: readonly Row[]) => Promise<void>;
 }
 
 export interface GameRecordStore<Row extends { id: string }> {
@@ -12,10 +12,6 @@ export interface GameRecordStore<Row extends { id: string }> {
   readonly keep: (rows: readonly Row[]) => Promise<EventLogMerge>;
   readonly subscribe: (listener: () => void) => () => void;
   readonly read: () => readonly Row[];
-}
-
-function readFactory(): IDBFactory | undefined {
-  return globalThis.indexedDB;
 }
 
 function mergeById<Row extends { id: string }>(
@@ -42,7 +38,7 @@ export function createGameRecordStore<Row extends { id: string }>(
 
   async function load(): Promise<void> {
     try {
-      const stored = await source.list(readFactory());
+      const stored = await source.list();
       replaceRows(mergeById(stored, store.rows));
     } catch (error) {
       reportTaggedError(error, readErrorTags(error));
@@ -58,7 +54,7 @@ export function createGameRecordStore<Row extends { id: string }>(
       if (rows.length === 0) return 'stored';
       replaceRows(mergeById(store.rows, rows));
       try {
-        await source.put(readFactory(), rows);
+        await source.put(rows);
         return 'stored';
       } catch (error) {
         reportTaggedError(error, readErrorTags(error));

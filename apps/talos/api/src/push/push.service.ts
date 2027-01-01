@@ -16,10 +16,7 @@ import {
 } from './push.core';
 import { deleteSubscription, listSubscriptions, saveSubscription } from './push.repository';
 import type { PushSubscriptionInput } from './push.schema';
-import {
-  addWideEventFields,
-  measureOutboundCall,
-} from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields, measureOutboundCall } from '@borso/shared/observability/wide-event';
 
 export type { DeliveryReport, PushMessage } from './push.core';
 

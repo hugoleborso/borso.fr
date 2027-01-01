@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { FIELDS_ADDED_SINCE_KEPT } from './band-lists.core';
-import { countWaiting, fillStoredChange, readStoredChange } from './waiting-changes.core';
+import {
+  countWaiting,
+  fillStoredChange,
+  isAnyStillWaiting,
+  isWakeDue,
+  readStoredChange,
+  isMadeAfter,
+} from './waiting-changes.core';
 
 const KNOWN = new Set(['songs']);
 
@@ -47,6 +54,26 @@ describe('countWaiting', () => {
 });
 
 // @FollowsBlueprint test-pure-unit
+describe('isWakeDue', () => {
+  it('wakes the changes once a cut was seen and the pause is over', () => {
+    expect(isWakeDue({ wasCut: true, nextWakeAt: 100 }, 99)).toBe(false);
+    expect(isWakeDue({ wasCut: true, nextWakeAt: 100 }, 100)).toBe(true);
+    expect(isWakeDue({ wasCut: false, nextWakeAt: 0 }, 100)).toBe(false);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('isAnyStillWaiting', () => {
+  it('holds while one of the changes is on the disk or in memory', () => {
+    const stored = new Map([['stored', 1]]);
+    const made = new Map([['made', 2]]);
+    expect(isAnyStillWaiting(['left', 'stored'], stored, made)).toBe(true);
+    expect(isAnyStillWaiting(['left', 'made'], stored, made)).toBe(true);
+    expect(isAnyStillWaiting(['left'], stored, made)).toBe(false);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
 describe('fillStoredChange', () => {
   const OLD_SONG = { id: 'song-1', title: 'Zombie' };
   const created = (modified: unknown) => ({
@@ -85,5 +112,15 @@ describe('fillStoredChange', () => {
     ['holds a row it cannot read', store({ mutations: [created('encoded')] })],
   ])('returns as it was kept a change that %s', (_case, text) => {
     expect(fillStoredChange(text)).toBe(text);
+  });
+});
+
+describe('isMadeAfter', () => {
+  it.each([
+    { number: 3, expected: true },
+    { number: 2, expected: false },
+    { number: 1, expected: false },
+  ])('answers $expected for change $number after change 2', ({ number, expected }) => {
+    expect(isMadeAfter(number, 2)).toBe(expected);
   });
 });

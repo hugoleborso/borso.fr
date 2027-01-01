@@ -1,6 +1,11 @@
 import type { ApiRoot } from '@domain/stale-scope.core';
 import { listTypedNumbers, listTypedTexts, type TypedNumbers } from '../typed-texts.core';
-import { DELETE_METHOD, readEarlierFields, readHandedOver } from './earlier-change.core';
+import {
+  DELETE_METHOD,
+  HANDED_OVER,
+  readEarlierFields,
+  readHandedOver,
+} from './earlier-change.core';
 import { bandListKey } from './band-lists.core';
 import { type ChangedThing, forgetWhatWasSeen, type RefusedChange } from './refused-changes.core';
 
@@ -37,6 +42,23 @@ function readSentFields({ metadata: { input }, mutations }: RefusedChange): obje
   return isAskedApart ? typed : { ...mutations[0]?.changes };
 }
 
+export interface SendingAgain {
+  readonly key: string;
+  readonly hasRowsToShow: boolean;
+}
+
+// @FollowsBlueprint core-decision
+export function planSendAgain(
+  { key, request, status, mutations }: RefusedChange,
+  newKey: string,
+): SendingAgain {
+  const isMaybeApplied = status === SET_ASIDE_STATUS;
+  return {
+    key: isMaybeApplied ? key : newKey,
+    hasRowsToShow: request !== HANDED_OVER && mutations.length > 0,
+  };
+}
+
 // @FollowsBlueprint core-decision
 export function findDeletion(refusals: readonly ToldRefusal[], key: string): ToldRefusal | null {
   return refusals.find((told) => told.key === key && told.deleted !== null) ?? null;
@@ -44,7 +66,7 @@ export function findDeletion(refusals: readonly ToldRefusal[], key: string): Tol
 
 // @FollowsBlueprint core-projection
 export function sortTold(refusals: readonly ToldRefusal[]): ToldRefusal[] {
-  return refusals.toSorted((left, right) => left.refusedAt - right.refusedAt);
+  return [...refusals].sort((left, right) => left.refusedAt - right.refusedAt);
 }
 
 // @FollowsBlueprint core-projection

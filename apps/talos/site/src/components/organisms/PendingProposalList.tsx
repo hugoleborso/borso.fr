@@ -1,3 +1,4 @@
+import { WaitOfRow } from '@borso/shared/query-cache/row-mutation';
 import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,7 +9,11 @@ import { ProposalSwipeCard } from '../molecules/ProposalSwipeCard';
 import { QueryState } from '../molecules/QueryState';
 import { openActionSheet } from '../../lib/action-sheet.hook';
 import { toIsoDay } from '../../lib/calendar-day.utils';
-import { useDecideProposal, useProposals } from '../../lib/queries/proposals.queries';
+import {
+  sendsOfDecisions,
+  useDecideProposal,
+  useProposals,
+} from '../../lib/queries/proposals.queries';
 import {
   partitionProposals,
   PROPOSAL_SHEET_ACTION,
@@ -31,8 +36,6 @@ export function PendingProposalList(): JSX.Element {
     return <QueryState isPending={proposals.isPending} onRetry={() => void proposals.refetch()} />;
   }
   const { pending } = partitionProposals(proposals.data, today);
-  const isDecisionWriting = (slug: string): boolean =>
-    decideProposal.isPending && decideProposal.variables.slug === slug;
   const openProposal = (slug: string): void => {
     void navigate(`${PROPOSALS_PATH}/${slug}`);
   };
@@ -50,44 +53,51 @@ export function PendingProposalList(): JSX.Element {
               const { hasChoices, nameKey } = selectProposalCardIntent(proposal.options);
               const category = t(selectProposalLabelKey(proposal.slug, proposal.category));
               return (
-                <ProposalSwipeCard
+                <WaitOfRow
                   key={proposal.slug}
-                  labelLine={
-                    hasChoices
-                      ? t('proposals.board.label-with-choices', {
-                          label: category,
-                          count: proposal.options.length,
-                        })
-                      : category
-                  }
-                  title={proposal.title}
-                  reason={selectReasonText(proposal.why, proposal.pageTitles)}
-                  hasChoices={hasChoices}
-                  accessibleName={t(nameKey, { title: proposal.title })}
-                  refuseLabel={t('proposals.refuse')}
-                  isWriting={isDecisionWriting(proposal.slug)}
-                  onTap={() => {
-                    if (hasChoices) openProposal(proposal.slug);
-                    else decide(proposal.slug, 'acceptee');
-                  }}
-                  onSwipeLeft={() => decide(proposal.slug, 'refusee')}
-                  onLongPress={() => {
-                    openActionSheet({
-                      title: proposal.title,
-                      subject: { kind: 'proposal', slug: proposal.slug },
-                      actions: [
-                        ...selectSheetDecisions(proposal.options).map((decision) => ({
-                          ...PROPOSAL_SHEET_ACTION[decision],
-                          onSelect: () => decide(proposal.slug, decision),
-                        })),
-                        {
-                          ...PROPOSAL_SHEET_OPEN_ACTION,
-                          onSelect: () => openProposal(proposal.slug),
-                        },
-                      ],
-                    });
-                  }}
-                />
+                  sends={sendsOfDecisions}
+                  row={{ slug: proposal.slug }}
+                >
+                  {(isWriting) => (
+                    <ProposalSwipeCard
+                      labelLine={
+                        hasChoices
+                          ? t('proposals.board.label-with-choices', {
+                              label: category,
+                              count: proposal.options.length,
+                            })
+                          : category
+                      }
+                      title={proposal.title}
+                      reason={selectReasonText(proposal.why, proposal.pageTitles)}
+                      hasChoices={hasChoices}
+                      accessibleName={t(nameKey, { title: proposal.title })}
+                      refuseLabel={t('proposals.refuse')}
+                      isWriting={isWriting}
+                      onTap={() => {
+                        if (hasChoices) openProposal(proposal.slug);
+                        else decide(proposal.slug, 'acceptee');
+                      }}
+                      onSwipeLeft={() => decide(proposal.slug, 'refusee')}
+                      onLongPress={() => {
+                        openActionSheet({
+                          title: proposal.title,
+                          subject: { kind: 'proposal', slug: proposal.slug },
+                          actions: [
+                            ...selectSheetDecisions(proposal.options).map((decision) => ({
+                              ...PROPOSAL_SHEET_ACTION[decision],
+                              onSelect: () => decide(proposal.slug, decision),
+                            })),
+                            {
+                              ...PROPOSAL_SHEET_OPEN_ACTION,
+                              onSelect: () => openProposal(proposal.slug),
+                            },
+                          ],
+                        });
+                      }}
+                    />
+                  )}
+                </WaitOfRow>
               );
             })}
           </ScrollingList>

@@ -108,7 +108,7 @@ function byPositionThenName(left: SlotInstrument, right: SlotInstrument): number
 export function buildLineupColumn(input: BuildLineupColumnInput): LineupColumnView {
   const { lineup } = input;
   if (lineup === null) return { slots: [], isUnassigned: false };
-  const slots = input.instruments.toSorted(byPositionThenName).flatMap((instrument) =>
+  const slots = [...input.instruments].sort(byPositionThenName).flatMap((instrument) =>
     input.members
       .filter((member) => lineup[member.id]?.includes(instrument.id) === true)
       .map((member): LineupSlot => ({
@@ -151,4 +151,27 @@ export function sliceColumnToWidth(
     hasOverflow: overflowInstrumentNames.length > NO_OVERFLOW,
     overflowInstrumentNames,
   };
+}
+
+export const EVERYONE_KEY = 'everyone';
+
+// @FollowsBlueprint core-decision
+export function selectChosenInstrumentIds(
+  instruments: readonly { readonly id: string }[],
+  chosenKeys: ReadonlySet<string | number>,
+  selectedIds: readonly string[],
+): string[] {
+  const isEveryonePicked = chosenKeys.has(EVERYONE_KEY) && selectedIds.length > 0;
+  if (isEveryonePicked) return [];
+  return instruments.map(({ id }) => id).filter((id) => chosenKeys.has(id));
+}
+
+export interface ChipPlace {
+  readonly isFocusedOnOpen: boolean;
+  readonly rowIndex: number;
+  readonly instrumentIndex: number;
+}
+
+export function isChipFocused({ isFocusedOnOpen, rowIndex, instrumentIndex }: ChipPlace): boolean {
+  return isFocusedOnOpen && rowIndex === 0 && instrumentIndex === 0;
 }

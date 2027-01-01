@@ -48,7 +48,7 @@ import type {
   GearItemCreateInput,
   GearItemUpdateInput,
 } from './gear-items.schema';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 const CONCERT_KIND = 'concert';
 

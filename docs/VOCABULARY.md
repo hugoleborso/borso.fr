@@ -8,7 +8,7 @@ A glossary says what a word means, where it lives and what not to confuse it
 with. The rules a term holds sit elsewhere: for an application, its business rules in the
 `INVARIANTS.md` of the folder the term lives in; for the repository, in
 `CLAUDE.md` and the standard or skill each term's `Lives in:` names.
-`scripts/check-vocabulary-paths.sh` checks every `Lives in:` path here.
+`scripts/gates/vocabulary-paths.gate.ts` checks every `Lives in:` path here.
 
 ## Glossaries
 

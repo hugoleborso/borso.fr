@@ -103,7 +103,7 @@ the same files, because no CI run tested them together".
 **Proposed:** close the disjoint case. On the no-overlap path, build the
 merged tree with `git merge-tree --write-tree origin/main <head>` (git 2.43
 here) and run the fast tree gates on it, such as
-`scripts/check-numbered-sequences.sh` on its file list, refusing on a failure.
+`scripts/gates/numbered-sequences.gate.ts` on its file list, refusing on a failure.
 That catches the duplicate migration number of
 [two-branches-took-the-same-migration-number.md](./two-branches-took-the-same-migration-number.md),
 which is a disjoint merge. The level-1 fix is the repository setting "require

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { parseJsonOrNull } from '../helpers/json/json.core';
+import { parseJsonOrNull } from '@borso/shared/json/json';
 import { isStoredTableName, STORED_TABLE_NAMES, type StoredTableName } from './memory-changes.core';
 
 const MEBIBYTE = 1_048_576;

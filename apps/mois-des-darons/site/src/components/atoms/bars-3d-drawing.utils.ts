@@ -105,7 +105,7 @@ function tracePath(spots: readonly Spot[]): string {
 }
 
 function sortBackToFront<Item>(items: readonly Item[], facing: Facing): readonly Item[] {
-  return facing === 1 ? items : items.toReversed();
+  return facing === 1 ? items : [...items].reverse();
 }
 
 function listBackToFront(count: number, facing: Facing): readonly number[] {

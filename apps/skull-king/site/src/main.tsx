@@ -1,5 +1,6 @@
 import './observability/error-reporting.setup';
 import { keepLargeTextInItsBox } from '@borso/shared/fitted-text/fitted-text';
+import { followPageSlide } from '@borso/shared/page-slide/page-slide';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -9,10 +10,15 @@ import { RootPage } from './routes/RootPage';
 import { AppErrorBoundary } from './components/organisms/AppErrorBoundary';
 import './i18n/i18n.setup';
 import './styles/tokens.css';
-import { queryClient } from './lib/query-client.setup';
-import { registerServiceWorker } from './sw/service-worker.setup';
+import { buildQueryClient } from '@borso/shared/query-cache/query-client';
+import { registerServiceWorker } from '@borso/shared/service-worker/service-worker';
+
+const GAME_STATE_STALE_TIME_MS = 2_000;
+
+const queryClient = buildQueryClient({ staleTime: GAME_STATE_STALE_TIME_MS, retry: 1 });
 
 keepLargeTextInItsBox();
+followPageSlide();
 
 // @FollowsBlueprint site-entrypoint
 const rootElement = document.getElementById('root');
@@ -34,4 +40,4 @@ createRoot(rootElement).render(
   </StrictMode>,
 );
 
-registerServiceWorker();
+registerServiceWorker(import.meta.env.DEV);

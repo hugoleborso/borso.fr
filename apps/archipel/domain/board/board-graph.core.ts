@@ -64,7 +64,7 @@ function listTileIds(
     .map(keyOfCoordinate)
     .filter((key) => tileIdByKey.has(key))
     .map((key) => requireEntry(tileIdByKey, key))
-    .toSorted((left, right) => left - right);
+    .sort((left, right) => left - right);
 }
 
 function otherEnd(edge: Edge, vertex: VertexId): VertexId {

@@ -1,6 +1,6 @@
 /** @Feature sketches */
 
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../atoms/Button';
@@ -38,9 +38,7 @@ export function NameSheet({
   const form = useForm({
     defaultValues: { name: nameSeen },
     onSubmit: ({ value }) => {
-      const name = value.name.trim();
-      if (name.length === 0) return;
-      onSave(name, nameSeen);
+      onSave(value.name.trim(), nameSeen);
     },
   });
 
@@ -75,6 +73,7 @@ export function NameSheet({
             {fieldLabel}
             <Input
               data-sheet-focus
+              required
               value={field.state.value}
               maxLength={maxLength}
               onChange={(event) => field.handleChange(event.target.value)}

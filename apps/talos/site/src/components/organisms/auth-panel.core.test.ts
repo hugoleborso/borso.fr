@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  canSubmitBootstrapCode,
+  bootstrapCodeSchema,
   isCancelledPrompt,
   selectAuthErrorKey,
   selectAuthStep,
@@ -8,11 +8,16 @@ import {
 
 describe('selectAuthStep', () => {
   it('asks for the bootstrap code before the first passkey exists', () => {
-    expect(selectAuthStep(false)).toBe('register');
+    expect(selectAuthStep({ data: { registered: false } }, true)).toBe('register');
   });
 
   it('asks for the passkey once one is registered', () => {
-    expect(selectAuthStep(true)).toBe('sign-in');
+    expect(selectAuthStep({ data: { registered: true } }, true)).toBe('sign-in');
+  });
+
+  it('offers nothing before the session is read, nor to a browser without passkeys', () => {
+    expect(selectAuthStep({ data: undefined }, true)).toBeNull();
+    expect(selectAuthStep({ data: { registered: true } }, false)).toBeNull();
   });
 });
 
@@ -52,9 +57,9 @@ describe('selectAuthErrorKey', () => {
   });
 });
 
-describe('canSubmitBootstrapCode', () => {
+describe('bootstrapCodeSchema', () => {
   it('needs a code that is not blank', () => {
-    expect(canSubmitBootstrapCode(' 1234 ')).toBe(true);
-    expect(canSubmitBootstrapCode('  ')).toBe(false);
+    expect(bootstrapCodeSchema.safeParse(' 1234 ').success).toBe(true);
+    expect(bootstrapCodeSchema.safeParse('  ').success).toBe(false);
   });
 });

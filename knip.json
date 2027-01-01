@@ -3,7 +3,7 @@
   "ignoreExportsUsedInFile": true,
   "workspaces": {
     ".": {
-      "ignoreDependencies": ["@aws/dsql-lint", "@sentry/cli", "d3", "esbuild"],
+      "ignoreDependencies": ["@aws/dsql-lint", "@sentry/cli", "d3"],
       "entry": [
         "scripts/architecture/*.ts",
         "scripts/blueprints/*.ts",
@@ -17,9 +17,11 @@
         "scripts/knip/*.ts",
         "scripts/mockup/*.ts",
         "scripts/kaizen/*.ts",
+        "scripts/gates/*.gate.ts",
         "scripts/hooks/hook.ts",
         "scripts/changed-statements.ts",
         "scripts/paths-to-grade.ts",
+        "scripts/tests-of-files.ts",
         "scripts/test-file-share.setup.ts",
         "scripts/**/*.test.ts",
         "lint-rules/js-plugins/*.js",

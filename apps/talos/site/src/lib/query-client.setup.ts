@@ -38,7 +38,8 @@ type TodayOverview = InferResponseType<typeof api.api.today.$get, 200>;
 const TODAY_OVERVIEW_HASH = hashKey(todayKeys.overview());
 
 function mirrorPendingCountOnAppIcon(event: QueryCacheNotifyEvent): void {
-  if (event.type !== 'updated' || event.query.queryHash !== TODAY_OVERVIEW_HASH) return;
+  if (event.type !== 'updated') return;
+  if (event.query.queryHash !== TODAY_OVERVIEW_HASH) return;
   const overview = queryClient.getQueryData<TodayOverview>(todayKeys.overview());
   if (overview === undefined) return;
   showAppBadge(overview.pendingProposalCount).catch(() => undefined);

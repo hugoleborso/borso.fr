@@ -74,3 +74,7 @@ ERROR: Coverage for branches (92.85%) does not meet global threshold (100%) for 
 It took 6.0 s against 5.4 s (measured, one run each).
 
 **Similar instances:** `grep -n "vitest run" .husky/pre-push` shows no run left without the flag.
+
+| Way | Run | Result |
+| --- | --- | --- |
+| A run carries the flag where no threshold reads it, in [Pre-push: 519 s of computing for the tests of one Pragma change instead of 388 s](./the-coverage-counted-where-no-threshold-reads.md) | `test:core --changed <base> --coverage` on `ec6bb55bd` | passes |

@@ -2,7 +2,7 @@ import { collectAccountsById } from '../auth/auth.service';
 import { getEditionSettings } from '../edition/edition-settings.service';
 import { runInKeptEdition } from '../edition/edition.service';
 import { reportTaggedFailure } from '../helpers/observability/error-reporting.adapter';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { buildBibLabel } from '@domain/bib-label.core';
 import { notifyAccounts } from '../notifications/notifications.service';
 import { createConfirmedRunner, findRunner } from '../runner/runner.service';

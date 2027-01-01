@@ -21,6 +21,7 @@ import {
   readAgentPath,
   readMemoryDocument,
   readMemoryPage,
+  readMemoryShape,
   readMemoryState,
   readMemoryStatus,
   recordAgentChanges,
@@ -38,6 +39,7 @@ export function buildAgentRouter() {
     .get('/context', contextQueryValidator, async (context) =>
       context.json(await readAgentContext(context.req.valid('query').budget)),
     )
+    .get('/shape', async (context) => context.json(await readMemoryShape()))
     .get('/page', slugQueryValidator, async (context) =>
       context.json(await readMemoryPage(context.req.valid('query').slug)),
     )

@@ -19,7 +19,7 @@ import {
   type SeedEditionWindow,
   type SeedFixtureName,
 } from './test-seed.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
 export { signInWithoutGoogle } from '../auth/auth.service';

@@ -40,7 +40,7 @@ export function autoPickDiscard(hand: HandCardCounts, required: number): HandCar
   for (let picked = 0; picked < required; picked += 1) {
     const kept = (card: HandCard) => countOf(hand, card) - countOf(chosen, card);
     const largest = requireAt(
-      HAND_CARDS.toSorted((left, right) => kept(right) - kept(left)),
+      [...HAND_CARDS].sort((left, right) => kept(right) - kept(left)),
       0,
     );
     if (kept(largest) <= 0) break;

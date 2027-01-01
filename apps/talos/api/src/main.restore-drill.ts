@@ -1,5 +1,5 @@
 import { type RestoreDrillStep, runRestoreDrill } from './backups/restore-drill.adapter';
-import { runInWideEvent } from './helpers/observability/wide-event.adapter';
+import { runInWideEvent } from './helpers/observability/wide-event.setup';
 
 // @FollowsBlueprint api-lambda-entrypoint
 export const handler = async (): Promise<RestoreDrillStep> =>

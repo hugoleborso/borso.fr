@@ -63,7 +63,12 @@ export function selectPassMover({ phase, current }: LinePassSnapshot): BoardMove
 
 export function selectOpponentMove({ prepared, pass }: CurrentLine): LineMove | null {
   const { deck, moves } = prepared;
-  return moves.slice(0, pass.ply + 1).findLast((move) => move.mover !== deck.side) ?? null;
+  return (
+    moves
+      .slice(0, pass.ply + 1)
+      .reverse()
+      .find((move) => move.mover !== deck.side) ?? null
+  );
 }
 
 function selectGivenMove({ phase, asked }: LinePassSnapshot): LineMove | null {
@@ -74,7 +79,12 @@ function selectGivenMove({ phase, asked }: LinePassSnapshot): LineMove | null {
 
 function findLastPlayedMove({ prepared, pass }: CurrentLine): LineMove | null {
   const { deck, moves } = prepared;
-  return moves.slice(0, pass.ply).findLast((move) => move.mover === deck.side) ?? null;
+  return (
+    moves
+      .slice(0, pass.ply)
+      .reverse()
+      .find((move) => move.mover === deck.side) ?? null
+  );
 }
 
 export function selectShownMove(snapshot: LinePassSnapshot): LineMove | null {

@@ -9,6 +9,7 @@ import {
 } from '@site/lib/account/account.queries';
 import { selectRefusalKey } from '@site/lib/account/account-refusal.core';
 import { isPasskeySupported } from '@site/lib/account/passkey.adapter';
+import { describeQuickSignIn } from './account-view.core';
 import { GoogleButton } from './GoogleButton';
 
 interface QuickSignInProps {
@@ -24,20 +25,19 @@ export function QuickSignIn({ isLatestTried, onTry, onSignedIn }: QuickSignInPro
   const google = useGoogleSignIn();
   const passkey = usePasskeySignIn();
   const googleClientId = config.data?.googleClientId ?? null;
-  const failure = isLatestTried ? (google.error ?? passkey.error) : null;
-  const hasTriedQuickWay = !google.isIdle || !passkey.isIdle;
+  const { failure, isLoadFailureTold } = describeQuickSignIn({ isLatestTried, google, passkey });
   const canUsePasskey = isPasskeySupported();
 
   return (
-    <div className="mt-0.5 mb-1 short:my-0 flex flex-col gap-[9px]">
+    <div className="mt-0.5 mb-1 short:my-0 flex flex-col gap-[9px] with-offer:short:gap-[3px]">
       {googleClientId === null ? null : (
         <GoogleButton
           clientId={googleClientId}
-          isNoticeShown={isLatestTried && !hasTriedQuickWay}
+          isNoticeShown={isLoadFailureTold}
           onCredential={(idToken) => {
             onTry();
             passkey.reset();
-            google.mutate(idToken, { onSuccess: onSignedIn });
+            google.mutate({ idToken }, { onSuccess: onSignedIn });
           }}
         />
       )}

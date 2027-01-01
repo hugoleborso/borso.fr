@@ -7,7 +7,9 @@ import { TEST_FILE_PATTERN } from '../test-file.core';
 import { describeDefects } from './defect-report.core';
 import {
   listDeclaredRoutes,
+  listLiveFaults,
   listLoadingTexts,
+  listMemberFaults,
   listRouteFaults,
   planVisits,
   selectVisits,
@@ -22,13 +24,14 @@ const { values: options, positionals } = parseArgs({
     shots: { type: 'string' },
     shard: { type: 'string', default: '1/1' },
     'skip-build': { type: 'boolean', default: false },
+    typed: { type: 'boolean', default: false },
   },
 });
 const [app = ''] = positionals;
 const walkFile = join('apps', app, 'test', 'screens', 'screen-walk.ts');
 if (app === '' || !existsSync(join('apps', app))) {
   process.stderr.write(
-    'usage: pnpm screens <app> [--only <pattern of a screen name>] [--shots <folder>] [--shard <n>/<count>] [--skip-build]\nOpens every screen of the application on the six sizes and prints what does not fit.\n',
+    'usage: pnpm screens <app> [--only <pattern of a screen name>] [--shots <folder>] [--shard <n>/<count>] [--typed] [--skip-build]\nOpens every screen of the application on the six sizes and prints what does not fit. --typed only types in its fields and presses its buttons.\n',
   );
   process.exit(2);
 }
@@ -51,17 +54,20 @@ if (!existsSync(join('apps', app, 'dist', 'index.html'))) {
   process.exit(1);
 }
 const { screenWalk }: { screenWalk: ScreenWalk } = await import(resolve(walkFile));
-const declared = listDeclaredRoutes(
-  listSourceFiles(join('apps', app, 'site', 'src'), '**/*.tsx')
+const readSources = (pattern: string): readonly string[] =>
+  listSourceFiles(join('apps', app, 'site', 'src'), pattern)
     .filter((path) => !TEST_FILE_PATTERN.test(path))
-    .map((path) => readFileSync(path, 'utf8')),
-);
+    .map((path) => readFileSync(path, 'utf8'));
+const declared = listDeclaredRoutes(readSources('**/*.tsx'));
+const isReloadOffered = readSources('**/*.ts').some((source) => source.includes('offerReload('));
 const loadingTexts = listLoadingTexts(
   listSourceFiles(join('apps', app, 'site', 'src', 'i18n'), '{fr.json,fr/*.json}').map(
     (path): unknown => JSON.parse(readFileSync(path, 'utf8')),
   ),
 );
-const visits = selectVisits(planVisits(screenWalk), options);
+const visits = selectVisits(planVisits(screenWalk), options).filter(
+  ({ data }) => !options.typed || data === 'usual',
+);
 if (visits.length === 0) {
   process.stderr.write(`no screen of ${app} matches ${options.only ?? options.shard}\n`);
   process.exit(1);
@@ -69,18 +75,27 @@ if (visits.length === 0) {
 const shots = options.shots === undefined ? null : resolve(options.shots);
 if (shots !== null) mkdirSync(shots, { recursive: true });
 const startedAt = Date.now();
-const { found, bannersSeen, measured } = await walkScreens({
+const { found, bannersSeen, offersSeen, measured } = await walkScreens({
   folder: join('apps', app, 'dist'),
   walk: screenWalk,
   visits,
   shots,
   loadingTexts,
+  isTypedOnly: options.typed,
 });
 const isBannerLost =
-  screenWalk.banner !== undefined && options.only === undefined && bannersSeen.size === 0;
+  screenWalk.banner !== undefined &&
+  options.only === undefined &&
+  !options.typed &&
+  bannersSeen.size === 0;
+const isOfferLost =
+  isReloadOffered && options.only === undefined && !options.typed && offersSeen.size === 0;
 const lines = [
   ...listRouteFaults(declared, screenWalk),
+  ...listLiveFaults(screenWalk),
+  ...listMemberFaults(screenWalk),
   ...(isBannerLost ? ['the banner of the walk shows on no screen'] : []),
+  ...(isOfferLost ? ['the offer of the new version shows on no screen'] : []),
   ...describeDefects(found),
 ];
 for (const line of lines) console.log(line);

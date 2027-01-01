@@ -95,8 +95,8 @@ export async function changeCommitmentStatusOperation(
   return { status: 'updated', before, after };
 }
 
-async function lockLinkedCommitment(executor: MemoryExecutor, slug: string | undefined) {
-  if (slug === undefined || (await findCommitmentForUpdate(executor, slug)) !== null) return;
+async function lockLinkedCommitment(executor: MemoryExecutor, slug: string | null | undefined) {
+  if (!slug || (await findCommitmentForUpdate(executor, slug)) !== null) return;
   throw new TalosError('commitment-not-found', { message: `engagement inconnu : ${slug}` });
 }
 

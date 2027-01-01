@@ -2,15 +2,14 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { buildAccountsRouter, buildMeRouter } from './accounts/accounts.controller';
 import { readSiteOrigin } from './accounts/accounts.environment';
-import { buildConfigRouter } from './config/config.controller';
+import { buildConfigRouter } from '@borso/shared/realtime/public-config';
 import { buildGamesRouter } from './games/games.controller';
 import { buildGroupsRouter } from './groups/groups.controller';
 import { buildHistoryRouter, buildStatisticsRouter } from './history/history.controller';
 import { selectErrorResponse } from './helpers/errors/error-response.core';
-import { selectAllowedOrigin } from './helpers/http/allowed-origin.core';
+import { selectAllowedOrigin } from '@borso/shared/http/allowed-origin';
 import { reportUnexpectedFailure } from './helpers/observability/error-reporting.adapter';
-import { traceRequests } from './helpers/observability/request-tracing.middleware';
-import { recordWideEvents } from './helpers/observability/wide-event.middleware';
+import { recordWideEvents, traceRequests } from './helpers/observability/wide-event.setup';
 import { buildPlayRouter } from './play/play.controller';
 
 // @FollowsBlueprint api-composition-root-with-one-error-translation

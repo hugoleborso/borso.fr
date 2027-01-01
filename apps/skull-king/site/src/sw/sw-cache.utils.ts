@@ -12,24 +12,44 @@ export const SHELL_PATHS = ['/', '/index.html', '/manifest.webmanifest'] as cons
 const LIVE_API_PREFIX = '/api/';
 
 const NAVIGATION_MODE = 'navigate';
+const READ_METHOD = 'GET';
 
 // @FollowsBlueprint utils-what-a-live-game-may-never-serve-from-a-cache
-export function isShellPath(pathname: string): boolean {
+function isShellPath(pathname: string): boolean {
   return SHELL_PATHS.some((shellPath) => shellPath === pathname);
 }
 
-export function isFingerprintedAssetPath(pathname: string): boolean {
+function isFingerprintedAssetPath(pathname: string): boolean {
   return FINGERPRINTED_ASSET_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }
 
-export function isCardImagePath(pathname: string): boolean {
+function isCardImagePath(pathname: string): boolean {
   return CARD_IMAGES.includes(pathname);
 }
 
-export function isLiveGamePath(pathname: string): boolean {
+function isLiveGamePath(pathname: string): boolean {
   return pathname.startsWith(LIVE_API_PREFIX);
 }
 
-export function isShellRequest(requestMode: string, pathname: string): boolean {
+function isShellRequest(requestMode: string, pathname: string): boolean {
   return requestMode === NAVIGATION_MODE || isShellPath(pathname);
+}
+
+export interface FetchFacts {
+  readonly method: string;
+  readonly mode: string;
+  readonly url: string;
+  readonly siteOrigin: string;
+}
+
+export type FetchStrategy = 'leave-to-browser' | 'network-first' | 'cache-first';
+
+// @FollowsBlueprint utils-what-a-live-game-may-never-serve-from-a-cache
+export function selectFetchStrategy(facts: FetchFacts): FetchStrategy {
+  const { origin, pathname } = new URL(facts.url);
+  if (facts.method !== READ_METHOD || origin !== facts.siteOrigin) return 'leave-to-browser';
+  if (isLiveGamePath(pathname)) return 'leave-to-browser';
+  if (isShellRequest(facts.mode, pathname)) return 'network-first';
+  const isKeptAsset = isFingerprintedAssetPath(pathname) || isCardImagePath(pathname);
+  return isKeptAsset ? 'cache-first' : 'leave-to-browser';
 }

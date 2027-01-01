@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  describePushBell,
+  isOpenedFromHomeScreen,
+  type PushBellFactsRead,
   isPushBellOn,
   isPushBellPressable,
   selectPushBellAction,
@@ -188,5 +191,62 @@ describe('what the bell turns on and off', () => {
       wantsShotgunOpening: null,
     });
     expect(selectPushBellAction('my-registration', true)).toEqual({ kind: 'remove' });
+  });
+});
+
+describe('describePushBell', () => {
+  const FACTS: PushBellFactsRead = {
+    scope: 'shotgun-opening',
+    capabilities: CHROME_ON_ANDROID,
+    subscription: null,
+    isPending: false,
+    hasFailed: false,
+    isLatestAction: true,
+  };
+
+  it('offers a bell that is off, then one that is on', () => {
+    expect(describePushBell(FACTS)).toEqual({
+      state: 'off',
+      isOn: false,
+      isPressable: true,
+      isHomeScreenStepMissing: false,
+      action: selectPushBellAction('shotgun-opening', false),
+      isFailureShown: false,
+    });
+    const capabilities = { ...CHROME_ON_ANDROID, notificationPermission: 'granted' } as const;
+    const subscription = { wantsShotgunOpening: true };
+    expect(describePushBell({ ...FACTS, capabilities, subscription })).toMatchObject({
+      state: 'on',
+      isOn: true,
+      action: selectPushBellAction('shotgun-opening', true),
+    });
+  });
+
+  it('holds the bell while its choice leaves', () => {
+    expect(describePushBell({ ...FACTS, isPending: true })).toMatchObject({
+      state: 'pending',
+      isPressable: false,
+    });
+  });
+
+  it('explains the Home Screen to an iPhone in Safari', () => {
+    const view = describePushBell({ ...FACTS, capabilities: SAFARI_ON_IPHONE });
+    expect(view.isHomeScreenStepMissing).toBe(true);
+  });
+
+  it('shows a failure only while it is the last thing the person did', () => {
+    expect(describePushBell({ ...FACTS, hasFailed: true }).isFailureShown).toBe(true);
+    expect(
+      describePushBell({ ...FACTS, hasFailed: true, isLatestAction: false }).isFailureShown,
+    ).toBe(false);
+  });
+});
+
+describe('isOpenedFromHomeScreen', () => {
+  it('trusts either sign that the site was opened from the Home Screen', () => {
+    const browser = { isAppleHomeScreenApp: false, hasStandaloneDisplay: false };
+    expect(isOpenedFromHomeScreen(browser)).toBe(false);
+    expect(isOpenedFromHomeScreen({ ...browser, isAppleHomeScreenApp: true })).toBe(true);
+    expect(isOpenedFromHomeScreen({ ...browser, hasStandaloneDisplay: true })).toBe(true);
   });
 });

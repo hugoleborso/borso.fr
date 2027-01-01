@@ -1,4 +1,6 @@
 import '../../observability/error-reporting.setup';
+import { keepLargeTextInItsBox } from '@borso/shared/fitted-text/fitted-text';
+import { followPageSlide } from '@borso/shared/page-slide/page-slide';
 import '@fontsource/playfair-display/400.css';
 import '@fontsource/playfair-display/400-italic.css';
 import '@fontsource/playfair-display/500.css';
@@ -33,6 +35,8 @@ const COMPOSE_ON_SPACE: Readonly<Record<`${boolean}`, (event: KeyboardEvent) => 
 };
 
 installWarpDrive();
+keepLargeTextInItsBox();
+followPageSlide();
 
 // @FollowsBlueprint site-entrypoint
 const rootElement = document.getElementById('root');

@@ -16,7 +16,8 @@ import { identifySeatHolder, readGame, readReplay, refuseInvalidInput } from './
 import { changeLobby, createGame, leaveLobby } from './lobby.service';
 import { joinGame, openOwnSeat } from './seat-claim.service';
 import { startRematch } from './rematch.service';
-import { readPlayerToken, requirePlayerToken } from './player-token.middleware';
+import { readBearerToken } from '@borso/shared/http/bearer-token';
+import { requirePlayerToken } from './player-token.middleware';
 
 const CREATED = 201;
 const NO_CONTENT = 204;
@@ -46,7 +47,9 @@ export function buildGamesRouter() {
       zValidator('param', joinCodeParamSchema, refuseInvalidInput),
       async (context) => {
         const { code } = context.req.valid('param');
-        return context.json(await readGame(code, readPlayerToken(context), new Date()));
+        return context.json(
+          await readGame(code, readBearerToken(context.req.header('authorization')), new Date()),
+        );
       },
     )
     .post(

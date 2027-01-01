@@ -30,17 +30,13 @@ const PLAYED_GAME_STORE: EventStoreDefinition<StoredGame> = {
 };
 
 // @FollowsBlueprint adapter-storage-keyed-by-record
-export async function listStoredGames(factory: IDBFactory | undefined): Promise<ImportedGame[]> {
-  const rows = await listStoredEvents(factory, PLAYED_GAME_STORE);
+export async function listStoredGames(): Promise<ImportedGame[]> {
+  const rows = await listStoredEvents(PLAYED_GAME_STORE);
   return rows.map((row) => toImportedGame(row));
 }
 
-export async function putStoredGames(
-  factory: IDBFactory | undefined,
-  games: readonly ImportedGame[],
-): Promise<void> {
+export async function putStoredGames(games: readonly ImportedGame[]): Promise<void> {
   await putStoredEvents(
-    factory,
     PLAYED_GAME_STORE,
     games.map((game) => toStoredGame(game)),
   );

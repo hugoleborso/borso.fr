@@ -13,7 +13,7 @@ import {
   listDeckLineEventsAfter,
   listDeckLineReceivedAtByIds,
 } from './deck-line-events.repository';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 const ONE_ROW_BEYOND_THE_PAGE = 1;
 

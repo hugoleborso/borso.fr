@@ -1,15 +1,10 @@
-import { useState } from 'react';
+import { useForm } from '@borso/shared/form/form';
 import { useTranslation } from 'react-i18next';
 import { Button, type ButtonVariant } from '@/components/atoms/Button';
 import { Card } from '@/components/atoms/Card';
 import { GameProgressBar } from '@/components/atoms/GameProgressBar';
 import type { GameImportProgress } from '@/games/game-import.types';
-import {
-  type ImportAction,
-  selectImportAction,
-  selectImportMessage,
-  selectImportShare,
-} from '@/games/game-import-view.core';
+import { describeImportForm, type ImportAction } from '@/games/game-import-view.core';
 import type { GameSite } from '@/games/played-game.types';
 import { FIELD_CLASS } from '@/components/atoms/field-styles';
 import {
@@ -46,23 +41,17 @@ export function GameImportForm({
   onStop,
 }: GameImportFormProps) {
   const { t } = useTranslation();
-  const [typedName, setTypedName] = useState(playerName);
+  const form = useForm({
+    defaultValues: { playerName },
+    onSubmit: ({ value }) => {
+      onSaveName(site, value.playerName);
+      onImport(site);
+    },
+  });
   const siteName = t(SITE_KEY_BY_SITE[site]);
-  const action = selectImportAction(progress, storedCount);
-  const messageKey = IMPORT_MESSAGE_KEY_BY_MESSAGE[selectImportMessage(progress, storedCount)];
-  const share = selectImportShare(progress);
+  const { action, message, share, isRunning } = describeImportForm({ progress, storedCount });
+  const messageKey = IMPORT_MESSAGE_KEY_BY_MESSAGE[message];
   const hasStoredGames = storedCount > 0;
-  const isRunning = action === 'stop';
-
-  function runAction(): void {
-    if (isRunning) {
-      onStop(site);
-      return;
-    }
-    if (typedName.trim() === '') return;
-    onSaveName(site, typedName);
-    onImport(site);
-  }
 
   return (
     <Card>
@@ -70,30 +59,35 @@ export function GameImportForm({
         className="flex flex-col gap-3 py-3 shorter:gap-2 shorter:py-2"
         onSubmit={(event) => {
           event.preventDefault();
-          runAction();
+          void form.handleSubmit();
         }}
       >
         <label className="flex flex-col gap-1 font-bold">
           {t('games.import.name', { site: siteName })}
-          <input
-            className={FIELD_CLASS}
-            type="text"
-            autoComplete="off"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            enterKeyHint="go"
-            disabled={isRunning}
-            value={typedName}
-            onChange={(event) => setTypedName(event.target.value)}
-            onBlur={() => onSaveName(site, typedName)}
-          />
+          <form.Field name="playerName">
+            {(field) => (
+              <input
+                className={FIELD_CLASS}
+                type="text"
+                autoComplete="off"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                enterKeyHint="go"
+                required
+                disabled={isRunning}
+                value={field.state.value}
+                onChange={(event) => field.handleChange(event.target.value)}
+                onBlur={() => onSaveName(site, field.state.value)}
+              />
+            )}
+          </form.Field>
         </label>
         <Button
+          key={isRunning ? 'stop' : 'start'}
           label={t(IMPORT_ACTION_KEY_BY_ACTION[action])}
           variant={VARIANT_BY_ACTION[action]}
-          isDisabled={!isRunning && typedName.trim() === ''}
-          onActivate={runAction}
+          {...(isRunning ? { onActivate: () => onStop(site) } : { type: 'submit' })}
         />
         {share === null ? null : (
           <GameProgressBar label={t('games.analysis.import-label')} share={share} />

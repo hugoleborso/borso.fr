@@ -1,6 +1,7 @@
 /** @Feature account */
 
-import { useForm, useSelector } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
+import { useSelector } from '@tanstack/react-form';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { INPUT_BOUNDS } from '@domain/input-bounds.core';
@@ -29,7 +30,7 @@ export function GoalForm({ goalPoints, isLockedAtOnce, onSaved, children }: Goal
     onSubmit: ({ value }) => {
       const picked = readGoalPoints(value.goal);
       setIsRefused(picked === null);
-      if (picked !== null) changeGoal.mutate(picked, { onSuccess: onSaved });
+      if (picked !== null) changeGoal.mutate({ goalPoints: picked }, { onSuccess: onSaved });
     },
   });
   const goal = useSelector(form.store, (state) => state.values.goal);

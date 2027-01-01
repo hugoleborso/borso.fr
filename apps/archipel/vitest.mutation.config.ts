@@ -52,10 +52,12 @@ export default defineConfig({
         },
       },
       {
+        server: { fs: { strict: false } },
         resolve: { alias: workspaceAliases },
         test: {
           name: 'dom',
           environment: 'jsdom',
+          setupFiles: ['@borso/shared/build/waits-counted-in-turns'],
           include: [TESTS_THAT_RENDER_REACT_AND_NEED_A_DOM],
           testTimeout: CORE_TEST_TIMEOUT_MILLISECONDS,
         },

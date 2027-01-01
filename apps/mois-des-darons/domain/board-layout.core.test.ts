@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { countCells } from './board-layout.core';
+import { areComponentsStorable, countCells, isBoardComplete } from './board-layout.core';
 import { COMPONENT_CELLS, type ComponentCells } from './board.types';
 import { INPUT_BOUNDS } from './input-bounds.core';
+import { buildText } from '../test/board-content-utils';
 
 const PHONE = { columns: 2, rows: 4 };
 const DESKTOP = { columns: 4, rows: 2 };
@@ -63,5 +64,38 @@ describe('countCells', () => {
     );
     expect(arrangements.length).toBeGreaterThan(100);
     expect(lost).toEqual([]);
+  });
+});
+
+function buildThree(firstCells: ComponentCells) {
+  return [
+    { id: 'a', cells: firstCells },
+    { id: 'b', cells: 4 },
+    { id: 'c', cells: 2 },
+  ] as const;
+}
+
+describe('areComponentsStorable', () => {
+  it('takes a board up to its last free cell', () => {
+    expect(areComponentsStorable([])).toBe(true);
+    expect(areComponentsStorable(buildThree(2))).toBe(true);
+    expect(areComponentsStorable(buildThree(4))).toBe(false);
+  });
+
+  it('refuses two components of one identifier', () => {
+    expect(
+      areComponentsStorable([
+        { id: 'a', cells: 1 },
+        { id: 'a', cells: 1 },
+      ]),
+    ).toBe(false);
+  });
+});
+
+describe('isBoardComplete', () => {
+  it('needs a name that is not blank and one component', () => {
+    expect(isBoardComplete({ name: 'A', components: [buildText()] })).toBe(true);
+    expect(isBoardComplete({ name: '  ', components: [buildText()] })).toBe(false);
+    expect(isBoardComplete({ name: 'A', components: [] })).toBe(false);
   });
 });

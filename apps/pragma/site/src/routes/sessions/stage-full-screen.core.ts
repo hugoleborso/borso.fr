@@ -28,8 +28,12 @@ export function isOpenedFromThePage(entryState: unknown): boolean {
 }
 
 // @FollowsBlueprint core-decision
-export function isOpenedByPicking(entryState: unknown): boolean {
-  return isMarked(entryState, 'isOpenedByPicking');
+export function isPickVisit(search: URLSearchParams, entryState: unknown): boolean {
+  return isStageFullScreen(search) && isMarked(entryState, 'isOpenedByPicking');
+}
+
+export function isSheetOverStage(isStaged: boolean, isFullScreen: boolean): boolean {
+  return isStaged && isFullScreen;
 }
 
 export interface PickPlace {

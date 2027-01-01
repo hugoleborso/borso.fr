@@ -107,12 +107,11 @@ function readTodayPercent(): string | null {
 describe('the coach, opened over a log and played games', () => {
   beforeAll(async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: LOADED_AT });
-    const factory = new IDBFactory();
     window.localStorage.clear();
     stubDecksFetch(buildExampleDocument());
-    vi.stubGlobal('indexedDB', factory);
+    vi.stubGlobal('indexedDB', new IDBFactory());
     stubBoardGeometry();
-    await putStoredReviewEvents(factory, EARLIER_ANSWERS);
+    await putStoredReviewEvents(EARLIER_ANSWERS);
     setPlayerName('chesscom', 'invented-player');
     await keepPlayedGames('invented-player', [
       buildPlayedGame({ endedAt: new Date(LOADED_AT).toISOString() }),

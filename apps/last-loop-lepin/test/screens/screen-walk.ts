@@ -9,6 +9,7 @@ import {
   MAXIMUM_WERO_HANDLE_LENGTH,
 } from '@domain/registration-limits.core';
 import { MAXIMUM_RUNNER_NAME_LENGTH } from '@domain/runner-limits.core';
+import { z } from 'zod';
 import {
   screen,
   type Answers,
@@ -33,6 +34,8 @@ import {
   OUT_SLUG,
   PASSAGES,
   PODIUM,
+  PUNCHED_BY_ORGANISER,
+  PUNCHED_BY_RUNNER,
   PUNCHES,
   RANKED,
   ROSTER,
@@ -49,6 +52,7 @@ import {
   HELD,
   ORGANISER,
   PROFILE,
+  PROFILE_TO_FILL,
   RELAY_CONFIRMED,
   SETTINGS,
   SIGNED_WAIVER,
@@ -59,6 +63,8 @@ import {
 type Me = Answer<Api['auth']['me']['$get']>;
 type MyRegistration = Answer<Api['me']['registration']['$get']>['registration'];
 type Settings = Answer<Api['editions'][':slug']['registration']['$get']>['registration'];
+
+const signedInRead = z.object({ account: z.object({}) });
 
 const RACING = '2027-09-18T09:25:00.000Z';
 const BEFORE_OPENING = '2027-03-01T10:00:00.000Z';
@@ -197,7 +203,26 @@ const live = (name: string, rest: Partial<WalkedScreen>): WalkedScreen => ({
   name: `live, ${name}`,
   address: '/',
   now: RACING,
+  isLive: true,
   ...rest,
+});
+
+const FIRST_READ_NOTE = '[data-first-read-failed]';
+const RETRIED: WalkStep = { run: 'new Promise((resolve) => setTimeout(resolve, 1600))' };
+const failedScreen = (
+  name: string,
+  address: string,
+  path: string,
+  rest: Partial<WalkedScreen> = {},
+): WalkedScreen => ({
+  name: `${name}, first reading failed`,
+  address,
+  steps: [RETRIED],
+  shows: FIRST_READ_NOTE,
+  data: ['usual'],
+  isFailed: true,
+  ...rest,
+  answers: { ...rest.answers, [`GET /api/${path}`]: () => refuse(500) },
 });
 
 const HOME_SCREENS: readonly WalkedScreen[] = [
@@ -263,7 +288,7 @@ const PUNCH_SCREENS: readonly WalkedScreen[] = [
         name: 'punch sent',
         data: WITH_ROWS,
         steps: [PUNCH_BUTTON, CONFIRM_PUNCH],
-        answers: punched({ punch: { loopIndex: 4 } }),
+        answers: punched(PUNCHED_BY_RUNNER),
       },
       {
         name: 'punch refused',
@@ -282,16 +307,25 @@ const PUNCH_SCREENS: readonly WalkedScreen[] = [
         data: WITH_ROWS,
         steps: [
           PUNCH_BUTTON,
-          { run: "window.fetch = () => Promise.reject(new TypeError('offline'))" },
+          {
+            run: "const ask = window.fetch; window.fetch = (...asked) => new Request(...asked).method === 'POST' ? Promise.reject(new TypeError('offline')) : ask(...asked)",
+          },
           CONFIRM_PUNCH,
         ],
       },
     ],
   }),
   screen('live, runner already punched', '/', {
+    isLive: true,
     now: '2027-09-18T08:25:00.000Z',
     answers: runnerAt(RUNNER_SLUG),
     sheets: [dialogOf('punch', PUNCH_BUTTON)],
+  }),
+  live('punch refused after its dialog closed', {
+    answers: { ...runnerAt(RUNNER_SLUG), ...punched(refuse(400, { error: 'not-your-bib' })) },
+    steps: [PUNCH_BUTTON, CONFIRM_PUNCH, button(fr.common.action.close)],
+    shows: 'css=main [role=alert]',
+    data: PRESENT,
   }),
   live('runner out', { answers: runnerAt(OUT_SLUG), sheets: [dialogOf('punch', PUNCH_BUTTON)] }),
   live('relay runner', {
@@ -300,15 +334,29 @@ const PUNCH_SCREENS: readonly WalkedScreen[] = [
   }),
 ];
 
+const FOLLOW_REFUSED: Answers = { 'PUT /api/follows/:edition/:runner': () => refuse(500) };
+const FREE_STAR = 'css=main li button[aria-pressed=false] >> nth=0';
+const SHEET_STAR = 'css=dialog li button[aria-pressed=false] >> nth=0';
+
 const LIVE_SCREENS: readonly WalkedScreen[] = [
   live('map', { device: FOLLOWING, sheets: COURSE_SHEETS }),
-  screen('live, spectator address', '/spectator', { now: RACING, data: ['usual'] }),
+  screen('live, spectator address', '/spectator', {
+    now: RACING,
+    isLive: true,
+    data: ['usual'],
+  }),
   live('profile', { steps: [courseView('Dénivelé')] }),
   live('runner card', { steps: [courseView('Coureur')] }),
   live('runners', {
     device: FOLLOWING,
     steps: [tab('live', 'list')],
     sheets: [dialogOf('follow', button('Suivre un coureur'))],
+  }),
+  live('runners, follow refused', {
+    answers: FOLLOW_REFUSED,
+    steps: [tab('live', 'list'), FREE_STAR],
+    data: PRESENT,
+    sheets: [{ ...dialogOf('follow', button('Suivre un coureur'), SHEET_STAR), data: PRESENT }],
   }),
   live('runners tied, in English', { answers: TIED, steps: [IN_ENGLISH, tab('live', 'list')] }),
   live('relays', {
@@ -324,18 +372,10 @@ const LIVE_SCREENS: readonly WalkedScreen[] = [
   }),
   live('organiser', { answers: answerAccount(ORGANISER), data: PRESENT }),
   screen('live, race over', '/', {
+    isLive: true,
     now: '2027-09-19T09:25:00.000Z',
     answers: { ...currentEdition(buildEdition('finished')), ...standings(FINAL_STANDINGS) },
   }),
-  {
-    name: 'live, server unreachable',
-    isFailed: true,
-    address: '/',
-    answers: { 'GET /api/editions/current': () => refuse(500) },
-    steps: [{ run: 'new Promise((resolve) => setTimeout(resolve, 3000))' }],
-    shows: 'text=Le serveur ne répond pas',
-    data: ['usual'],
-  },
 ];
 
 const openShotgun = (registration: Answers = {}): Answers => ({
@@ -344,7 +384,7 @@ const openShotgun = (registration: Answers = {}): Answers => ({
 });
 const RELAY_CHOICE = buttonLike('^Relais');
 const TEAM_NAME_FIELD: WalkStep = { field: '#shotgun-team-name', text: 'Les Marmottes' };
-const EMPTY_PROFILE: Answers = { 'GET /api/me/profile': () => ({ profile: null }) };
+const EMPTY_PROFILE: Answers = { 'GET /api/me/profile': () => PROFILE_TO_FILL };
 
 const shotgun = (name: string, rest: Partial<WalkedScreen>): WalkedScreen => ({
   name: `shotgun, ${name}`,
@@ -355,7 +395,7 @@ const shotgun = (name: string, rest: Partial<WalkedScreen>): WalkedScreen => ({
 
 const SHOTGUN_SCREENS: readonly WalkedScreen[] = [
   shotgun('no edition', { answers: currentEdition(null), data: ['usual'] }),
-  shotgun('before opening', { now: BEFORE_OPENING, answers: openShotgun() }),
+  shotgun('before opening', { isLive: true, now: BEFORE_OPENING, answers: openShotgun() }),
   shotgun('visitor', { answers: openShotgun() }),
   shotgun('visitor relay', { answers: openShotgun(), steps: [RELAY_CHOICE] }),
   shotgun('visitor refused', {
@@ -388,8 +428,15 @@ const SHOTGUN_SCREENS: readonly WalkedScreen[] = [
   }),
   shotgun('already registered', { answers: openShotgun(signedIn(HELD)) }),
   shotgun('profile to complete', { answers: openShotgun({ ...signedIn(HELD), ...EMPTY_PROFILE }) }),
-  shotgun('clicks to claim by visitor', { device: CLICKED, answers: openShotgun(LOOKED_UP) }),
+  shotgun('clicks to claim by visitor', {
+    isLive: true,
+    device: CLICKED,
+    answers: openShotgun(LOOKED_UP),
+    data: WITH_ROWS,
+  }),
   shotgun('clicks to claim', {
+    isLive: true,
+    data: WITH_ROWS,
     device: CLICKED,
     answers: openShotgun({ ...signedIn(), ...LOOKED_UP }),
   }),
@@ -404,6 +451,7 @@ const SHOTGUN_SCREENS: readonly WalkedScreen[] = [
     data: ['usual'],
   }),
   shotgun('clicks expired', {
+    isLive: true,
     now: '2027-03-02T11:00:00.000Z',
     device: CLICKED,
     answers: openShotgun(LOOKED_UP),
@@ -584,16 +632,19 @@ const ARCHIVE_SCREENS: readonly WalkedScreen[] = [
     address: `/archives/${EDITION_SLUG}`,
     data: ['usual'],
   },
-  {
-    name: 'archived race, server unreachable',
-    isFailed: true,
-    address: `/archives/${EMPTY_SLUG}`,
-    answers: { 'GET /api/standings/:editionSlug': () => refuse(500) },
-    data: ['usual'],
-  },
-  { name: 'runner, live', address: `/r/${RUNNER_SLUG}`, now: RACING, device: FOLLOWING },
-  { name: 'runner, out', address: `/r/${OUT_SLUG}`, now: RACING },
+  failedScreen('archived race', `/archives/${EMPTY_SLUG}`, 'standings/:editionSlug'),
+  screen('runner, live', `/r/${RUNNER_SLUG}`, { isLive: true, now: RACING, device: FOLLOWING }),
+  screen('runner, follow refused', `/r/${RUNNER_SLUG}`, {
+    isLive: true,
+    now: RACING,
+    answers: FOLLOW_REFUSED,
+    steps: ['css=main header button[aria-pressed=false]'],
+    shows: 'css=main header [role=alert]',
+    data: PRESENT,
+  }),
+  screen('runner, out', `/r/${OUT_SLUG}`, { isLive: true, now: RACING }),
   screen('runner, out and tied, in English', `/r/${OUT_SLUG}`, {
+    isLive: true,
     now: RACING,
     answers: TIED,
     steps: [IN_ENGLISH],
@@ -619,11 +670,38 @@ const ARCHIVE_SCREENS: readonly WalkedScreen[] = [
   { name: 'not found', isFailed: true, address: '/nulle-part', data: ['usual'] },
 ];
 
+const PUBLIC_ADDRESSES = [
+  '/reglement',
+  '/confidentialite',
+  '/archives',
+  `/archives/${ARCHIVE_SLUG}`,
+  `/r/${ARCHIVE_SLUG}/${RUNNER_SLUG}`,
+] as const;
+const MEMBER_SCREENS: readonly WalkedScreen[] = [
+  screen('home, opened by a member, not measured', '/', {
+    now: BEFORE_OPENING,
+    answers: currentEdition(buildEdition('setup')),
+    isOpenedByMember: true,
+    conditions: [],
+  }),
+  ...PUBLIC_ADDRESSES.map((address) =>
+    screen(`${address}, opened by a member, not measured`, address, {
+      answers: standings(FINAL_STANDINGS),
+      isOpenedByMember: true,
+      conditions: [],
+    }),
+  ),
+];
+
 const organiser = (edition: Edition | null): Answers => ({
   ...currentEdition(edition),
   ...answerAccount(ORGANISER),
 });
 const RACING_ORGANISER = organiser(buildEdition('live'));
+const LONGEST_EMAIL = `${'w'.repeat(64)}@${`${'w'.repeat(60)}.`.repeat(3)}example`.slice(
+  0,
+  MAXIMUM_EMAIL_LENGTH,
+);
 const PREPARING_ORGANISER = organiser(buildEdition('setup'));
 const adminTab = (name: string): string => `css=main nav button:text-is("${name}")`;
 const EVERY_RUNNER_OUT = standings({
@@ -644,13 +722,80 @@ function admin(
     name: `admin, ${name}`,
     address: '/admin',
     now: RACING,
+    isLive: true,
     answers: RACING_ORGANISER,
     steps,
     ...rest,
   };
 }
 
+const REFUSED = 'css=main [role=alert]';
 const CORRECTION_TOGGLE = 'css=main li button:has-text("boucle") >> nth=0';
+
+const PREPARING = currentEdition(buildEdition('setup'));
+const FAILED_SCREENS: readonly WalkedScreen[] = [
+  failedScreen('home', '/', 'editions/current'),
+  failedScreen('home, settings', '/', 'editions/:slug/registration', {
+    now: BEFORE_OPENING,
+    answers: PREPARING,
+  }),
+  failedScreen('live, standings', '/', 'standings/:editionSlug', { now: RACING }),
+  failedScreen('live, standings of a runner', '/', 'standings/:editionSlug', {
+    now: RACING,
+    steps: [courseView('Coureur'), RETRIED],
+  }),
+  failedScreen('live, passages', '/', 'editions/:editionSlug/passages', {
+    now: RACING,
+    device: FOLLOWING,
+  }),
+  failedScreen('live, passages of a runner', '/', 'editions/:editionSlug/passages', {
+    now: RACING,
+    answers: runnerAt(RUNNER_SLUG),
+  }),
+  failedScreen('account', '/compte', 'auth/me'),
+  failedScreen('account, in English', '/compte', 'auth/me', { steps: [IN_ENGLISH, RETRIED] }),
+  failedScreen('account, configuration', '/compte', 'auth/config'),
+  failedScreen('account, registration', '/compte', 'me/registration', { answers: signedIn() }),
+  failedScreen('admin', '/admin', 'auth/me'),
+  failedScreen('admin, standings', '/admin', 'standings/:editionSlug', {
+    now: RACING,
+    answers: RACING_ORGANISER,
+  }),
+  failedScreen('admin, passages', '/admin', 'editions/:editionSlug/passages', {
+    now: RACING,
+    answers: RACING_ORGANISER,
+  }),
+  failedScreen('admin, registrations', '/admin', 'admin/registrations', {
+    now: RACING,
+    answers: RACING_ORGANISER,
+    steps: [adminTab('Inscrits'), RETRIED],
+  }),
+  failedScreen('shotgun, account', '/shotgun', 'auth/me', { now: OPENED, answers: openShotgun() }),
+  failedScreen('shotgun, edition', '/shotgun', 'editions/current', { now: OPENED }),
+  failedScreen('shotgun, registration', '/shotgun', 'me/registration', {
+    now: OPENED,
+    answers: openShotgun(signedIn()),
+  }),
+  failedScreen('payment', '/paiement', 'me/registration', { answers: paying(null) }),
+  failedScreen('join', TEAM_ADDRESS, 'teams/:code', { answers: paying(null) }),
+  failedScreen('archives', '/archives', 'editions'),
+  failedScreen('archives, podium', '/archives', 'standings/:editionSlug/podium', {
+    shows: button(fr.common.action.retry),
+  }),
+  failedScreen(
+    'archived race, passages',
+    `/archives/${ARCHIVE_SLUG}`,
+    'editions/:editionSlug/passages',
+    {
+      answers: standings(FINAL_STANDINGS),
+    },
+  ),
+  failedScreen('runner', `/r/${RUNNER_SLUG}`, 'editions/:editionSlug/runners/:runnerSlug', {
+    now: RACING,
+  }),
+  failedScreen('runner, standings', `/r/${RUNNER_SLUG}`, 'standings/:editionSlug', { now: RACING }),
+  failedScreen('waiver', '/reglement', 'waiver/current', { shows: button(fr.common.action.retry) }),
+];
 
 const ADMIN_SCREENS: readonly WalkedScreen[] = [
   { name: 'admin, signed out', address: '/admin', data: ['usual'] },
@@ -662,7 +807,7 @@ const ADMIN_SCREENS: readonly WalkedScreen[] = [
   admin('punched', [buttonLike('^Pointer .*Camille')], {
     answers: {
       ...RACING_ORGANISER,
-      'POST /api/admin/punches': () => ({ punch: { id: 'punch-new' } }),
+      'POST /api/admin/punches': () => PUNCHED_BY_ORGANISER,
     },
     data: PRESENT,
   }),
@@ -677,10 +822,24 @@ const ADMIN_SCREENS: readonly WalkedScreen[] = [
   admin('keypad punched', [button('Clavier'), button('Chiffre 3'), button('Pointer')], {
     answers: {
       ...RACING_ORGANISER,
-      'POST /api/admin/punches': () => ({ punch: { id: 'punch-new' } }),
+      'POST /api/admin/punches': () => PUNCHED_BY_ORGANISER,
     },
     data: PRESENT,
   }),
+  admin('keypad refused', [button('Clavier'), button('Chiffre 3'), button('Pointer')], {
+    answers: { ...RACING_ORGANISER, 'POST /api/admin/punches': () => refuse(500) },
+    shows: REFUSED,
+    data: PRESENT,
+  }),
+  admin(
+    'punch station refused',
+    [{ select: '#punch-place', option: 'ravito' }, 'css=main li button[data-tone] >> nth=0'],
+    {
+      answers: { ...RACING_ORGANISER, 'POST /api/admin/passages': () => refuse(500) },
+      shows: REFUSED,
+      data: PRESENT,
+    },
+  ),
   admin('punch, race over', [adminTab('Pointage')], {
     now: '2027-09-19T09:25:00.000Z',
     data: ['usual'],
@@ -695,18 +854,73 @@ const ADMIN_SCREENS: readonly WalkedScreen[] = [
   admin('dnf pending', [adminTab('DNF')]),
   admin('dnf out', [adminTab('DNF'), buttonLike('^DNF · ')]),
   admin('dnf in race', [adminTab('DNF'), buttonLike('^En course · ')]),
+  admin(
+    'dnf refused',
+    [
+      adminTab('DNF'),
+      `css=main li button:text-is("${fr.admin['did-not-finish']['confirm-action']}") >> nth=0`,
+    ],
+    {
+      answers: { ...RACING_ORGANISER, 'POST /api/admin/dnfs': () => refuse(500) },
+      shows: REFUSED,
+      data: PRESENT,
+    },
+  ),
   admin('corrections', [adminTab('Corrections')]),
   admin('correction open', [adminTab('Corrections'), CORRECTION_TOGGLE], { data: WITH_ROWS }),
+  admin(
+    'correction refused',
+    [
+      adminTab('Corrections'),
+      CORRECTION_TOGGLE,
+      `css=main li li button:text-is("${fr.admin.corrections['void-action']}") >> nth=0`,
+    ],
+    {
+      answers: { ...RACING_ORGANISER, 'DELETE /api/admin/punches/:id': () => refuse(500) },
+      shows: REFUSED,
+      data: PRESENT,
+    },
+  ),
   admin('registrations', [adminTab('Inscrits')]),
+  admin(
+    'registrations refused',
+    [adminTab('Inscrits'), 'css=main li button:text-is("Payé") >> nth=0'],
+    {
+      answers: {
+        ...RACING_ORGANISER,
+        'POST /api/admin/registrations/:id/paid': () => refuse(409, { error: 'price-unset' }),
+      },
+      data: PRESENT,
+    },
+  ),
   admin('registrations password', [adminTab('Inscrits'), button('Mot de passe')], {
     data: ['usual'],
   }),
+  admin(
+    'registrations password refused',
+    [
+      adminTab('Inscrits'),
+      button('Mot de passe'),
+      { field: 'main input[type=email]', text: LONGEST_EMAIL },
+      { field: 'main input:not([type=email])', text: 'motdepasse-provisoire' },
+      button('Définir'),
+    ],
+    {
+      shows: 'role=alert',
+      data: ['usual'],
+      answers: {
+        ...RACING_ORGANISER,
+        'POST /api/admin/password-accounts/reset': () => refuse(500),
+      },
+    },
+  ),
   admin('registrations reset', [adminTab('Inscrits')], {
     data: PRESENT,
     sheets: [dialogOf('new password', button('Nouveau mot de passe'))],
   }),
   admin('registrations without edition', [adminTab('Inscrits')], {
     answers: organiser(null),
+    isLive: false,
     data: ['usual'],
   }),
   admin('config shotgun', [adminTab('Inscriptions')], {
@@ -744,9 +958,14 @@ const ADMIN_SCREENS: readonly WalkedScreen[] = [
   }),
   admin('setup, first edition', [adminTab('Configuration')], {
     answers: organiser(null),
+    isLive: false,
     data: ['usual'],
   }),
-  admin('no edition', [adminTab('Pointage')], { answers: organiser(null), data: ['usual'] }),
+  admin('no edition', [adminTab('Pointage')], {
+    answers: organiser(null),
+    isLive: false,
+    data: ['usual'],
+  }),
 ];
 
 export const screenWalk: ScreenWalk = {
@@ -760,7 +979,9 @@ export const screenWalk: ScreenWalk = {
     ...TEAM_SCREENS,
     ...ACCOUNT_SCREENS,
     ...ARCHIVE_SCREENS,
+    ...MEMBER_SCREENS,
     ...ADMIN_SCREENS,
+    ...FAILED_SCREENS,
   ],
   routes: {
     ...Object.fromEntries(Object.keys(ROUTE_BY_PATH).map((path) => [path, path])),
@@ -783,6 +1004,11 @@ export const screenWalk: ScreenWalk = {
     } satisfies Record<RouteName, string>),
   },
   leftOut: [],
+  member: {
+    answers: signedIn(CONFIRMED),
+    query: ['auth', 'me'],
+    isSignedIn: (read) => signedInRead.safeParse(read).success,
+  },
   answers: ANSWERS,
   longestTexts: {
     displayName: MAXIMUM_RUNNER_NAME_LENGTH,
@@ -803,11 +1029,12 @@ export const screenWalk: ScreenWalk = {
   },
   wrongScreens: [
     '404 Not Found',
-    fr.spectator['server-unreachable'],
     fr['runner-profile']['not-found'],
     fr['archived-race']['not-archived'],
     fr['not-found'].message,
     fr.team['join-not-found'],
     fr.waiver.unavailable,
-  ].map((text) => `text=${text}`),
+  ]
+    .map((text) => `text=${text}`)
+    .concat('[data-first-read-failed]'),
 };

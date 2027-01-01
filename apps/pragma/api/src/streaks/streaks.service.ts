@@ -12,7 +12,7 @@ import {
 import { recordPresence } from './presences.service';
 import { listPresencesSince } from './streaks.repository';
 import type { MemberFlame, StreaksView } from './streaks.types';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 async function readFlameInputs(now: Date) {
   const today = parisCalendarDay(now);

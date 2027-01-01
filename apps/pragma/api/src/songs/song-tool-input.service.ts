@@ -14,7 +14,7 @@ import {
   sourceTrackHitsSchema,
   type SourceTrackToolInput,
 } from './songs.schema';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 type SongChartToolInput = z.infer<typeof songChartToolInputSchema>;
 type SongCharts = z.output<typeof songChordChartsSchema>;

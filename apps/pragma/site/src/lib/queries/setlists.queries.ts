@@ -102,7 +102,7 @@ export function createSetlist({ id, name, sessionId }: Identified<NewSetlist>): 
 }
 
 export function useCreateSetlist() {
-  return useBandChange(createSetlist);
+  return useBandChange(createSetlist, { content: ['name'] });
 }
 
 interface SetlistRename {

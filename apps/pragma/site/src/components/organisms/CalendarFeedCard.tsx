@@ -41,7 +41,6 @@ export function CalendarFeedCard(): JSX.Element {
               </FailureSentence>
             )
           }
-          isRemoving={removeCalendarFeed.isPending}
           onSave={async (address) => {
             setCalendarFeedMessage(null);
             try {

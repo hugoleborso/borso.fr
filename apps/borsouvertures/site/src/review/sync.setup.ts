@@ -32,10 +32,12 @@ import {
 import {
   advanceCursor,
   applyPushReceipt,
+  type ExchangedRound,
   hasUnpushedEvents,
   isAnotherRoundNeeded,
   isPulledPageDurable,
   isSessionEnded,
+  mergeExchangedRounds,
   selectSyncStatus,
   selectUnpushedEvents,
 } from './sync.core';
@@ -46,13 +48,6 @@ import {
   writeSyncCursor,
 } from './sync-cursor.utils';
 import { readSyncStatus, replaceSyncStatus } from './sync.store';
-
-interface ExchangedRound {
-  readonly failure: null;
-  readonly pushed: number;
-  readonly pulled: number;
-  readonly hasMore: boolean;
-}
 
 interface FailedRound {
   readonly failure: SyncFailure;
@@ -131,12 +126,7 @@ async function exchangeBothStreams(): Promise<ExchangedRound | FailedRound> {
   if (reviews.failure !== null) return reviews;
   const deckLines = await exchangeOneRound(DECK_LINE_STREAM);
   if (deckLines.failure !== null) return deckLines;
-  return {
-    failure: null,
-    pushed: reviews.pushed + deckLines.pushed,
-    pulled: reviews.pulled + deckLines.pulled,
-    hasMore: reviews.hasMore || deckLines.hasMore,
-  };
+  return mergeExchangedRounds(reviews, deckLines);
 }
 
 function countUnpushedEvents(): number {
@@ -195,8 +185,7 @@ export function requestSync(): void {
 }
 
 function requestSyncOfUnpushedEvents(): void {
-  const isPushNeeded =
-    hasUnpushedEvents(readReviewLog().events) || hasUnpushedEvents(readDeckLineLog().events);
+  const isPushNeeded = hasUnpushedEvents(readReviewLog().events, readDeckLineLog().events);
   if (isPushNeeded) requestSync();
 }
 

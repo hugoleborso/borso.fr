@@ -131,7 +131,7 @@ function toError(refusal: unknown): Error {
 }
 
 export function selectClaimAnswer<Answer>(outcomes: readonly ClaimOutcome<Answer>[]): Answer {
-  const lastAnswered = outcomes.findLast((outcome) => outcome.answer !== null);
+  const lastAnswered = [...outcomes].reverse().find((outcome) => outcome.answer !== null);
   if (lastAnswered?.answer != null) return lastAnswered.answer;
   throw toError(outcomes.at(0)?.refusal);
 }

@@ -62,7 +62,7 @@ export function selectSimilarTasks<Task extends { readonly title: string }>(
       };
     })
     .filter(({ ratio, isContained }) => isContained || ratio > SHARED_WORDS_RATIO_MIN)
-    .toSorted((left, right) => right.ratio - left.ratio)
+    .sort((left, right) => right.ratio - left.ratio)
     .slice(0, SIMILAR_TASKS_SHOWN_MAX)
     .map(({ task }) => task);
 }

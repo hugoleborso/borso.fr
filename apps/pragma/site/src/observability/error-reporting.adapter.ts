@@ -20,7 +20,8 @@ import type {
   ScreenPlacementMeasurement,
 } from '../lib/screen-placement.core';
 import type { TakeStepFailure } from '../lib/take-queue.core';
-import type { ErrorReportingSettings } from './error-reporting.core';
+import type { TakeIncident } from '../lib/told-failures.setup';
+import type { BrowserReportingSettings } from '@borso/shared/observability/browser-reporting-settings';
 
 type ReportingOptions = NonNullable<Parameters<typeof Sentry.init>[0]>;
 
@@ -57,7 +58,7 @@ function readDisplayMode(): 'standalone' | 'browser' {
 }
 
 // @FollowsBlueprint adapter-external-service
-export function startErrorReporting(settings: ErrorReportingSettings | undefined): void {
+export function startErrorReporting(settings: BrowserReportingSettings | undefined): void {
   if (settings === undefined) return;
   Sentry.init({
     dsn: settings.dsn,
@@ -197,13 +198,12 @@ export function reportScreenPlacementBreach(
       element: measurement.element,
       visible: measurement.visible,
       layoutHeight: measurement.layoutHeight,
+      zoom: measurement.zoom,
     },
   });
 }
 
-export type TakeBreadcrumb = 'RecordingInterrupted' | 'take_upload_retried';
-
-export function recordTakeBreadcrumb(message: TakeBreadcrumb): void {
+export function recordTakeBreadcrumb(message: TakeIncident): void {
   Sentry.addBreadcrumb({ category: TAKES_BREADCRUMB_CATEGORY, message, level: 'info' });
 }
 

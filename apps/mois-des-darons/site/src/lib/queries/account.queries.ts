@@ -1,6 +1,7 @@
 /** @Feature account */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import type { InferRequestType, InferResponseType } from 'hono/client';
 import { api, refuseUnlessAccepted } from '../api.client';
 import { membersKeys } from './members.queries';
@@ -50,6 +51,7 @@ function useWriteMember() {
 export function useSignUp(onSignedUp: () => void) {
   const writeMember = useWriteMember();
   return useMutation({
+    content: ['pseudo', 'password'],
     mutationFn: async (body: SignUpBody) => {
       const response = await signUpRoute({ json: body });
       await refuseUnlessAccepted(response);
@@ -66,6 +68,7 @@ export function useSignUp(onSignedUp: () => void) {
 export function useSignIn() {
   const writeMember = useWriteMember();
   return useMutation({
+    content: ['pseudo', 'password'],
     mutationFn: async (body: SignInBody) => {
       const response = await signInRoute({ json: body });
       await refuseUnlessAccepted(response);
@@ -80,7 +83,8 @@ export function useChangeGoal() {
   const queryClient = useQueryClient();
   const writeMember = useWriteMember();
   return useMutation({
-    mutationFn: async (goalPoints: number) => {
+    content: ['goalPoints'],
+    mutationFn: async ({ goalPoints }: { readonly goalPoints: number }) => {
       const response = await goalRoute({ json: { goalPoints } });
       await refuseUnlessAccepted(response);
       return (await response.json()).member;
@@ -97,7 +101,8 @@ export function useChangePortrait() {
   const queryClient = useQueryClient();
   const writeMember = useWriteMember();
   return useMutation({
-    mutationFn: async (objectKey: string) => {
+    content: ['objectKey'],
+    mutationFn: async ({ objectKey }: { readonly objectKey: string }) => {
       const response = await portraitRoute({ json: { objectKey } });
       await refuseUnlessAccepted(response);
       return (await response.json()).member;

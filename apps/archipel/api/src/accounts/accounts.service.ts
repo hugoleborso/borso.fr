@@ -45,9 +45,9 @@ import type {
 } from './accounts.schema';
 import { describePlayer, type PlayerView } from './player-view.core';
 import { addSetCookies } from './session-cookie.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
-export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
+export { refuseInvalidInput } from '../helpers/errors/invalid-input.setup';
 export type { PlayerView } from './player-view.core';
 
 const COOKIE_HEADER = 'cookie';

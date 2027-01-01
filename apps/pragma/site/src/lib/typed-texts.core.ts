@@ -31,7 +31,7 @@ export function listTypedTexts(value: unknown): readonly string[] {
   if (Array.isArray(value)) return value.flatMap((each: unknown) => listTypedTexts(each));
   if (typeof value !== 'object' || value === null) return [];
   return Object.entries(value)
-    .toSorted(([left], [right]) => rankField(left) - rankField(right))
+    .sort(([left], [right]) => rankField(left) - rankField(right))
     .flatMap(listFieldTexts);
 }
 

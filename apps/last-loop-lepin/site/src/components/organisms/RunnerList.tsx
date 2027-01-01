@@ -188,12 +188,13 @@ export function RunnerList({
                   </a>
                   {listPresent(follow).map((controls) => (
                     <FollowStar
+                      runnerSlug={entry.runner.slug}
                       key="follow"
                       runnerName={entry.runner.displayName}
                       isFollowing={isFollowing}
-                      isPending={controls.isPending}
+                      sends={controls.sends}
                       onToggle={() => {
-                        controls.onToggle(entry.runner.slug, isFollowing);
+                        controls.onToggle(entry.runner, isFollowing);
                       }}
                     />
                   ))}

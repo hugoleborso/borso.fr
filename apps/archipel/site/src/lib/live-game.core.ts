@@ -19,10 +19,20 @@ export function buildSocketAddress(baseUrl: string, code: string, token: string 
   return address.toString();
 }
 
-export function isPageShown(visibility: DocumentVisibilityState): boolean {
-  return visibility === 'visible';
-}
-
 export function isLogBehind(lastRecordRevision: number | null, viewRevision: number): boolean {
   return (lastRecordRevision ?? -1) < viewRevision;
+}
+
+export interface ClosedSocket {
+  readonly isGameLeft: boolean;
+  readonly isPageParked: boolean;
+  readonly isLatest: boolean;
+}
+
+export function shouldReconnect({ isGameLeft, isPageParked, isLatest }: ClosedSocket): boolean {
+  return isLatest && !isGameLeft && !isPageParked;
+}
+
+export function shouldCatchUp(isPageParked: boolean, visibility: DocumentVisibilityState): boolean {
+  return !isPageParked && visibility === 'visible';
 }

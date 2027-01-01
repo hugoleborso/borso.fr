@@ -1,3 +1,4 @@
+// eslint-disable-next-line no-restricted-imports -- the test drives the library under the hook
 import { MutationObserver, onlineManager } from '@tanstack/react-query';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ApiError } from './api-error';

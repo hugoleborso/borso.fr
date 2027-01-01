@@ -19,7 +19,7 @@ import { ChartColumn, Crown, Play } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FinalBoard } from './FinalBoard';
-import { describeWinner, listMomentLines } from './summary-view.core';
+import { describeGroupChoice, describeWinner, listMomentLines } from './summary-view.core';
 
 interface GameSummaryScreenProps {
   readonly code: string;
@@ -50,11 +50,7 @@ export function GameSummaryScreen({
   const [isGrouping, setIsGrouping] = useState(false);
   const [shared, setShared] = useState<ShareOutcome | null>(null);
   const answer = statistics.data;
-  const keptGroupId = answer?.groupId ?? null;
-  const groupOffer = answer?.groupOffer ?? null;
-  const canMakeGroup = groupOffer === 'make';
-  const canOpenGroup = groupOffer === 'open';
-  const showsGroupForm = isGrouping && canMakeGroup;
+  const { canMakeGroup, isGroupFormShown, openGroupId } = describeGroupChoice(answer, isGrouping);
   const winner =
     answer === undefined
       ? null
@@ -80,15 +76,15 @@ export function GameSummaryScreen({
                 onPress={() => setIsGrouping(true)}
               />
             ) : null}
-            {canOpenGroup && keptGroupId !== null ? (
+            {openGroupId === null ? null : (
               <IconButton
                 concept="ui.groups"
                 label={t('summary.openGroup')}
                 tone="paper"
                 iconSize={20}
-                onPress={() => onOpenGroup(keptGroupId)}
+                onPress={() => onOpenGroup(openGroupId)}
               />
-            ) : null}
+            )}
             <IconButton
               concept="ui.share"
               label={t('summary.share')}
@@ -104,7 +100,7 @@ export function GameSummaryScreen({
           {t(SHARE_OUTCOME_KEY[shared])}
         </p>
       )}
-      {statistics.isError ? (
+      {statistics.isLoadingError ? (
         <div
           role="alert"
           className="flex flex-col items-center gap-2 py-8 text-center text-balance"
@@ -179,7 +175,7 @@ export function GameSummaryScreen({
           <span className="truncate">{t('summary.replay')}</span>
         </TableButton>
       </ActionRow>
-      {showsGroupForm ? (
+      {isGroupFormShown ? (
         <SheetPanel
           dim="light"
           label={t('summary.makeGroup')}

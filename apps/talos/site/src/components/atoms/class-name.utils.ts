@@ -19,7 +19,7 @@ const FONT_SIZE_TOKENS = [
 ];
 
 const mergeClassNames = extendTailwindMerge({
-  extend: { classGroups: { 'font-size': [{ text: FONT_SIZE_TOKENS }] } },
+  extend: { classGroups: { position: ['pinned'], 'font-size': [{ text: FONT_SIZE_TOKENS }] } },
 });
 
 // @FollowsBlueprint utils-pure-module

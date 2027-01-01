@@ -5,13 +5,14 @@ import {
   findSelectedTake,
   groupTakesBySong,
   isPreparedConcertPickerShown,
+  isSessionPillRowCrowded,
+  isSessionPillRowEmpty,
   listPreparableConcerts,
   listSessionViews,
   type PreviewEntry,
   type PreviewSong,
   readSessionView,
-  isSessionPillRowCrowded,
-  isSessionPillRowEmpty,
+  selectPillLabel,
   selectSessionPills,
   toggleTakeSelection,
 } from './session-page.core';
@@ -537,5 +538,17 @@ describe('isSessionPillRowEmpty', () => {
 describe('buildPracticePath', () => {
   it('nests practice mode under its session', () => {
     expect(buildPracticePath('abc')).toBe('/sessions/abc/practice');
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('selectPillLabel', () => {
+  it.each([
+    ['primary', true, 'always'],
+    ['primary', false, 'always'],
+    ['secondary', true, 'icon-only'],
+    ['secondary', false, 'wide-only'],
+  ] as const)('labels a %s action, in a row crowded %s, %s', (variant, isCrowded, label) => {
+    expect(selectPillLabel(variant, isCrowded)).toBe(label);
   });
 });

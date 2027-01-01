@@ -1,5 +1,5 @@
 import { MAXIMUM_BID_BANANAS, MINIMUM_BID_BANANAS, refuseBid } from '@domain/bid.core';
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSpeechBid } from '@site/lib/speech-bid.hook';
@@ -79,6 +79,7 @@ export function BidPad({ onBid, submitting }: BidPadProps) {
               id={field.name}
               name={field.name}
               type="number"
+              required
               inputMode="numeric"
               autoComplete="off"
               min={MINIMUM_BID_BANANAS}
@@ -106,6 +107,7 @@ export function BidPad({ onBid, submitting }: BidPadProps) {
             key={amount}
             tone="cream"
             size="small"
+            // eslint-disable-next-line borso/row-waits-for-itself -- the amounts are one bid, and a round takes one bid per player
             disabled={submitting}
             onClick={() => {
               onBid(amount);
@@ -133,19 +135,15 @@ export function BidPad({ onBid, submitting }: BidPadProps) {
             {speech.isListening ? t('game.listening') : t('game.speakBid')}
           </ChunkyButton>
         ) : null}
-        <form.Subscribe selector={(state) => [state.canSubmit, state.values.amount] as const}>
-          {([canSubmit, amount]) => (
-            <ChunkyButton
-              type="submit"
-              tone="leaf"
-              size="medium"
-              className="w-full flex-1"
-              disabled={submitting || !canSubmit || amount === ''}
-            >
-              {submitting ? t('game.submittingBid') : t('game.submitBid')}
-            </ChunkyButton>
-          )}
-        </form.Subscribe>
+        <ChunkyButton
+          type="submit"
+          tone="leaf"
+          size="medium"
+          className="w-full flex-1"
+          disabled={submitting}
+        >
+          {submitting ? t('game.submittingBid') : t('game.submitBid')}
+        </ChunkyButton>
       </div>
     </form>
   );

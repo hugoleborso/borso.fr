@@ -24,7 +24,6 @@ function ProviderMark({ provider }: { readonly provider: SongListenProvider }): 
 export function ListenRow({ links }: ListenRowProps): JSX.Element | null {
   const { t } = useTranslation();
   if (links.length === 0) return null;
-  const labelClassName = links.length > MOST_LINKS_NAMED_ON_A_PHONE ? PHONE_HIDDEN_LABEL_CLASS : '';
   return (
     <ul aria-label={t('catalog.listenTitle')} className="m-0 flex list-none flex-wrap gap-2 p-0">
       {links.map((link) => (
@@ -36,7 +35,11 @@ export function ListenRow({ links }: ListenRowProps): JSX.Element | null {
             className="min-w-11"
             mark={<ProviderMark provider={link.provider} />}
           >
-            <span className={labelClassName}>{t(SONG_LINK_PROVIDER_LABEL_KEY[link.provider])}</span>
+            <span
+              className={links.length > MOST_LINKS_NAMED_ON_A_PHONE ? PHONE_HIDDEN_LABEL_CLASS : ''}
+            >
+              {t(SONG_LINK_PROVIDER_LABEL_KEY[link.provider])}
+            </span>
           </ButtonAnchor>
         </li>
       ))}

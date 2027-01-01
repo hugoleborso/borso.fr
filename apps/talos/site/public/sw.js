@@ -1,3 +1,4 @@
+/// <reference path="../../../../packages/shared/build/public-worker-globals.d.ts" />
 const CACHE_VERSION = 'talos-v3';
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const DATA_CACHE = `${CACHE_VERSION}-data`;
@@ -12,11 +13,13 @@ const DEFAULT_NOTIFICATION_TITLE = 'Talos';
 const DEFAULT_NOTIFICATION_URL = '/';
 const NOTIFICATION_ICON = '/icons/icon-192.png';
 
+/** @type {(response: Response) => boolean} */
 function isHtmlResponse(response) {
   const contentType = response.headers.get('content-type');
   return contentType !== null && contentType.toLowerCase().startsWith(HTML_CONTENT_TYPE);
 }
 
+/** @type {(pathname: string) => boolean} */
 function isCachedApiPath(pathname) {
   return (
     pathname.startsWith(API_PREFIX) &&
@@ -24,6 +27,7 @@ function isCachedApiPath(pathname) {
   );
 }
 
+/** @type {(pathname: string) => boolean} */
 function isFingerprintedAssetPath(pathname) {
   return pathname.startsWith('/assets/') || pathname.startsWith('/icons/');
 }
@@ -35,6 +39,7 @@ function buildOfflineApiResponse() {
   });
 }
 
+/** @type {(request: Request) => Promise<Response>} */
 async function networkFirstForApi(request) {
   try {
     const response = await fetch(request);
@@ -49,6 +54,7 @@ async function networkFirstForApi(request) {
   }
 }
 
+/** @type {(request: Request) => Promise<Response>} */
 async function networkFirstForShell(request) {
   try {
     const response = await fetch(request);
@@ -64,6 +70,7 @@ async function networkFirstForShell(request) {
   }
 }
 
+/** @type {(request: Request) => Promise<Response>} */
 async function cacheFirst(request) {
   const cached = await caches.match(request);
   if (cached !== undefined && !isHtmlResponse(cached)) return cached;
@@ -116,6 +123,7 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
+/** @type {(data: PushMessageData | null) => Record<string, unknown>} */
 function readPushPayload(data) {
   if (data === null || data === undefined) return {};
   try {
@@ -126,6 +134,7 @@ function readPushPayload(data) {
   }
 }
 
+/** @type {(value: unknown, fallback: string) => string} */
 function readText(value, fallback) {
   return typeof value === 'string' && value.length > 0 ? value : fallback;
 }
@@ -144,6 +153,7 @@ self.addEventListener('push', (event) => {
   );
 });
 
+/** @type {(targetUrl: string) => Promise<WindowClient | null>} */
 async function focusOrOpen(targetUrl) {
   const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
   const existing = windows.find((client) => 'focus' in client);
@@ -155,6 +165,7 @@ async function focusOrOpen(targetUrl) {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  /** @type {Record<string, unknown>} */
   const data = event.notification.data ?? {};
   event.waitUntil(focusOrOpen(readText(data.url, DEFAULT_NOTIFICATION_URL)));
 });

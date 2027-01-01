@@ -24,7 +24,7 @@ function listCaptures(game: Chess): Capture[] {
 function measureCaptureGain(game: Chess, square: string): number {
   const [cheapest] = listCaptures(game)
     .filter((capture) => capture.square === square)
-    .toSorted((left, right) => readTakerValue(left.san) - readTakerValue(right.san));
+    .sort((left, right) => readTakerValue(left.san) - readTakerValue(right.san));
   if (cheapest === undefined) return NOTHING_WON;
   const { captured } = game.move(cheapest.san);
   const lostValue = measureCaptureGain(game, square);

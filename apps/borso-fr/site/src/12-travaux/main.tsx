@@ -1,4 +1,6 @@
 import '../observability/error-reporting.setup';
+import { keepLargeTextInItsBox } from '@borso/shared/fitted-text/fitted-text';
+import { followPageSlide } from '@borso/shared/page-slide/page-slide';
 import '@fontsource/instrument-serif/400.css';
 import '@fontsource/instrument-serif/400-italic.css';
 import '@fontsource/space-grotesk/400.css';
@@ -12,6 +14,8 @@ import { installWarpDrive } from '../warp/warp-drive';
 import { App } from './App';
 
 installWarpDrive();
+keepLargeTextInItsBox();
+followPageSlide();
 
 // @FollowsBlueprint site-entrypoint
 const rootElement = document.getElementById('root');

@@ -2,7 +2,7 @@ import { buildConcertCalendar, CONCERT_CALENDAR_FILE_NAME } from './concert-cale
 import { isUpcomingConcert } from './concert-registrations.core';
 import { findConcertAnnouncement } from './concert-registrations.repository';
 import { refuse, type Refused } from './concert-registrations.types';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 export interface ReadConcertCalendarParams {
   readonly sessionId: string;

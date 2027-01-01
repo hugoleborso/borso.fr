@@ -1,7 +1,7 @@
 import { clsx } from 'clsx';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { openAsModalDialog } from '../../lib/modal-dialog.adapter';
+import { openAsModalDialog } from '@borso/shared/modal-dialog/modal-dialog';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
 import { selectTaskTitleFit, type TaskTitleFit } from '../atoms/task-title.core';
@@ -56,7 +56,7 @@ export function Sheet({
     <dialog
       ref={openAsModalDialog}
       aria-label={title}
-      className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 text-ink backdrop:bg-transparent"
+      className="pinned inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 text-ink backdrop:bg-transparent"
       onCancel={(event) => {
         event.preventDefault();
         event.stopPropagation();

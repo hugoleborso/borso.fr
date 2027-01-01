@@ -27,7 +27,7 @@ function compareStationsAlongTrack(left: StationOnTrack, right: StationOnTrack):
 export function orderStationsAlongTrack<Station extends StationOnTrack>(
   stations: readonly Station[],
 ): readonly Station[] {
-  return stations.toSorted(compareStationsAlongTrack);
+  return [...stations].sort(compareStationsAlongTrack);
 }
 
 // @FollowsBlueprint core-decision
@@ -40,7 +40,7 @@ export function orderStationPassages<Passage extends PassageAtStation>(
   );
   const distanceOf = (passage: Passage): number =>
     distanceByStationId.get(passage.stationId) ?? Number.POSITIVE_INFINITY;
-  return passages.toSorted((left, right) => {
+  return [...passages].sort((left, right) => {
     if (left.loopIndex !== right.loopIndex) return left.loopIndex - right.loopIndex;
     const leftDistance = distanceOf(left);
     const rightDistance = distanceOf(right);

@@ -44,7 +44,9 @@ const progressCardSchema = z.enum([
 const dieFaceSchema = z.custom<DieFace>((value) =>
   EVERY_DICE_PAIR.some(([face]) => face === value),
 );
-const dicePairSchema = z.tuple([dieFaceSchema, dieFaceSchema]);
+const dicePairSchema = z
+  .tuple([dieFaceSchema, dieFaceSchema])
+  .meta({ inAnyOrder: { 'two dice of one roll': ['0', '1'] } });
 const numberTokenSchema = z.custom<NumberToken>((value) =>
   NUMBER_TOKENS.some((token) => token === value),
 );
@@ -71,7 +73,9 @@ const progressCardPlaySchema: z.ZodType<ProgressCardPlay> = z.discriminatedUnion
   z.object({ kind: z.literal('choose-dice'), dice: dicePairSchema }),
   z.object({
     kind: z.literal('swap-number-tokens'),
-    tiles: z.tuple([boardIdSchema, boardIdSchema]),
+    tiles: z
+      .tuple([boardIdSchema, boardIdSchema])
+      .meta({ inAnyOrder: { 'two places of the board': ['0', '1'] } }),
   }),
   z.object({ kind: z.literal('cheaper-improvement'), track: trackSchema }),
   vertexPlaySchema.extend({ kind: z.literal('free-city-wall') }),
@@ -98,6 +102,7 @@ const progressCardPlaySchema: z.ZodType<ProgressCardPlay> = z.discriminatedUnion
 
 const vertexActionSchema = z.object({ vertex: boardIdSchema });
 const moveSchema = z.object({ from: boardIdSchema, to: boardIdSchema });
+const PLACES_IN_ANY_ORDER = { inAnyOrder: { 'two places of the board': ['from', 'to'] } };
 
 // @FollowsBlueprint schema-input-only
 export const actionSchema: z.ZodType<Action> = z.discriminatedUnion('type', [
@@ -132,15 +137,15 @@ export const actionSchema: z.ZodType<Action> = z.discriminatedUnion('type', [
   z.object({ type: z.literal('pass-build-window') }),
   z.object({ type: z.literal('vote-done') }),
   z.object({ type: z.literal('place-ship'), edge: boardIdSchema }),
-  moveSchema.extend({ type: z.literal('move-ship') }),
+  moveSchema.extend({ type: z.literal('move-ship') }).meta(PLACES_IN_ANY_ORDER),
   z.object({ type: z.literal('choose-gold'), resources: resourceCountsSchema }),
   z.object({ type: z.literal('improve-city'), track: trackSchema }),
   vertexActionSchema.extend({ type: z.literal('build-city-wall') }),
   vertexActionSchema.extend({ type: z.literal('build-defender') }),
   vertexActionSchema.extend({ type: z.literal('activate-defender') }),
   vertexActionSchema.extend({ type: z.literal('promote-defender') }),
-  moveSchema.extend({ type: z.literal('move-defender') }),
-  moveSchema.extend({ type: z.literal('displace-defender') }),
+  moveSchema.extend({ type: z.literal('move-defender') }).meta(PLACES_IN_ANY_ORDER),
+  moveSchema.extend({ type: z.literal('displace-defender') }).meta(PLACES_IN_ANY_ORDER),
   z.object({ type: z.literal('chase-blocker'), defender: boardIdSchema }),
   z.object({ type: z.literal('play-progress-card'), card: progressCardPlaySchema }),
   z.object({ type: z.literal('discard-progress-card'), card: progressCardSchema.nullable() }),
@@ -211,14 +216,16 @@ export const recordEntrySchema: z.ZodType<Action | ServerEvent> = z.union([
   serverEventSchema,
 ]);
 
-export const recordSchema: z.ZodType<ActionRecord> = z.object({
-  revision: z.number().int().positive(),
-  actor: actorSchema,
-  action: recordEntrySchema,
-  outcome: outcomeSchema.nullable(),
-  at: z.string(),
-  revisionSeen: z.number().int().nonnegative(),
-});
+export const recordSchema: z.ZodType<ActionRecord> = z
+  .object({
+    revision: z.number().int().positive(),
+    actor: actorSchema,
+    action: recordEntrySchema,
+    outcome: outcomeSchema.nullable(),
+    at: z.string(),
+    revisionSeen: z.number().int().nonnegative(),
+  })
+  .meta({ inAnyOrder: { 'two seats of one table': ['actor.seat', 'action.seat'] } });
 
 export const playActionSchema = z.object({
   action: actionSchema,

@@ -1,7 +1,13 @@
 import type { HandCardCounts } from '@domain/board/board.types';
 import { describe, expect, it } from 'vitest';
 import type { LogPart } from './log-entries.core';
-import { countDrawnCopies, fitLine, isLineCrowded, isOfferCrowded } from './log-line.core';
+import {
+  countDrawnCopies,
+  describeLogLine,
+  fitLine,
+  isLineCrowded,
+  isOfferCrowded,
+} from './log-line.core';
 
 const DICE: LogPart = { kind: 'dice', dice: [6, 5] };
 const SIX_SEATS = [0, 1, 2, 3, 4, 5] as const;
@@ -126,5 +132,42 @@ describe('fitLine', () => {
       [20, 19.2, 382.85],
       [12, 13.5, 162],
     ]);
+  });
+});
+
+describe('describeLogLine', () => {
+  const ACTOR = { name: 'Zoé', colour: 'red', isBot: false } as const;
+  const GAIN = [gain(null, [1])];
+  const LINE = { actor: ACTOR, parts: GAIN, isRefusal: false, isCompact: true };
+
+  it('fits a compact line to its room and names who acted', () => {
+    expect(describeLogLine(LINE)).toStrictEqual({
+      namedActor: ACTOR,
+      isSmall: false,
+      isBetweenSeats: false,
+      fit: fitLine(GAIN),
+    });
+  });
+
+  it('leaves the name out of a compact refusal only, which wraps', () => {
+    const refusal = { ...LINE, isRefusal: true };
+    expect(describeLogLine(refusal)).toMatchObject({ namedActor: null, fit: null });
+    expect(describeLogLine({ ...refusal, isCompact: false }).namedActor).toBe(ACTOR);
+  });
+
+  it('wraps a line of the full log', () => {
+    expect(describeLogLine({ ...LINE, isCompact: false }).fit).toBeNull();
+  });
+
+  it('keeps a compact line between two seats whole', () => {
+    const parts: LogPart[] = [...GAIN, { kind: 'seat', seat: 1 }];
+    expect(describeLogLine({ ...LINE, parts })).toMatchObject({ isBetweenSeats: true, fit: null });
+    expect(describeLogLine({ ...LINE, parts, isCompact: false }).isBetweenSeats).toBe(false);
+  });
+
+  it('draws a crowded line small', () => {
+    const parts = [gain(null, [2, 2, 2, 2, 2, 2])];
+    expect(isLineCrowded(parts)).toBe(true);
+    expect(describeLogLine({ ...LINE, parts }).isSmall).toBe(true);
   });
 });

@@ -1,5 +1,5 @@
 import { MAXIMUM_EMAIL_LENGTH } from '@domain/account-limits.core';
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import { useTranslation } from 'react-i18next';
 import { listPresent } from '../../lib/optional.utils';
 import { usePasswordResetLinkRequest } from '../../lib/queries/auth';

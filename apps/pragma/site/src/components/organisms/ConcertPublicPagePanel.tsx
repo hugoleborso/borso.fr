@@ -1,7 +1,8 @@
 /** @Feature concert-registrations */
 
+import { useIsSending } from '@borso/shared/query-cache/row-mutation';
 import { CONCERT_PRIZE_ICONS, type ConcertPrizeIcon } from '@domain/concert-prize.core';
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import { type JSX, useState } from 'react';
 import { Button as PressableButton, FileTrigger } from 'react-aria-components';
 import { useTranslation } from 'react-i18next';
@@ -21,7 +22,6 @@ import {
   type PosterRefusalKey,
   PRIZE_LABEL_MAX_LENGTH,
   PUBLIC_MESSAGE_MAX_LENGTH,
-  PosterRefusal,
 } from '../../routes/concerts/concert-public-page.core';
 import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
@@ -36,6 +36,7 @@ import { ConfirmDialog } from '../molecules/ConfirmDialog';
 import { PrizeIconChoice } from '../molecules/PrizeIconChoice';
 import { FailureSentence } from '../molecules/FailureSentence';
 import { SegmentedChoice } from '../molecules/SegmentedChoice';
+import { describePosterPanel } from './concert-poster-panel.core';
 import { VisitorQrCodeAction } from './VisitorQrCodeAction';
 
 type PublicPagePart = 'poster' | 'announcement';
@@ -138,14 +139,14 @@ function AnnouncementForm({ stored, onSave }: AnnouncementFormProps): JSX.Elemen
         )}
       </form.Field>
       <div className="flex shrink-0 items-center gap-2">
-        <form.Subscribe selector={(state) => state.canSubmit}>
-          {(canSubmit) => (
+        <form.Subscribe selector={(state) => state.isSubmitting}>
+          {(isSubmitting) => (
             <Button
               type="submit"
               icon="check"
               variant="secondary"
               className="shrink-0"
-              disabled={!canSubmit}
+              disabled={isSubmitting}
             >
               {t('common.save')}
             </Button>
@@ -164,11 +165,17 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
   const save = useSaveConcertAnnouncement();
   const sendPoster = useSaveConcertPoster();
   const removePoster = useRemoveConcertPoster();
+  const isSendingPoster = useIsSending(sendPoster.sends, { sessionId });
   const [part, setPart] = useState<PublicPagePart>('poster');
   const [fileRefusal, setFileRefusal] = useState<PosterRefusalKey | null>(null);
-  const posterRefusal =
-    fileRefusal ?? (sendPoster.error instanceof PosterRefusal ? sendPoster.error.refusalKey : null);
   const posterUrl = announcement.data?.posterUrl ?? null;
+  const poster = describePosterPanel({
+    posterUrl,
+    fileRefusal,
+    sendError: sendPoster.error,
+    isSending: isSendingPoster,
+    isOnline,
+  });
 
   const choosePoster = (files: FileList | null): void => {
     const file = files?.[0];
@@ -230,11 +237,11 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
               <div className="flex flex-auto flex-col gap-2.5">
                 <FileTrigger acceptedFileTypes={[...POSTER_FILE_TYPES]} onSelect={choosePoster}>
                   <PressableButton
-                    isDisabled={sendPoster.isPending || !isOnline}
+                    isDisabled={poster.isChooseDisabled}
                     className={POSTER_TRIGGER_CLASS}
                   >
                     {isOnline ? <Icon name="upload" size="md" /> : <OfflineGlyph size="md" />}
-                    {t(posterUrl === null ? 'sessions.posterAdd' : 'sessions.posterReplace')}
+                    {t(poster.chooseKey)}
                   </PressableButton>
                 </FileTrigger>
                 {posterUrl === null ? null : (
@@ -242,7 +249,7 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
                     icon="trash"
                     variant="quiet"
                     className="w-full border border-rule text-danger"
-                    disabled={sendPoster.isPending}
+                    disabled={isSendingPoster}
                     onClick={() => setIsConfirmingPosterRemoval(true)}
                   >
                     {t('sessions.posterRemove')}
@@ -253,8 +260,8 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
                 </p>
               </div>
             </div>
-            {posterRefusal === null ? null : (
-              <FailureSentence error={sendPoster.error}>{t(posterRefusal)}</FailureSentence>
+            {poster.refusalKey === null ? null : (
+              <FailureSentence error={sendPoster.error}>{t(poster.refusalKey)}</FailureSentence>
             )}
           </Card>
         </div>

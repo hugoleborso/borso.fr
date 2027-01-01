@@ -33,6 +33,7 @@ function replay(events: readonly LiveConnectionEvent[]): LiveConnectionState {
 
 const WANTED: LiveConnectionEvent = {
   kind: 'conditions-changed',
+  isMemberScreenShown: true,
   isSignedIn: true,
   isPageVisible: true,
   isOnline: true,
@@ -40,6 +41,7 @@ const WANTED: LiveConnectionEvent = {
 };
 const UNWANTED: LiveConnectionEvent = {
   kind: 'conditions-changed',
+  isMemberScreenShown: true,
   isSignedIn: true,
   isPageVisible: false,
   isOnline: true,
@@ -47,6 +49,7 @@ const UNWANTED: LiveConnectionEvent = {
 };
 const OFFLINE: LiveConnectionEvent = {
   kind: 'conditions-changed',
+  isMemberScreenShown: true,
   isSignedIn: true,
   isPageVisible: true,
   isOnline: false,
@@ -54,13 +57,23 @@ const OFFLINE: LiveConnectionEvent = {
 };
 const ABSENT: LiveConnectionEvent = {
   kind: 'conditions-changed',
+  isMemberScreenShown: true,
   isSignedIn: true,
   isPageVisible: true,
   isOnline: true,
   isMemberPresent: false,
 };
+const ON_A_PUBLIC_PAGE: LiveConnectionEvent = {
+  kind: 'conditions-changed',
+  isMemberScreenShown: false,
+  isSignedIn: true,
+  isPageVisible: true,
+  isOnline: true,
+  isMemberPresent: true,
+};
 const SIGNED_OUT: LiveConnectionEvent = {
   kind: 'conditions-changed',
+  isMemberScreenShown: true,
   isSignedIn: false,
   isPageVisible: true,
   isOnline: true,
@@ -194,6 +207,12 @@ describe('advanceLiveConnection, closing and retrying', () => {
     );
     expect(advanceLiveConnection(INITIAL_LIVE_CONNECTION, OFFLINE).effects).toStrictEqual(
       advanceLiveConnection(INITIAL_LIVE_CONNECTION, SIGNED_OUT).effects,
+    );
+    expect(advanceLiveConnection(OPEN, ON_A_PUBLIC_PAGE)).toStrictEqual(
+      advanceLiveConnection(OPEN, SIGNED_OUT),
+    );
+    expect(advanceLiveConnection(INITIAL_LIVE_CONNECTION, ON_A_PUBLIC_PAGE).effects).toStrictEqual(
+      NO_EFFECTS,
     );
     expect(advanceLiveConnection(OPEN, SIGNED_OUT)).toStrictEqual({
       state: { ...OPEN, phase: 'idle', generation: 2 },

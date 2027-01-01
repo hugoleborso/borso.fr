@@ -38,5 +38,5 @@ function savePracticeSongs(variables: SavePracticeSongsVariables): BandChange {
 }
 
 export function useSavePracticeSongs() {
-  return useBandChange(savePracticeSongs);
+  return useBandChange(savePracticeSongs, { content: ['setlistName'] });
 }

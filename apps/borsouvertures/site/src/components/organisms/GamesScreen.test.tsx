@@ -102,13 +102,18 @@ describe('the first visit', () => {
     await showGames();
     screen.getByText(/^Show me your games/);
     const readImport = () => screen.getByRole('button', { name: 'Import my games' });
-    expect(readImport()).toHaveProperty('disabled', true);
+    await userEvent.click(readImport());
+    expect(startGameImport).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Your name on Chess.com')).toHaveProperty(
+      'validity.valueMissing',
+      true,
+    );
     await userEvent.type(screen.getByLabelText('Your name on Chess.com'), 'invented-reader');
-    expect(readImport()).toHaveProperty('disabled', false);
     await userEvent.click(screen.getByRole('button', { name: 'Site to import from' }));
     expect(screen.queryByLabelText('Your name on Chess.com')).toBeNull();
     screen.getByLabelText('Your name on Lichess');
-    expect(readImport()).toHaveProperty('disabled', true);
+    await userEvent.click(readImport());
+    expect(startGameImport).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'Site to import from' }));
     const form = screen.getByLabelText('Your name on Chess.com');
     await userEvent.type(form, '{Enter}');

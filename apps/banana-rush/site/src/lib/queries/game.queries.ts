@@ -1,13 +1,9 @@
 /** @Feature game */
 
-import {
-  useMutation,
-  type UseMutationOptions,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
-import { api, ApiError } from '../api.client';
-import { readFailureCode } from '../api-failure.core';
+import { type UseMutationOptions, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type ContentField, useMutation } from '@borso/shared/query-cache/row-mutation';
+import { api } from '../api.client';
+import { ApiError, readFailureCode } from '@borso/shared/http/api-failure';
 import type { BroadcastGame } from '../game-broadcast.core';
 import { saveSeat } from '../player-session.store';
 
@@ -89,10 +85,12 @@ export function useGameRounds(joinCode: string) {
  * @BlueprintUsage Use for a write whose response already carries the whole record the screen shows.
  * @BlueprintDescription Writes the response straight into the cache and never invalidates, because a second read would ask a different connection for a row this one has just committed and can be answered from before the commit. There is no optimistic overlay either: the interesting part of this write is decided by the server reading everybody else's move, so guessing it locally would show a number that is about to change. The broadcast that follows reaches every other reader through the same cache key, which is why one shape settles both paths.
  */
-function useGameWrite<TVariables>(
+function useGameWrite<TVariables, TContent extends ContentField<TVariables> = never>(
   joinCode: string,
   send: (variables: TVariables) => Promise<BroadcastGame>,
-  options: Pick<UseMutationOptions, 'mutationKey' | 'networkMode'> = {},
+  options: Pick<UseMutationOptions, 'mutationKey' | 'networkMode'> & {
+    readonly content?: readonly TContent[];
+  } = {},
 ) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -107,6 +105,7 @@ function useGameWrite<TVariables>(
 export function useCreateGame() {
   const queryClient = useQueryClient();
   return useMutation({
+    content: ['nickname', 'maxPlayers'],
     mutationFn: async (body: CreateGameBody) => {
       const response = await api.api.games.$post({ json: body });
       if (!response.ok) return await refuse(response);
@@ -122,13 +121,14 @@ export function useCreateGame() {
   });
 }
 
-export function useJoinGame() {
+export function useJoinGame(joinCode: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (variables: { joinCode: string; body: JoinGameBody }) => {
+    content: ['nickname'],
+    mutationFn: async (body: JoinGameBody) => {
       const response = await api.api.games[':code'].players.$post({
-        param: { code: variables.joinCode },
-        json: variables.body,
+        param: { code: joinCode },
+        json: body,
       });
       if (!response.ok) return await refuse(response);
       return await response.json();
@@ -158,7 +158,7 @@ export function useStartGame(joinCode: string, token: string) {
 export function usePlaceBid(joinCode: string, token: string, roundNumber: number | null) {
   return useGameWrite(
     joinCode,
-    async (amount: number) => {
+    async ({ amount }: { readonly amount: number }) => {
       const response = await api.api.games[':code'].bids.$post(
         { param: { code: joinCode }, json: { amount } },
         { headers: authorized(token) },
@@ -167,7 +167,7 @@ export function usePlaceBid(joinCode: string, token: string, roundNumber: number
       const body = await response.json();
       return body.game;
     },
-    { mutationKey: gameKeys.bid(joinCode, roundNumber) },
+    { mutationKey: gameKeys.bid(joinCode, roundNumber), content: ['amount'] },
   );
 }
 

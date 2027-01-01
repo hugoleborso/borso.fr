@@ -2,29 +2,30 @@ import { describe, expect, it } from 'vitest';
 import {
   BLANK_TASK_FORM,
   blankTaskFormFor,
-  newTaskDraftKey,
+  closeTaskDraft,
   findAssignee,
   findSongTitle,
   findTaskGroup,
   formValuesFromTask,
-  payloadFromFormValues,
-  closeTaskDraft,
+  groupTasksByMember,
+  isDueDateLate,
+  isOwnTasksView,
   linkedIdFromValue,
+  type MemberShape,
   nameTaskSent,
+  newTaskDraftKey,
+  payloadFromFormValues,
+  readBandView,
   refuseTaskDraft,
   resumeTaskDraft,
-  selectTaskChange,
   selectFormAfterDeletion,
-  toDateInputValue,
-  toIsoDueDate,
-  groupTasksByMember,
-  type MemberShape,
+  selectTaskChange,
+  selectTasksOfMember,
   selectTasksOfSession,
   type TaskShape,
+  toDateInputValue,
+  toIsoDueDate,
   UNASSIGNED_COLUMN_COLOR,
-  isOwnTasksView,
-  readBandView,
-  selectTasksOfMember,
 } from './band-tasks.core';
 
 const MEMBERS: readonly MemberShape[] = [
@@ -360,5 +361,14 @@ describe('selectTaskChange', () => {
     const written = payloadFromFormValues({ ...formValuesFromTask(seen), notes: 'Steel' });
     expect(written).not.toBeNull();
     expect(selectTaskChange(written ?? seen, seen)).toEqual({ notes: 'Steel' });
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('isDueDateLate', () => {
+  it('holds past the due date, until the task is done', () => {
+    expect(isDueDateLate({ status: 'todo', isOverdue: true })).toBe(true);
+    expect(isDueDateLate({ status: 'done', isOverdue: true })).toBe(false);
+    expect(isDueDateLate({ status: 'todo', isOverdue: false })).toBe(false);
   });
 });

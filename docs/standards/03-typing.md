@@ -86,7 +86,7 @@ the body cannot widen the public contract without anyone noticing.
 | A Drizzle table  | `typeof runnersTable.$inferSelect`      |
 | A Drizzle insert | `typeof runnersTable.$inferInsert`      |
 | A Zod schema     | `z.infer<typeof schema>`                |
-| The Hono routes  | `hc<typeof apiRouter>` on the front end |
+| The Hono routes  | `createApiClient<AppRouter>` on the site |
 
 A hand-written copy of any of the four drifts away from its source. See
 [06. Data fetching](./06-data-fetching.md).
@@ -122,7 +122,9 @@ export function rankRunners(runners: readonly Runner[], now: Date): Ranking {
   by hand is drawn as a pill the type check above never sees, which is how
   **Connect yours** on `/sessions` shipped with no icon.
 - `gate:typecheck` runs `tsc --noEmit` in every workspace, and again over the
-  tooling that belongs to none. `scripts/`, `.claude/skills/` and
+  tooling that belongs to none. Run it as `pnpm run typecheck`, never `tsc` by
+  hand: `scripts/typecheck-workspace.sh` keeps what an edit did not touch, and
+  a push and CI check in full. `scripts/`, `.claude/skills/` and
   `lint-rules/` are not workspaces, so `pnpm -r typecheck` never reached them
   and the root `tsconfig.json` is what does: every generator and every gate this
   repository runs on itself is checked by the same compiler as the applications.

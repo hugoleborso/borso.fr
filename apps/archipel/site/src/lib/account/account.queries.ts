@@ -1,6 +1,7 @@
 /** @Feature account */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import { type InferRequestType, type InferResponseType } from 'hono/client';
 import { api, refuseUnlessAccepted } from '../api.client';
 import { saveProfile } from '../device-profile.store';
@@ -67,6 +68,7 @@ function useWritePlayer() {
 export function useSignUp() {
   const writePlayer = useWritePlayer();
   return useMutation({
+    content: ['email', 'password', 'nickname'],
     mutationFn: async (input: SignUpInput) => {
       const response = await signUpRoute({ json: input });
       await refuseUnlessAccepted(response);
@@ -79,6 +81,7 @@ export function useSignUp() {
 export function usePasswordSignIn() {
   const writePlayer = useWritePlayer();
   return useMutation({
+    content: ['email', 'password'],
     mutationFn: async (input: PasswordSignInInput) => {
       const response = await passwordSignInRoute({ json: input });
       await refuseUnlessAccepted(response);
@@ -91,7 +94,8 @@ export function usePasswordSignIn() {
 export function useGoogleSignIn() {
   const writePlayer = useWritePlayer();
   return useMutation({
-    mutationFn: async (idToken: string) => {
+    content: ['idToken'],
+    mutationFn: async ({ idToken }: { readonly idToken: string }) => {
       const response = await api.api.accounts['sign-in'].google.$post({ json: { idToken } });
       await refuseUnlessAccepted(response);
       return (await response.json()).player;
@@ -136,7 +140,8 @@ export function useAddPasskey() {
 
 export function usePasswordResetRequest() {
   return useMutation({
-    mutationFn: async (email: string) => {
+    content: ['email'],
+    mutationFn: async ({ email }: { readonly email: string }) => {
       const response = await api.api.accounts['password-reset'].request.$post({
         json: { email },
       });
@@ -147,6 +152,7 @@ export function usePasswordResetRequest() {
 
 export function usePasswordReset() {
   return useMutation({
+    content: ['token', 'password'],
     mutationFn: async (input: PasswordResetInput) => {
       const response = await passwordResetRoute({ json: input });
       await refuseUnlessAccepted(response);

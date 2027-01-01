@@ -45,7 +45,7 @@ import {
   upsertVoteWithin,
   type VoteRow,
 } from './voting.repository';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 // @FollowsBlueprint service-passthrough
 export async function getAllVotes(): Promise<VoteRow[]> {

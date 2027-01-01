@@ -11,7 +11,7 @@ import {
   useWriteEntry,
   useWriteRound,
 } from '@site/lib/queries/game.queries';
-import { readRejectionCode } from '@site/lib/rejection-code.core';
+import { readRejectionCode } from '@borso/shared/http/rejection-code';
 import {
   isHarryLocked,
   isRascalLocked,

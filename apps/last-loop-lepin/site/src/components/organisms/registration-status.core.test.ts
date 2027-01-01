@@ -3,6 +3,7 @@ import { ApiError } from '../../lib/api-error';
 import { ChangedMeanwhileUnreadError } from '../../lib/change-conflict.utils';
 import type { RegistrationDto } from '../../lib/race.types';
 import {
+  describeWaiverSigning,
   canDeclareTransfer,
   canWithdraw,
   formatEuros,
@@ -12,7 +13,6 @@ import {
   isRunnerProfileRefusal,
   isTeamFull,
   requiresWaiverSignature,
-  selectFailedReadKey,
   selectRegistrationErrorKey,
   selectUnclaimedStatusLabelKey,
   selectRegistrationPath,
@@ -150,26 +150,6 @@ describe('formatEuros', () => {
   it('drops the cents on a round amount and keeps them otherwise', () => {
     expect(formatEuros(4_000, 'fr').replaceAll(/\s/gu, ' ')).toBe('40 €');
     expect(formatEuros(4_050, 'en')).toBe('€40.50');
-  });
-});
-
-describe('selectFailedReadKey', () => {
-  const answered = { data: { edition: null }, error: null };
-  const waiting = { data: undefined, error: null };
-  const lost = { data: undefined, error: new TypeError('Failed to fetch') };
-
-  it('names the first read that failed with nothing to show', () => {
-    const refused = { data: undefined, error: new ApiError(401, null) };
-    expect(selectFailedReadKey(false, [answered, refused, lost])).toBe('admin.session-expired');
-  });
-
-  it('names nothing while a read waits, or when a second read failed after an answer', () => {
-    const failedAgain = { data: { edition: null }, error: new ApiError(500, null) };
-    expect(selectFailedReadKey(false, [answered, waiting, failedAgain])).toBeNull();
-  });
-
-  it('names nothing to a runner who has to sign in first', () => {
-    expect(selectFailedReadKey(true, [lost])).toBeNull();
   });
 });
 
@@ -341,5 +321,19 @@ describe('selectPaymentView', () => {
     expect(selectPaymentView(buildRegistration({ status: 'confirmed', waiver: signed }))).toBe(
       'none',
     );
+  });
+});
+
+describe('describeWaiverSigning', () => {
+  it('signs a ticked waiver, once at a time', () => {
+    expect(describeWaiverSigning(false, false)).toEqual({
+      canSign: false,
+      labelKey: 'payment.sign',
+    });
+    expect(describeWaiverSigning(true, false)).toEqual({ canSign: true, labelKey: 'payment.sign' });
+    expect(describeWaiverSigning(true, true)).toEqual({
+      canSign: false,
+      labelKey: 'payment.signing',
+    });
   });
 });

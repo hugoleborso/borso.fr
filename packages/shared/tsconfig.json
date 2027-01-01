@@ -10,22 +10,10 @@
     "skipLibCheck": true,
     "isolatedModules": true,
     "noEmit": true,
-    "lib": ["ES2023", "DOM"],
+    "lib": ["ES2024", "DOM"],
+    "jsx": "react-jsx",
     "types": ["node"]
   },
-  "include": [
-    "account-handling/**/*.ts",
-    "persistence/**/*.ts",
-    "build/**/*.ts",
-    "fitted-text/**/*.ts",
-    "http/**/*.ts",
-    "notifications/**/*.ts",
-    "observability/**/*.ts",
-    "query-cache/**/*.ts",
-    "random/**/*.ts",
-    "styles/**/*.ts",
-    "settled-value/**/*.ts",
-    "vitest.config.ts",
-    "vitest.mutation.config.ts"
-  ]
+  "include": ["**/*.ts", "**/*.tsx"],
+  "exclude": ["node_modules", "build/site-globals.d.ts"]
 }

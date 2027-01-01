@@ -49,7 +49,7 @@ export function projectWeekChanges<Node extends WeekNode, Edge extends WeekEdge>
     pages: graph.nodes
       .map((node) => ({ day: String(node.createdOn), node }))
       .filter((page) => isInWindow(page.day))
-      .toSorted(compareNewestFirst),
+      .sort(compareNewestFirst),
     links: graph.edges
       .map((edge) => ({
         day: String(edge.createdOn),
@@ -58,6 +58,6 @@ export function projectWeekChanges<Node extends WeekNode, Edge extends WeekEdge>
         targetTitle: titleById.get(edge.target) ?? edge.target,
       }))
       .filter((link) => isInWindow(link.day))
-      .toSorted(compareNewestFirst),
+      .sort(compareNewestFirst),
   };
 }

@@ -55,3 +55,11 @@ export function isResetLinkExpired(error: unknown): boolean {
 export function isPasswordChangeRequired(error: unknown): boolean {
   return readDenialReason(error) === 'password-change-required';
 }
+
+export type NewPasswordStep = 'form' | 'saved' | 'expired';
+
+// @FollowsBlueprint core-view-intent
+export function selectNewPasswordStep(isSaved: boolean, error: unknown): NewPasswordStep {
+  if (isSaved) return 'saved';
+  return isResetLinkExpired(error) ? 'expired' : 'form';
+}

@@ -1,4 +1,5 @@
 // @FollowsBlueprint utils-pure-module
+import { isCallTo } from '../agent-actions.core.ts';
 import { isCommentOnlyEdit } from './comment-only-change.core.ts';
 import {
   type Check,
@@ -26,7 +27,7 @@ const VISUAL_CLAIM = new RegExp(
   'iu',
 );
 const QUOTED_SPAN = /"[^"\n]*"|“[^”\n]*”|`[^`\n]*`|(?<=^|\n)[ \t]*>[^\n]*/gu;
-const SHOWING_TOOLS = new Set(['Artifact', 'SendUserFile']);
+const FIELDS_THAT_SHOW_NOTHING = new Set(['slug', 'title']);
 const SHOWN_IN_TEXT = /!\[[^\]]*\]\(|claude\.ai\/(code\/)?artifact\//u;
 const PUSH = /\bgit\s+push\b/u;
 const SCREENSHOTS_TAKEN = /screenshots\/pr-|screenshots\.yml|visual-validation/u;
@@ -70,6 +71,16 @@ function readText(block: Row): string | undefined {
   return text;
 }
 
+function isShowing(block: Row): boolean {
+  const name = String(block['name']);
+  if (block['type'] !== 'tool_use') return false;
+  if (isCallTo('send a file', name)) return true;
+  const fields = Object.keys(isRecord(block['input']) ? block['input'] : {});
+  return (
+    isCallTo('publish a page', name) && fields.some((field) => !FIELDS_THAT_SHOW_NOTHING.has(field))
+  );
+}
+
 export function shouldShowScreens(turn: readonly Row[]): boolean {
   // Stryker disable next-line ArrayDeclaration: equivalent mutant, because the placeholder joins as a line of its own and holds no claim, quote, bracket or link, so no pattern below reads it.
   const textParts: (string | undefined)[] = [];
@@ -77,7 +88,7 @@ export function shouldShowScreens(turn: readonly Row[]): boolean {
     if (row['type'] !== 'assistant' || row['isSidechain'] === true) continue;
     for (const block of readBlocks(row)) {
       if (!isRecord(block)) continue;
-      if (block['type'] === 'tool_use' && SHOWING_TOOLS.has(String(block['name']))) return false;
+      if (isShowing(block)) return false;
       if (block['type'] === 'text') textParts.push(readText(block));
     }
   }
@@ -150,6 +161,7 @@ function judgeTurn(input: HookInput, world: HookWorld): Verdict {
 export const screensShown: Check = {
   name: 'screens-shown',
   tools: null,
+  actions: ['publish a page', 'send a file'],
   run(input, world) {
     try {
       return judgeTurn(input, world);

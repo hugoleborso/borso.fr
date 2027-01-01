@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  describeOpeningList,
   type OpeningProgressInput,
   projectOpeningProgress,
-  selectSearchedRows,
 } from './opening-progress.core';
 import { buildPlayedGames } from './played-game.test-utils';
 
@@ -49,22 +49,45 @@ describe('projectOpeningProgress', () => {
   });
 });
 
-describe('selectSearchedRows', () => {
+describe('describeOpeningList', () => {
   const rows = ['Défense française', 'Caro-Kann', 'Pirc'].map((name) => ({ name }));
 
-  it('shows the first ones until something is typed', () => {
-    expect(selectSearchedRows(rows, ' ', 2)).toEqual(rows.slice(0, 2));
+  it('shows the first ones until something is typed, and offers the others', () => {
+    expect(describeOpeningList(rows, ' ', 2)).toEqual({
+      shownRows: rows.slice(0, 2),
+      isNothingFound: false,
+      canShowMore: true,
+    });
+    expect(describeOpeningList(rows, '', 3).canShowMore).toBe(false);
+  });
+
+  it('still offers the others when only an accent is typed, which searches nothing', () => {
+    expect(describeOpeningList(rows, '\u0301', 2)).toMatchObject({
+      shownRows: rows.slice(0, 2),
+      canShowMore: true,
+    });
   });
 
   it('finds a part of a name without its accents nor its capitals', () => {
-    expect(selectSearchedRows(rows, ' FRANCAISE ', 1)).toEqual([rows[0]]);
-    expect(selectSearchedRows(rows, 'pïrc', 1)).toEqual([rows[2]]);
-    expect(selectSearchedRows(rows, 'sicilian', 1)).toEqual([]);
+    expect(describeOpeningList(rows, ' FRANCAISE ', 1)).toEqual({
+      shownRows: [rows[0]],
+      isNothingFound: false,
+      canShowMore: false,
+    });
+    expect(describeOpeningList(rows, 'pïrc', 1).shownRows).toEqual([rows[2]]);
+  });
+
+  it('says when no name matches', () => {
+    expect(describeOpeningList(rows, 'sicilian', 1)).toEqual({
+      shownRows: [],
+      isNothingFound: true,
+      canShowMore: false,
+    });
   });
 
   it('keeps a letter whose capital takes two letters apart from those two', () => {
     const weiss = [{ name: 'Weiß' }];
-    expect(selectSearchedRows(weiss, 'weiß', 1)).toEqual(weiss);
-    expect(selectSearchedRows(weiss, 'weiss', 1)).toEqual([]);
+    expect(describeOpeningList(weiss, 'weiß', 1).shownRows).toEqual(weiss);
+    expect(describeOpeningList(weiss, 'weiss', 1).shownRows).toEqual([]);
   });
 });

@@ -38,7 +38,7 @@ bash scripts/install-repo-deps.sh
 
 ```bash
 # repo-wide
-pnpm -r typecheck            # tsc --noEmit in every workspace
+pnpm -r typecheck            # scripts/typecheck-workspace.sh in every workspace
 pnpm lint                    # oxlint with every rule, type-aware ones included
 pnpm exec knip               # dead-code detection
 pnpm -r test                 # run vitest in every workspace

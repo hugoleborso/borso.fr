@@ -1,6 +1,6 @@
 # Talos memory API — frozen contract (v1)
 
-Status: frozen 2026-10-16. Every lot (borso.fr API, PWA, talos CLI, importer, verifier, skills) implements exactly this. A change to this file is a change to every lot: do not change it inside one lot; report the need instead.
+Status: frozen 2026-10-16. The code holds the names: the tables in `memory.schema.ts` and `memory-records.schema.ts`, the operations in `memory-changes.schema.ts`. `GET /api/agent/shape` serves both from that code, and `talos.py formes` prints them when a session starts. This file says what the values mean. Never copy it into another repository.
 
 Language: identifiers, JSON fields, table and column names in English. Values that belong to the owner's data (French front-matter keys, statuses such as `ouvert`, `proposee`, French headings) stay as they are: they are data. borso.fr is a **public** repository: no real data, no real names in code, tests or fixtures — synthetic only (Alice Martin, Acme…).
 
@@ -35,7 +35,7 @@ All timestamps `timestamptz`; "date text" columns hold partial dates as written 
 | `memory_document` | `slug` | `content` text (whole file, any format, e.g. `preferences/redaction`, `etat/questions`, `etat/frictions`, `etat/securite`, `archives/…`, `etat/backfill/…`), `content_type` (`markdown`, `json`, `text`), `updated_at`. Everything that is data and not modelled above lands here, so nothing is lost |
 | `memory_state` | `key` | `value` jsonb, `updated_at`. Keys: `cutover` (`"database"` since 2026-10-16; informational only, nothing reads it but `/status`), `cursors` (curseurs.json), `tasks` (taches.json), `alerts` (alertes.json), `last_scan` (dernier-scan.json), `anniversaires` (the coming birthdays, written every night and read by the PWA at `GET /api/birthdays`), `recurring` (the recurring tasks, read by the PWA at `GET /api/recurring-tasks`), `freshness` (the late summaries, written by the agent every night and read by the PWA at `GET /api/freshness`; the API never writes it), `aujourdhui` (the day plan, written by the morning brief and read by the PWA at `GET /api/day-plan`), `semaine` (the week load, written every night, read by the PWA at `GET /api/week-load`), `sujets` (the topics and their weather, written every night and read by the PWA at `GET /api/topics`), `focus_candidats` (the six focus candidates of the Sunday review, read by the PWA at `GET /api/focus/candidates`); the API never writes these, `focus.updated_on`, `todos.claimed_at.<list>` (written by each operation that carries `isUniqueInList`, so two of them on one list run one after the other; nothing reads it) |
 | `memory_event` | `id` uuid | `occurred_at`, `actor` text (`import`, `pwa`, `routine:nuit`, `session:<id>`, `mac`…), `token_name` text null (`lecture`, `build`, `mac`, `mcp` on the rows the assistant connector wrote before its removal on 2026-12-22, null for PWA), `run_id` text null, `operation` text, `object_type` text, `object_id` text, `before` jsonb null, `after` jsonb null, `summary` text |
-| `memory_change_batch` | `idempotency_key` | `run_id`, `actor`, `applied_at`, `result` jsonb. A replayed key returns the stored result without applying again |
+| `memory_change_batch` | `idempotency_key` | `run_id`, `actor`, `applied_at`, `result` jsonb. The row reserves the key: it is inserted before the first operation, and a send that finds it there applies nothing and returns its `result`, which each transaction updates |
 
 Index (async): `memory_fact(entity_slug)`, `memory_relation(from_slug)`, `memory_relation(to_slug)`, `memory_alias(normalized_value)`, `memory_citation(source_ref)`, `memory_todo(list)`, `memory_event(occurred_at)`.
 
@@ -110,6 +110,7 @@ Commitments and drafts render the same way from `attributes` + `body`. A proposa
 |---|---|---|---|
 | GET | `/status` | | `{ cutover: "git" \| "database", counts: { entities, facts, relations, aliases, citations, sources, commitments, todos, proposals, drafts, journalEntries, documents, events }, lastEventAt: string \| null, tokenName }` |
 | GET | `/context?budget=<bytes>` | budget default 80000 | `{ markdown }`: sections in this order — `# Contexte Talos (<ISO now>)`, `## Préférences` (every `preferences/*` document, full), `## Focus`, `## Todo` (open personal todos) and `## Todo taff` (open work todos), `## Engagements ouverts` (slug, title, due), `## État` (cursors, last_scan), `## Derniers événements` (30, `- <occurred_at> <actor> <operation> <object_id> — <summary>`), `## Index` (one line per non-archived entity: `- [[slug]] (p<closeness>) — <title> : <summary truncated to 80 chars>`, sorted by kind then closeness desc, a 0 above an entity with no closeness). The index is truncated last (whole lines) to fit the budget; a final line says how many entries were cut |
+| GET | `/shape` | | `{ markdown }`: every table with its columns, every operation with its fields, the verbs and the state keys, read from the code and the database that judge the calls |
 | GET | `/page?slug=<slug>` | | `{ slug, type: "entity" \| "commitment" \| "proposal" \| "draft" \| "source" \| "journal" \| "document", markdown, outgoing: string[], incoming: string[] }`; 404 `{ error }` when unknown. `incoming` = slugs with a relation to it or whose body links `[[slug]]` |
 | GET | `/search?q=<text>&limit=<n≤50>` | | `{ items: { slug, type, title, excerpt, matchedIn: "title" \| "alias" \| "summary" \| "fact" \| "body" \| "content" }[] }`: case- and accent-insensitive `ILIKE` over entity title, aliases, summary, facts, body, commitments, sources, journal, documents; title and alias matches first; excerpt ±80 chars around the first hit |
 | GET | `/graph/neighbours?slug=&date=AAAA-MM-JJ&depth=1..3` | | `{ nodes: { slug, title, kind, closeness }[], edges: { id, from, verb, to, since, until, seen, sourceRef, isClosed }[] }` with the same date rule as `domain/graph.core.ts` (a relation counts at a date when `since` ≤ date; closed when `until` < date) |
@@ -119,8 +120,8 @@ Commitments and drafts render the same way from `attributes` + `body`. A proposa
 | GET | `/lint` | | `{ issues: { code, slug, message }[] }`: codes `missing-closeness`, `broken-link` (a `[[…]]` in a body or a relation target that resolves to nothing), `unknown-verb`, `since-after-until`, `stale-relation` (`seen` older than 180 days), `overdue-commitment` (open, due < today), `todo-commitment-mismatch` (todo done but its commitment open, or the reverse), `orphan-page` (entity with no relation and no incoming link) |
 | GET | `/export` | | `{ exportedAt, tables: { <table name>: row[] } }`, every memory table, events included, while the memory fits in one page. Past that, a 400 that names `/export/page`, because a Lambda cannot answer more than 6 MB |
 | GET | `/export/page` | `after?` | `{ exportedAt, tables, next }`, about 2 MiB of rows, or one row when that row alone is larger. `next` is the `after` of the following page, URL-encoded, and null on the last one. A table's rows are its rows of every page, one after the other. The pages are not read at one instant |
-| GET | `/document?slug=` | | `{ slug, content, contentType }`; 404 when unknown |
-| GET | `/state?key=` | | `{ key, value }`; 404 when unknown |
+| GET | `/document?slug=` | | `{ slug, content, contentType }`; 404 when unknown, which is an answer and rings nobody, as for `/page` |
+| GET | `/state?key=` | | `{ key, value }`; 404 when unknown. The keys are listed by `/shape`, so an unknown one is a wrong call and reaches Sentry |
 
 ## 6. `POST /api/agent/changes`
 
@@ -134,7 +135,7 @@ Commitments and drafts render the same way from `attributes` + `body`. A proposa
 }
 ```
 
-- `idempotencyKey` required (≤ 200 chars); a replay returns the first result with `replayed: true`.
+- `idempotencyKey` required (≤ 200 chars); a replay returns the first result with `replayed: true`. Two senders can hold one key at the same moment, since the client draws it from the body: one applies, the other waits for its result.
 - A request body may be up to 2 MB; the client caps its calls there.
 - 500 operations max per call; the client splits larger batches. The service applies them in order, in transactions of at most 2,500 rows each; all-or-nothing **per call** when the call fits in one transaction, otherwise per chunk, and the response says which chunks applied.
 - Validation is Zod, before any write: one invalid operation rejects the whole call with 400 `{ error, operationIndex, issues }`.

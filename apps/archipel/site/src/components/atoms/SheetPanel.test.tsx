@@ -124,10 +124,10 @@ describe('SheetPanel', () => {
     );
     const panel = screen.getByRole('dialog', { name: 'Rejoindre' }).parentElement;
     expect(panel?.className.split(' ')).toEqual(
-      expect.arrayContaining(['fixed', 'inset-0', 'z-30']),
+      expect.arrayContaining(['pinned', 'inset-0', 'z-30']),
     );
     expect(screen.getByRole('button').className.split(' ')).toEqual(
-      expect.arrayContaining(['fixed', 'inset-0']),
+      expect.arrayContaining(['pinned', 'inset-0']),
     );
     const main = screen.getByRole('main');
     expect(main.matches(':has([data-sheet])')).toBe(true);

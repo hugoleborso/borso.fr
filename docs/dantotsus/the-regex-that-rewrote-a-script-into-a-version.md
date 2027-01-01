@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#95'
 fix-commits: [5d140956dd]
 eradication-level: 2
-eradication-paths: [scripts/check-package-scripts-are-commands.sh]
+eradication-paths: [scripts/gates/package-scripts-are-commands.gate.ts]
 time-to-detect: minutes
 tags: [deps, pnpm, pnpm-scripts, knip, pre-commit, gates, tooling, dependabot]
 zone: package.json
@@ -78,7 +78,7 @@ single-workspace tool's version stays beside its script.
 ## Countermeasure
 
 The script was restored to `"knip": "knip"` before merge. Commit `5d14095`
-added `scripts/check-package-scripts-are-commands.sh`, wired into pre-commit.
+added `scripts/gates/package-scripts-are-commands.gate.ts`, wired into pre-commit.
 
 ## Eradication
 

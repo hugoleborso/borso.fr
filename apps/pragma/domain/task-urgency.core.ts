@@ -37,5 +37,5 @@ export function compareTasksByUrgency(left: TaskOrderingShape, right: TaskOrderi
 export function sortTasksByUrgency<Task extends TaskOrderingShape>(
   tasks: readonly Task[],
 ): readonly Task[] {
-  return tasks.toSorted(compareTasksByUrgency);
+  return [...tasks].sort(compareTasksByUrgency);
 }

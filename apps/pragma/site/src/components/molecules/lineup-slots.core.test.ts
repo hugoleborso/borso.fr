@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildLineupColumn,
+  EVERYONE_KEY,
   INSTRUMENT_ICON_GLYPH,
+  isChipFocused,
   LINEUP_SLOT_WIDTH_PX,
   type LineupColumnView,
   naturalColumnWidth,
   OVERFLOW_COUNTER_WIDTH_PX,
+  selectChosenInstrumentIds,
   selectInstrumentIdsNamedInWords,
   selectLineupColumnKind,
   sliceColumnToWidth,
@@ -237,5 +240,34 @@ describe('selectInstrumentIdsNamedInWords', () => {
 
   it('writes no name on an empty row', () => {
     expect(selectInstrumentIdsNamedInWords([])).toEqual(new Set());
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('selectChosenInstrumentIds', () => {
+  const instruments = [VOICE, GUITAR, BASS];
+
+  it('gives the instruments pressed, in the order of the band', () => {
+    expect(selectChosenInstrumentIds(instruments, new Set(['bass', 'voice']), ['bass'])).toEqual([
+      'voice',
+      'bass',
+    ]);
+  });
+
+  it('gives none once everyone is pressed, and drops everyone once an instrument is', () => {
+    const chosenKeys = new Set([EVERYONE_KEY, 'bass']);
+    expect(selectChosenInstrumentIds(instruments, chosenKeys, ['bass'])).toEqual([]);
+    expect(selectChosenInstrumentIds(instruments, chosenKeys, [])).toEqual(['bass']);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('isChipFocused', () => {
+  it('holds for the first instrument of the first member, when the sheet opens on it', () => {
+    const first = { isFocusedOnOpen: true, rowIndex: 0, instrumentIndex: 0 };
+    expect(isChipFocused(first)).toBe(true);
+    expect(isChipFocused({ ...first, rowIndex: 1 })).toBe(false);
+    expect(isChipFocused({ ...first, instrumentIndex: 1 })).toBe(false);
+    expect(isChipFocused({ ...first, isFocusedOnOpen: false })).toBe(false);
   });
 });

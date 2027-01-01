@@ -79,3 +79,7 @@ The grep is gone. It also refused `[body.jumping_&]:`, which Tailwind 4.3.5 comp
 **What stays possible:** a misspelled root, such as `itmes-center`, reads as a plain word and passes.
 
 **Similar instances:** the check finds none in `apps/*/site`.
+
+| Way | Run | Result |
+| --- | --- | --- |
+| An entry that closes one way and calls the class closed, outside Tailwind, in [Kaizen: 24 of December's 168 dantotsus remove what let the defect in, and 64 add a check, instead of the reverse](./the-case-stopped-showing-and-its-cause-stayed.md) | `scripts/check-tailwind-classes-generate.ts`, which reads class names alone | passes |

@@ -10,7 +10,7 @@ import {
   latestCompletedRecoveryPoint,
   type RecoveryPointSummary,
 } from './restore-drill.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 export interface RestoreDrillDependencies {
   readonly listPoints?: (vaultName: string, resourceArn: string) => Promise<RecoveryPointSummary[]>;

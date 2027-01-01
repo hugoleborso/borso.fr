@@ -55,7 +55,7 @@ const DESKTOP_TAB_CLASS_BY_STATE = {
 } as const;
 
 const BOTTOM_TAB_CLASS =
-  'flex min-h-11 flex-col items-center justify-center gap-1 font-mono text-[11px] font-semibold uppercase tracking-[1px] no-underline';
+  'flex min-h-11 flex-col items-center justify-center gap-1 with-offer:short:gap-0 font-mono text-[11px] font-semibold uppercase tracking-[1px] no-underline';
 
 const BOTTOM_TAB_CLASS_BY_STATE = {
   active: 'text-accent shadow-[inset_0_3px_0_var(--color-accent)]',
@@ -124,7 +124,7 @@ export function NavigationBar() {
   const editionYear = formatEditionYear(edition?.startsAt ?? null, new Date(nowMs));
   return (
     <>
-      <header className="z-5 flex h-[60px] short:h-12 shrink-0 items-center justify-between gap-3 max-[374px]:gap-1 border-b-2 border-ink bg-bg/92 pr-3 pl-2 md:h-[72px] md:justify-start md:gap-3 md:pr-4 md:pl-5 xl:gap-7 xl:pr-8 print:hidden">
+      <header className="z-5 flex h-[60px] short:h-12 with-offer:short:h-11 shrink-0 items-center justify-between gap-3 max-[374px]:gap-1 border-b-2 border-ink bg-bg/92 pr-3 pl-2 md:h-[72px] md:justify-start md:gap-3 md:pr-4 md:pl-5 xl:gap-7 xl:pr-8 print:hidden">
         <a
           href={HOME_PATH}
           aria-label={t('nav.home')}
@@ -169,7 +169,7 @@ export function NavigationBar() {
       </header>
       <nav
         aria-label={t('nav.main')}
-        className="fixed inset-x-0 bottom-0 z-5 grid h-[68px] grid-cols-4 border-t-2 border-ink bg-card group-has-[[data-hides-bottom-navigation]]/app:hidden md:hidden print:hidden"
+        className="pinned inset-x-0 bottom-0 z-5 grid h-(--bottom-navigation) grid-cols-4 border-t-2 border-ink bg-card group-has-[[data-hides-bottom-navigation]]/app:hidden md:hidden while-typing:hidden print:hidden"
       >
         {APP_TABS.map((tab) => (
           <BottomTab key={tab} tab={tab} activeTab={activeTab} />

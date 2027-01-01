@@ -149,7 +149,7 @@ function refuseBlockerSpot(
 export function listStealVictims(state: GameState, mover: SeatIndex, tile: TileId): SeatIndex[] {
   return [...new Set(listSeatsBeside(state, tile))]
     .filter((seat) => seat !== mover && countCards(requireSeat(state, seat).hand) > 0)
-    .toSorted((left, right) => left - right);
+    .sort((left, right) => left - right);
 }
 
 export function prepareMoveBlocker(

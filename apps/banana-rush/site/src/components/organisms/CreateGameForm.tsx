@@ -7,7 +7,7 @@ import {
   type WinningScore,
 } from '@domain/game-setup.core';
 import { MONKEY_AVATARS, type MonkeyAvatar, NICKNAME_MAX_LENGTH } from '@domain/monkey.core';
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import { useTranslation } from 'react-i18next';
 import { ChunkyButton } from '../atoms/ChunkyButton';
 import { FieldLabel } from '../atoms/FieldLabel';

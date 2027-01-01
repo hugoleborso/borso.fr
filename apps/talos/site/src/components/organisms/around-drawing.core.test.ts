@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   fadeColor,
+  isGraphPushed,
   placeLabel,
   selectPickedId,
   selectLinkLook,
@@ -110,5 +111,15 @@ describe('fadeColor', () => {
     expect(fadeColor('#000000', 0.02)).toBe('#00000005');
     expect(fadeColor('rgb(28, 23, 18)', 0.5)).toBe('rgba(28, 23, 18, 0.5)');
     expect(fadeColor('oklch(0.2 0.01 60)', 0.5)).toBe('oklch(0.2 0.01 60)');
+  });
+});
+
+describe('isGraphPushed', () => {
+  it('holds only for the same data on the same canvas, so a new canvas is given the graph again', () => {
+    const next = { instance: {}, data: {} };
+    expect(isGraphPushed({ ...next }, next)).toBe(true);
+    expect(isGraphPushed(null, next)).toBe(false);
+    expect(isGraphPushed({ ...next, instance: {} }, next)).toBe(false);
+    expect(isGraphPushed({ ...next, data: {} }, next)).toBe(false);
   });
 });

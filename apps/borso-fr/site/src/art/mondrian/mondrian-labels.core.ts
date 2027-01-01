@@ -48,8 +48,9 @@ export function selectRailToggleLabelKey(isRailOpen: boolean): TranslationKey {
   return RAIL_LABEL_KEY[`${isRailOpen}`];
 }
 
-const RAIL_IN_VIEW_CLASS_NAME = 'translate-y-0';
-const RAIL_PARKED_ABOVE_VIEWPORT_CLASS_NAME = '-translate-y-[101%] max-atelier-desk:invisible';
+const RAIL_IN_VIEW_CLASS_NAME = '[transform:none]';
+const RAIL_PARKED_ABOVE_VIEWPORT_CLASS_NAME =
+  '[transform:translateY(-101%)] max-atelier-desk:invisible';
 
 const RAIL_CLASS_NAME: Readonly<Record<`${boolean}`, string>> = {
   true: RAIL_IN_VIEW_CLASS_NAME,

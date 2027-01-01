@@ -40,6 +40,7 @@ import { ConfirmDialog } from '../molecules/ConfirmDialog';
 import { useShownDrop } from '../molecules/shown-drop.hook';
 import { formatDuration } from '../molecules/song-duration.utils';
 import { startInspirationForm } from './inspiration-form.core';
+import { isTimelineKnown } from './sketch-editor.core';
 import { InspirationForm } from './InspirationForm';
 import { InspirationPickerSheet } from './InspirationPickerSheet';
 import { SketchClipSheet } from './SketchClipSheet';
@@ -75,7 +76,7 @@ export function SketchEditor({ sketch, library }: SketchEditorProps): JSX.Elemen
   const compositionId = sketch.composition.id;
   const inspirations = library.data?.inspirations ?? NO_INSPIRATIONS;
   const libraryOutcome = selectReadOutcome([library]);
-  const isTimelineKnown = sketch.clips.length === 0 || libraryOutcome === 'read';
+  const isTimelineShown = isTimelineKnown(sketch.clips, libraryOutcome);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const addLane = useAddSketchLane();
   const renameLane = useRenameSketchLane();
@@ -168,9 +169,9 @@ export function SketchEditor({ sketch, library }: SketchEditorProps): JSX.Elemen
 
   return (
     <div className="flex flex-col gap-3">
-      {isTimelineKnown ? null : <ReadStatus outcome={libraryOutcome} />}
+      {isTimelineShown ? null : <ReadStatus outcome={libraryOutcome} />}
       {sketch.lanes.length > 0 ? null : <HintText tone="muted">{t('sketch.empty')}</HintText>}
-      {isTimelineKnown ? (
+      {isTimelineShown ? (
         <SketchTimeline
           timeline={timeline}
           scrollerRef={scrollerRef}

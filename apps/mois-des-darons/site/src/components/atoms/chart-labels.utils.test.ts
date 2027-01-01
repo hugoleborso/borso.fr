@@ -3,6 +3,7 @@ import { DAYS, WEEKDAYS } from './chart-drawing.test-utils';
 import {
   centerBaseline,
   cutText,
+  hasRoomForNames,
   measureText,
   measureWidest,
   placeCategoryNames,
@@ -34,6 +35,10 @@ describe('cutText', () => {
     expect(cutText('aaaa', 232, 100)).toBe('aaaa');
   });
 
+  it('leaves a text that takes all its room', () => {
+    expect(cutText('aaaa', measureText('aaaa', 100), 100)).toBe('aaaa');
+  });
+
   it('cuts at the last letter that fits, and never leaves a space before the dots', () => {
     expect(cutText('aaaa', 231, 100)).toBe('aa…');
     expect(cutText('aa aaa', 245, 100)).toBe('aa…');
@@ -53,6 +58,13 @@ describe('selectLabelSize', () => {
     expect(selectLabelSize({ width: 420, height: 190 })).toBe(14);
     expect(selectLabelSize({ width: 419, height: 190 })).toBe(12);
     expect(selectLabelSize({ width: 420, height: 189 })).toBe(12);
+  });
+});
+
+describe('hasRoomForNames', () => {
+  it('writes names from 44 pixels of height, whatever the width', () => {
+    expect(hasRoomForNames({ width: 10, height: 44 })).toBe(true);
+    expect(hasRoomForNames({ width: 960, height: 43 })).toBe(false);
   });
 });
 
@@ -105,6 +117,11 @@ describe('placeCategoryNames', () => {
 
   it('leaves blank a category without a name', () => {
     expect(listNames([{ key: 'gone', names: [] }, ...WEEKDAYS], 0, 960)[0]).toBe('');
+  });
+
+  it('writes nothing in a chart that leaves no line for the names', () => {
+    const row = { categories: WEEKDAYS, left: 0, right: 960, labelSize: 12 };
+    expect(placeCategoryNames({ ...row, baseline: null })).toEqual([]);
   });
 
   it('writes nothing without a category', () => {

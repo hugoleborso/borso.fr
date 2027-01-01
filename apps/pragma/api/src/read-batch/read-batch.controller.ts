@@ -12,6 +12,7 @@ export type RunAppRead = (request: Request, environment: unknown) => Response | 
 // @FollowsBlueprint controller-dispatch
 export function buildReadBatchRouter(runAppRead: RunAppRead) {
   return new Hono().post('/', async (context) => {
+    // eslint-disable-next-line borso/request-schema-in-schema-file -- readBatchSchema of read-batch.schema.ts checks this text on the same line
     const readBatch = readBatchSchema.safeParse(parseJsonOrNull(await context.req.text()));
     if (!readBatch.success) {
       reportInvalidReadBatch(context.req.path);

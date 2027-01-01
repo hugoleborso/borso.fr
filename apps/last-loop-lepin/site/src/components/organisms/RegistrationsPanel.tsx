@@ -1,3 +1,4 @@
+import { WaitOfRow } from '@borso/shared/query-cache/row-mutation';
 import clsx from 'clsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +8,7 @@ import { type NameSize, selectNameSize } from '../../lib/name-size.utils';
 import { listPresent, listWhen } from '../../lib/optional.utils';
 import {
   type AdminRegistrationAction,
+  sendsOfAdminActions,
   useAdminRegistrationAction,
   useAdminRegistrations,
 } from '../../lib/queries/registration.queries';
@@ -14,13 +16,9 @@ import type { AdminRegistrationRowDto, RaceEditionDto } from '../../lib/race.typ
 import { Button } from '../atoms/Button';
 import { SegmentedChoice } from '../atoms/SegmentedChoice';
 import { Show } from '../atoms/Show';
-import { BottomSheet } from '../molecules/BottomSheet';
-import {
-  type AdminErrorMessage,
-  selectRegistrationActionError,
-  type SheetRefusal,
-  selectSheetFailure,
-} from './admin-errors.core';
+import { WhenRead } from '../molecules/WhenRead';
+import type { AdminErrorMessage } from './admin-errors.core';
+import { selectShownNames } from './send-refusal.core';
 import { selectSeatStatusLabelKey } from './registration-status.core';
 import {
   countRegistrations,
@@ -32,9 +30,9 @@ import {
   selectActionVariant,
   selectRowDisplayName,
 } from './registrations-panel.core';
-import { AdminFailure } from './AdminFailure';
 import { PasswordResetCard } from './PasswordResetCard';
-import { PasswordResetForm } from './PasswordResetForm';
+import { PasswordResetSheet } from './PasswordResetSheet';
+import { type ReportFailure, sendAbout } from './send-about.utils';
 import { selectKindLabelKey } from './shotgun-card.core';
 
 const EMPTY_ROWS: readonly AdminRegistrationRowDto[] = [];
@@ -46,14 +44,14 @@ const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
 
 const EMAIL_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
   regular: '',
-  long: 'text-[11px] leading-none',
+  long: 'font-display text-[11px] leading-none',
 };
 
 interface RegistrationsPanelProps {
   readonly edition: RaceEditionDto;
   readonly locale: string;
   readonly failure: AdminErrorMessage | null;
-  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
+  readonly onFailureChange: ReportFailure;
 }
 
 // @FollowsBlueprint organism-mutation-panel
@@ -70,24 +68,26 @@ export function RegistrationsPanel({
   const markWithdrawn = useAdminRegistrationAction(edition.slug, 'withdrawn');
   const [view, setView] = useState<'list' | 'password'>('list');
   const [resettingRequestId, setResettingRequestId] = useState<string | null>(null);
-  const [sheetRefusal, setSheetRefusal] = useState<SheetRefusal | null>(null);
   const mutationByAction = { paid: markPaid, refunded: markRefunded, withdrawn: markWithdrawn };
   const rows = registrations.data?.registrations ?? EMPTY_ROWS;
   const counts = countRegistrations(rows);
+  const isRefusalLong = selectNameSize(selectShownNames(failure?.about ?? [])) === 'long';
 
   function runAction(action: AdminRegistrationAction, row: AdminRegistrationRowDto): void {
+    const name = selectRowDisplayName(row, t('admin.registrations.unclaimed'));
     const isConfirmed =
       !isActionDestructive(action) ||
       globalThis.confirm(
         t(selectActionConfirmKey(row), {
           action: t(selectActionLabelKey(action)),
-          name: selectRowDisplayName(row, t('admin.registrations.unclaimed')),
+          name,
         }),
       );
     for (const requestId of listWhen(isConfirmed, row.requestId)) {
-      onFailureChange(null);
-      mutationByAction[action].mutateAsync({ requestId }).catch((error: unknown) => {
-        onFailureChange(selectRegistrationActionError(error));
+      sendAbout(onFailureChange, {
+        send: mutationByAction[action],
+        variables: { requestId },
+        about: { fact: `registration:${requestId}`, name },
       });
     }
   }
@@ -107,11 +107,13 @@ export function RegistrationsPanel({
         <PasswordResetCard place="tab" onFailureChange={onFailureChange} />
       </Show>
       <Show when={view === 'list'}>
-        <p className="m-0 shrink-0 font-mono text-[11px] short:leading-tight uppercase tabular-nums text-ink-3">
-          {registrations.data === undefined
-            ? t('common.loading')
-            : t('admin.registrations.counts', { ...counts })}
-        </p>
+        <Show when={!isRefusalLong}>
+          <WhenRead isRead={registrations.data !== undefined}>
+            <p className="m-0 shrink-0 font-mono text-[11px] short:leading-tight uppercase tabular-nums text-ink-3">
+              {t('admin.registrations.counts', { ...counts })}
+            </p>
+          </WhenRead>
+        </Show>
         <Show when={registrations.data !== undefined && rows.length === 0}>
           <p className="m-0 text-ink-3">{t('admin.registrations.empty')}</p>
         </Show>
@@ -214,7 +216,6 @@ export function RegistrationsPanel({
                       <Button
                         size="small"
                         onClick={() => {
-                          onFailureChange(null);
                           setResettingRequestId(row.requestId);
                         }}
                       >
@@ -224,19 +225,23 @@ export function RegistrationsPanel({
                   </Show>
                   <Show when={listRowActions(row).length > 0}>
                     <div className="flex flex-wrap gap-2 short:gap-1">
-                      {listRowActions(row).map((action) => (
-                        <Button
-                          key={action}
-                          size="small"
-                          variant={selectActionVariant(action)}
-                          disabled={mutationByAction[action].isPending}
-                          onClick={() => {
-                            runAction(action, row);
-                          }}
-                        >
-                          {t(selectActionLabelKey(action))}
-                        </Button>
-                      ))}
+                      <WaitOfRow sends={sendsOfAdminActions} row={{ requestId: row.requestId }}>
+                        {(isSending) =>
+                          listRowActions(row).map((action) => (
+                            <Button
+                              key={action}
+                              size="small"
+                              variant={selectActionVariant(action)}
+                              disabled={isSending}
+                              onClick={() => {
+                                runAction(action, row);
+                              }}
+                            >
+                              {t(selectActionLabelKey(action))}
+                            </Button>
+                          ))
+                        }
+                      </WaitOfRow>
                     </div>
                   </Show>
                 </div>
@@ -247,28 +252,14 @@ export function RegistrationsPanel({
         {rows
           .filter((row) => row.requestId === resettingRequestId)
           .map((row) => (
-            <BottomSheet
+            <PasswordResetSheet
               key={row.requestId}
-              title={t('admin.password-reset.row-action')}
-              closeLabel={t('common.action.close')}
+              row={row}
+              onFailureChange={onFailureChange}
               onClose={() => {
                 setResettingRequestId(null);
               }}
-            >
-              <p className="m-0 font-semibold">
-                {selectRowDisplayName(row, t('admin.registrations.unclaimed'))}
-              </p>
-              <PasswordResetForm
-                idPrefix={`password-reset-${row.requestId}`}
-                email={row.email}
-                asksEmail={false}
-                onFailureChange={(refusal) => {
-                  setSheetRefusal({ requestId: row.requestId, failure: refusal });
-                  onFailureChange(refusal);
-                }}
-              />
-              <AdminFailure failure={selectSheetFailure(sheetRefusal, row.requestId, failure)} />
-            </BottomSheet>
+            />
           ))}
       </Show>
     </>

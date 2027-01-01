@@ -1,5 +1,5 @@
 import type { SignedInAccount } from '../auth/auth.service';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { notifyFollowers } from '../notifications/notifications.service';
 import { listMembersOfRelayTeams } from '../registration/team.service';
 import { getRunner, getRunnerParticipation, RunnerNotFoundError } from '../runner/runner.service';

@@ -1,7 +1,9 @@
 import { formatParisDate } from '../helpers/calendar/paris-clock.utils';
 import { TalosError } from '../helpers/errors/talos-error.types';
 import { decodeJsonColumns, decodeJsonText } from './memory-changes.core';
+import { changeOperationSchema } from './memory-changes.schema';
 import { composeContext } from './memory-context.core';
+import { renderMemoryShape } from './memory-shape.core';
 import {
   buildNeighbourhood,
   findShortestPath,
@@ -36,6 +38,8 @@ import {
   listRelations,
   listTodos,
   listVerbs,
+  listStateKeys,
+  listTableShapes,
   type MemoryTableName,
 } from './memory.repository';
 import {
@@ -51,7 +55,7 @@ import {
   searchSources,
 } from './memory-search.repository';
 import { runReadOnlyQuery } from './memory-sql.repository';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 export { openMemoryConnection } from './memory-connection.repository';
 
@@ -105,6 +109,15 @@ export async function readMemoryStatus(tokenName: string | null): Promise<Memory
     lastEventAt: lastEvent?.occurredAt.toISOString() ?? null,
     tokenName,
   };
+}
+
+// @FollowsBlueprint service-read-model
+export async function describeMemoryShape(): Promise<string> {
+  const [verbs, stateKeys] = await Promise.all([listVerbs(), listStateKeys()]);
+  return renderMemoryShape(
+    { tables: listTableShapes(), verbs: verbs.map(({ name }) => name).sort(), stateKeys },
+    changeOperationSchema,
+  );
 }
 
 export async function composeMemoryContext(budgetBytes: number, now: Date): Promise<string> {
@@ -254,7 +267,7 @@ export async function exportMemory(now: Date) {
 export async function readMemoryDocument(slug: string) {
   const document = await findDocumentBySlug(slug);
   if (document === null)
-    throw new TalosError('memory-not-found', { message: `document inconnu : ${slug}` });
+    throw new TalosError('memory-slug-absent', { message: `document inconnu : ${slug}` });
   return { slug: document.slug, content: document.content, contentType: document.contentType };
 }
 

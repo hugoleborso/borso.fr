@@ -1,5 +1,6 @@
 import { Chess, type Move } from 'chess.js';
 import type { Opening } from '@/openings/types';
+import type { LineAddCheck } from '@/personal-deck/personal-deck.core';
 
 export interface ExplorerLine {
   openingName: string;
@@ -84,7 +85,7 @@ function listNamesByLineCount(lines: readonly ExplorerLine[], level: ExplorerLev
     countByName.set(name, (countByName.get(name) ?? 0) + 1);
   }
   return [...countByName.entries()]
-    .toSorted((left, right) => right[1] - left[1] || left[0].localeCompare(right[0], 'en'))
+    .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0], 'en'))
     .map(([name]) => name);
 }
 
@@ -165,7 +166,7 @@ function listCandidates(
   }
   return [...linesByMove.entries()]
     .map(([moveUci, through]) => buildCandidate(fen, moveUci, through, playedMovesUci))
-    .toSorted(
+    .sort(
       (left, right) =>
         right.lineCount - left.lineCount || left.moveSan.localeCompare(right.moveSan, 'en'),
     );
@@ -248,4 +249,18 @@ export function selectShownNames(candidate: ExplorerCandidate): ShownNames {
       : [candidate.namedHere, ...candidate.names.filter((name) => name !== candidate.namedHere)];
   const hiddenCount = Math.max(0, names.length - NAMES_SHOWN);
   return { shown: names.slice(0, NAMES_SHOWN), hiddenCount, hasHiddenNames: hiddenCount > 0 };
+}
+
+export interface ExplorerActions {
+  isAtStart: boolean;
+  isAddBlocked: boolean;
+}
+
+export function describeExplorerActions(
+  playedMovesUci: readonly string[],
+  addCheck: LineAddCheck,
+): ExplorerActions {
+  const isAtStart = playedMovesUci.length === 0;
+  const isInDeck = !addCheck.ok && addCheck.reason === 'already-in-deck';
+  return { isAtStart, isAddBlocked: isAtStart || isInDeck };
 }

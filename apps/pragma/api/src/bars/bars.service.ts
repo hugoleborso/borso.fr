@@ -16,7 +16,7 @@ import {
 } from './bars.repository';
 import { type BarSearchOutcome, searchPlacesForBars } from './bar-search.adapter';
 import type { barCreateSchema, barUpdateSchema } from './bars.schema';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 type BarCreateInput = z.infer<typeof barCreateSchema>;
 type BarUpdateInput = z.infer<typeof barUpdateSchema>;

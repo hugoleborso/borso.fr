@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../lib/api-error';
 import type { RaceEditionDto } from '../../lib/race.types';
 import {
+  describeEditionActions,
   buildCreateEditionPayload,
   buildCreateFormDefaults,
   buildEditFormDefaults,
@@ -330,5 +331,39 @@ describe('moveEndsAtWithStartsAt', () => {
     expect(
       moveEndsAtWithStartsAt({ startsAt: '2026-12-15T06:00', endsAt: '2026-12-15T22:00' }, ''),
     ).toBe('2026-12-15T22:00');
+  });
+});
+
+describe('describeEditionActions', () => {
+  const AT_REST = {
+    isAnyBeingWritten: false,
+    isSaving: false,
+    isStarting: false,
+    isDeleting: false,
+  };
+
+  it('frees every button at rest', () => {
+    expect(describeEditionActions(AT_REST)).toEqual({
+      isBusy: false,
+      saveKey: 'admin.setup.update-action',
+      startKey: 'admin.setup.start-action',
+      deleteKey: 'admin.setup.delete',
+    });
+  });
+
+  it('holds the buttons while the form is saved, or while any write of the edition leaves', () => {
+    expect(describeEditionActions({ ...AT_REST, isSaving: true })).toMatchObject({
+      isBusy: true,
+      saveKey: 'admin.setup.updating',
+    });
+    expect(describeEditionActions({ ...AT_REST, isAnyBeingWritten: true }).isBusy).toBe(true);
+  });
+
+  it('names the start and the deletion while each one leaves', () => {
+    const writes = { ...AT_REST, isStarting: true, isDeleting: true };
+    expect(describeEditionActions(writes)).toMatchObject({
+      startKey: 'admin.setup.starting',
+      deleteKey: 'admin.setup.deleting',
+    });
   });
 });

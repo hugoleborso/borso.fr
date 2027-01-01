@@ -1,5 +1,6 @@
 import { TalosError } from '../helpers/errors/talos-error.types';
 import type { ChangeOperation } from './memory-changes.schema';
+import type { ChangeTransaction } from './memory-change-batch.repository';
 import {
   isSourceConflicting,
   planEntityUpsert,
@@ -45,8 +46,7 @@ export interface OperationOutcome {
   readonly isRecorded?: false;
 }
 
-export interface OperationContext {
-  readonly executor: MemoryExecutor;
+export interface OperationContext extends ChangeTransaction {
   readonly now: Date;
   readonly today: string;
 }

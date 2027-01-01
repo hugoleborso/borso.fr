@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  describeRegistrationsCard,
+  isDrawHeld,
   filterRegistrations,
   isWinner,
   selectRegistrationsView,
@@ -78,6 +80,68 @@ describe('selectRegistrationsView', () => {
       hasWinners: false,
       isWinnersOnly: false,
       shown: [marc],
+    });
+  });
+});
+
+describe('describeRegistrationsCard', () => {
+  const marc = { ...MARC, drawnAt: null };
+  const CARD = {
+    registrations: [marc],
+    isOutOfReach: false,
+    isWriting: false,
+    query: '',
+    isWinnersFilterOn: false,
+  };
+
+  it('lists who registered, and offers the search and the draw', () => {
+    expect(describeRegistrationsCard(CARD)).toEqual({
+      winnerCount: 0,
+      hasWinners: false,
+      isWinnersOnly: false,
+      shown: [marc],
+      isSearchShown: true,
+      isEmptyNoted: false,
+      isNoMatchNoted: false,
+    });
+  });
+
+  it('passes on the search and the filter on winners', () => {
+    const nina = { ...NINA, drawnAt: '2026-12-17T21:00:00.000Z' };
+    const both = { ...CARD, registrations: [marc, nina] };
+    expect(describeRegistrationsCard({ ...both, query: 'marc' }).shown).toEqual([marc]);
+    expect(describeRegistrationsCard({ ...both, isWinnersFilterOn: true }).shown).toEqual([nina]);
+  });
+
+  it('draws nobody while a registration is being written', () => {
+    expect(isDrawHeld(CARD)).toBe(false);
+    expect(isDrawHeld({ ...CARD, isWriting: true })).toBe(true);
+    expect(isDrawHeld({ ...CARD, isOutOfReach: true })).toBe(true);
+    expect(isDrawHeld({ ...CARD, registrations: [] })).toBe(true);
+    expect(isDrawHeld({ ...CARD, registrations: undefined })).toBe(true);
+  });
+
+  it('notes a search that matches nobody', () => {
+    expect(describeRegistrationsCard({ ...CARD, query: 'zoe' })).toMatchObject({
+      isEmptyNoted: false,
+      isNoMatchNoted: true,
+    });
+  });
+
+  it.each([undefined, []])('notes that nobody registered: %j', (registrations) => {
+    expect(describeRegistrationsCard({ ...CARD, registrations })).toMatchObject({
+      shown: [],
+      isSearchShown: false,
+      isEmptyNoted: true,
+      isNoMatchNoted: false,
+    });
+  });
+
+  it('shows nobody and claims nothing while the list is out of reach', () => {
+    expect(describeRegistrationsCard({ ...CARD, isOutOfReach: true })).toMatchObject({
+      shown: [],
+      isEmptyNoted: false,
+      isNoMatchNoted: false,
     });
   });
 });

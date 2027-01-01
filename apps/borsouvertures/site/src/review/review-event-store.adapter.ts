@@ -26,15 +26,10 @@ const REVIEW_EVENT_STORE: EventStoreDefinition<ReviewEvent> = {
 };
 
 // @FollowsBlueprint adapter-storage-keyed-by-record
-export async function listStoredReviewEvents(
-  factory: IDBFactory | undefined,
-): Promise<ReviewEvent[]> {
-  return await listStoredEvents(factory, REVIEW_EVENT_STORE);
+export async function listStoredReviewEvents(): Promise<ReviewEvent[]> {
+  return await listStoredEvents(REVIEW_EVENT_STORE);
 }
 
-export async function putStoredReviewEvents(
-  factory: IDBFactory | undefined,
-  events: readonly ReviewEvent[],
-): Promise<void> {
-  await putStoredEvents(factory, REVIEW_EVENT_STORE, events);
+export async function putStoredReviewEvents(events: readonly ReviewEvent[]): Promise<void> {
+  await putStoredEvents(REVIEW_EVENT_STORE, events);
 }

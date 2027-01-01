@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { GameSettings } from '@domain/game-settings.types';
 import { GameError } from '../helpers/errors/game-error.types';
-import { recordProductEvent } from '../helpers/observability/product-event.adapter';
+import { recordProductEvent } from '@borso/shared/observability/product-event';
 import { describeGameEvent } from '../play/game-event.core';
 import { broadcastRematch } from '../realtime/realtime.service';
 import {
@@ -15,7 +15,7 @@ import { findTokenSeat, getGameOrRefuse, retryGameWrite } from './games.service'
 import { insertGameWithFreeCode } from './lobby.service';
 import { buildRematchSeats, refuseRematch } from './rematch.core';
 import { copySeatTokens } from './seat-token.repository';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 const SERIALIZATION_FAILURE = '40001';
 

@@ -74,7 +74,7 @@ function selectLookAlikeNames(mainLines: readonly BookLine[], right: BookLine): 
       name: candidate.line.name,
       difference: countDifferentSquares(right, candidate),
     }))
-    .toSorted((left, other) => left.difference - other.difference)
+    .sort((left, other) => left.difference - other.difference)
     .slice(0, WRONG_NAME_COUNT)
     .map(({ name }) => name);
 }
@@ -122,7 +122,7 @@ function findParentName(
   names: ReadonlySet<string>,
   { line, openingName, parentNames }: BookLine,
 ): string | null {
-  const longestParent = parentNames.findLast((name) => names.has(name));
+  const longestParent = [...parentNames].reverse().find((name) => names.has(name));
   if (longestParent !== undefined) return longestParent;
   return openingName === line.name ? null : openingName;
 }

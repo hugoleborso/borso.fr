@@ -19,13 +19,12 @@ import { TabStrip } from '../molecules/TabStrip';
 import type { AdminErrorMessage } from './admin-errors.core';
 import { OrganiserListEditor } from './OrganiserListEditor';
 import {
+  describeSettingsForm,
   hasInvalidField,
-  hasInvalidPrice,
-  listInvalidSettingsFields,
+  INVALID_FIELD_NOTE_IDS,
   type PaymentLabelRoom,
   SEAT_COUNTER_BOUNDS,
   type SeatCounterName,
-  selectPaymentLabelRoom,
   SETTINGS_TABS,
   type SettingsTab,
   stepCounter,
@@ -76,15 +75,13 @@ export function RegistrationSettingsForm({
     settings,
     onFailureChange,
   );
-  const invalidFields = new Set(listInvalidSettingsFields(values));
-  const isIbanInvalid = invalidFields.has('payeeIban');
-  const paymentLabelRoom = selectPaymentLabelRoom(invalidFields);
-  const isPriceInvalid = hasInvalidPrice(invalidFields);
+  const view = describeSettingsForm(values, { isSaving, isRefused });
+  const { invalidFields, paymentLabelRoom } = view;
 
   return (
     <form
       className="mx-auto flex min-h-0 w-full max-w-[560px] flex-1 flex-col gap-3"
-      data-tight={isRefused || invalidFields.size > 0}
+      data-tight={view.isTight}
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();
@@ -117,7 +114,9 @@ export function RegistrationSettingsForm({
           </div>
           <Show when={invalidFields.has('shotgunOpensAt')}>
             <ShrinkingGap />
-            <ErrorText className="short:-my-1">{t('admin.config.invalid-date')}</ErrorText>
+            <ErrorText id="config-invalid-date" className="short:-my-1">
+              {t('admin.config.invalid-date')}
+            </ErrorText>
           </Show>
           <ShrinkingGap />
           <div className="grid grid-cols-2 items-end gap-3 short:gap-1 sideways:grid-cols-4">
@@ -214,14 +213,16 @@ export function RegistrationSettingsForm({
               }}
             />
           </div>
-          <Show when={isPriceInvalid || isIbanInvalid}>
+          <Show when={view.isPaymentRowInvalid}>
             <ShrinkingGap />
             <div className="flex flex-wrap justify-between gap-x-3 short:-my-1">
-              <Show when={isPriceInvalid}>
-                <ErrorText>{t('admin.config.invalid-price')}</ErrorText>
+              <Show when={view.isPriceInvalid}>
+                <ErrorText id="config-invalid-price">{t('admin.config.invalid-price')}</ErrorText>
               </Show>
-              <Show when={isIbanInvalid}>
-                <ErrorText className="ml-auto">{t('admin.config.invalid-iban')}</ErrorText>
+              <Show when={view.isIbanInvalid}>
+                <ErrorText id="config-invalid-iban" className="ml-auto">
+                  {t('admin.config.invalid-iban')}
+                </ErrorText>
               </Show>
             </div>
           </Show>
@@ -264,7 +265,10 @@ export function RegistrationSettingsForm({
           </div>
           <Show when={invalidFields.has('whatsappUrl')}>
             <ShrinkingGap />
-            <ErrorText className="short:-mt-1 short:-mb-0.5 short:font-display! short:text-[11px]! short:leading-tight!">
+            <ErrorText
+              id="config-invalid-whatsapp"
+              className="short:-mt-1 short:-mb-0.5 short:font-display! short:text-[11px]! short:leading-tight!"
+            >
               {t('admin.config.invalid-whatsapp')}
             </ErrorText>
           </Show>
@@ -282,9 +286,7 @@ export function RegistrationSettingsForm({
           <OrganiserListEditor
             emails={values.organiserEmails}
             signedInEmail={signedInEmail}
-            onEmailsChange={(emails) => {
-              setField('organiserEmails', emails);
-            }}
+            onEmailsChange={(emails) => setField('organiserEmails', emails)}
           />
         </Show>
       </TabPanel>
@@ -295,7 +297,8 @@ export function RegistrationSettingsForm({
       <ShrinkingGap />
       <button
         type="submit"
-        disabled={invalidFields.size > 0 || isSaving}
+        disabled={!view.canSave}
+        aria-describedby={INVALID_FIELD_NOTE_IDS}
         className="flex min-h-12 short:min-h-11 shrink-0 items-center justify-center border-2 border-ink bg-rust px-4 font-display type-22 font-black uppercase text-on-rust disabled:opacity-50"
       >
         {t(selectLabel(isSaving, 'admin.config.saving', 'admin.config.save'))}

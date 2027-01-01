@@ -3,19 +3,14 @@ import {
   CONFLICTED_WRITE_MAX_ATTEMPTS,
   conflictRetryDelayAfter,
   isConflictAbort,
+  isConnectionOutdated,
   isWorthRetrying,
   type MeasureCall,
   measuringCallsOf,
-  retryingConflictAborts,
-  retryingStatement,
   retryingConflictAbortsOf,
   retryOnConflictAbort,
   type Wait,
 } from './conflict-abort.core';
-
-async function noWait(): Promise<void> {
-  await Promise.resolve();
-}
 
 // @FollowsBlueprint test-pure-unit
 describe('isConflictAbort', () => {
@@ -50,6 +45,29 @@ describe('isConflictAbort', () => {
   });
 });
 
+describe('isConnectionOutdated', () => {
+  it('reads a refusal for a schema change, by its code or its message', () => {
+    const refusal = {
+      code: '40001',
+      message: 'schema has been updated by another transaction (OC001)',
+    };
+    expect(isConnectionOutdated(refusal)).toBe(true);
+    expect(isConnectionOutdated({ code: 'OC001' })).toBe(true);
+  });
+
+  it('leaves a write that lost to another write, and any other failure, to their own rule', () => {
+    expect(
+      isConnectionOutdated({
+        code: '40001',
+        message: 'change conflicts with another transaction (OC000)',
+      }),
+    ).toBe(false);
+    expect(isConnectionOutdated({ code: 'OC000' })).toBe(false);
+    expect(isConnectionOutdated({ message: 'syntax error at or near "OC001"' })).toBe(false);
+    expect(isConnectionOutdated('OC001')).toBe(false);
+  });
+});
+
 describe('isWorthRetrying', () => {
   const conflict = { code: 'OC000' };
 
@@ -77,42 +95,6 @@ describe('conflictRetryDelayAfter', () => {
   });
 });
 
-describe('retryingConflictAborts', () => {
-  const conflict = { code: 'OC000' };
-
-  it('answers the first attempt that commits, after a conflict abort', async () => {
-    const write = vi
-      .fn<() => Promise<string>>()
-      .mockRejectedValueOnce(conflict)
-      .mockResolvedValueOnce('committed');
-    await expect(retryingConflictAborts(write, noWait)).resolves.toBe('committed');
-    expect(write).toHaveBeenCalledTimes(2);
-  });
-
-  it('runs the write once when it commits straight away', async () => {
-    const write = vi.fn<() => Promise<string>>().mockResolvedValue('committed');
-    await expect(retryingConflictAborts(write, noWait)).resolves.toBe('committed');
-    expect(write).toHaveBeenCalledTimes(1);
-  });
-
-  it('rethrows the conflict once every attempt has been aborted', async () => {
-    const write = vi.fn<() => Promise<string>>().mockRejectedValue(conflict);
-    const wait = vi.fn<Wait>().mockResolvedValue(undefined);
-    await expect(retryingConflictAborts(write, wait)).rejects.toBe(conflict);
-    expect(write).toHaveBeenCalledTimes(CONFLICTED_WRITE_MAX_ATTEMPTS);
-    expect(wait.mock.calls.map(([milliseconds]) => milliseconds)).toStrictEqual([
-      100, 200, 400, 800,
-    ]);
-  });
-
-  it('rethrows any other failure without trying again', async () => {
-    const failure = new Error('timeout');
-    const write = vi.fn<() => Promise<string>>().mockRejectedValue(failure);
-    await expect(retryingConflictAborts(write, noWait)).rejects.toBe(failure);
-    expect(write).toHaveBeenCalledTimes(1);
-  });
-});
-
 function conflictError(code: string): Error {
   return Object.assign(new Error(`conflict (${code})`), { code });
 }
@@ -137,52 +119,121 @@ function startingStatements(outcomes: readonly (string | Error)[]) {
   });
 }
 
-describe('retryingStatement', () => {
-  it('starts the statement again when the first run lost to a schema change', async () => {
-    const start = startingStatements([conflictError('OC001'), 'rows']);
-    await expect(retryingStatement(start, noWait)).resolves.toBe('rows');
-    expect(start).toHaveBeenCalledTimes(2);
+const OUTDATED = conflictError('OC001');
+const LOST_TO_A_WRITE = conflictError('OC000');
+
+function clientAnswering(outcomes: readonly (string | Error)[]) {
+  const unsafe = startingStatements(outcomes);
+  const begin = vi.fn(async () => await unsafe());
+  return { unsafe, begin, options: { parsers: {} } };
+}
+
+function reading(
+  first: readonly (string | Error)[],
+  onNewConnection: readonly (string | Error)[] = [],
+) {
+  const pool = clientAnswering(first);
+  const opened = clientAnswering(onNewConnection);
+  const close = vi.fn(async () => {
+    await Promise.resolve();
+  });
+  const openConnection = vi.fn(() => ({ client: opened, close }));
+  const wait = vi.fn<Wait>().mockResolvedValue(undefined);
+  const client = retryingConflictAbortsOf(pool, { openConnection, wait });
+  return { client, pool, opened, openConnection, close, wait };
+}
+
+describe('retryingConflictAbortsOf', () => {
+  it('runs a statement again at once when its connection missed a schema change', async () => {
+    const { client, pool, openConnection, wait } = reading([OUTDATED, 'rows']);
+
+    await expect(client.unsafe()).resolves.toBe('rows');
+
+    expect(pool.unsafe).toHaveBeenCalledTimes(2);
+    expect(openConnection).not.toHaveBeenCalled();
+    expect(wait).not.toHaveBeenCalled();
   });
 
-  it('retries the values form the same way', async () => {
-    const start = startingStatements([conflictError('OC001'), 'rows']);
-    await expect(retryingStatement(start, noWait).values()).resolves.toBe('rows as values');
-    expect(start).toHaveBeenCalledTimes(2);
+  it('opens one connection after a second outdated one, stays on it, then closes it', async () => {
+    const { client, pool, opened, openConnection, close, wait } = reading(
+      [OUTDATED, OUTDATED],
+      [OUTDATED, 'rows'],
+    );
+
+    await expect(client.unsafe().values()).resolves.toBe('rows as values');
+
+    expect(pool.unsafe).toHaveBeenCalledTimes(2);
+    expect(opened.unsafe).toHaveBeenCalledTimes(2);
+    expect(openConnection).toHaveBeenCalledTimes(1);
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(wait).not.toHaveBeenCalled();
+  });
+
+  it('runs a transaction again whole, on the connection opened for it', async () => {
+    const { client, pool, opened, close } = reading([OUTDATED, OUTDATED], ['committed']);
+
+    await expect(client.begin()).resolves.toBe('committed');
+
+    expect(pool.begin).toHaveBeenCalledTimes(2);
+    expect(opened.begin).toHaveBeenCalledTimes(1);
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits for the other write when a write lost to it, and opens nothing', async () => {
+    const { client, openConnection, wait } = reading([
+      LOST_TO_A_WRITE,
+      LOST_TO_A_WRITE,
+      LOST_TO_A_WRITE,
+      'rows',
+    ]);
+
+    await expect(client.unsafe()).resolves.toBe('rows');
+
+    expect(wait.mock.calls).toStrictEqual([[100], [200], [400]]);
+    expect(openConnection).not.toHaveBeenCalled();
+  });
+
+  it('gives up after five attempts, and closes the connection it opened', async () => {
+    const refusals = [OUTDATED, OUTDATED, OUTDATED];
+    const { client, opened, close } = reading(refusals, refusals);
+
+    await expect(client.unsafe()).rejects.toBe(OUTDATED);
+
+    expect(opened.unsafe).toHaveBeenCalledTimes(CONFLICTED_WRITE_MAX_ATTEMPTS - 2);
+    expect(close).toHaveBeenCalledTimes(1);
   });
 
   it('starts nothing before it is awaited and passes any other failure through', async () => {
     const failure = new Error('syntax error');
-    const start = startingStatements([failure]);
-    const statement = retryingStatement(start, noWait);
-    expect(start).not.toHaveBeenCalled();
+    const { client, pool } = reading([failure]);
+
+    const statement = client.unsafe();
+    expect(pool.unsafe).not.toHaveBeenCalled();
     await expect(statement).rejects.toBe(failure);
-    expect(start).toHaveBeenCalledTimes(1);
+
+    expect(pool.unsafe).toHaveBeenCalledTimes(1);
   });
-});
 
-describe('retryingConflictAbortsOf', () => {
-  it('retries what unsafe starts and hands every other member through untouched', async () => {
-    const unsafe = startingStatements([conflictError('OC001'), 'rows']);
-    const begin = vi.fn(async () => await Promise.resolve('committed'));
-    const client = retryingConflictAbortsOf({ unsafe, begin, options: { parsers: {} } }, noWait);
+  it('hands out its options and its end, and no other member the pool offers', () => {
+    const end = vi.fn();
+    const pool = { ...clientAnswering([]), end, reserve: vi.fn(), file: vi.fn() };
+    const client = retryingConflictAbortsOf(pool, { openConnection: vi.fn(), wait: vi.fn() });
 
-    await expect(client.unsafe()).resolves.toBe('rows');
-
-    expect(unsafe).toHaveBeenCalledTimes(2);
     expect(client.options).toEqual({ parsers: {} });
+    expect(client.end).toBe(end);
+    expect(client.reserve).toBeUndefined();
+    expect(client.file).toBeUndefined();
   });
 
-  it('runs a transaction again whole when it lost to a conflict', async () => {
-    const unsafe = startingStatements(['rows']);
-    const begin = vi
-      .fn<() => Promise<string>>()
-      .mockRejectedValueOnce(conflictError('OC000'))
-      .mockResolvedValueOnce('committed');
-    const client = retryingConflictAbortsOf({ unsafe, begin }, noWait);
+  it('refuses a tagged template, which would leave through the pool', () => {
+    const send = vi.fn<(statement: TemplateStringsArray) => unknown>();
+    const pool = Object.assign(send, clientAnswering([]));
+    const client = retryingConflictAbortsOf(pool, { openConnection: vi.fn(), wait: vi.fn() });
 
-    await expect(client.begin()).resolves.toBe('committed');
-
-    expect(begin).toHaveBeenCalledTimes(2);
+    expect(() => client`select 1`).toThrow(
+      'a tagged template would leave through the pool, so send it through Drizzle, unsafe or begin',
+    );
+    expect(send).not.toHaveBeenCalled();
   });
 });
 

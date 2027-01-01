@@ -79,7 +79,7 @@ describe('DismissLayer', () => {
   it('covers the whole screen when asked, as the opponent sheet needs from inside its strip', () => {
     render(<DismissLayer tone="light" reach="screen" onDismiss={vi.fn()} />);
     expect(screen.getByRole('button').className.split(' ')).toStrictEqual([
-      'fixed',
+      'pinned',
       'inset-0',
       'bg-scrim',
     ]);

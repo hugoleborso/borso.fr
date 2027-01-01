@@ -22,7 +22,7 @@ The smallest change that meets it: after a successful write, the API tells the o
 
 ## Behaviour
 
-1. A tab that is visible and signed in fetches a ticket and opens the socket. It closes the socket when the page is hidden and reopens it when the page is visible again.
+1. A tab fetches a ticket and opens the socket while a screen reads the lists of the band, once the phone has displayed that tab. A public page opens none, even in a signed-in browser. The tab closes the socket when the page is hidden and reopens it when the page is visible again.
 2. On reopening, the tab invalidates every query, because it may have missed messages while closed. Only the queries on screen refetch.
 3. After a write answers 2xx, the API posts `{ kind: 'stale', written }` to every connection except the writer's own tab. `written` holds the path root of the write. A write through `POST /mcp` sends the roots of the write routes its tools declare.
 4. On a message, the tab invalidates every query key root that reads a written root, directly or through a derived read, or every query for `all`. If a mutation is pending in that tab, the invalidation waits until no mutation is pending, so it never undoes an optimistic write.

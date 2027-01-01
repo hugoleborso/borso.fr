@@ -15,6 +15,16 @@ export function listSourcesOf(file: string, files: KnownFiles): readonly string[
 }
 
 // @FollowsBlueprint core-decision
+export function listTestsOf(
+  sources: readonly string[],
+  files: ReadonlySet<string>,
+): readonly string[] {
+  return [...files].filter((file) =>
+    listSourcesOf(file, files).some((source) => sources.includes(source)),
+  );
+}
+
+// @FollowsBlueprint core-decision
 export function listPathsToGrade(
   changed: readonly string[],
   scopes: readonly string[],

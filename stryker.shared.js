@@ -2,9 +2,13 @@ import { availableParallelism, tmpdir } from 'node:os';
 import { realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import './closed-network.setup.js';
 import { ZERO_TEST_GUARD_REPORTER } from './stryker-zero-test-guard.js';
 
 const MUTANT_TIMEOUT_MILLISECONDS = 8000;
+
+const FACTOR_OF_ONE_PLAY = 1.5;
+const FACTOR_OF_THE_PLAY_WITHOUT_THE_MUTANT = 1;
 
 const DRY_RUN_TIMEOUT_MINUTES_UNDER_THE_PARALLEL_PUSH_WAVE = 20;
 
@@ -45,6 +49,7 @@ export function defineStrykerConfig({ mutate, vitest }) {
     clearTextReporter: { reportTests: false },
     coverageAnalysis: 'perTest',
     timeoutMS: MUTANT_TIMEOUT_MILLISECONDS,
+    timeoutFactor: FACTOR_OF_ONE_PLAY + FACTOR_OF_THE_PLAY_WITHOUT_THE_MUTANT,
     dryRunTimeoutMinutes: DRY_RUN_TIMEOUT_MINUTES_UNDER_THE_PARALLEL_PUSH_WAVE,
     concurrency: workersThatLeaveRoomForTheOtherRuns(),
     tempDirName: sandboxOutsideTheWorkspace(),

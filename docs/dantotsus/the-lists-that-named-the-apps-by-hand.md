@@ -6,7 +6,7 @@ severity: low
 related-pr: '#321'
 fix-commits: [self]
 eradication-level: 2
-eradication-paths: [scripts/check-coupled-lists.sh, CLAUDE.md, docs/standards/01-naming.md]
+eradication-paths: [scripts/gates/coupled-lists.gate.ts, CLAUDE.md, docs/standards/01-naming.md]
 time-to-detect: days
 tags: [drift, gates, agents]
 zone: CLAUDE.md
@@ -140,7 +140,11 @@ With the row restored, it prints `the coupled lists agree` and exits 0.
 
 **Similar instances:** `grep -n "pragma\`, \`last-loop-lepin\`" CLAUDE.md` finds
 nothing now. CLAUDE.md still names apps in three places. The commit scopes are
-checked by `scripts/check-app-registration.sh`. The talos exception for
+checked by `scripts/gates/app-registration.gate.ts`. The talos exception for
 previews and for `db-read.sh` states a rule, not a list. The knowledge entry
 `the-production-database-is-out-of-reach-of-a-hosted-session.md` dropped its
 list too.
+
+| Way | Run | Result |
+| --- | --- | --- |
+| The header of a script lists its readers and leaves one out, in [Pre-push: 9 applications type-checked and tested for one shared module instead of the 2 that import it](./the-push-that-typechecked-apps-the-change-never-reached.md) | `git grep -n 'apps-importing-shared.sh' -- .husky .github`, beside the header of that script at `0ef753e6d` | passes |

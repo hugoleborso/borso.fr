@@ -17,7 +17,11 @@ const currentEdition = vi.hoisted(() => ({
 vi.mock('./lib/queries/editions', () => ({
   useCurrentEdition: () => currentEdition.read(),
   useEditionList: () => ({ data: undefined }),
-  editionKeys: { all: ['editions'] },
+  editionKeys: {
+    all: ['editions'],
+    current: () => ['editions', 'current'],
+    details: () => ['editions', 'detail'],
+  },
 }));
 
 vi.mock('./lib/queries/standings', () => ({

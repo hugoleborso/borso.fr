@@ -75,7 +75,7 @@ The agent that wrote `9fc3b9a40` gave "nobody is waiting on it" as the reason th
 +            await github.rest.repos.createCommitComment({ … })
 ```
 
-This still holds (read today, `full-suite.yml:193-202`). It makes a red backstop audible. It does not stop the next merge, so a second and third merge can still land on a red `main` if the notification is missed.
+The workflow and this job are gone since [the pull request alone grades a change](./the-inspection-that-came-after-the-merge.md). The job made a red backstop audible. It did not stop the next merge, so a second and third merge could still land on a red `main` if the notification is missed.
 
 The first version said level 1 needed branch protection, which this repository cannot observe. A required check is not the only way to block.
 
@@ -84,3 +84,7 @@ The first version said level 1 needed branch protection, which this repository c
 **Proof it can fail:** not replanted this session. The job fires on `failure()` of `app` or `infra`, which the twenty red runs above would each have triggered.
 
 **Similar instances:** `grep -ln "branches: \[main\]" .github/workflows/*.yml` finds `deploy.yml` and `wiki.yml` running on `main` besides this one (and `ci.yml`, whose match is its pull request trigger). `grep -c "if: failure()"` finds no failure report in either. [`an-approval-gate-that-only-existed-in-a-comment.md`](./an-approval-gate-that-only-existed-in-a-comment.md) is the previous time this repository believed in a protection that was not there.
+
+| Way | Run | Result |
+| --- | --- | --- |
+| A merge made before the alarm speaks, in [CI: 9 merges landed on a red `main` in December instead of 0](./the-inspection-that-came-after-the-merge.md) | `gh run list --workflow full-suite.yml` | passes |

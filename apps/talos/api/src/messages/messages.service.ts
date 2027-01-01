@@ -1,5 +1,5 @@
 import { readTalosSecret } from '../helpers/secrets/secrets.setup';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 const REPOSITORY_VARIABLE = 'GITHUB_REPO';
 const DEFAULT_REPOSITORY = 'hugoleborso/talos';

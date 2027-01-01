@@ -37,7 +37,7 @@ export function sortByInstantThenId<Event extends SyncedEvent>(
 ): Event[] {
   return events
     .map((event) => ({ event, instant: readInstant(event).getTime() }))
-    .toSorted(
+    .sort(
       (left, right) =>
         left.instant - right.instant || left.event.id.localeCompare(right.event.id, 'en'),
     )

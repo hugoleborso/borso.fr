@@ -1,4 +1,4 @@
-import { ApiError } from '../api-failure.core';
+import { ApiError } from '@borso/shared/http/api-failure';
 import type { MomentDay } from '../history/history-format.utils';
 import type { GroupLiveGame } from './groups.queries';
 

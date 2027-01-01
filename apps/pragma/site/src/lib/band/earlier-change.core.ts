@@ -62,6 +62,14 @@ export function selectEarlierRequest(change: EarlierChange): EarlierRequest {
   return earlierRequestSchema.parse(change);
 }
 
+export function isMadeBeforeThisOpening(request: string, isAwaitedHere: boolean): boolean {
+  return request === HANDED_OVER || !isAwaitedHere;
+}
+
+export function isOutboxEmptied(removals: readonly boolean[], storedCount: number): boolean {
+  return removals.every(Boolean) && removals.length === storedCount;
+}
+
 export function readHandedOver(request: string, input: unknown): EarlierRequest | null {
   return request === HANDED_OVER ? readEarlierRequest(input) : null;
 }
@@ -88,7 +96,7 @@ export function readEarlierOutbox(
       const change = earlierChangeSchema.safeParse(record);
       return change.success && change.data.memberId === memberId ? [change.data] : [];
     })
-    .toSorted((first, second) => first.sequence - second.sequence);
+    .sort((first, second) => first.sequence - second.sequence);
   const kept = own.filter(({ key }) => !doneKeys.has(key));
   const overtaken = kept.filter(
     (change) => change.state === 'waiting' && isOvertaken(change, left),

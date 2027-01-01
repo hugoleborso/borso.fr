@@ -6,6 +6,7 @@ import {
   selectAnalysisOffer,
   selectRecalledCardIds,
   selectSettledReviewKind,
+  selectShownSection,
   toTimeClassFilter,
 } from './game-list.core';
 import { buildAnalysis, buildBlunder, buildPlayedGame } from './games.test-utils';
@@ -161,5 +162,13 @@ describe('selectAnalysisOffer', () => {
       kind: 'first',
       count: 20,
     });
+  });
+});
+
+describe('selectShownSection', () => {
+  it('shows the import until there is a game, then what the reader chose', () => {
+    expect(selectShownSection(0, 'list')).toBe('import');
+    expect(selectShownSection(1, 'list')).toBe('list');
+    expect(selectShownSection(1, 'import')).toBe('import');
   });
 });

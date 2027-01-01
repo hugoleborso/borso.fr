@@ -1,8 +1,10 @@
+import { useForm } from '@borso/shared/form/form';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { z } from 'zod';
 import { WINNING_SCORE_CHOICES } from '@domain/game-setup.core';
-import { isCompleteJoinCode, JOIN_CODE_LENGTH, normalizeJoinCode } from '@domain/join-code.core';
+import { JOIN_CODE_LENGTH, normalizeJoinCode } from '@domain/join-code.core';
 import { ChunkyButton } from '@site/components/atoms/ChunkyButton';
 import { FieldLabel } from '@site/components/atoms/FieldLabel';
 import { MonkeyFace } from '@site/components/atoms/MonkeyFace';
@@ -10,6 +12,7 @@ import { RulesPanel } from '@site/components/organisms/RulesPanel';
 import { INVITATION_PARAMETER, readInvitedCode } from '@site/lib/invitation.core';
 
 const DEFAULT_WINNING_SCORE = WINNING_SCORE_CHOICES[1];
+const joinFormSchema = z.object({ code: z.string().length(JOIN_CODE_LENGTH) });
 const SHOWCASE_MONKEYS = ['chimp', 'mandrill', 'lemur'] as const;
 
 /**
@@ -22,12 +25,16 @@ export function HomePage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const [code, setCode] = useState('');
   const [areRulesOpen, setAreRulesOpen] = useState(false);
 
   const invitedCode = readInvitedCode(searchParams.get(INVITATION_PARAMETER));
-  const normalized = normalizeJoinCode(code);
-  const canJoin = isCompleteJoinCode(normalized);
+  const joinForm = useForm({
+    defaultValues: { code: '' },
+    validators: { onSubmit: joinFormSchema },
+    onSubmit: ({ value }) => {
+      void navigate(`/partie/${value.code}`);
+    },
+  });
 
   if (invitedCode !== null) {
     return <Navigate to={`/partie/${invitedCode}`} replace />;
@@ -79,27 +86,30 @@ export function HomePage() {
       <section className="shrink-0 rounded-chunk border-[3px] border-ink bg-cream px-4 py-3 shadow-chunk">
         <FieldLabel htmlFor="join-code">{t('home.joinTitle')}</FieldLabel>
         <div className="flex gap-2">
-          <input
-            id="join-code"
-            type="text"
-            inputMode="text"
-            autoCapitalize="characters"
-            autoComplete="off"
-            maxLength={JOIN_CODE_LENGTH}
-            placeholder={t('home.joinPlaceholder')}
-            value={code}
-            onChange={(event) => {
-              setCode(normalizeJoinCode(event.target.value));
-            }}
-            className="min-w-0 flex-1 rounded-chunk border-[3px] border-ink bg-cream-sunk px-4 py-2.5 text-center text-2xl font-black uppercase tracking-[0.3em] outline-none focus-visible:bg-peel-soft narrow:px-1 narrow:tracking-widest"
-          />
+          <joinForm.Field name="code">
+            {(field) => (
+              <input
+                id="join-code"
+                type="text"
+                inputMode="text"
+                autoCapitalize="characters"
+                autoComplete="off"
+                maxLength={JOIN_CODE_LENGTH}
+                placeholder={t('home.joinPlaceholder')}
+                value={field.state.value}
+                onChange={(event) => {
+                  field.handleChange(normalizeJoinCode(event.target.value));
+                }}
+                className="min-w-0 flex-1 rounded-chunk border-[3px] border-ink bg-cream-sunk px-4 py-2.5 text-center text-2xl font-black uppercase tracking-[0.3em] outline-none focus-visible:bg-peel-soft narrow:px-1 narrow:tracking-widest"
+              />
+            )}
+          </joinForm.Field>
           <ChunkyButton
             tone="leaf"
             size="medium"
             className="narrow:px-2"
-            disabled={!canJoin}
             onClick={() => {
-              void navigate(`/partie/${normalized}`);
+              void joinForm.handleSubmit();
             }}
           >
             {t('home.join')}

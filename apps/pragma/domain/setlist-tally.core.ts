@@ -76,7 +76,7 @@ export function tally(votes: readonly CastVote[]): SongTally[] {
       voterCount: Object.keys(running.pointsByMember).length,
       pointsByMember: running.pointsByMember,
     }))
-    .toSorted(compareSongTallies);
+    .sort(compareSongTallies);
 }
 
 export function proposeClosing(
@@ -84,7 +84,7 @@ export function proposeClosing(
   targetSongCount: number | null,
 ): SongTally[] {
   const target = resolveTargetSongCount(targetSongCount);
-  const ranked = [...tallies].toSorted(compareSongTallies);
+  const ranked = [...tallies].sort(compareSongTallies);
   const boundaryPoints = ranked[target - 1]?.points;
   return ranked.filter((entry, index) => index < target || entry.points === boundaryPoints);
 }

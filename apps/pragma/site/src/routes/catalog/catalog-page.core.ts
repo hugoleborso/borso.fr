@@ -7,6 +7,7 @@ import type {
   BandInstrument,
 } from '../../components/organisms/setlist-filter.core';
 import { findKnown, indexRows, type RowsById } from '../../lib/found-row.utils';
+import type { ReadOutcome } from '../../lib/read-outcome.utils';
 import { type ChartKindTag, extractChartKind } from './chart-kind.utils';
 
 export const CATALOG_FILTERS = [
@@ -74,7 +75,7 @@ export function isMatchingStatusFilter(song: CatalogSong, status: CatalogStatusF
 }
 
 export function sortSongsByTitle<Song extends CatalogSong>(songs: readonly Song[]): Song[] {
-  return songs.toSorted((left, right) => left.title.localeCompare(right.title));
+  return [...songs].sort((left, right) => left.title.localeCompare(right.title));
 }
 
 // @FollowsBlueprint core-view-projection
@@ -210,4 +211,26 @@ export function selectCatalogEmptyMessageKey(
 ): CatalogEmptyMessageKey {
   if (search.trim().length > 0) return 'catalog.emptySearch';
   return filter === TO_LEARN_FILTER ? 'catalog.emptyToLearn' : 'catalog.emptyList';
+}
+
+export interface CatalogReads {
+  readonly cards: ReadOutcome;
+  readonly list: ReadOutcome;
+}
+
+export interface CatalogBody {
+  readonly isLoading: boolean;
+  readonly isListShown: boolean;
+  readonly isKnownEmpty: boolean;
+}
+
+// @FollowsBlueprint core-view-projection
+export function describeCatalogBody(reads: CatalogReads, cardCount: number): CatalogBody {
+  const isLoading = reads.cards === 'loading';
+  const hasCards = cardCount > 0;
+  return {
+    isLoading,
+    isListShown: !isLoading && hasCards,
+    isKnownEmpty: !isLoading && !hasCards && reads.list === 'read',
+  };
 }

@@ -16,7 +16,7 @@ import {
   type AdminErrorMessage,
   ORGANISER_SIGN_OUT_FAILURE,
 } from '../components/organisms/admin-errors.core';
-import { AdminFailure } from '../components/organisms/AdminFailure';
+import { RefusalText } from '../components/organisms/RefusalText';
 import {
   ADMIN_TABS,
   type AdminTabName,
@@ -27,6 +27,7 @@ import {
   selectEditionNeedingFinish,
   selectEditionPanelTab,
   selectOpeningAdminTab,
+  selectOrganisedEditionSlug,
   selectTabState,
 } from '../components/organisms/admin-tabs.core';
 import { CorrectionPanel } from '../components/organisms/CorrectionPanel';
@@ -123,7 +124,7 @@ export function AdminPage() {
   const currentEdition = useCurrentEdition();
   const edition = currentEdition.data?.edition ?? null;
   const tab = chosenTab ?? selectOpeningAdminTab(edition);
-  const standings = useStandings(edition?.slug ?? '');
+  const standings = useStandings(selectOrganisedEditionSlug(edition, isOrganiser));
   const ranked = standings.data?.standings.ranked ?? EMPTY_RANKED;
   const relayRanked = standings.data?.standings.relayRanked ?? EMPTY_RANKED;
   const rankedWithRelays = [...ranked, ...relayRanked];
@@ -138,7 +139,7 @@ export function AdminPage() {
 
   return (
     <>
-      <Show when={signedIn.isSuccess && account === null}>
+      <Show when={signedIn.data?.account === null}>
         <Screen>
           <SignInPanel place="admin" />
         </Screen>
@@ -182,7 +183,7 @@ export function AdminPage() {
               }}
             />
           </nav>
-          <AdminFailure failure={latestFailure} />
+          <RefusalText failure={latestFailure} />
           {listPresent(editionNeedingFinish).map((closingEdition) => (
             <FinishRacePrompt
               key={closingEdition.slug}

@@ -14,6 +14,7 @@ import { OfflineGlyph } from '../atoms/OfflineGlyph';
 import { keepEnterFromSubmitting } from '../atoms/enter-key.utils';
 import { FailureSentence } from '../molecules/FailureSentence';
 import { ListRow } from '../molecules/ListRow';
+import { describeSearchAnswer } from './search-answer.core';
 
 const DEBOUNCE_MS = 1000;
 
@@ -64,11 +65,7 @@ export function SongSearch({
   };
 
   const search = useSongSearch(isOnline ? debouncedQuery : '');
-  const hits = search.data?.hits ?? [];
-  const isLoading = search.isFetching;
-  const hasSearched = search.data !== undefined && !isLoading;
-
-  const hasAnswer = isLoading || hasSearched || search.error !== null;
+  const answer = describeSearchAnswer(search);
 
   return (
     <div className={ROOT_CLASS_BY_LAYOUT[layout]}>
@@ -88,17 +85,17 @@ export function SongSearch({
           aria-label={t('catalog.searchSong')}
         />
       </div>
-      {hasAnswer ? (
+      {answer.isShown ? (
         <div className={ANSWER_CLASS_BY_LAYOUT[layout]}>
-          {isLoading ? (
+          {search.isFetching ? (
             <p className="text-meta text-ink-soft italic">{t('common.loading')}</p>
           ) : null}
           {search.error === null ? null : (
             <FailureSentence error={search.error}>{t('common.searchFailed')}</FailureSentence>
           )}
-          {hits.length > 0 ? (
+          {answer.hits.length > 0 ? (
             <ul className="m-0 flex list-none flex-col gap-1 p-0">
-              {hits.map((hit) => (
+              {answer.hits.map((hit) => (
                 <li key={hit.deezerTrackId}>
                   <SongSearchHitRow
                     hit={hit}
@@ -109,7 +106,7 @@ export function SongSearch({
               ))}
             </ul>
           ) : null}
-          {hasSearched && hits.length === 0 ? (
+          {answer.isNothingFound ? (
             <p className="text-meta text-ink-soft italic">{t('catalog.searchNoResults')}</p>
           ) : null}
         </div>

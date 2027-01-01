@@ -107,8 +107,8 @@ export function readStockfishEvaluation(
   lines: readonly string[],
   fen: string,
 ): StockfishEvaluation | null {
-  const match = lines
-    .toReversed()
+  const match = [...lines]
+    .reverse()
     .map((line) => SCORE_PATTERN.exec(line))
     .find((candidate): candidate is RegExpExecArray => candidate !== null);
   if (match === undefined) return null;

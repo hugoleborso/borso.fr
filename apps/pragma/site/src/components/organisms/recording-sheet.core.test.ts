@@ -116,7 +116,7 @@ describe('selectPhaseAfterStart', () => {
 });
 
 const REPORT: QueueingReport = {
-  end: 'stopped',
+  end: 'recorded',
   result: 'queued',
   songTitle: 'Seven Nation Army',
   contentType: 'audio/webm;codecs=opus',

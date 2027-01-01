@@ -6,7 +6,13 @@ import type { BoardAddress } from '@site/lib/board/board-targets.core';
 import { MARK } from '@site/lib/board/board-proportions.utils';
 import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import { buildFixtureView } from './board-fixtures.test-utils';
-import { composeBoardScene, findTargetByKey, layOutView, readDrawnView } from './board-scene.core';
+import {
+  composeBoardScene,
+  findTargetByKey,
+  layOutView,
+  readDrawnView,
+  isSeaVeiled,
+} from './board-scene.core';
 
 function isPlanned(figure: { readonly isPlanned: boolean }): boolean {
   return figure.isPlanned;
@@ -211,5 +217,15 @@ describe('findTargetByKey', () => {
     if (last?.address.kind !== 'vertex') throw new Error('no corner offered');
     expect(findTargetByKey(tappable, `vertex:${last.address.vertex}`)).toBe(last);
     expect(findTargetByKey(tappable, 'edge:0')).toBeNull();
+  });
+});
+
+describe('isSeaVeiled', () => {
+  it('veils the sea under dimmed marks once the pieces are drawn', () => {
+    const { marks } = compose(buildFixtureView('base', 'setup'));
+    const dimmed = { marks: { ...marks, isDimmed: true } };
+    expect(isSeaVeiled(dimmed, true)).toBe(true);
+    expect(isSeaVeiled(dimmed, false)).toBe(false);
+    expect(isSeaVeiled({ marks: { ...marks, isDimmed: false } }, true)).toBe(false);
   });
 });

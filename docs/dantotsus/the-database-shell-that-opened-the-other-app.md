@@ -44,7 +44,7 @@ No wrong write is known. The handoff needed two warnings to be safe.
         changing.
         - Per-app knowledge in operator scripts (defaults, banners, app lists)
           is kept by hand, and adding an app runs
-          `scripts/check-app-registration.sh`, which checks path filters,
+          `scripts/gates/app-registration.gate.ts`, which checks path filters,
           commit scopes, `dev:db`, the README and the bucket name, never these
           scripts (Machine).
 - With `APP=pragma`, the banner listed last-loop-lepin's tables.

@@ -6,7 +6,7 @@ severity: low
 related-pr: '#490'
 fix-commits: [self]
 eradication-level: 1
-eradication-paths: [apps/banana-rush/test/setup-postgres.ts, apps/borsouvertures/test/setup-postgres.ts, apps/last-loop-lepin/test/setup-postgres.ts, apps/pragma/test/setup-postgres.ts, apps/skull-king/test/setup-postgres.ts, apps/talos/test/setup-postgres.ts, scripts/check-coupled-lists.sh]
+eradication-paths: [apps/banana-rush/test/setup-postgres.ts, apps/borsouvertures/test/setup-postgres.ts, apps/last-loop-lepin/test/setup-postgres.ts, apps/pragma/test/setup-postgres.ts, apps/skull-king/test/setup-postgres.ts, apps/talos/test/setup-postgres.ts, scripts/gates/coupled-lists.gate.ts]
 time-to-detect: minutes
 tags: [testing, database, gates, self-improvement-loop]
 zone: apps/last-loop-lepin/test/setup-postgres.ts
@@ -39,7 +39,7 @@ both.
 
 The level-2 eradication of
 [a-table-the-harness-never-dropped-passed-the-first-run](./a-table-the-harness-never-dropped-passed-the-first-run.md)
-compared the lists in `scripts/check-coupled-lists.sh`, which runs at commit.
+compared the lists in `scripts/gates/coupled-lists.gate.ts`, which runs at commit.
 Agents never commit, and they run the suite before the session does. So the
 check came after the cost. That entry already proposed removing the lists.
 
@@ -55,7 +55,7 @@ check came after the cost. That entry already proposed removing the lists.
 `DROP SCHEMA public CASCADE` then `CREATE SCHEMA public` before replaying the
 migrations. `test/database-utils.ts` truncates every table `pg_tables` lists
 in `public`. No list names a table, so none can miss one. Section 4 of
-`scripts/check-coupled-lists.sh` is deleted, since nothing is left to compare.
+`scripts/gates/coupled-lists.gate.ts` is deleted, since nothing is left to compare.
 
 The schema drop only ever reaches the harness's own database:
 `scripts/local-postgres.sh` names it `<app>_test_<checkout>`, `dev:db` uses

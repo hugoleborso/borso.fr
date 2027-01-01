@@ -1,5 +1,5 @@
 import type { DatabaseExecutor } from '../database/client';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { deleteVotesOfMember, deleteVotesOfSong } from './voting.repository';
 
 // @FollowsBlueprint service-passthrough

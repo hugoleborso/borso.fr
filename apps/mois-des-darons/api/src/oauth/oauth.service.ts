@@ -1,8 +1,8 @@
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { readOAuthRefusalCode } from '@borso/shared/account-handling/account-handling-error';
 import { answerOAuthRequest, decideAssistantConsent } from '../accounts/accounts.service';
 import { readAccountOrigins } from '../accounts/accounts.environment';
-import { hashTokenHex } from '../helpers/crypto/token-hash.utils';
+import { hashTokenHex } from '@borso/shared/crypto/token-hash';
 import { CompetitionRefusalError } from '../helpers/errors/competition-refusal.types';
 import { getMember } from '../members/members.service';
 import {
@@ -28,7 +28,7 @@ import {
 import type { ClientRegistration, ConsentDecisionInput } from './oauth.schema';
 import { buildBearerChallenge, readBearerToken } from './token.core';
 
-export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
+export { refuseInvalidInput } from '../helpers/errors/invalid-input.setup';
 
 const JSON_CONTENT_TYPE = 'application/json';
 const FORM_CONTENT_TYPE = 'application/x-www-form-urlencoded';

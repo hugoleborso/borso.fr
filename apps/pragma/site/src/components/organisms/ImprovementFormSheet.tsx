@@ -1,7 +1,7 @@
 /** @Feature improvements */
 
 import { IMPROVEMENT_TITLE_MAX_LENGTH } from '@domain/input-limits.core';
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -47,9 +47,7 @@ export function ImprovementFormSheet({
   const form = useForm({
     defaultValues: initialValues,
     onSubmit: async ({ value }) => {
-      const title = value.title.trim();
-      if (title.length === 0) return;
-      await onSave({ ...value, title });
+      await onSave({ ...value, title: value.title.trim() });
     },
   });
   const sheetTitle = isNew ? t('improvements.newTitle') : t('improvements.editTitle');
@@ -66,14 +64,14 @@ export function ImprovementFormSheet({
       }}
       footer={
         <>
-          <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting]}>
-            {([canSubmit, isSubmitting]) => (
+          <form.Subscribe selector={(state) => state.isSubmitting}>
+            {(isSubmitting) => (
               <Button
                 icon="check"
                 type="submit"
                 variant="primary"
                 size="lg"
-                disabled={!canSubmit || isSubmitting}
+                disabled={isSubmitting}
               >
                 {isNew ? t('common.add') : t('common.save')}
               </Button>
@@ -89,6 +87,7 @@ export function ImprovementFormSheet({
               {t('improvements.titleField')}
               <Input
                 data-sheet-focus
+                required
                 value={field.state.value}
                 maxLength={IMPROVEMENT_TITLE_MAX_LENGTH}
                 onChange={(event) => field.handleChange(event.target.value)}

@@ -1,5 +1,6 @@
 /** @Feature sessions */
 
+import { useIsSending } from '@borso/shared/query-cache/row-mutation';
 import { useMemo } from 'react';
 import { findKnown, indexRows, type RowsById } from '../../lib/found-row.utils';
 import type { ReadOutcome } from '../../lib/read-outcome.utils';
@@ -17,7 +18,7 @@ import {
 } from '../../routes/sessions/practice-songs.core';
 import { buildOrderAddressFromSession } from '../../routes/setlists/setlist-order.core';
 import type { PracticeListedSong } from './PracticeSongList';
-import { useIdentifyCreation } from '../../lib/queries/creation-id.queries';
+import { useNewRecordId } from '../molecules/new-record-id.hook';
 
 const NO_SETLIST_IDS: readonly string[] = [];
 
@@ -64,9 +65,14 @@ export function useOrderPracticeSongs(
   const navigateTo = useNavigateTo();
   const labelOf = useSessionLabel();
   const saveSongs = useSavePracticeSongs();
-  const identifyCreation = useIdentifyCreation();
+  const creation = useNewRecordId();
+  const isPending = useIsSending(saveSongs.sends, {
+    id: creation.id,
+    practiceId: practice.id,
+  });
   const order = (): void => {
-    const variables = identifyCreation({
+    const variables = {
+      id: creation.id,
       practiceId: practice.id,
       setlistName: labelOf(practice),
       plan: planPracticeSongsSave({
@@ -77,8 +83,10 @@ export function useOrderPracticeSongs(
         songsById: practiceSongs.songsById,
         tickedSongIds: practiceSongs.songIds,
       }),
-    });
-    followSaving(saveSongs.mutateAsync(variables), {
+    };
+    const saving = saveSongs.mutateAsync(variables);
+    void saving.then(creation.renew, () => undefined);
+    followSaving(saving, {
       onSaved: () => {
         const ownSetlistId = selectOwnSetlistId(variables);
         if (ownSetlistId !== null) {
@@ -88,5 +96,5 @@ export function useOrderPracticeSongs(
       onError: () => undefined,
     });
   };
-  return { order, isPending: saveSongs.isPending };
+  return { order, isPending };
 }

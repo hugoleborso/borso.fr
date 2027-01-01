@@ -86,15 +86,11 @@ export function locateAimedSquare(
       return { target, gap: Math.hypot(measureGap(x, column), measureGap(y, row)) };
     })
     .filter(({ gap }) => gap <= REACH_AROUND_A_TARGET)
-    .toSorted((first, second) => first.gap - second.gap);
+    .sort((first, second) => first.gap - second.gap);
   return nearest?.target ?? square;
 }
 
-export function hasLeftTapRange(
-  start: BoardPoint,
-  point: BoardPoint,
-  pointerType: string,
-): boolean {
+function hasLeftTapRange(start: BoardPoint, point: BoardPoint, pointerType: string): boolean {
   const slop = pointerType === MOUSE ? MOUSE_TAP_SLOP_PX : FINGER_TAP_SLOP_PX;
   return Math.hypot(point.x - start.x, point.y - start.y) > slop;
 }
@@ -127,12 +123,42 @@ export function selectBoardAim(
   return targetSquares.find((target) => target === square) ?? null;
 }
 
-export function isTapOnSquare(
-  press: { start: BoardPoint; square: string; pointerType: string },
-  point: BoardPoint,
-  releasedOn: string | null,
-): boolean {
-  return releasedOn === press.square || !hasLeftTapRange(press.start, point, press.pointerType);
+export interface PressedSquare {
+  start: BoardPoint;
+  square: string;
+  pointerType: string;
+  wasSelected: boolean;
+}
+
+export function isDragDue(press: PressedSquare, point: BoardPoint, isOwnPiece: boolean): boolean {
+  return isOwnPiece && hasLeftTapRange(press.start, point, press.pointerType);
+}
+
+export interface BoardReleaseFacts {
+  press: PressedSquare;
+  point: BoardPoint;
+  box: BoardBox;
+  orientation: Side;
+  selectedSquare: string | null;
+  isOwnPiece: boolean;
+  aimedSquares: readonly string[];
+}
+
+export interface BoardTap {
+  square: string;
+  isChosenByThisPress: boolean;
+}
+
+export function selectBoardTap(facts: BoardReleaseFacts): BoardTap | null {
+  const { press, point, box, orientation, selectedSquare, isOwnPiece, aimedSquares } = facts;
+  const isOnPressedSquare = locateSquare(point, box, orientation) === press.square;
+  if (!isOnPressedSquare && hasLeftTapRange(press.start, point, press.pointerType)) return null;
+  if (isOwnPiece) {
+    const isChosenByThisPress = !press.wasSelected && selectedSquare === press.square;
+    return { square: press.square, isChosenByThisPress };
+  }
+  const aimed = locateAimedSquare(press.start, box, orientation, aimedSquares);
+  return { square: aimed ?? press.square, isChosenByThisPress: false };
 }
 
 export function placeOnSquare(square: string, orientation: Side): { left: string; top: string } {

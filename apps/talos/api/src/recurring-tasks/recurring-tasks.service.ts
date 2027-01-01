@@ -2,7 +2,7 @@ import type { NamedPages } from '@domain/markdown-page.core';
 import { readContentFile } from '../content/content.service';
 import { parseRecurringTasks, type RecurringTasks } from './recurring-tasks.core';
 import { attachPageTitlesToOne } from '../memory/memory-pwa.service';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 const RECURRING_TASKS_PATH = 'etat/recurrentes.json';
 

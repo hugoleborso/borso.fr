@@ -127,6 +127,7 @@ const game = (name: string, code: string, screen: Partial<WalkedScreen> = {}): W
   name,
   address: `/partie/${code}`,
   data: WITH_ROWS,
+  isLive: true,
   ...screen,
 });
 
@@ -137,6 +138,7 @@ const TABLE_SCREENS: readonly WalkedScreen[] = [
     address: '/partie/NONE',
     steps: [{ run: 'new Promise((resolve) => setTimeout(resolve, 9000))' }],
     shows: 'role=alert',
+    isLive: true,
     data: AS_WRITTEN,
   },
   game('join', 'JOIN', {

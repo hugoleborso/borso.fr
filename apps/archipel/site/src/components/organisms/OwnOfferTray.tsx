@@ -6,6 +6,7 @@ import { OfferAnswerButton } from '@site/components/molecules/OfferAnswerButton'
 import { TradeTray } from '@site/components/organisms/TradeTray';
 import { projectOfferAnswers } from '@site/lib/game-hand.core';
 import { useSpokenTerms } from '@site/lib/spoken-names.hook';
+import { requiresTwoAnswerRows } from '@site/lib/trade-answers.core';
 import type { SeatPaint } from '@site/styles/player-colours.utils';
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
@@ -21,8 +22,6 @@ interface OwnOfferTrayProps {
   readonly onConfirmWith: (seat: SeatIndex) => void;
 }
 
-const MOST_ANSWERS_PER_ROW = 3;
-
 // @FollowsBlueprint organism-presentational
 export function OwnOfferTray({
   offer,
@@ -37,7 +36,7 @@ export function OwnOfferTray({
   const { t } = useTranslation('game');
   const spokenTerms = useSpokenTerms();
   const answers = projectOfferAnswers(offer);
-  const hasTwoRows = answers.length > MOST_ANSWERS_PER_ROW;
+  const hasTwoRows = requiresTwoAnswerRows(answers.length);
   return (
     <div className="pointer-events-none! flex min-h-0 w-full flex-1 flex-col items-center [container-type:size] *:pointer-events-auto">
       <TradeTray

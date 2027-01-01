@@ -39,7 +39,7 @@ export function buildVoteBoard(
     lastScoredAt:
       own
         .map((vote) => vote.updatedAt)
-        .toSorted()
+        .sort()
         .at(-1) ?? null,
   };
 }

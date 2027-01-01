@@ -1,29 +1,33 @@
+import { WaitOfRow } from '@borso/shared/query-cache/row-mutation';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { listWhen } from '../../lib/optional.utils';
-import { useCatchupPunch, useRecordDidNotFinish } from '../../lib/queries/punches';
+import {
+  sendsOfStandings,
+  useCatchupPunch,
+  useRecordDidNotFinish,
+} from '../../lib/queries/punches';
 import type { RaceEditionDto, RankedRunnerDto } from '../../lib/race.types';
 import { recordAnalyticsEvent } from '../../observability/sentry';
 import { Button } from '../atoms/Button';
 import { Show } from '../atoms/Show';
 import { SegmentedChoice } from '../atoms/SegmentedChoice';
 import { AdminRunnerRow } from '../molecules/AdminRunnerRow';
-import { type AdminErrorMessage, selectPunchError } from './admin-errors.core';
 import {
+  describeDidNotFinishPanel,
+  type DidNotFinishView,
   selectMissedLoop,
   selectOutAtLoop,
   selectOutReasonKey,
-  splitByDidNotFinish,
 } from './did-not-finish.core';
+import { type ReportFailure, sendAbout } from './send-about.utils';
 
 interface DidNotFinishPanelProps {
   readonly edition: RaceEditionDto;
   readonly ranked: readonly RankedRunnerDto[];
   readonly isFinishPrompted: boolean;
-  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
+  readonly onFailureChange: ReportFailure;
 }
-
-type DidNotFinishView = 'pending' | 'out' | 'in-race';
 
 const VIEWS: readonly DidNotFinishView[] = ['pending', 'out', 'in-race'];
 
@@ -48,38 +52,28 @@ export function DidNotFinishPanel({
 }: DidNotFinishPanelProps) {
   const { t } = useTranslation();
   const [view, setView] = useState<DidNotFinishView>('pending');
-  const [busySlug, setBusySlug] = useState<string | null>(null);
   const recordDidNotFinish = useRecordDidNotFinish();
   const catchupPunch = useCatchupPunch();
-  const lists = splitByDidNotFinish(ranked);
+  const { totals, shown, isEmptyNoteShown } = describeDidNotFinishPanel(
+    ranked,
+    view,
+    isFinishPrompted,
+  );
 
-  function reportFailure(error: unknown, runnerName: string): void {
-    setBusySlug(null);
-    onFailureChange(selectPunchError(error, runnerName));
+  function nameStanding(entry: RankedRunnerDto) {
+    return { editionSlug: edition.slug, runnerSlug: entry.runner.slug };
   }
 
   function confirmOut(entry: RankedRunnerDto): void {
-    setBusySlug(entry.runner.slug);
-    onFailureChange(null);
-    void recordDidNotFinish
-      .mutateAsync({
-        editionSlug: edition.slug,
-        runnerSlug: entry.runner.slug,
-        outAtLoop: selectOutAtLoop(entry),
-        reason: 'manual',
-      })
-      .then(
-        () => {
-          setBusySlug(null);
-          recordAnalyticsEvent('dnf_validated', {
-            editionSlug: edition.slug,
-            runnerSlug: entry.runner.slug,
-          });
-        },
-        (error: unknown) => {
-          reportFailure(error, entry.runner.displayName);
-        },
-      );
+    const target = { editionSlug: edition.slug, runnerSlug: entry.runner.slug };
+    sendAbout(onFailureChange, {
+      send: recordDidNotFinish,
+      variables: { ...target, outAtLoop: selectOutAtLoop(entry), reason: 'manual' },
+      about: { fact: `standing:${entry.runner.slug}`, name: entry.runner.displayName },
+      onSent: () => {
+        recordAnalyticsEvent('dnf_validated', target);
+      },
+    });
   }
 
   function withdraw(entry: RankedRunnerDto): void {
@@ -103,41 +97,32 @@ export function DidNotFinishPanel({
       }),
     );
     for (const confirmed of listWhen(isConfirmed, entry)) {
-      setBusySlug(confirmed.runner.slug);
-      onFailureChange(null);
-      void catchupPunch
-        .mutateAsync({ editionSlug: edition.slug, runnerSlug: confirmed.runner.slug, loopIndex })
-        .then(
-          () => {
-            setBusySlug(null);
-            recordAnalyticsEvent('correction_applied', {
-              editionSlug: edition.slug,
-              runnerSlug: confirmed.runner.slug,
-            });
-          },
-          (error: unknown) => {
-            reportFailure(error, confirmed.runner.displayName);
-          },
-        );
+      const target = { editionSlug: edition.slug, runnerSlug: confirmed.runner.slug };
+      sendAbout(onFailureChange, {
+        send: catchupPunch,
+        variables: { ...target, loopIndex },
+        about: { fact: `standing:${confirmed.runner.slug}`, name: confirmed.runner.displayName },
+        onSent: () => {
+          recordAnalyticsEvent('correction_applied', target);
+        },
+      });
     }
   }
 
-  const entriesByView: Readonly<Record<DidNotFinishView, readonly RankedRunnerDto[]>> = {
-    pending: lists.awaitingConfirmation,
-    out: lists.allOut,
-    'in-race': lists.stillRunning,
-  };
-  const isBusy = busySlug !== null;
   const reinstateButton = (entry: RankedRunnerDto) => (
-    <Button
-      size="small"
-      onClick={() => {
-        reinstate(entry);
-      }}
-      disabled={isBusy}
-    >
-      {t('admin.did-not-finish.catch-up')}
-    </Button>
+    <WaitOfRow sends={sendsOfStandings} row={nameStanding(entry)}>
+      {(isSending) => (
+        <Button
+          size="small"
+          onClick={() => {
+            reinstate(entry);
+          }}
+          disabled={isSending}
+        >
+          {t('admin.did-not-finish.catch-up')}
+        </Button>
+      )}
+    </WaitOfRow>
   );
   const rowByView: Readonly<Record<DidNotFinishView, (entry: RankedRunnerDto) => ReactNode>> = {
     pending: (entry) => (
@@ -149,16 +134,20 @@ export function DidNotFinishPanel({
         actions={
           <>
             {reinstateButton(entry)}
-            <Button
-              variant="danger"
-              size="small"
-              onClick={() => {
-                confirmOut(entry);
-              }}
-              disabled={isBusy}
-            >
-              {t('admin.did-not-finish.confirm-action')}
-            </Button>
+            <WaitOfRow sends={sendsOfStandings} row={nameStanding(entry)}>
+              {(isSending) => (
+                <Button
+                  variant="danger"
+                  size="small"
+                  onClick={() => {
+                    confirmOut(entry);
+                  }}
+                  disabled={isSending}
+                >
+                  {t('admin.did-not-finish.confirm-action')}
+                </Button>
+              )}
+            </WaitOfRow>
           </>
         }
       />
@@ -182,22 +171,24 @@ export function DidNotFinishPanel({
         displayName={entry.runner.displayName}
         detail={t('admin.did-not-finish.last-loop', { loop: selectOutAtLoop(entry) })}
         actions={
-          <Button
-            variant="danger"
-            size="small"
-            onClick={() => {
-              withdraw(entry);
-            }}
-            disabled={isBusy}
-          >
-            {t('admin.did-not-finish.withdraw-action')}
-          </Button>
+          <WaitOfRow sends={sendsOfStandings} row={nameStanding(entry)}>
+            {(isSending) => (
+              <Button
+                variant="danger"
+                size="small"
+                onClick={() => {
+                  withdraw(entry);
+                }}
+                disabled={isSending}
+              >
+                {t('admin.did-not-finish.withdraw-action')}
+              </Button>
+            )}
+          </WaitOfRow>
         }
       />
     ),
   };
-  const shown = entriesByView[view];
-  const isSaidByPrompt = view === 'in-race' && isFinishPrompted;
 
   return (
     <>
@@ -205,12 +196,12 @@ export function DidNotFinishPanel({
         label={t('admin.tab.did-not-finish')}
         options={VIEWS.map((value) => ({
           value,
-          label: t(VIEW_LABEL_KEY[value], { total: entriesByView[value].length }),
+          label: t(VIEW_LABEL_KEY[value], { total: totals[value] }),
         }))}
         selected={view}
         onSelect={setView}
       />
-      <Show when={shown.length === 0 && !isSaidByPrompt}>
+      <Show when={isEmptyNoteShown}>
         <p className="m-0 text-ink-3">{t(EMPTY_KEY[view])}</p>
       </Show>
       <Show when={shown.length > 0}>

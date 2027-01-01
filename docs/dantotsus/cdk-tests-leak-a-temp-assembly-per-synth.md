@@ -68,7 +68,7 @@ Commit `f4f14f2` added a vitest `globalSetup`, `scripts/vitest-cdk-outdir-teardo
 
 **Reference:** commits [`f4f14f2`](https://github.com/hugoleborso/borso.fr/commit/f4f14f2ff5) and [`64d0ce4`](https://github.com/hugoleborso/borso.fr/commit/64d0ce43b).
 
-Each workspace wires the teardown by hand. `grep -rln "vitest-cdk-outdir-teardown" --include=*.ts infra apps` finds eight configs today, every workspace that synthesizes CDK in its tests. Nothing wires a new workspace or refuses one that forgets. `scripts/check-app-registration.sh` does not read vitest configs. A new app with CDK tests and no `globalSetup` leaks again.
+Each workspace wires the teardown by hand. `grep -rln "vitest-cdk-outdir-teardown" --include=*.ts infra apps` finds eight configs today, every workspace that synthesizes CDK in its tests. Nothing wires a new workspace or refuses one that forgets. `scripts/gates/app-registration.gate.ts` does not read vitest configs. A new app with CDK tests and no `globalSetup` leaks again.
 
 **Proposed:** give the helper the cleanup. Make `synthTemplate` create its `App` with an explicit `outdir` under one per-run directory, and remove that directory after the run, so a test that follows the blueprint cannot leak. Or move the `globalSetup` into one shared vitest base config that every workspace extends, so a new workspace inherits it. Either way, the eight hand-wired entries go.
 

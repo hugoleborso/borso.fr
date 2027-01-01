@@ -66,7 +66,7 @@ then measured `gh api` working and did not name GraphQL as refused.
   `unknown`. That is right for a notice, and it also made a permanent failure
   look like a one-off.
 - **Tests:** shell hooks had no tests then
-  ([`the-shell-gates-are-only-ever-run-where-they-pass`](../knowledge/the-shell-gates-are-only-ever-run-where-they-pass.md)),
+  ([`a-gate-is-only-ever-run-where-it-passes`](../knowledge/a-gate-is-only-ever-run-where-it-passes.md)),
   so no case fed the hook a refused `gh` call.
 
 ## Countermeasure

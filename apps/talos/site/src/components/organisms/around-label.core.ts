@@ -19,6 +19,7 @@ const LINE_FACTOR = 1.15;
 const TITLE_LINE_HEIGHT = LABEL_FONT.title.size * LINE_FACTOR;
 const ROLE_LINE_HEIGHT = LABEL_FONT.role.size * LINE_FACTOR;
 const TITLE_LINES_MAX = 4;
+const HALVING = 2;
 const ELLIPSIS = '…';
 const WORD_SEPARATOR = ' ';
 const ROLE_SEPARATOR = ' · ';
@@ -34,10 +35,23 @@ export function joinRoleLine(role: string, dateLine: string): string {
   return [role, dateLine].filter((part) => part !== '').join(ROLE_SEPARATOR);
 }
 
+function countFittingLetters(
+  word: string,
+  isFitting: (text: string) => boolean,
+  known = 1,
+  limit = word.length,
+): number {
+  if (known >= limit) return known;
+  const tried = Math.ceil((known + limit) / HALVING);
+  return isFitting(word.slice(0, tried))
+    ? countFittingLetters(word, isFitting, tried, limit)
+    : countFittingLetters(word, isFitting, known, tried - 1);
+}
+
 function splitWideWord(word: string, isFitting: (text: string) => boolean): string[] {
-  const lengths = Array.from(word, (_letter, index) => word.length - index);
-  const head = word.slice(0, lengths.find((length) => isFitting(word.slice(0, length))) ?? 1);
-  return head === word ? [word] : [head, ...splitWideWord(word.slice(head.length), isFitting)];
+  if (word.length <= 1 || isFitting(word)) return [word];
+  const count = countFittingLetters(word, isFitting);
+  return [word.slice(0, count), ...splitWideWord(word.slice(count), isFitting)];
 }
 
 function wrapWords(text: string, isFitting: (text: string) => boolean): string[] {

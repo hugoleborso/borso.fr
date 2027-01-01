@@ -1,5 +1,6 @@
 /** @Feature setlists */
 
+import { useIsSending } from '@borso/shared/query-cache/row-mutation';
 import type { CoverTile } from '@domain/source-track.core';
 import { indexRows, listStillThere } from '../../lib/found-row.utils';
 import { dropFailure } from '../../lib/failure-notice.store';
@@ -16,7 +17,7 @@ import {
   useCreateSong,
   useSongSearch,
 } from '../../lib/queries/songs.queries';
-import { reportSetlistBatchAddFailed } from '../../observability/error-reporting.adapter';
+import { tellSongsNotAdded } from '../../lib/told-failures.setup';
 import { recordProductEvent } from '../../observability/product-event.adapter';
 import { Button } from '../atoms/Button';
 import { RecordName } from '../atoms/RecordName';
@@ -30,12 +31,13 @@ import type { SongStatus } from '@domain/song-status.core';
 import {
   type AddSongsFilter,
   addPick,
-  buildAddSongsRows,
   DEFAULT_ADD_SONGS_FILTER,
-  selectAddSongsEmptyMessageKey,
-  shouldSearchMusicService,
+  describeSongPicker,
+  isPickerSearchingService,
+  type PickerSource,
   togglePick,
 } from './add-songs.core';
+import { describeServiceSearch, selectServiceQuery } from './music-service-search.core';
 import { SetlistSourcesPanel } from './SetlistSourcesPanel';
 import { useIdentifyCreation } from '../../lib/queries/creation-id.queries';
 import { useNewRecordId } from '../molecules/new-record-id.hook';
@@ -59,8 +61,6 @@ export interface SetlistSongPickerProps {
   readonly onClose: () => void;
   readonly onAdded?: () => void;
 }
-
-type PickerSource = 'catalogue' | 'setlists';
 
 interface PickerSourceView {
   readonly subheader: ReactNode;
@@ -97,32 +97,34 @@ function SetlistSongPickerContent({
   const [pickedSetlistIds, setPickedSetlistIds] = useState<readonly string[]>(NO_PICKED_SETLIST);
   const songsById = useMemo(() => indexRows(songs), [songs]);
   const createSong = useCreateSong();
-  const [isCreatingSong, setIsCreatingSong] = useState(false);
+  const [songsBeingCreated, setSongsBeingCreated] = useState<readonly string[]>([]);
   const addEntries = useAddSetlistEntries();
   const identifyCreation = useIdentifyCreation();
   const batch = useNewRecordId();
+  const isAddingEntries = useIsSending(addEntries.sends, { id: batch.id, setlistId });
 
-  const isSearchingService = source === 'catalogue' && shouldSearchMusicService(songs, query);
-  const search = useSongSearch(isSearchingService && isOnline ? searchedTitle : '');
-  const hits = isSearchingService ? (search.data?.hits ?? []) : [];
+  const isSearchingService = isPickerSearchingService(source, songs, query);
+  const search = useSongSearch(selectServiceQuery(isSearchingService, isOnline, searchedTitle));
+  const { hits } = describeServiceSearch({
+    isSearching: isSearchingService,
+    isOnline,
+    hits: search.data?.hits,
+  });
   const pickedSongIds = listStillThere(areSongsRead ? songsById : undefined, draft.pickedSongIds);
-  const rows = buildAddSongsRows({
-    songs,
-    setlistSongIds,
-    pickedSongIds,
-    query,
-    filter,
-  });
   const pickCount = pickedSongIds.length;
-  const hasPicks = pickCount > 0;
-  const emptyMessageKey = selectAddSongsEmptyMessageKey({
-    filter,
-    query,
-    rowCount: rows.length,
-    isSearchingService,
-  });
-  const isBusy = isCreatingSong || addEntries.isPending;
-  const isServiceUnavailable = isSearchingService && search.error !== null;
+  const { rows, emptyMessageKey, hasPicks, isAddingPicks, isAddDisabled, isServiceUnavailable } =
+    describeSongPicker({
+      songs,
+      areSongsRead,
+      setlistSongIds,
+      pickedSongIds,
+      query,
+      filter,
+      isSearchingService,
+      searchError: search.error,
+      songsBeingCreated,
+      isAddingEntries,
+    });
 
   const changeQuery = (nextQuery: string): void => {
     setQuery(nextQuery);
@@ -133,7 +135,8 @@ function SetlistSongPickerContent({
     fields: Omit<Parameters<typeof createSong.mutateAsync>[0], 'id'>,
   ) => {
     const song = identifyCreation(fields);
-    setIsCreatingSong(true);
+    const createdSong = fields.deezerTrackId ?? fields.title;
+    setSongsBeingCreated((current) => [...current, createdSong]);
     try {
       await whenAnsweredOrKept(createSong.mutateAsync(song));
       draft.revise((picked) => addPick(picked, song.id));
@@ -143,7 +146,7 @@ function SetlistSongPickerContent({
       dropFailure(error);
       draft.revise((picked) => addPick(picked, takenTrack.songId));
     } finally {
-      setIsCreatingSong(false);
+      setSongsBeingCreated((current) => current.filter((other) => other !== createdSong));
     }
   };
 
@@ -174,7 +177,7 @@ function SetlistSongPickerContent({
           batch.renew();
         },
         onSaved: onAdded,
-        onError: () => reportSetlistBatchAddFailed(setlistId),
+        onError: () => tellSongsNotAdded(setlistId),
       },
     );
   };
@@ -193,8 +196,8 @@ function SetlistSongPickerContent({
         <>
           <AddSongsRowList
             rows={rows}
-            emptyMessageKey={areSongsRead ? emptyMessageKey : null}
-            isDisabled={isBusy}
+            emptyMessageKey={emptyMessageKey}
+            isDisabled={isAddingPicks}
             onToggle={(songId) => {
               draft.revise((picked) => togglePick(picked, songId));
               changeQuery('');
@@ -204,7 +207,8 @@ function SetlistSongPickerContent({
             <SongSearchHits
               typedTitle={query.trim()}
               hits={hits}
-              isDisabled={isBusy}
+              isDisabled={isAddingPicks}
+              songsBeingCreated={songsBeingCreated}
               isCutOff={!isOnline}
               onCreateIdea={() =>
                 void checkCreatedSong({ title: query.trim(), status: NEW_SONG_STATUS })
@@ -224,7 +228,7 @@ function SetlistSongPickerContent({
           songsById={songsById}
           pickedSetlistIds={pickedSetlistIds}
           pickedSongIds={pickedSongIds}
-          isDisabled={isBusy}
+          isDisabled={isAddingPicks}
           onToggleSetlist={(next) => {
             setPickedSetlistIds(next.pickedSetlistIds);
             draft.revise(() => next.pickedSongIds);
@@ -266,7 +270,7 @@ function SetlistSongPickerContent({
           variant="primary"
           icon="plus"
           size="lg"
-          disabled={!hasPicks || isBusy}
+          disabled={isAddDisabled}
           onClick={addPickedSongs}
         >
           {hasPicks ? t('setlist.addSongsConfirm', { count: pickCount }) : t('setlist.addSongs')}

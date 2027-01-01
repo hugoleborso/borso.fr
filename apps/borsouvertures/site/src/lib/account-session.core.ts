@@ -54,3 +54,7 @@ export function readAccountSession(body: unknown): AccountSession | null {
   const session = accountSessionSchema.safeParse(body);
   return session.success ? { signedIn: session.data.signedIn } : null;
 }
+
+export function selectSubmitKey(isPending: boolean): 'account.submitting' | 'account.submit' {
+  return isPending ? 'account.submitting' : 'account.submit';
+}

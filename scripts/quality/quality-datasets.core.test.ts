@@ -4,6 +4,7 @@ import {
   buildBucketRows,
   buildDefectRows,
   buildIndicatorRows,
+  buildOpenIssueRows,
   buildWeakPointRows,
   buildWeakPointWeekRows,
 } from './quality-datasets.core';
@@ -216,5 +217,14 @@ describe('buildDefectRows', () => {
         engaged: 'gate-measures-nothing',
       },
     ]);
+  });
+});
+
+describe('buildOpenIssueRows', () => {
+  it('links each open issue, whatever the date of its last event', () => {
+    expect(
+      buildOpenIssueRows({ kind: 'ok', value: { open: ['BORSOFR-1'], closed: ['BORSOFR-2'] } }),
+    ).toEqual([{ issue: 'BORSOFR-1', url: 'https://borsofr.sentry.io/issues/BORSOFR-1' }]);
+    expect(buildOpenIssueRows({ kind: 'unavailable', reason: 'x' })).toEqual([]);
   });
 });

@@ -333,7 +333,7 @@ most often because the deny still lists `s3:Put*` in the blanket statement, wher
 
 [ADR-2026-10-25T0054](./adr/2026-10-25T0054-read-only-production-database-access-for-agents.md) gives a hosted
 session one read path into the `prod` schema of pragma, last-loop-lepin and banana-rush:
-`APP=<app> scripts/db-read.sh "<sql>"`, served by the database role `ai_reader_prod`, which
+`APP=<app> scripts/db-read.sh <mark> "<sql>"`, served by the database role `ai_reader_prod`, which
 holds `SELECT` only, and not on the tables that hold credentials, keys or tokens (ADR-2026-10-25T0054's
 *Tables the reader never sees*). The migration runner creates that role on each application's
 cluster and maps it on that application's production deploy. The IAM half is manual, because
@@ -408,15 +408,15 @@ Then, from a hosted session, after each application's production deploy has crea
 the reader function:
 
 ```bash
-APP=pragma scripts/db-read.sh "SELECT count(*) FROM member"             # one number
-APP=last-loop-lepin scripts/db-read.sh "SELECT count(*) FROM editions"  # one number
-APP=banana-rush scripts/db-read.sh "SELECT count(*) FROM game"          # one number
-APP=talos scripts/db-read.sh "SELECT 1"                                 # refused by the script
-APP=last-loop-lepin scripts/db-read.sh "SELECT 1 FROM admin_sessions"   # refused by the function
-scripts/db-read.sh "SELECT 1 FROM member FOR UPDATE"                    # refused by the function
+APP=pragma scripts/db-read.sh                                                  # its tables and their mark
+APP=pragma scripts/db-read.sh <mark> "SELECT count(*) FROM member"             # one number
+APP=pragma scripts/db-read.sh "SELECT count(*) FROM member"                    # refused by the script, no mark
+APP=talos scripts/db-read.sh                                                   # refused by the script
+APP=last-loop-lepin scripts/db-read.sh <mark> "SELECT 1 FROM admin_sessions"   # refused by the function
+APP=pragma scripts/db-read.sh <mark> "SELECT 1 FROM member FOR UPDATE"         # refused by the function
 ```
 
-Only the talos refusal happens locally; the rest are the function's answer, which is the point of
+Only the refusals of talos and of a missing mark happen locally; the rest are the function's answer, which is the point of
 ADR-2026-10-28T2126. A session that invokes the function directly with a blocklisted table gets the same
 refusal, and one that reached past the function to the database would still get `permission
 denied for table` from Postgres, which is the database half of the same rule.

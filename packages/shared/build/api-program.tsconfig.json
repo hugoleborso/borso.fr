@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "rootDir": "../../..",
+    "outDir": "${configDir}/node_modules/.cache/api-types",
+    "types": ["node"],
+    "paths": {
+      "@api/*": ["${configDir}/api/src/*"],
+      "@domain/*": ["${configDir}/domain/*"]
+    }
+  },
+  "files": ["${configDir}/api/src/app.ts"]
+}

@@ -3,6 +3,8 @@ import {
   emptyLists,
   findAnswer,
   listDeclaredRoutes,
+  listLiveFaults,
+  listMemberFaults,
   listLoadingTexts,
   listRouteFaults,
   planVisits,
@@ -92,6 +94,23 @@ describe('listRouteFaults for a site without <Route>', () => {
   });
 });
 
+describe('listLiveFaults', () => {
+  const live = { name: 'race', address: '/live', isLive: true };
+
+  it('refuses a walk that marks every screen, whatever the connection follows', () => {
+    expect(listLiveFaults({ screens: [live, { ...live, name: 'privacy' }] })).toEqual([
+      'the walk marks every screen isLive, so its connection follows no screen',
+    ]);
+  });
+
+  it('accepts a walk with a screen that needs no connection, or with no screen', () => {
+    expect(listLiveFaults({ screens: [live, { name: 'privacy', address: '/privacy' }] })).toEqual(
+      [],
+    );
+    expect(listLiveFaults({ screens: [] })).toEqual([]);
+  });
+});
+
 describe('selectVisits', () => {
   const visits = planVisits({
     ...WALK,
@@ -121,7 +140,7 @@ describe('planVisits', () => {
   it('opens a screen with each data, and in each condition when it has data', () => {
     const visits = planVisits({ ...WALK, banner: { steps: ['button'], shows: '#banner' } });
     expect(visits.map(({ data, conditions }) => [data, conditions])).toEqual([
-      ['usual', ['plain', 'banner', 'offline']],
+      ['usual', ['plain', 'banner', 'offline', 'new version']],
       ['extreme', ['plain', 'banner', 'offline']],
       ['none', ['plain', 'banner', 'offline']],
     ]);
@@ -134,9 +153,40 @@ describe('planVisits', () => {
       shows: null,
       isLoading: false,
       isFailed: false,
+      isLive: false,
+      member: null,
       device: { session: '1' },
       keptFull: [],
     });
+  });
+
+  it('opens as the member, on his answers, only the screens marked for him', () => {
+    const member = {
+      opensFirst: '/app',
+      answers: { 'GET /api/me': () => 'member', 'GET /api/songs': () => 'member' },
+      query: ['session'],
+      isSignedIn: () => true,
+    };
+    const answers = { 'GET /api/songs': () => 'screen' };
+    const home = { name: 'home', address: '/', data: ['usual'], answers } as const;
+    const screens = [home, { ...home, isOpenedByMember: true }];
+    const [visitor, opened] = planVisits({ ...WALK, member, screens });
+    const asked = { params: {}, query: new URLSearchParams(), body: null, data: 'usual' } as const;
+    expect(visitor?.member).toBeNull();
+    expect(visitor?.answers['GET /api/me']).toBeUndefined();
+    expect(opened?.member).toBe(member);
+    expect(opened?.answers['GET /api/me']?.(asked)).toBe('member');
+    expect(opened?.answers['GET /api/songs']?.(asked)).toBe('screen');
+  });
+
+  it('names a screen opened by a member the walk does not describe', () => {
+    const screens = [{ name: 'home', address: '/', isOpenedByMember: true }];
+    expect(listMemberFaults({ screens })).toEqual([
+      'home is opened by a member, and the walk describes no member',
+    ]);
+    const member = { opensFirst: '/app', query: ['session'], isSignedIn: () => true };
+    expect(listMemberFaults({ screens, member })).toEqual([]);
+    expect(listMemberFaults({ screens: [{ name: 'home', address: '/' }] })).toEqual([]);
   });
 
   it('keeps full the routes the walk and the screen name', () => {
@@ -149,7 +199,13 @@ describe('planVisits', () => {
   });
 
   it('has no banner to raise when the walk names none', () => {
-    expect(planVisits(WALK)[0]?.conditions).toEqual(['plain', 'offline']);
+    expect(planVisits(WALK)[0]?.conditions).toEqual(['plain', 'offline', 'new version']);
+  });
+
+  it('offers no new version on a screen the walk does not measure', () => {
+    const home = { name: 'home', address: '/', conditions: [] };
+    const visits = planVisits({ ...WALK, screens: [home] });
+    expect(visits.map(({ conditions }) => conditions)).toEqual([[], [], []]);
   });
 
   it('opens each sheet from its screen, and waits for a dialog', () => {
@@ -164,6 +220,7 @@ describe('planVisits', () => {
           shows: 'h1',
           isLoading: true,
           isFailed: true,
+          isLive: true,
           steps: ['tab'],
           data: ['usual'],
           conditions: ['plain'],
@@ -184,9 +241,10 @@ describe('planVisits', () => {
       shows: '[role=dialog], [role=alertdialog], dialog[open]',
       isLoading: true,
       isFailed: true,
+      isLive: true,
       device: { session: '1', theme: 'dark' },
       data: 'usual',
-      conditions: ['plain'],
+      conditions: ['plain', 'new version'],
     });
     const asked = { params: {}, query: new URLSearchParams(), body: null, data: 'usual' } as const;
     expect(sheet?.answers['GET /api/songs']?.(asked)).toBe('sheet');
@@ -199,11 +257,11 @@ describe('planVisits', () => {
 describe('stretchTexts', () => {
   const longest = { title: 30, note: 5 };
 
-  it('stretches the named fields to their longest, one item in words, the next in one word', () => {
+  it('stretches the named fields to their longest, the first item in one word that keeps its own text, the next in words', () => {
     const stretched = stretchTexts(
       {
         songs: [
-          { title: 'Song', id: 'a' },
+          { title: 'My Song', id: 'a 1' },
           { title: 'Song', id: 'b' },
         ],
         note: '',
@@ -213,8 +271,8 @@ describe('stretchTexts', () => {
     );
     expect(stretched).toEqual({
       songs: [
-        { title: 'Song Maximilien-Alexandre Gran', id: 'a' },
-        { title: 'Anticonstitutionnellementhexak', id: 'b' },
+        { title: 'MySongAnticonstitutionnellemen', id: 'a 1' },
+        { title: 'Song Maximilien-Alexandre Gran', id: 'b' },
       ],
       note: '',
       count: 2,
@@ -222,8 +280,8 @@ describe('stretchTexts', () => {
   });
 
   it('stretches the texts of a list of texts, and leaves null alone', () => {
-    expect(stretchTexts({ note: ['ab', 'cd', null] }, longest)).toEqual({
-      note: ['ab Ma', 'Antic', null],
+    expect(stretchTexts({ note: ['ab', 'cd', 'ef', null] }, longest)).toEqual({
+      note: ['abAnt', 'cd Ma', 'efAnt', null],
     });
   });
 

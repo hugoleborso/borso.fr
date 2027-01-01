@@ -3,6 +3,7 @@
  */
 
 import webPush from 'web-push';
+import { noteOutsideWrite } from '../observability/wide-event.adapter';
 import {
   buildPushRequestOptions,
   classifyPushFailure,
@@ -48,6 +49,7 @@ export async function deliverWebPush(
   options: DeliverPushOptions,
 ): Promise<PushDeliveryOutcome> {
   const sender = options.sender ?? holder.chosen ?? webPush.sendNotification.bind(webPush);
+  noteOutsideWrite('web_push');
   try {
     await sender(
       { endpoint: target.endpoint, keys: { p256dh: target.p256dh, auth: target.auth } },

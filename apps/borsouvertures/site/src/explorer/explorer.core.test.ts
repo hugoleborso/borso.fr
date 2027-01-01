@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import openingsJson from '@/openings/openings.json';
 import { parseOpenings } from '@/openings/parseOpenings.utils';
 import type { Opening } from '@/openings/types';
+import type { LineAddCheck } from '@/personal-deck/personal-deck.core';
 import {
   applyExplorerMove,
+  describeExplorerActions,
   type ExplorerLine,
   type ExplorerPosition,
   flattenExplorerLines,
@@ -281,7 +283,7 @@ describe('the moves on the board', () => {
   });
 
   it('takes back the last move, and nothing at the start', () => {
-    expect(takeBackMove(['e2e4', 'c7c5'])).toEqual(['e2e4']);
+    expect(takeBackMove(['e2e4', 'c7c5', 'g1f3'])).toEqual(['e2e4', 'c7c5']);
     expect(takeBackMove([])).toEqual([]);
   });
 });
@@ -315,5 +317,28 @@ describe('what a candidate row shows', () => {
     expect(selectLastMoveSquares(['e2e4', 'a7a8q'])).toEqual(['a7', 'a8']);
     expect(selectLastMoveSquares(['e2e4'])).toEqual(['e2', 'e4']);
     expect(selectLastMoveSquares([])).toEqual([]);
+  });
+});
+
+function buildRefusal(reason: 'already-in-deck' | 'conflicts') {
+  return { ok: false, reason, conflictingMoveSan: null } as const;
+}
+
+describe('describeExplorerActions', () => {
+  const accepted: LineAddCheck = { ok: true, replacedKeys: [], movesSan: [], readerMoves: [] };
+
+  it('has nothing to add before a move is played', () => {
+    expect(describeExplorerActions([], accepted)).toEqual({ isAtStart: true, isAddBlocked: true });
+  });
+
+  it('adds a line once, and lets a conflicting one be asked so that it is explained', () => {
+    expect(describeExplorerActions(['e2e4'], accepted)).toEqual({
+      isAtStart: false,
+      isAddBlocked: false,
+    });
+    expect(describeExplorerActions(['e2e4'], buildRefusal('already-in-deck')).isAddBlocked).toBe(
+      true,
+    );
+    expect(describeExplorerActions(['e2e4'], buildRefusal('conflicts')).isAddBlocked).toBe(false);
   });
 });

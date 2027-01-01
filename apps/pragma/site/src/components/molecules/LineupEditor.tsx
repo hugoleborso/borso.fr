@@ -1,6 +1,6 @@
 /** @Feature members */
 
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import { type JSX, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../atoms/Button';

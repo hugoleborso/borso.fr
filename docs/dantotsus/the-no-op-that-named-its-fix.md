@@ -59,7 +59,7 @@ itself.
 
 ## Detection failure causes
 
-- **Gates:** `scripts/check-instructions-name-installed-tools.sh` checks the
+- **Gates:** `scripts/gates/instructions-name-installed-tools.gate.ts` checks the
   `pnpm exec`, `npx` and `node_modules/.bin` commands a skill or CLAUDE.md
   tells an agent to run. A hook's refusal message is not one of the files it
   reads, and `ss` is a system binary it does not resolve.
@@ -97,7 +97,7 @@ only no-op `no-op: already eradicated by <path or commit>`. A gate can then
 check that the cited path exists or the commit is on `main`, the way
 `scripts/pr/pr-body.core.ts` parses a Markdown body. A row that names a change
 still to make could not be closed as a no-op. Separately, extending
-`scripts/check-instructions-name-installed-tools.sh` to the refusal strings in
+`scripts/gates/instructions-name-installed-tools.gate.ts` to the refusal strings in
 `scripts/hooks/checks/*.core.ts` would have caught the `ss` advice itself.
 
 **Similar instances:** `grep -rn "ss -\|lsof\|fuser" scripts/hooks/checks`

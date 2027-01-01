@@ -26,7 +26,7 @@ permissions:
 
 jobs:
   iphone:
-    runs-on: ${{ startsWith(inputs.ios, '27') && 'xcode-27' || 'macos-latest' }}
+    runs-on: ${{ startsWith(inputs.ios, '27') && 'xcode-27' || startsWith(inputs.ios, '18') && 'macos-15' || 'macos-latest' }}
     timeout-minutes: 25
     env:
       DEVICE: ${{ inputs.device }}

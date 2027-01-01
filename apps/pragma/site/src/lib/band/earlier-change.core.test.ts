@@ -4,6 +4,8 @@ import {
   describeEarlierRow,
   type EarlierChange,
   HANDED_OVER,
+  isMadeBeforeThisOpening,
+  isOutboxEmptied,
   type KnownChanges,
   listNamedKeys,
   readEarlierNotes,
@@ -98,6 +100,24 @@ describe('readHandedOver', () => {
       headers: { 'content-type': 'application/json' },
     });
     expect(readHandedOver('editSong', build())).toBeNull();
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('isMadeBeforeThisOpening', () => {
+  it('holds for a change nobody awaits here, and for one the earlier version left', () => {
+    expect(isMadeBeforeThisOpening('editSong', true)).toBe(false);
+    expect(isMadeBeforeThisOpening('editSong', false)).toBe(true);
+    expect(isMadeBeforeThisOpening(HANDED_OVER, true)).toBe(true);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('isOutboxEmptied', () => {
+  it('holds once every change that was stored is removed', () => {
+    expect(isOutboxEmptied([true, true], 2)).toBe(true);
+    expect(isOutboxEmptied([true, false], 2)).toBe(false);
+    expect(isOutboxEmptied([true], 2)).toBe(false);
   });
 });
 

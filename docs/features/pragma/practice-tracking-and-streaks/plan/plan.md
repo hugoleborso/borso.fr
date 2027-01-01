@@ -30,7 +30,7 @@
 | Edge *cascades* | Deleting a song or a member removes its studies and history | `songs.repository.ts` `deleteSongWithCascade` and `members.repository.ts` member delete, in their existing transactions; `api/src/__test/test-seed.repository.ts` clears both tables | back-e2e |
 | Changes *migration* | `0015_studies.sql`: two `CREATE TABLE IF NOT EXISTS` and one `CREATE INDEX ASYNC` | `api/src/database/migrations/` and the drizzle journal | `migrations.audit.test.ts` plus the pre-commit DSQL migration check |
 | Production *events* | `study_logged`, `study_undone`, `mastery_score_changed` | read from the request lines the Hono `logger()` already writes for `POST /api/studies`, `DELETE /api/studies/…` and `PUT /api/mastery/overrides`, with their status. No `console.info`: the root ESLint config allows only `warn` and `error`, and no application in this repository emits named events yet | the request lines appear in the Lambda log group after the preview deploy |
-| Changes *vocabulary* | Study, Streak, Mastery score change | `apps/pragma/VOCABULARY.md` | `scripts/check-vocabulary-paths.sh` |
+| Changes *vocabulary* | Study, Streak, Mastery score change | `apps/pragma/VOCABULARY.md` | `scripts/gates/vocabulary-paths.gate.ts` |
 | i18n | Every label | `site/src/i18n/{en,fr}.json` under `studies.*` and `nav.studies` | `i18n-parity.core.test.ts` |
 
 **Pattern coherence pass.** There is no chart library and none is added: `EnergySparkline` already draws an SVG polyline, and a new dependency would trigger an ADR. The overview is one server-derived read, as `navigation-badges` does, rather than four client-side joins. Time arrives as a parameter everywhere, as in `uploads.service.ts`.

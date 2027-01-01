@@ -3,9 +3,21 @@
 import { debounce } from './debounce.utils';
 import { reportScreenPlacementBreach } from '../observability/error-reporting.adapter';
 import {
+  type BoxOrigin,
+  type FieldPlace,
+  type FocusedField,
+  innerScrollOf,
+  isFieldInSight,
+  isFieldLeftByMember,
   listScreenPlacementBreaches,
+  placedBarSpanOf,
+  placeSeenOf,
+  readFieldPlace,
+  readUnzoomedLayout,
   type ScreenPlacementBreach,
   type ScreenPlacementMeasurement,
+  type ScreenSpans,
+  type UnzoomedLayout,
   SETTLE_DELAY_MS,
   type VerticalSpan,
   type VisibleArea,
@@ -13,11 +25,21 @@ import {
 } from './screen-placement.core';
 
 const TAB_BAR_SELECTOR = '[data-bottom-bar]';
+const MEMBER_MOVES = ['touchmove', 'wheel'] as const;
+
+interface MeasuredViewport extends EventTarget, VisibleArea {
+  readonly pageTop: number;
+  readonly width: number;
+}
 
 export interface PlacementHost {
   readonly innerHeight: number;
-  readonly visualViewport: (EventTarget & VisibleArea) | null;
-  readonly document: Pick<Document, 'activeElement' | 'querySelector' | 'addEventListener'>;
+  readonly visualViewport: MeasuredViewport | null;
+  readonly document: Pick<
+    Document,
+    'activeElement' | 'addEventListener' | 'documentElement' | 'querySelector'
+  >;
+  requestAnimationFrame(judge: () => void): number;
 }
 
 export type BreachReporter = (
@@ -34,37 +56,88 @@ function isTypedField(element: Element | null): element is HTMLElement {
   return element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement;
 }
 
+interface MeasuredScreen extends ScreenSpans {
+  readonly origin: BoxOrigin & VisibleArea;
+}
+
 /** @DependsOnExternal browser-scroll */
 // @FollowsBlueprint injected-browser-api
 export function watchScreenPlacement(
   host: PlacementHost = window,
   report: BreachReporter = reportScreenPlacementBreach,
 ): void {
+  // eslint-disable-next-line borso/no-visual-viewport-in-layout -- reports a misplaced element to Sentry and places none
   const area = host.visualViewport;
   if (area === null) return;
   const reported = new Set<ScreenPlacementBreach>();
-  const reportOnce = (breach: ScreenPlacementBreach, element: VerticalSpan): void => {
+  const reportOnce = (
+    breach: ScreenPlacementBreach,
+    element: VerticalSpan,
+    { height, zoom }: UnzoomedLayout,
+  ): void => {
     if (reported.has(breach)) return;
     reported.add(breach);
     const measuredArea = { top: area.offsetTop, bottom: area.offsetTop + area.height };
-    report(breach, { element, visible: measuredArea, layoutHeight: host.innerHeight });
+    report(breach, { element, visible: measuredArea, layoutHeight: height, zoom });
+  };
+  let sighting: FocusedField | null = null;
+  const readScreen = (): MeasuredScreen => {
+    const page = host.document.documentElement;
+    const { clientWidth, clientHeight } = page;
+    const figures = { innerHeight: host.innerHeight, clientWidth, clientHeight };
+    const layout = readUnzoomedLayout(figures, area);
+    const { offsetTop, height, pageTop } = area;
+    const origin = { offsetTop, height, pageTop, documentTop: spanOf(page).top };
+    return { visible: visibleSpanOf(area, layout.height), layout, origin };
+  };
+  const focusedIn = (field: HTMLElement, screen: MeasuredScreen): FocusedField => ({
+    field,
+    place: readFieldPlace(spanOf(field), innerScrollOf(field), screen),
+  });
+  const readFieldPlaceNow = (screen: MeasuredScreen): FieldPlace | null => {
+    const field = host.document.activeElement;
+    if (!isTypedField(field)) return null;
+    return focusedIn(field, screen).place;
+  };
+  const readFieldToJudge = (screen: MeasuredScreen): VerticalSpan | null => {
+    const now = readFieldPlaceNow(screen);
+    const before = placeSeenOf(host.document.activeElement, sighting);
+    const shownHeight = area.height * screen.layout.zoom;
+    if (isFieldLeftByMember({ before, now }, { visible: screen.visible, shownHeight })) return null;
+    sighting = null;
+    return now === null ? null : now.onLayout;
   };
   const checkPlacement = (): void => {
-    const visible = visibleSpanOf(area, host.innerHeight);
-    if (visible === null) return;
+    const screen = readScreen();
     const tabBar = host.document.querySelector(TAB_BAR_SELECTOR);
-    const field = host.document.activeElement;
-    const isFieldTyped = isTypedField(field);
     const placed = {
-      tabBar: tabBar === null ? null : spanOf(tabBar),
-      focusedField: isFieldTyped ? spanOf(field) : null,
+      tabBar:
+        tabBar === null ? null : placedBarSpanOf(spanOf(tabBar), screen.origin, screen.layout),
+      focusedField: readFieldToJudge(screen),
     };
-    for (const { breach, element } of listScreenPlacementBreaches(placed, visible)) {
-      reportOnce(breach, element);
+    for (const { breach, element } of listScreenPlacementBreaches(placed, screen)) {
+      reportOnce(breach, element, screen.layout);
     }
   };
-  const checkOnceSettled = debounce(checkPlacement, SETTLE_DELAY_MS);
+  const checkNextFrame = (): number => host.requestAnimationFrame(checkPlacement);
+  const checkOnceSettled = debounce(checkNextFrame, SETTLE_DELAY_MS);
+  const noteFieldBeforeMove = (): void => {
+    const field = host.document.activeElement;
+    if (!isTypedField(field)) return;
+    checkOnceSettled();
+    if (field === sighting?.field) return;
+    const screen = readScreen();
+    const focused = focusedIn(field, screen);
+    sighting = isFieldInSight(focused.place, screen.visible) ? focused : null;
+  };
+  const waitForPageToStop = (): void => {
+    if (sighting !== null) checkOnceSettled();
+  };
   area.addEventListener('resize', checkOnceSettled);
   area.addEventListener('scroll', checkOnceSettled);
   host.document.addEventListener('focusin', checkOnceSettled);
+  for (const move of MEMBER_MOVES) {
+    host.document.addEventListener(move, noteFieldBeforeMove, true);
+  }
+  host.document.addEventListener('scroll', waitForPageToStop, true);
 }

@@ -3,9 +3,9 @@ import {
   APP_TABS,
   type AppScreen,
   type AppTab,
-  hasRoomForABand,
-  hasRoomForTheNavigation,
+  describeTrainerShell,
   INITIAL_SCREEN,
+  isSessionExpiryShown,
   readScreenDeckId,
   readScreenGameId,
   readScreenLineName,
@@ -140,21 +140,48 @@ describe('selectAppScreenView', () => {
   );
 });
 
-describe('the room on a screen', () => {
-  it.each([COACH, TRAIN, GAMES, PROGRESS, DECKS, CREDITS])('has a band on %o', (screen) => {
-    expect(hasRoomForABand(screen)).toBe(true);
+const SCREENS_WITH_A_BAND = [COACH, TRAIN, GAMES, PROGRESS, DECKS, CREDITS];
+const SCREENS_WITHOUT_A_BAND = [GAME, TRAINING, REVIEW, LINE, DECK, EXPLORE];
+
+describe('describeTrainerShell', () => {
+  it.each(SCREENS_WITH_A_BAND)('says on %o that the sync is paused', (screen) => {
+    expect(describeTrainerShell(screen, 'paused').isSyncPausedShown).toBe(true);
   });
 
-  it.each([GAME, TRAINING, REVIEW, LINE, DECK, EXPLORE])(
-    'keeps a band off %o, whose board fills the phone',
-    (screen) => {
-      expect(hasRoomForABand(screen)).toBe(false);
-    },
-  );
+  it.each(SCREENS_WITHOUT_A_BAND)('keeps a band off %o, whose board fills the phone', (screen) => {
+    expect(describeTrainerShell(screen, 'paused').isSyncPausedShown).toBe(false);
+  });
+
+  it.each(['idle', 'synced', 'expired'] as const)('says nothing while the sync is %s', (status) => {
+    expect(describeTrainerShell(COACH, status).isSyncPausedShown).toBe(false);
+  });
 
   it('hides the top bar and the tab bar during a training session only', () => {
-    expect(hasRoomForTheNavigation(TRAINING)).toBe(false);
-    expect(hasRoomForTheNavigation(REVIEW)).toBe(true);
-    expect(hasRoomForTheNavigation(COACH)).toBe(true);
+    expect(describeTrainerShell(TRAINING, 'synced').room).toBe('false');
+    expect(describeTrainerShell(REVIEW, 'synced').room).toBe('true');
+    expect(describeTrainerShell(COACH, 'synced').room).toBe('true');
+  });
+});
+
+describe('isSessionExpiryShown', () => {
+  it.each(SCREENS_WITH_A_BAND)('shows on %o that a 401 signed the device out', (screen) => {
+    expect(isSessionExpiryShown(screen, 'expired', { signedIn: false })).toBe(true);
+  });
+
+  it.each(SCREENS_WITHOUT_A_BAND)('keeps it off %o, whose board fills the phone', (screen) => {
+    expect(isSessionExpiryShown(screen, 'expired', { signedIn: false })).toBe(false);
+  });
+
+  it('hides it once the operator signed in again, even before a sync completes', () => {
+    expect(isSessionExpiryShown(COACH, 'expired', { signedIn: true })).toBe(false);
+  });
+
+  it('hides it when the API has not answered the session yet', () => {
+    expect(isSessionExpiryShown(COACH, 'expired', undefined)).toBe(false);
+  });
+
+  it('hides it for a device that was never signed in or signed out by hand', () => {
+    expect(isSessionExpiryShown(COACH, 'idle', { signedIn: false })).toBe(false);
+    expect(isSessionExpiryShown(COACH, 'synced', { signedIn: false })).toBe(false);
   });
 });

@@ -1,7 +1,9 @@
 import type { NamedPages } from '@domain/markdown-page.core';
 import { isDecisionRevocable, type Proposal } from '@domain/proposal.core';
+import { useIsSending } from '@borso/shared/query-cache/row-mutation';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
+import { sendsOfProposals } from '../../lib/queries/proposals.queries';
 import { BottomSheet } from '../atoms/BottomSheet';
 import { Chip } from '../atoms/Chip';
 import { Icon } from '../atoms/Icon';
@@ -21,7 +23,6 @@ import { ProposalDecisionForm } from './ProposalDecisionForm';
 export interface LearningSheetProps {
   readonly learning: Proposal & NamedPages;
   readonly isUndecided: boolean;
-  readonly isWriting: boolean;
   readonly onDecide: (payload: DecisionPayload) => void;
   readonly onRevoke: () => void;
   readonly onClose: () => void;
@@ -29,16 +30,16 @@ export interface LearningSheetProps {
 
 const NO_OPTIONS: readonly string[] = [];
 
-// @FollowsBlueprint organism-presentational
+// @FollowsBlueprint organism-mutation-panel
 export function LearningSheet({
   learning,
   isUndecided,
-  isWriting,
   onDecide,
   onRevoke,
   onClose,
 }: LearningSheetProps): JSX.Element {
   const { t } = useTranslation();
+  const isWriting = useIsSending(sendsOfProposals, { slug: learning.slug });
   const details = learning.learning ?? { destination: '', branch: '', commit: '', diff: '' };
   const look = selectDestinationLook(details.destination);
   const isRevocable = isDecisionRevocable(learning.status);

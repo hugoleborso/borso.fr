@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  describeProfileForm,
   deriveProfileFormGaps,
   deriveShotgunFormGaps,
   hasNoGap,
@@ -149,5 +150,28 @@ describe('selectOpeningTab', () => {
 
   it('opens on the main tab once nothing is missing', () => {
     expect(selectOpeningTab({ missing: [], invalid: [] })).toBe('main');
+  });
+});
+
+describe('describeProfileForm', () => {
+  const FACTS = {
+    values: FILLED,
+    requiresLicenceOrPps: false,
+    isWaiverMissing: false,
+    isSubmitting: false,
+  };
+
+  it('lets a filled profile leave, once at a time', () => {
+    const gaps = { missing: [], invalid: [] };
+    expect(describeProfileForm(FACTS)).toEqual({ gaps, canSubmit: true });
+    expect(describeProfileForm({ ...FACTS, isSubmitting: true }).canSubmit).toBe(false);
+  });
+
+  it('holds a profile with a gap, or without its waiver', () => {
+    expect(describeProfileForm({ ...FACTS, requiresLicenceOrPps: true })).toEqual({
+      gaps: { missing: ['form-gap.licence-or-pps'], invalid: [] },
+      canSubmit: false,
+    });
+    expect(describeProfileForm({ ...FACTS, isWaiverMissing: true }).canSubmit).toBe(false);
   });
 });

@@ -3,6 +3,14 @@ import { compactInputSchema } from './tool-listing.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('compactInputSchema', () => {
+  it('drops the reason our own schema check reads', () => {
+    const reasons = { 'a song ends in any key': ['tonalityStart', 'tonalityEnd'] };
+    expect(compactInputSchema({ inAnyOrder: reasons, properties: {} })).toEqual({
+      type: 'object',
+      properties: {},
+    });
+  });
+
   it('drops the dialect and the closed-object marks at any depth, keeping everything else', () => {
     expect(
       compactInputSchema({

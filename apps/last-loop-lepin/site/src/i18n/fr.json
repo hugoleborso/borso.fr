@@ -1,6 +1,8 @@
 {
   "common": {
     "loading": "Chargement…",
+    "unread": "Le chargement a échoué.",
+    "unread-offline": "Pas de connexion.",
     "empty-value": "—",
     "choose-file": "Choisir un fichier",
     "ex-aequo": "ex æquo",
@@ -8,6 +10,7 @@
     "elevation-gain": "{{metres}} m D+",
     "loop-short": "B{{loop}}",
     "action": {
+      "new-version": "Charger la nouvelle version",
       "cancel": "Annuler",
       "close": "Fermer",
       "retry": "Réessayer",
@@ -34,7 +37,6 @@
     "privacy": "Confidentialité"
   },
   "spectator": {
-    "server-unreachable": "Le serveur ne répond pas pour l'instant. Réessayez dans un instant.",
     "location": "Lépin-le-Lac",
     "no-announced-edition": "Aucune édition annoncée",
     "race-over": "Course terminée",
@@ -197,6 +199,7 @@
     "sign-in-action": "Se connecter"
   },
   "admin": {
+    "failure-about": "{{name}} · {{reason}}",
     "title": "Admin",
     "no-active-edition": "Aucune édition active",
     "tab": {
@@ -226,11 +229,11 @@
       "punched": "Pointé·e",
       "loop-count_one": "{{count}} boucle",
       "loop-count_other": "{{count}} boucles",
-      "already-punched": "{{name}} a déjà pointé pour cette boucle.",
-      "already-out": "{{name}} est déjà DNF.",
+      "already-punched": "Déjà pointé pour cette boucle.",
+      "already-out": "Déjà DNF.",
       "loop-not-started": "Cette boucle n'a pas encore commencé.",
       "punch-gone": "Ce pointage n'existe plus.",
-      "runner-not-in-edition": "{{name}} n'est pas dans cette édition.",
+      "runner-not-in-edition": "Absent de cette édition.",
       "station-gone": "Ce lieu de pointage n'existe plus.",
       "place-label": "Lieu de pointage",
       "place-finish": "Arrivée",
@@ -510,7 +513,7 @@
     "to-sign": "Signe la décharge",
     "read-link": "Lire le règlement",
     "title": "Règlement et décharge",
-    "unavailable": "Le règlement n'a pas pu se charger. Recharge la page.",
+    "unavailable": "Le règlement n'a pas pu se charger.",
     "version": "Version {{version}} · {{hash}}",
     "translation-title": "English translation",
     "translation-note": "Pour information. Tu signes le texte français ci-dessus.",
@@ -788,7 +791,7 @@
   "follow": {
     "start": "Suivre {{name}}",
     "stop": "Ne plus suivre {{name}}",
-    "failed": "Le suivi n'a pas pu être enregistré. Réessaie.",
+    "failed": "Suivi non enregistré. Réessaie.",
     "sheet": {
       "title": "Suivre",
       "count_one": "{{count}} suivi",

@@ -17,7 +17,9 @@ const FACTS: SchemaFacts = {
     '| `gate-measures-nothing` | A | factory | 2026-10-10 | B |\n| `other` | C | factory | 2026-10-10 | D |\n',
   ),
   verifiedSlugs: null,
+  slugsAddedToMain: new Set(),
   templateSections: ['## User impact', '## Eradication'],
+  readFile: () => 'a rule',
 };
 const VALID_FIELDS: Readonly<Record<string, string>> = {
   date: '2026-08-01',
@@ -253,7 +255,7 @@ describe('selectSchemaProblems', () => {
       }),
     ]);
     expect(problems).toEqual([
-      'prose: level 1 names no eradication file other than markdown; an instruction edit is level 5',
+      'prose: level 1 names no eradication file other than markdown; an instruction edit is knowledge, level 5',
     ]);
     expect(
       check([buildEntry('none-named', { 'eradication-paths': '[]', 'eradication-level': '4' })]),
@@ -371,6 +373,86 @@ describe('selectSchemaProblems', () => {
       'untagged: `tags:` is missing',
       'untagged: `tags:` must be a non-empty [list]',
     ]);
+  });
+});
+
+describe('an entry from the day its ways are run', () => {
+  const FROM_THAT_DAY: Readonly<Record<string, string | null>> = {
+    date: '2026-12-29',
+    'eradication-level': null,
+    'eradication-kind': 'check',
+    recurs: 'none (another class)',
+  };
+  const GAP_TITLE = '# Gates: 3 accept their defect instead of 0\n\n## User impact\n';
+  const buildBody = (...rows: readonly string[]): string =>
+    `${GAP_TITLE}\n## Eradication\n\n| Way | Run | Result |\n| --- | --- | --- |\n${rows.join('\n')}\n`;
+  const RUN_WAYS = buildBody('| a | `run` | refused |', '| b | `run` | passes |');
+
+  it('accepts a kind and a table in place of a level', () => {
+    expect(check([buildEntry('run', FROM_THAT_DAY, RUN_WAYS)])).toEqual([]);
+  });
+
+  it('refuses a missing kind, an unknown one, and a table of one way', () => {
+    const missing = { ...FROM_THAT_DAY, 'eradication-kind': null };
+    expect(check([buildEntry('bare', missing, RUN_WAYS)])).toEqual([
+      'bare: `eradication-kind:` is missing',
+    ]);
+    const unknown = { ...FROM_THAT_DAY, 'eradication-kind': 'gate' };
+    expect(check([buildEntry('odd', unknown, RUN_WAYS)])).toEqual([
+      'odd: `eradication-kind: gate` is not one of removed | structure | check | patch | detection | knowledge',
+    ]);
+    const oneWay = buildBody('| a | `run` | refused |');
+    expect(check([buildEntry('one', FROM_THAT_DAY, oneWay)])).toEqual([
+      expect.stringContaining('runs its mechanism on 1 way(s)'),
+    ]);
+  });
+
+  it('An entry dated the day before the rule, to escape it', () => {
+    const facts: SchemaFacts = { ...FACTS, slugsAddedToMain: new Set(['new']) };
+    const escaping = buildEntry('new', { date: '2026-12-28' });
+
+    expect(check([escaping], facts)).toContain(
+      'new: is new and dated before 2026-12-29, the day entries started to run their ways; write the day it is added',
+    );
+    expect(check([buildEntry('on-main', { date: '2026-12-28' })], facts).join()).not.toContain(
+      'is new and dated',
+    );
+    expect(check([buildEntry('new', FROM_THAT_DAY, RUN_WAYS)], facts)).toEqual([]);
+  });
+
+  it('refuses a closed way whose mechanism has gone', () => {
+    const facts: SchemaFacts = { ...FACTS, readFile: () => null };
+    const ways = buildBody('| a | `scripts/check-a.sh` | refused |', '| b | `run` | passes |');
+    expect(check([buildEntry('gone', FROM_THAT_DAY, ways)], facts)).toEqual([
+      'gone: "a" is refused by scripts/check-a.sh, which is missing or empty; run the way again',
+    ]);
+  });
+
+  it('accepts a removal whose file is gone', () => {
+    const facts: SchemaFacts = { ...FACTS, readFile: () => null };
+    const removal = { ...FROM_THAT_DAY, 'eradication-kind': 'removed' };
+    const body = `${GAP_TITLE}\n## Eradication\n\n**Gone:** the list.\n**Search:** \`git grep list\`\n`;
+    expect(check([buildEntry('removal', removal, body)], facts)).toEqual([]);
+  });
+
+  it('refuses a check that names only markdown, quoted or not, and accepts knowledge', () => {
+    const prose = { ...FROM_THAT_DAY, 'eradication-paths': '[CLAUDE.md]' };
+    expect(check([buildEntry('prose', prose, RUN_WAYS)])).toEqual([
+      'prose: check names no eradication file other than markdown; an instruction edit is knowledge, level 5',
+    ]);
+    const quoted = { ...prose, 'eradication-kind': "'check'" };
+    expect(check([buildEntry('quoted', quoted, RUN_WAYS)])).toHaveLength(1);
+    const knowledge = { ...prose, 'eradication-kind': 'knowledge' };
+    expect(check([buildEntry('told', knowledge, RUN_WAYS)])).toEqual([]);
+  });
+
+  it('wants the returned way in the entry it repeats, and in that one alone', () => {
+    const later = buildEntry('later', { ...FROM_THAT_DAY, recurs: '[earlier]' }, RUN_WAYS);
+    const table = buildBody('| c, in [Later](./later.md) | `run` | passes |');
+    expect(check([buildEntry('earlier'), buildEntry('unrelated'), later])).toEqual([
+      expect.stringContaining('later: earlier let this way through and does not say so'),
+    ]);
+    expect(check([buildEntry('earlier', {}, table), buildEntry('unrelated'), later])).toEqual([]);
   });
 });
 

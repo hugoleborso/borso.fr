@@ -9,6 +9,7 @@ import {
   isAbsent,
 } from '../check.core.ts';
 import { stripStringBodies } from '../shell-command.core.ts';
+import { listCheckoutsWorkedIn } from '../worked-checkout.core.ts';
 
 type TriggerKind = 'paths' | 'commands' | 'output';
 
@@ -265,6 +266,8 @@ export const knowledgeTriggersOnFailure: Check = {
 
 export const knowledgeTriggersOnChangedFiles: Check = {
   ...knowledgeTriggersOnFailure,
-  run: (input, world) =>
-    printMatches({ kind: 'paths', subjects: listUncommittedFiles(world) }, input, world),
+  run: (input, world) => {
+    const subjects = listCheckoutsWorkedIn(input, world).flatMap(listUncommittedFiles);
+    return printMatches({ kind: 'paths', subjects }, input, world);
+  },
 };

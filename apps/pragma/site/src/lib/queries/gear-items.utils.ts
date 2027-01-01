@@ -58,8 +58,8 @@ export function buildGearCopies(
   gear: readonly GearItem[],
   { fromSessionId, sessionId, memberIds }: CopyTarget,
 ): { readonly itemId: string; readonly copy: GearItem }[] {
-  return listBandGearOf(gear, fromSessionId)
-    .toSorted((left, right) => left.position - right.position)
+  return [...listBandGearOf(gear, fromSessionId)]
+    .sort((left, right) => left.position - right.position)
     .map((item, position) => {
       const { status, memberId } = keepHoldingOfPresentMember(item, memberIds);
       const { label, model } = item;

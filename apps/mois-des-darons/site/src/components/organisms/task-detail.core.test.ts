@@ -4,6 +4,7 @@ import type { Task } from '../../lib/queries/tasks.queries';
 import {
   canChangeLimit,
   canDeleteTask,
+  describeTaskDetail,
   selectDeclarationStep,
   selectDoneLabelKey,
   selectVoteSection,
@@ -146,5 +147,34 @@ describe('canDeleteTask', () => {
     ],
   ] as const)('refuses %s', (_case, task, reader) => {
     expect(canDeleteTask(task, reader)).toBe(false);
+  });
+});
+
+describe('describeTaskDetail', () => {
+  const OPENED = { isDone: false, isChangingLimit: false };
+  const AUTHOR = { ...ADMIN, memberId: 'm2' } as const;
+
+  it('shows an admin the limit to change, closed until they open it', () => {
+    expect(describeTaskDetail(ADOPTED, ADMIN, OPENED)).toMatchObject({
+      isLimitOpen: true,
+      isLimitPanelShown: false,
+      voteSection: { kind: 'revealed' },
+      declarationStep: 'declare',
+    });
+    const changing = { isDone: true, isChangingLimit: true };
+    expect(describeTaskDetail(ADOPTED, ADMIN, changing)).toMatchObject({
+      isLimitPanelShown: true,
+      declarationStep: 'done',
+    });
+    expect(describeTaskDetail(ADOPTED, MEMBER, changing).isLimitPanelShown).toBe(false);
+  });
+
+  it('takes the deletion away while the limit is being changed', () => {
+    const task = buildOpenTask(null);
+    expect(describeTaskDetail(task, AUTHOR, OPENED).canDelete).toBe(true);
+    expect(describeTaskDetail(task, AUTHOR, { ...OPENED, isChangingLimit: true }).canDelete).toBe(
+      false,
+    );
+    expect(describeTaskDetail(task, ADMIN, OPENED).canDelete).toBe(false);
   });
 });

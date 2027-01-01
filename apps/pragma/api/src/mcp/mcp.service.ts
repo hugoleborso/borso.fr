@@ -22,7 +22,7 @@ import {
   ToolRefusedError,
   type UnresolvedReference,
 } from './tool-refusal.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 export type { ToolActor, ToolAnswer, ToolDefinition, ToolDeletion } from './mcp.types';
 export type { ReferenceCandidate } from '../helpers/reference/reference.core';
@@ -58,6 +58,7 @@ export function defineDeletionTool<Kind extends string>(
       definition.deletions[firstKind].route,
       ...otherKinds.map((kind) => definition.deletions[kind].route),
     ],
+    // eslint-disable-next-line borso/request-schema-in-schema-file -- a kind and an id hold no bound, and the kinds come from the caller
     inputSchema: z.object({ kind: kindSchema, id: referenceSchema }),
     run: async ({ kind, id }, actor) => {
       const deletion = deletionByKind.get(kind);

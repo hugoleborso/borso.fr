@@ -23,7 +23,7 @@ const DATE_FORMAT: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short'
 
 // @FollowsBlueprint utils-pure-module
 export function sortNewestFirst(games: readonly MyGame[]): readonly MyGame[] {
-  return games.toSorted(
+  return [...games].sort(
     (first, second) => Date.parse(second.openedAt) - Date.parse(first.openedAt),
   );
 }

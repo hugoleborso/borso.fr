@@ -105,10 +105,10 @@ level 5, and it is what the orchestrator overrode once already.
 `.github/workflows/`, or a new third-party host, unless the same diff carries
 an answer only the operator gives. Any added file under `docs/adr/` is not
 enough, because the orchestrator could write that file itself. Two shapes
-already exist. An added ADR must pass `scripts/check-adr-criteria.sh`, which
+already exist. An added ADR must pass `scripts/gates/adr-criteria.gate.ts`, which
 refuses an ADR from 2026-11-03T1438 on with no criterion raised by the
 operator. Or the branch carries a dated operator answer, the shape
-`scripts/check-spec-records.sh` holds. `scripts/dependencies/catalog.core.ts`
+`scripts/gates/spec-records.gate.ts` holds. `scripts/dependencies/catalog.core.ts`
 already parses the catalogs. Round 16 could then not reach a push before the
 operator had answered. `grep -rn -i adr scripts/dependencies/*.ts` shows no
 such gate today. Both shapes rest on a line an agent could still type, so the

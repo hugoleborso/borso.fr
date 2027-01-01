@@ -4,12 +4,13 @@ import {
   type Query,
   type QueryCacheNotifyEvent,
   type QueryClient,
+  replaceEqualDeep,
 } from '@tanstack/react-query';
 import { dismissBandRefusal } from './band/band.setup';
 import type { ToldRefusal } from './band/told-refusals.core';
 import { onBandRefusalsChange, readBandRefusals } from './band/told-refusals.store';
 import { isBrowserOnline, subscribeToOnlineStatus } from './online-status.hook';
-import { isCutByNetwork } from './needs-network.utils';
+import { isErrorOfTheCut } from './needs-network.utils';
 import { isRefusalQuiet, keepRefusalQuiet, letRefusalBeTold } from './kept-refusal.store';
 import { isServerSilentSince, onServerSilenceChange, readTicketCut } from './server-silence.store';
 import {
@@ -32,6 +33,7 @@ export interface FailureNoticeStore {
   readonly isNetworkFailing: () => boolean;
   readonly readFailedRead: () => FailedReadKey | null;
   readonly readFailedChange: () => FailedChangeKey | null;
+  readonly readAgain: () => void;
   readonly dismissFailedChanges: () => void;
 }
 
@@ -128,10 +130,7 @@ let toldRefusals: readonly ToldRefusal[] = [];
 
 export function readToldRefusals(): readonly ToldRefusal[] {
   const told = readBandRefusals().filter(({ key }) => !isRefusalQuiet(key));
-  const isUnchanged =
-    told.length === toldRefusals.length &&
-    told.every((refusal, index) => refusal === toldRefusals[index]);
-  if (!isUnchanged) toldRefusals = told;
+  toldRefusals = replaceEqualDeep(toldRefusals, told);
   return toldRefusals;
 }
 
@@ -154,7 +153,8 @@ function listQueryFailures(query: Query): readonly unknown[] {
 
 function leaveCutToOfflineBanner(query: object): void {
   const error = lastErrors.get(query);
-  if (isBrowserOnline() && !isCutByNetwork(error)) return;
+  const isOfTheCut = isErrorOfTheCut(error, isBrowserOnline());
+  if (!isOfTheCut) return;
   errorsOfTheCut.set(query, error);
 }
 
@@ -195,6 +195,9 @@ function createFailureNoticeStore(client: QueryClient): FailureNoticeStore {
     readFailedRead: () =>
       selectFailedReadKey(client.getQueryCache().getAll().flatMap(listQueryFailures)),
     readFailedChange: () => selectUntoldChange(failedChanges, saidChanges),
+    readAgain: () => {
+      void client.refetchQueries({ predicate: (query) => listQueryFailures(query).length > 0 });
+    },
     dismissFailedChanges: () => {
       failedChanges = [];
       tellListeners();

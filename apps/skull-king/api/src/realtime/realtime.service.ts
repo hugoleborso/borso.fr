@@ -9,7 +9,7 @@ import {
   selectRouteStatus,
   selectSocketRoute,
 } from './socket-route.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 const ACCEPTED = 200;
 const REFUSED = 400;

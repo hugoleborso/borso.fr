@@ -175,7 +175,7 @@ export function layoutBubbles(plot: BubblesPlot): BubblesLayout {
       y: rows.place(bubble.y),
       radius: Math.max(smallest, largest * Math.sqrt(bubble.size / Math.max(1, topSize))),
     }))
-    .toSorted((one, other) => other.radius - one.radius);
+    .sort((one, other) => other.radius - one.radius);
   const names = placeEveryName(
     bubbles,
     { left: columns.place(0), right, top: ceiling, bottom: rows.place(0) - NAME_LIFT },

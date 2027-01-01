@@ -2,6 +2,10 @@ import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  NEW_VERSION_EVENT,
+  OFFER_ATTRIBUTE,
+} from '../../packages/shared/http/browser/reload-offer.core';
 import { planVisits } from './screen-walk.core';
 import { refuse, type ScreenWalk } from './screen-walk.types';
 import { walkScreens } from './walk-screens';
@@ -39,6 +43,16 @@ async function walkPage(body: string, walk: Partial<ScreenWalk> = {}, visitLimit
   return { ...walked, faults: [...new Set(faults)], pictures: readdirSync(shots) };
 }
 
+const drawSignedIn = (session: string) =>
+  `<div id="root">Privacy</div><script>
+    const isMember = localStorage.getItem('session') === '1';
+    if (location.pathname === '/app') setTimeout(() => localStorage.setItem('session', '1'), 1000);
+    const client = { getQueryData: ([name]) => name === 'session' && ${session} };
+    const current = { child: { child: null, sibling: { memoizedProps: { client } } } };
+    document.querySelector('#root').__reactContainer$walk = { stateNode: { current } };
+    if (location.pathname === '/app' || isMember) setInterval(() => fetch('/api/songs'), 5000);
+  </script>`;
+
 // @FollowsBlueprint test-artifact-audit
 describe('walkScreens', () => {
   beforeAll(() => mkdirSync(folder));
@@ -46,14 +60,14 @@ describe('walkScreens', () => {
 
   it('finds nothing on a screen that opens and fits, at the date of the walk', async () => {
     const { faults, measured, pictures } = await walkPage(
-      '<h1 style="font-size:16px"></h1><script>document.querySelector("h1").textContent = new Date().toISOString() + " " + Date.now()</script>',
+      '<h1 style="font-size:16px"></h1><script>document.querySelector("h1").textContent = new Date().toISOString().slice(0, 16) + " " + new Date(Date.now()).toISOString().slice(0, 16)</script>',
       {
         screens: [
           {
             name: 'home',
             address: '/',
             data: ['usual'],
-            shows: 'text=2026-10-15T10:00:00.000Z 1792058400000',
+            shows: 'text=2026-10-15T10:00 2026-10-15T10:00',
           },
         ],
       },
@@ -61,6 +75,14 @@ describe('walkScreens', () => {
     expect(faults).toEqual([]);
     expect(measured).toHaveLength(12);
     expect(pictures).toEqual([]);
+  });
+
+  it('lets time pass on the page, for a drawing that waits on the clock', async () => {
+    const { faults } = await walkPage(
+      '<h1 style="font-size:16px"></h1><script>const start = Date.now(); const wait = () => Date.now() - start < 5 ? setTimeout(wait, 1) : document.querySelector("h1").append("drawn"); wait()</script>',
+      { screens: [{ name: 'home', address: '/', data: ['usual'], shows: 'text=drawn' }] },
+    );
+    expect(faults).toEqual([]);
   });
 
   it.each([
@@ -173,6 +195,14 @@ describe('walkScreens', () => {
     expect((await walkPage(body, { screens: [screen], has3dDecorOnly })).faults).toEqual([]);
   });
 
+  it('measures a page on the frames the browser draws, not on those of the moved clock', async () => {
+    const { faults } = await walkPage(
+      '<p></p><script>document.querySelector("p").textContent = /native code/.test(Function.prototype.toString.call(requestAnimationFrame)) ? "real" : "simulated"</script>',
+      { screens: [{ name: 'home', address: '/', data: ['usual'], shows: 'text=real' }] },
+    );
+    expect(faults).toEqual([]);
+  });
+
   it('measures a page that draws no frame', async () => {
     const still =
       '<p>Home</p><ul style="height:100px;overflow-y:auto"><li>One</li><li style="height:300px">Two</li></ul><script>window.requestAnimationFrame = () => 0</script>';
@@ -214,6 +244,22 @@ describe('walkScreens', () => {
     expect([...bannersSeen]).toEqual(['home']);
   });
 
+  it('measures each screen under the offer of a new version, once its field is left', async () => {
+    const offer = `<input autofocus aria-label="Name" style="width:90%;height:44px"><script>addEventListener('${NEW_VERSION_EVENT}', () => {
+      if (document.activeElement !== document.body) return;
+      const button = document.createElement('button');
+      button.toggleAttribute('${OFFER_ATTRIBUTE}');
+      button.textContent = 'Load';
+      button.style.cssText = 'position:fixed;inset:0 0 auto;height:80px;background:black';
+      document.body.append(button);
+    })</script>`;
+    const { found, offersSeen } = await walkPage(offer);
+    expect([...offersSeen]).toEqual(['home']);
+    expect([...new Set(found.map(({ kind, condition }) => `${kind}, ${condition}`))]).toEqual([
+      'covered, new version',
+    ]);
+  });
+
   it('names the screen whose answer throws, and goes on', async () => {
     const { faults } = await walkPage('<h1>Home</h1><script>fetch("/api/songs")</script>', {
       answers: {
@@ -224,6 +270,103 @@ describe('walkScreens', () => {
     });
     expect(faults).toEqual([
       'did not open: asks GET /api/songs (its answer throws Error: no fixture), which has no answer',
+    ]);
+  });
+
+  it.each([
+    ["new WebSocket('wss://live.example/?ticket=1')", 'wss://live.example/'],
+    [
+      "const { WebSocket: Socket } = globalThis; new Socket('wss://live.example/')",
+      'wss://live.example/',
+    ],
+    [
+      "dispatchEvent(new CustomEvent('live-connection-opened', { detail: ['auth', 'me'] }))",
+      'updating ["auth","me"]',
+    ],
+  ])('refuses %s on a screen not marked isLive, and only there', async (script, element) => {
+    const body = `<p>Privacy</p><script>${script}</script>`;
+    const refused = await walkPage(body);
+    expect(refused.faults).toEqual([expect.stringMatching(/^keeps an exchange: /u)]);
+    expect(refused.found[0]?.element).toBe(element);
+    const race = { name: 'race', address: '/', data: ['usual'], isLive: true } as const;
+    expect((await walkPage(body, { screens: [race] })).faults).toEqual([]);
+  });
+
+  it('refuses an event stream too', async () => {
+    const { faults } = await walkPage(
+      '<p>Privacy</p><script>new EventSource("/api/live")</script>',
+      { answers: { 'GET /api/live': () => ({}) } },
+    );
+    expect(faults).toEqual([expect.stringMatching(/^keeps an exchange: /u)]);
+  });
+
+  it.each([
+    ['repeats', 'setInterval(() => fetch("/api/songs"), 5000)'],
+    ['repeats every hour', 'setInterval(() => fetch("/api/songs"), 3600000)'],
+    [
+      'asks again as soon as it is answered',
+      'const hold = async () => { await (await fetch("/api/songs")).text(); await hold(); }; void hold()',
+    ],
+    [
+      'repeats while someone was there less than 9 minutes ago',
+      'const start = Date.now(); setInterval(() => { if (Date.now() - start < 540000) void fetch("/api/songs"); }, 5000)',
+    ],
+  ])('refuses a read the page %s while nobody touches it', async (_case, script) => {
+    const body = `<p>Privacy</p><script>${script}</script>`;
+    const answers = { 'GET /api/songs': () => ({}) };
+    const home = { name: 'home', address: '/', data: ['usual'], conditions: [] } as const;
+    const refused = await walkPage(body, { screens: [home], answers });
+    expect(refused.faults).toEqual([expect.stringMatching(/^keeps an exchange: /u)]);
+    expect(refused.found[0]?.element).toBe('GET /api/songs');
+    const race = { screens: [{ ...home, isLive: true }], answers };
+    expect((await walkPage(body, race)).faults).toEqual([]);
+    const failed = { screens: [{ ...home, isFailed: true }], answers };
+    expect((await walkPage(body, failed)).faults).toEqual([]);
+  });
+
+  it('accepts the reads a page asks once, when it opens, later, and when the network returns', async () => {
+    const { faults } = await walkPage(
+      '<p>Privacy</p><script>fetch("/api/songs"); setTimeout(() => fetch("/api/songs"), 60000); addEventListener("online", () => fetch("/api/songs"))</script>',
+      { answers: { 'GET /api/songs': () => ({}) } },
+    );
+    expect(faults).toEqual([]);
+  });
+
+  describe('a public page opened by a member', () => {
+    const byMember: Partial<ScreenWalk> = {
+      answers: { 'GET /api/songs': () => ({}) },
+      member: { opensFirst: '/app', query: ['session'], isSignedIn: (read) => read === true },
+      screens: [
+        {
+          name: 'home',
+          address: '/',
+          data: ['usual'],
+          isOpenedByMember: true,
+          conditions: [],
+        },
+      ],
+    };
+
+    it('keeps what his application saved, so a read asked for him alone is refused', async () => {
+      const { found } = await walkPage(drawSignedIn('isMember'), byMember);
+      expect([...new Set(found.map(({ kind, element }) => `${kind}: ${element}`))]).toEqual([
+        'keeps an exchange: GET /api/songs',
+      ]);
+    });
+
+    it.each([
+      ['a page that reads the member signed out', drawSignedIn('false')],
+      ['a page without a query client', '<p>Privacy</p>'],
+    ])('refuses %s', async (_case, body) => {
+      const { faults } = await walkPage(body, byMember);
+      expect(faults).toContain('did not open: reads no signed-in member in ["session"]');
+    });
+  });
+
+  it('names a screen marked isLive that keeps no exchange', async () => {
+    const race = { name: 'race', address: '/', data: ['usual'], isLive: true } as const;
+    expect((await walkPage('<p>Race</p>', { screens: [race] })).faults).toEqual([
+      expect.stringMatching(/^keeps no exchange: /u),
     ]);
   });
 

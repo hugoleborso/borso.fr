@@ -6,6 +6,8 @@ import { recordProductEvent } from '../../observability/product-event.adapter';
 import {
   isSessionPillRowCrowded,
   isSessionPillRowEmpty,
+  type PillVariant,
+  selectPillLabel,
   type SessionPills,
 } from '../../routes/sessions/session-page.core';
 import { BottomActions } from '../atoms/BottomActions';
@@ -25,7 +27,7 @@ export interface SessionPrimaryActionsProps {
 
 interface PillActionProps {
   readonly icon: IconName;
-  readonly variant: 'primary' | 'secondary';
+  readonly variant: PillVariant;
   readonly label: string;
   readonly isRowCrowded: boolean;
   readonly disabled: boolean;
@@ -40,7 +42,8 @@ function PillAction({
   disabled,
   onClick,
 }: PillActionProps): JSX.Element {
-  if (isRowCrowded && variant === 'secondary') {
+  const labelDisplay = selectPillLabel(variant, isRowCrowded);
+  if (labelDisplay === 'icon-only') {
     return (
       <IconButton
         icon={icon}
@@ -55,7 +58,7 @@ function PillAction({
     <Button
       icon={icon}
       variant={variant}
-      labelDisplay={variant === 'secondary' ? 'wide-only' : 'always'}
+      labelDisplay={labelDisplay}
       disabled={disabled}
       onClick={onClick}
     >

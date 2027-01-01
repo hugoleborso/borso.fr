@@ -149,7 +149,7 @@ describe('shouldShowScreens', () => {
   });
 
   it('lets only a tool call that shows count as showing', () => {
-    const named = { type: 'server_tool_use', name: 'Artifact' };
+    const named = { type: 'server_tool_use', name: 'Artifact', input: { file_path: 'a.html' } };
 
     expect(shouldShowScreens(rowsOf(said(named, text('Screens match.'))))).toBe(true);
   });
@@ -161,16 +161,41 @@ describe('shouldShowScreens', () => {
   });
 
   it('lets a turn end that published an Artifact, sent a file or embedded an image', () => {
-    expect(shouldShowScreens(rowsOf(said(tool('Artifact'), text('Screens match.'))))).toBe(false);
+    const calls = [
+      tool('Artifact', { file_path: 'a.html' }),
+      tool('SendUserFile'),
+      tool('mcp__claude-artifacts__publish_files', { title: 'a', files: [] }),
+      tool('mcp__claude-artifacts__publish_version', { content: '<p>' }),
+      tool('mcp__claude-artifacts__edit_version', { slug: 'a', edits: [] }),
+    ];
+    for (const shown of calls) {
+      expect(shouldShowScreens(rowsOf(said(shown, text('Screens match.'))))).toBe(false);
+    }
     expect(shouldShowScreens(rowsOf(said(text('Screens match. ![a](b.png)'))))).toBe(false);
     expect(shouldShowScreens(rowsOf(said(text('Screens match, claude.ai/code/artifact/x'))))).toBe(
       false,
     );
   });
 
+  it('reads an artifact made from a type as empty, because the call sends no page', () => {
+    for (const input of [{ slug: 'a', title: 'b' }, 'none']) {
+      const created = {
+        type: 'tool_use',
+        name: 'mcp__claude-artifacts__create_from_type',
+        input,
+      };
+
+      expect(shouldShowScreens(rowsOf(said(created, text('Screens match.'))))).toBe(true);
+    }
+  });
+
+  it('declares the actions it reads back, so a session that lacks them is named', () => {
+    expect(screensShown.actions).toEqual(['publish a page', 'send a file']);
+  });
+
   it('ignores a subagent row, a user row, a block that is not a dict and another tool', () => {
     const sidechain = { ...said(text('Screens match.')), isSidechain: true };
-    const rows = [sidechain, toolResult, said('screens match', tool('Bash'))];
+    const rows = [sidechain, toolResult, said('screens match', tool('Bash', { command: 'ls' }))];
 
     expect(shouldShowScreens(rowsOf(...rows))).toBe(false);
   });

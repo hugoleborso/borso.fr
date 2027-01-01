@@ -60,6 +60,19 @@ describe('planEntityUpsert', () => {
     } satisfies unknown);
   });
 
+  it('empties the fields an update sends as null', () => {
+    const emptied = {
+      summary: null,
+      closeness: null,
+      closenessReason: null,
+      confidentiality: null,
+    };
+    const stored = { ...EXISTING, confidentiality: 'privé' };
+    expect(planEntityUpsert(stored, { ...UPSERT, ...emptied }, NOW)).toMatchObject({
+      values: { ...emptied, body: '# Alice' },
+    });
+  });
+
   it('keeps the fields an update leaves out and bumps the version', () => {
     const plan = planEntityUpsert(
       EXISTING,

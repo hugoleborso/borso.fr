@@ -1,5 +1,6 @@
 {
   "common": {
+    "new-version": "Charger la nouvelle version",
     "back": "Retour",
     "close": "Fermer",
     "read-all": "Tout lire",
@@ -133,6 +134,7 @@
     "new": "Nouveau tableau",
     "name": "Nom",
     "name-missing": "Il manque un nom",
+    "component-missing": "Il manque un composant",
     "unnamed": "Sans nom",
     "empty": "Aucun tableau",
     "state": {

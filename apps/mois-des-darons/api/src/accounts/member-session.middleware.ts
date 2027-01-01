@@ -1,7 +1,7 @@
 import type { Context, MiddlewareHandler } from 'hono';
 import { readClientAddress } from '@borso/shared/http/client-address';
 import { CompetitionRefusalError } from '../helpers/errors/competition-refusal.types';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import {
   ASSISTANT_REGISTRATION_BUDGET,
   type AttemptBudget,

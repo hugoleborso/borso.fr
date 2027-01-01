@@ -1,15 +1,15 @@
 /** @Feature tasks */
 
 import { TASK_NOTES_MAX_LENGTH, TASK_TITLE_MAX_LENGTH } from '@domain/input-limits.core';
-import { TASK_STATUSES, type TaskStatus } from '@domain/task-status.core';
-import { useForm } from '@tanstack/react-form';
+import { TASK_STATUSES } from '@domain/task-status.core';
+import { useForm } from '@borso/shared/form/form';
 import { type JSX, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import { Button } from '../atoms/Button';
 import { Chip } from '../atoms/Chip';
 import { composeClassName } from '../atoms/class-name.utils';
-import { Icon, type IconName } from '../atoms/Icon';
+import { Icon } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
 import { Avatar } from '../atoms/Avatar';
 import { memberInitial } from '../atoms/member-palette.utils';
@@ -17,7 +17,6 @@ import { RecordName } from '../atoms/RecordName';
 import { Sheet } from '../molecules/Sheet';
 import { Select } from '../atoms/Select';
 import {
-  closeTaskDraft,
   linkedIdFromValue,
   nameTaskSent,
   refuseTaskDraft,
@@ -29,6 +28,7 @@ import {
 } from '../../routes/band/band-tasks.core';
 import { indexRows, keepIfStillThere } from '../../lib/found-row.utils';
 import { createSheetDraftStore } from '../../lib/sheet-draft.store';
+import { selectDraftToKeep, TASK_STATUS_ICON } from './task-form.core';
 
 export type TaskFormValues = TaskFormShape;
 
@@ -52,11 +52,6 @@ const LABEL_CLASS = 'text-label tracking-wider uppercase text-ink-soft font-medi
 const FIELD_CLASS = 'flex min-w-0 flex-col gap-1 low-phone:gap-0';
 const INLINE_LABEL_CLASS = 'hidden min-h-11 items-center pr-1 [@media(height<41rem)]:flex';
 const NO_LINK_VALUE = '';
-const TASK_STATUS_ICON = {
-  todo: 'tasks',
-  doing: 'play',
-  done: 'check',
-} as const satisfies Readonly<Record<TaskStatus, IconName>>;
 const NOTES_ROWS = 2;
 
 const useTaskDraft = createSheetDraftStore<TaskDraft>();
@@ -97,8 +92,8 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
   });
 
   const closeKeepingDraft = (): void => {
-    const isUnsaved = form.state.isDirty && form.state.values !== savedValues.current;
-    if (isUnsaved) kept.keep(closeTaskDraft(seenNow.current, form.state.values, kept.draft));
+    const draft = selectDraftToKeep(form.state, savedValues.current, seenNow.current, kept.draft);
+    if (draft !== null) kept.keep(draft);
     props.onClose();
   };
 
@@ -115,14 +110,9 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
         void form.handleSubmit().catch(() => undefined);
       }}
       footer={
-        <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting] as const}>
-          {([canSubmit, isSubmitting]) => (
-            <Button
-              icon="check"
-              type="submit"
-              variant="primary"
-              disabled={!canSubmit || isSubmitting}
-            >
+        <form.Subscribe selector={(state) => state.isSubmitting}>
+          {(isSubmitting) => (
+            <Button icon="check" type="submit" variant="primary" disabled={isSubmitting}>
               {t('common.save')}
             </Button>
           )}

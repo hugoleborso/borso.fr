@@ -30,7 +30,7 @@ import {
 } from './instruments.repository';
 import type { instrumentOrderSchema } from './instruments.schema';
 import type { z } from 'zod';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 export { didClaimInstrumentsWithin } from './instruments.repository';
 

@@ -1,4 +1,3 @@
-import { POINT_TARGET_BOUNDS, RUSH_CLOCK_BOUNDS } from '@domain/game-settings.types';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { PageShell } from '@site/components/atoms/PageShell';
 import { SwitchTrack } from '@site/components/atoms/SwitchTrack';
@@ -14,13 +13,13 @@ import {
   stepRushClock,
   stepTurnTimer,
   toggleExpansion,
-  TURN_TIMER_CHOICES,
 } from '@site/lib/game-draft.core';
 import { updateDraft, useGameDraft } from '@site/lib/game-draft.store';
 import { goBack, navigateTo } from '@site/lib/navigation.store';
 import type { LobbySettings } from '@site/lib/api.client';
 import { useTranslation } from 'react-i18next';
 import { StepDots } from '@site/components/atoms/StepDots';
+import { describeRuleSteppers } from './create-rules.core';
 
 function change(next: (current: LobbySettings) => LobbySettings): void {
   updateDraft((draft) => changeSettings(draft, next(draft.settings)));
@@ -31,9 +30,7 @@ export function CreateRulesScreen() {
   const { t } = useTranslation('lobby');
   const { settings } = useGameDraft();
   const isRush = settings.mode === 'rush';
-  const turnTimerIndex = TURN_TIMER_CHOICES.findIndex(
-    (choice) => choice === settings.turnTimerSeconds,
-  );
+  const steppers = describeRuleSteppers(settings);
 
   return (
     <PageShell isScrollable canTighten>
@@ -44,7 +41,9 @@ export function CreateRulesScreen() {
         aside={<StepDots count={2} current={0} />}
       />
       <div className="flex flex-1 flex-col gap-[5px] short:gap-[3px]">
-        <h2 className="text-ink-soft text-label short:leading-4">{t('rules.mode')}</h2>
+        <h2 className="text-ink-soft text-label short:leading-4 with-offer:short:sr-only">
+          {t('rules.mode')}
+        </h2>
         <SegmentedChoice
           label={t('rules.mode')}
           chosen={settings.mode}
@@ -54,7 +53,9 @@ export function CreateRulesScreen() {
             { value: 'rush', label: t('mode.rush'), concept: 'ui.mode-rush' },
           ]}
         />
-        <h2 className="text-ink-soft text-label short:leading-4">{t('rules.expansions')}</h2>
+        <h2 className="text-ink-soft text-label short:leading-4 with-offer:short:sr-only">
+          {t('rules.expansions')}
+        </h2>
         <TableCard layout="rows">
           <SettingRow concept="ui.expansion-sea" label={t('expansion.sea')}>
             <SwitchTrack
@@ -91,8 +92,7 @@ export function CreateRulesScreen() {
               increaseLabel={t('rules.morePoints')}
               onDecrease={() => change((current) => stepPointTarget(current, -1))}
               onIncrease={() => change((current) => stepPointTarget(current, 1))}
-              canDecrease={settings.pointTarget > POINT_TARGET_BOUNDS.minimum}
-              canIncrease={settings.pointTarget < POINT_TARGET_BOUNDS.maximum}
+              {...steppers.pointTarget}
             />
           </SettingRow>
           <SettingRow concept="marker.blocker" label={t('rules.friendlyBlocker')}>
@@ -124,8 +124,7 @@ export function CreateRulesScreen() {
                 increaseLabel={t('rules.longer')}
                 onDecrease={() => change((current) => stepRushClock(current, -1))}
                 onIncrease={() => change((current) => stepRushClock(current, 1))}
-                canDecrease={settings.rushClockSeconds > RUSH_CLOCK_BOUNDS.minimum}
-                canIncrease={settings.rushClockSeconds < RUSH_CLOCK_BOUNDS.maximum}
+                {...steppers.rushClock}
               />
             </SettingRow>
           ) : (
@@ -141,8 +140,7 @@ export function CreateRulesScreen() {
                 increaseLabel={t('rules.longer')}
                 onDecrease={() => change((current) => stepTurnTimer(current, -1))}
                 onIncrease={() => change((current) => stepTurnTimer(current, 1))}
-                canDecrease={turnTimerIndex > 0}
-                canIncrease={turnTimerIndex < TURN_TIMER_CHOICES.length - 1}
+                {...steppers.turnTimer}
               />
             </SettingRow>
           )}

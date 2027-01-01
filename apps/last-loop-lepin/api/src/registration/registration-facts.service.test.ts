@@ -9,7 +9,7 @@ import {
 } from '../../../test/registration-utils';
 import { createApp } from '../app';
 import { getDatabase } from '../database/client';
-import { runInWideEvent } from '../helpers/observability/wide-event.adapter';
+import { runInWideEvent } from '../helpers/observability/wide-event.setup';
 import { CURRENT_WAIVER_VERSION } from './waiver-text.core';
 import { withdrawRequest } from './registration-facts.service';
 import type * as RegistrationRepository from './registration.repository';

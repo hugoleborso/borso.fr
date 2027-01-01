@@ -1,4 +1,4 @@
-import { recordProductEvent } from '../helpers/observability/product-event.adapter';
+import { recordProductEvent } from '@borso/shared/observability/product-event';
 import { deleteSketchOfDeletedComposition } from '../sketches/sketches.service';
 import { createCatalogueSongWithin } from '../songs/songs.service';
 import {
@@ -17,7 +17,7 @@ import type {
   CompositionRenameInput,
 } from './compositions.schema';
 import type { CompositionDeletion, CompositionOutcome, CompositionRow } from './compositions.types';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 const NOT_FOUND = { kind: 'composition-not-found' } as const;
 

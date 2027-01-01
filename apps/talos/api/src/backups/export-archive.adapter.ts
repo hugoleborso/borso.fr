@@ -1,4 +1,4 @@
-import { readSecureParameter } from '../helpers/secrets/parameter-store.client';
+import { readSecureParameter } from '@borso/shared/secrets/parameter-store';
 import { putJsonObject } from '../helpers/storage/object-store.client';
 import {
   buildExportPageUrl,
@@ -11,10 +11,7 @@ import {
   type ExportPageSummary,
   summariseExportPage,
 } from './export-archive.core';
-import {
-  addWideEventFields,
-  measureOutboundCall,
-} from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields, measureOutboundRead } from '@borso/shared/observability/wide-event';
 
 export type ExportFetcher = (url: string, init: RequestInit) => Promise<Response>;
 
@@ -67,7 +64,7 @@ async function fetchPage(
   request: RequestInit,
   pageNumber: number,
 ): Promise<FetchedPage> {
-  const { response, body } = await measureOutboundCall('talos_api', async () => {
+  const { response, body } = await measureOutboundRead('talos_api', async () => {
     const answered = await fetcher(url, request);
     return { response: answered, body: await answered.text() };
   });

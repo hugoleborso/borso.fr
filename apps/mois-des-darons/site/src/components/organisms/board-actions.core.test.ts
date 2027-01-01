@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { buildBoardContent, buildNumber } from '../../../../test/board-content-utils';
-import { canDeleteBoard, findVersionToDecide, selectProposalStep } from './board-actions.core';
+import {
+  canDeleteBoard,
+  findVersionToDecide,
+  selectProposalRefusal,
+  selectProposalStep,
+} from './board-actions.core';
 
 const CONTENT = buildBoardContent({ name: 'Qui dort ?' });
 const OTHER = buildBoardContent({ name: 'Qui ronfle ?' });
@@ -10,8 +15,8 @@ const ADMIN = { isAdmin: true, phase: 'running' } as const;
 // @FollowsBlueprint test-pure-unit
 describe('selectProposalStep', () => {
   it.each([
-    ['no name', buildBoardContent({ name: '  ' }), 'incomplete'],
-    ['no component', buildBoardContent({ components: [] }), 'incomplete'],
+    ['no name', buildBoardContent({ name: '  ' }), 'nameless'],
+    ['no component', buildBoardContent({ components: [] }), 'empty'],
     ['a name of one letter and a component', buildBoardContent({ name: 'A' }), 'ready'],
   ])('reads a board never sent, with %s', (_board, content, step) => {
     expect(selectProposalStep(content, { waiting: null, published: null })).toBe(step);
@@ -55,5 +60,16 @@ describe('findVersionToDecide', () => {
     expect(findVersionToDecide(board, { ...ADMIN, isAdmin: false })).toBeNull();
     expect(findVersionToDecide(board, { ...ADMIN, phase: 'over' })).toBeNull();
     expect(findVersionToDecide(board, { ...ADMIN, phase: 'before' })).toBe('v1');
+  });
+});
+
+describe('selectProposalRefusal', () => {
+  it.each([
+    ['nameless', 'boards.name-missing'],
+    ['empty', 'boards.component-missing'],
+    ['ready', null],
+    ['nothing-new', null],
+  ] as const)('says what a board %s misses: %s', (step, refusal) => {
+    expect(selectProposalRefusal(step)).toBe(refusal);
   });
 });

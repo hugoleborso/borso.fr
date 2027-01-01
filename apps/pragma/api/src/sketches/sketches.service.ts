@@ -1,5 +1,5 @@
 import type { DatabaseExecutor } from '../database/client';
-import { recordProductEvent } from '../helpers/observability/product-event.adapter';
+import { recordProductEvent } from '@borso/shared/observability/product-event';
 import { didClaimInspirationWithin } from '../inspirations/inspirations.service';
 import type {
   SketchClipCreateInput,
@@ -36,7 +36,7 @@ import type {
   SketchRefusal,
   SketchRefused,
 } from './sketches.types';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 function refuse(reason: SketchRefusal): SketchRefused {
   return { kind: 'refused', reason };

@@ -38,12 +38,11 @@ import {
 import { readMemberPoints } from '../../lib/queries/voting.utils';
 import {
   DEFAULT_VOTE_PANEL,
-  isBallotShown,
+  describeBallot,
   isTallyShown,
-  isVotingPageState,
+  projectPointsBySongId,
   selectCloseIntent,
   selectVoteHeaderAction,
-  projectPointsBySongId,
   selectVotePageState,
   type VotePanel,
 } from './setlist-vote.core';
@@ -85,21 +84,22 @@ export function SetlistVotePage(): JSX.Element {
   const [votePanel, setVotePanel] = useState<VotePanel>(DEFAULT_VOTE_PANEL);
   const [deckSeed] = useState<string>(() => crypto.randomUUID());
 
-  const isVoting = isVotingPageState(
-    board.data?.status ?? 'locked',
-    isClosingOpen,
-    board.data !== undefined,
-  );
   const pageState = selectVotePageState({
     hasBoard: board.data !== undefined,
     status: board.data?.status ?? 'locked',
     isClosingOpen,
   });
+  const isVoting = pageState === 'voting';
 
   const targetSongCount =
     typedTarget?.count ?? board.data?.targetSongCount ?? DEFAULT_TARGET_SONG_COUNT;
-  const isDeck = isDeckMode(voteMode);
-  const isBallotVisible = isBallotShown(isVoting, votePanel) && signedInMember.data !== undefined;
+  const ballotView = describeBallot({
+    isVoting,
+    panel: votePanel,
+    isMemberKnown: signedInMember.data !== undefined,
+    isDeck: isDeckMode(voteMode),
+    areSongsRead: songs.data !== undefined,
+  });
   const isTallyVisible = isTallyShown(pageState, votePanel);
   const namesOutcome = selectReadOutcome([songs]);
   const closingOutcome = selectReadOutcome([songs, heldSongs, heldBreaks]);
@@ -116,7 +116,7 @@ export function SetlistVotePage(): JSX.Element {
   const pointsBySongId = projectPointsBySongId(songList, (songId) =>
     boardData === undefined ? 0 : readMemberPoints(boardData, memberId, songId),
   );
-  const isCardAlone = isBallotVisible && isDeck;
+  const { isCardAlone } = ballotView;
   const ballot = {
     lastScoredAt: board.data?.lastScoredAt ?? null,
     remainingPoints: board.data?.budget.remaining ?? 0,
@@ -221,7 +221,7 @@ export function SetlistVotePage(): JSX.Element {
               onChange={setVotePanel}
             />
           ) : null}
-          {isBallotVisible ? (
+          {ballotView.isShown ? (
             <>
               <VoteBudgetBar
                 total={board.data?.budget.total ?? 0}
@@ -279,7 +279,7 @@ export function SetlistVotePage(): JSX.Element {
         </div>
       ) : null}
 
-      {isBallotVisible && isDeck && songs.data !== undefined ? (
+      {ballotView.isDeckShown ? (
         <>
           <DeckProgressBar deckLength={deckSongs.length} cardIndex={cardIndex} />
           <div className="grow px-4 sm:px-9">
@@ -292,9 +292,7 @@ export function SetlistVotePage(): JSX.Element {
           </div>
         </>
       ) : null}
-      {isBallotVisible && !isDeck && songs.data !== undefined ? (
-        <VoteCatalog songs={songList} {...ballot} />
-      ) : null}
+      {ballotView.isListShown ? <VoteCatalog songs={songList} {...ballot} /> : null}
 
       {isTallyVisible && board.data !== undefined ? (
         <div className={namesOutcome === 'loading' ? LOADING_CLASS : undefined}>

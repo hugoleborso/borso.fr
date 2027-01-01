@@ -9,6 +9,7 @@ const PATTERN_FIELD = 'pattern';
 const FORMAT_FIELD = 'format';
 const KEY_SCHEMA_FIELD = 'propertyNames';
 const TYPE_FIELD = 'type';
+const ORDER_REASONS_FIELD = 'inAnyOrder';
 const SAFE_INTEGER_BOUNDS: ReadonlyMap<string, number> = new Map([
   ['minimum', Number.MIN_SAFE_INTEGER],
   ['maximum', Number.MAX_SAFE_INTEGER],
@@ -28,7 +29,7 @@ function isSchemaOfAnything(value: unknown): boolean {
 }
 
 function isNoiseField(field: string, value: unknown, traits: SchemaTraits): boolean {
-  if (field === SCHEMA_DIALECT_FIELD) return true;
+  if (field === SCHEMA_DIALECT_FIELD || field === ORDER_REASONS_FIELD) return true;
   if (field === CLOSED_OBJECT_FIELD) {
     return value === false || (traits.isObjectSchema && isSchemaOfAnything(value));
   }

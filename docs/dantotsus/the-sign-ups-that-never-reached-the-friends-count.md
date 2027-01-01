@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#410'
 fix-commits: [143937e82, self]
 eradication-level: 2
-eradication-paths: [scripts/check-spec-records.sh, .husky/pre-commit]
+eradication-paths: [scripts/gates/spec-records.gate.ts, .husky/pre-commit]
 time-to-detect: 3 hours
 tags: [pragma, spec, gates, conception]
 zone: docs/features/pragma/concert-sign-up/spec/spec.md
@@ -72,7 +72,7 @@ written from: "I thought the sign-ups were wired to the friends per member".
 
 ## Detection failure causes
 
-- **Pre-commit:** `scripts/check-spec-records.sh` looked for `CREATE TABLE`
+- **Pre-commit:** `scripts/gates/spec-records.gate.ts` looked for `CREATE TABLE`
   in the spec's text. Its header said: "a spec.md holding `CREATE TABLE
   <name>` carries, under `### Records`, a row". The short-form spec held no
   SQL, so the gate passed while the branch's migrations created
@@ -122,7 +122,7 @@ naming the hand-typed count, the "Amis par membre" card and where it lives. A
 spec or a column that adds "supports a member" then meets the existing term at
 the moment CLAUDE.md sends the writer to the vocabulary. The same pass over
 each app's vocabulary, for every quantity a screen shows, closes the class.
-`scripts/check-vocabulary-paths.sh` already checks that a vocabulary's
+`scripts/gates/vocabulary-paths.gate.ts` already checks that a vocabulary's
 `Lives in:` paths exist, so a new entry's paths would be held.
 
 **Similar instances:** `grep -L '### Records' docs/features/*/*/spec/spec.md`

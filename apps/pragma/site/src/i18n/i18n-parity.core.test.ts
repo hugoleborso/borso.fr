@@ -156,9 +156,9 @@ describe('i18n-parity.core', () => {
     expect(isInParity(diff)).toBe(false);
   });
 
-  it('reports both directions deterministically', () => {
-    const diff = diffCatalogs({ a: 'a', x: 'x' }, { a: 'a', y: 'y' });
-    expect(diff).toEqual({ missingInEn: ['y'], missingInFr: ['x'] });
+  it('reports both directions in sorted order', () => {
+    const diff = diffCatalogs({ a: 'a', x: 'x', b: 'b' }, { a: 'a', y: 'y', c: 'c' });
+    expect(diff).toEqual({ missingInEn: ['c', 'y'], missingInFr: ['b', 'x'] });
   });
 });
 

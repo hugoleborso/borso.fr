@@ -1,10 +1,13 @@
+/// <reference path="../../../../packages/shared/build/public-worker-globals.d.ts" />
 const NOTIFICATION_ICON = '/icons/icon-192.png';
 const DEFAULT_NOTIFICATION_URL = '/';
 
+/** @type {(value: unknown, fallback: string) => string} */
 function readText(value, fallback) {
   return typeof value === 'string' && value.length > 0 ? value : fallback;
 }
 
+/** @type {(data: PushMessageData | null) => Record<string, unknown>} */
 function readPushPayload(data) {
   if (data === null || data === undefined) return {};
   try {
@@ -37,6 +40,7 @@ self.addEventListener('push', (event) => {
   );
 });
 
+/** @type {(targetUrl: string) => Promise<WindowClient | null>} */
 async function focusOrOpen(targetUrl) {
   const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
   const existing = windows.find((client) => 'focus' in client);
@@ -48,6 +52,7 @@ async function focusOrOpen(targetUrl) {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  /** @type {Record<string, unknown>} */
   const data = event.notification.data ?? {};
   event.waitUntil(focusOrOpen(readText(data.url, DEFAULT_NOTIFICATION_URL)));
 });

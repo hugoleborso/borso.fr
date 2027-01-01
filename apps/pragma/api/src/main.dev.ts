@@ -2,8 +2,9 @@ import { serve } from '@hono/node-server';
 import { type WebSocket, WebSocketServer } from 'ws';
 import { buildFakeSpotifyEnvironment } from './__test/fake-spotify.core';
 import { createApp } from './app';
-import { useConnectionPoster } from './realtime/connection-poster.setup';
-import { isSocketReplyAccepted, sendWhenOpen } from './realtime/local-socket.core';
+import { useConnectionPoster } from '@borso/shared/realtime/connection-poster';
+import { sendToAcceptedSocket } from '@borso/shared/realtime/local-socket';
+import { isSocketReplyAccepted } from './realtime/local-socket.core';
 import { buildSocketReply } from './realtime/realtime.service';
 
 const DEFAULT_API_PORT = 3008;
@@ -16,9 +17,9 @@ const socketPort = Number(process.env.SOCKET_PORT ?? DEFAULT_SOCKET_PORT);
 const socketsByConnectionId = new Map<string, WebSocket>();
 
 useConnectionPoster({
-  postToConnection: ({ ConnectionId, Data }) => {
-    sendWhenOpen(socketsByConnectionId.get(ConnectionId), Data);
-    return Promise.resolve(undefined);
+  postToConnection: async ({ ConnectionId, Data }) => {
+    sendToAcceptedSocket(socketsByConnectionId.get(ConnectionId), Data);
+    return await Promise.resolve({});
   },
 });
 

@@ -7,7 +7,7 @@ import {
   decideNextTakeMove,
   hasRecordedAudio,
   isQuotaExceededError,
-  isTakeDrainable,
+  selectNextTakeToSend,
   type QueuedTake,
   roundDurationSeconds,
   selectNextTakeStep,
@@ -132,8 +132,9 @@ describe('computeTakeRetryDelayMilliseconds', () => {
 
 describe('queued take transitions', () => {
   it('drains a take until it has failed for good', () => {
-    expect(isTakeDrainable(QUEUED)).toBe(true);
-    expect(isTakeDrainable(withFailure(QUEUED))).toBe(false);
+    const queuedTakes = [{ take: withFailure(QUEUED) }, { take: { ...QUEUED, id: 'next' } }];
+    expect(selectNextTakeToSend(queuedTakes, new Set())).toBe(queuedTakes[1]);
+    expect(selectNextTakeToSend(queuedTakes, new Set(['next']))).toBeNull();
   });
 
   it('forgets the signed address so the next step signs again', () => {

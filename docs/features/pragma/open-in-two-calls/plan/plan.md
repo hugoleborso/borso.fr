@@ -30,14 +30,14 @@ Slice 1 is a `refactor:` that replaces a mechanism. Its commit body names the pr
 | D3 | A list read for the preload | `site/src/lib/queries/sessions.queries.ts`. Extract `sessionsListQueryOptions()` from `useSessionsList` (same key `sessionKeys.list()`), so the preload and home share one cache entry | `grep -n "sessionsListQueryOptions" site/src/lib/queries/*.ts` shows the hook and the preload |
 | D3, edge "today and already started" | Home and the preload pick the same session | Both call `selectNextSession` from `domain/session-schedule.core.ts` | Test case in `offline-reading.queries.test.ts`: a session today at an hour already past is preloaded |
 | D3, edge "No session ahead" | The preload stops after the lists | `offline-reading.queries.ts`, early return on `null` | Test case: an empty sessions list requests nothing past the two lists |
-| D3 | Drop `selectOfflineReadingTargets` and `OfflineManifestUrls`, keep `isSignInUpdate` | `site/src/lib/queries/offline-reading.utils.ts(+test)` | `pnpm knip` reports no unused export. `scripts/check-pure-modules-have-callers.sh` passes |
+| D3 | Drop `selectOfflineReadingTargets` and `OfflineManifestUrls`, keep `isSignInUpdate` | `site/src/lib/queries/offline-reading.utils.ts(+test)` | `pnpm knip` reports no unused export. `scripts/gates/pure-modules-have-callers.gate.ts` passes |
 | D3 | The restore start reads the cached probe and never fetches it | `site/src/lib/query-client.setup.ts`. `startOfflineReading` on restore reads `queryClient.getQueryData(authKeys.session())`. With no cached probe it does nothing, and the cache subscription (`isSignInUpdate`) starts the preload when `RequireSession`'s probe lands. This removes one known split group (spec Risks) | `query-client.setup.test.ts`: a restore with no cached probe sends no request. The `/api/offline-manifest` assertion at line 157 becomes `/api/sessions` |
 | D3 | Delete the route, its core, test and service function | Delete `api/src/sessions/offline-manifest.core.ts(+test)`. Remove `buildOfflineManifestRouter` from `sessions.controller.ts`, `getNextSessionOfflineManifest` from `sessions.service.ts`, the `.route('/api/offline-manifest', …)` line from `app.ts` | `grep -rn "offline-manifest\|OfflineManifest" apps/pragma` returns only `docs/` |
 | D3 (not in spec) | `offline-manifest.core.ts` holds `@Blueprint core-projection`, which 64 files follow (measured). Deleting it orphans them and the `blueprint-index` check fails | Move the `@Blueprint core-projection` block onto `projectSessionForTool` in `api/src/sessions/session-tool.core.ts` (already a follower). Rewrite `@BlueprintDescription` to describe that function. Then `pnpm exec tsx .claude/skills/blueprint/blueprint-indexing.ts --accept api/src/sessions/offline-manifest.core.test.ts` to drop its subject entry from `docs/standards/blueprint-subjects.json` | `pnpm exec tsx .claude/skills/blueprint/blueprint-indexing.ts --check` exits 0 |
 | D3 | Stale scope | `domain/stale-scope.core.ts`, drop `offline-manifest` from `UNANNOUNCED_API_ROOTS` and `DERIVED_READ_ROOTS`. `site/src/lib/queries/query-read-roots.core.ts`, drop its row. `api/src/realtime/derived-read-roots.test.ts`, drop it from the `sessions` row | `stale-scope-coverage.test.ts`, `derived-read-roots.test.ts` and `query-key-roots.test.ts` pass |
 | D3 | MCP exclusion | `api/src/mcp/tool-coverage.core.ts`, delete `'GET /api/offline-manifest'` | `api/src/mcp/tool-coverage.test.ts` reports no stale exclusion |
 | D12 | One shared helper for entries per setlist of one session, with the inline disable | `site/src/lib/queries/setlist-entries.queries.ts`. `entriesOfSetlistsQueryOptions(setlistIds)` returns the `queries` array. `useEntriesOfSetlists` and `loadNextSession` both call it. The rule B disable goes on that one line in slice 2, where the rule exists, because `reportUnusedDisableDirectives` is `error` (measured in `.oxlintrc.json`) | `grep -c "setlistEntriesQueryOptions(setlist" site/src/lib/queries/*.ts` shows one call site |
-| Types | VOCABULARY | `apps/pragma/VOCABULARY.md`. Remove **Offline manifest** (line 853) and its two `Held by` lines. Rewrite the **Offline reading** wording, if any, to name `selectNextSession` | `scripts/check-vocabulary-paths.sh` exits 0 |
+| Types | VOCABULARY | `apps/pragma/VOCABULARY.md`. Remove **Offline manifest** (line 853) and its two `Held by` lines. Rewrite the **Offline reading** wording, if any, to name `selectNextSession` | `scripts/gates/vocabulary-paths.gate.ts` exits 0 |
 
 ### Slice 2. Rule B, `borso/no-request-fan-out-in-site` (D10, D11, I3)
 
@@ -67,7 +67,7 @@ Slice 1 is a `refactor:` that replaces a mechanism. Its commit body names the pr
 | MCP | Not for assistants | `api/src/mcp/tool-coverage.core.ts`, `'POST /api/read-batch': 'The transport a browser tab folds its reads into; an assistant calls each tool.'` | `tool-coverage.test.ts` passes |
 | Analytics | `read_batch.size` on the span | `api/src/helpers/observability/error-reporting.adapter.ts`, `recordReadBatchSize(size)` sets the attribute on the active span. The controller calls it | Adapter test asserts the attribute on a fake span |
 | Back e2e | Behaviour against seeded Postgres | `api/src/read-batch/read-batch.controller.test.ts`, `// @FollowsBlueprint test-back-e2e` with `buildAuthenticatedApp` | Cases from the spec. Three reads in order with their bodies. A read without cookie answers `401` beside a public audience read answering `200` in one unauthenticated batch. A throwing read answers `500` beside `200`s (a route stubbed to throw via `vi.spyOn` on its service). 11 reads, a `GET` on the batch path, a path outside `/api/`, the batch path as an item, each `400` with nothing run (spied service never called) |
-| Types | VOCABULARY | Add **Read batch** (Lives in `domain/read-batch.core.ts`, `api/src/read-batch/`. Held by the schema test and the e2e) | `scripts/check-vocabulary-paths.sh` |
+| Types | VOCABULARY | Add **Read batch** (Lives in `domain/read-batch.core.ts`, `api/src/read-batch/`. Held by the schema test and the e2e) | `scripts/gates/vocabulary-paths.gate.ts` |
 
 ### Slice 4. The client transport (D13, D15, D16, D17)
 
@@ -104,7 +104,7 @@ Slice 1 is a `refactor:` that replaces a mechanism. Its commit body names the pr
 | Failure | Mark static, text, "Try again" refetches every active query in one group | `RequireSession` passes `onRetry = () => queryClient.refetchQueries({ type: 'active' })`. One synchronous call, so every refetch lands in one task and one group | Component test with `stubFetch`: one `POST /api/read-batch` after the click |
 | i18n | `opening.loading`, `opening.failed`, `opening.offline`, `opening.retry` | `site/src/i18n/en.json`, `fr.json`. en: "Tuning up…", "pragma could not reach the band's data.", "You are offline.", "Try again". fr: "On s'accorde…", "pragma n'a pas pu joindre les données du groupe.", "Vous êtes hors ligne.", "Réessayer" | `i18n-parity.core.test.ts` passes |
 | Old view | `CheckingSession` goes | `RequireSession.tsx` | `grep -n "CheckingSession" site/src` returns nothing |
-| Types | VOCABULARY | Add **Opening screen** (Lives in `session-gate.core.ts`, `OpeningScreen.tsx`. Held by the gate's core test) | `scripts/check-vocabulary-paths.sh` |
+| Types | VOCABULARY | Add **Opening screen** (Lives in `session-gate.core.ts`, `OpeningScreen.tsx`. Held by the gate's core test) | `scripts/gates/vocabulary-paths.gate.ts` |
 | I1, I2, D7 | Acceptance per route | Gate 5.4 | Report beside each bound |
 
 ### Out of scope (spec)
@@ -177,7 +177,7 @@ Slice 1:
 - 1.1 to 1.6 C.1 to C.6.
 - 1.7 `pnpm --filter @borso-app/pragma run test:e2e api/src/realtime/stale-scope-coverage.test.ts api/src/mcp/tool-coverage.test.ts api/src/sessions`.
 - 1.8 `pnpm exec tsx .claude/skills/blueprint/blueprint-indexing.ts --check`.
-- 1.9 `scripts/check-vocabulary-paths.sh` and `scripts/check-pure-modules-have-callers.sh`.
+- 1.9 `scripts/gates/vocabulary-paths.gate.ts` and `scripts/gates/pure-modules-have-callers.gate.ts`.
 - 1.10 `pnpm --filter @borso-app/pragma exec stryker run --mutate site/src/lib/queries/offline-reading.utils.ts,site/src/lib/queries/query-read-roots.core.ts,domain/stale-scope.core.ts,api/src/mcp/tool-coverage.core.ts,api/src/sessions/session-tool.core.ts`, zero surviving mutants.
 
 Slice 2:
@@ -194,7 +194,7 @@ Slice 3:
 - 3.1 to 3.6 C.1 to C.6.
 - 3.7 `pnpm --filter @borso-app/pragma run test:e2e api/src/read-batch api/src/realtime api/src/mcp/tool-coverage.test.ts api/src/audience`.
 - 3.8 `pnpm --filter @borso-app/pragma exec stryker run --mutate domain/read-batch.core.ts,api/src/read-batch/read-batch.core.ts,api/src/realtime/stale-scope.core.ts,api/src/mcp/tool-coverage.core.ts,api/src/helpers/observability/error-reporting.adapter.ts`, zero surviving mutants.
-- 3.9 `pnpm exec tsx .claude/skills/blueprint/blueprint-indexing.ts --check` and `scripts/check-vocabulary-paths.sh`.
+- 3.9 `pnpm exec tsx .claude/skills/blueprint/blueprint-indexing.ts --check` and `scripts/gates/vocabulary-paths.gate.ts`.
 - 3.10 `APP=pragma scripts/db-read.sh "SELECT count(*) FROM songs"`, the count written into the PR beside the batch answer size.
 
 Slice 4:
@@ -208,7 +208,7 @@ Slice 5:
 
 - 5.1 to 5.6 C.1 to C.6, where C.4 includes `session-gate.core.test.ts`, `OpeningScreen.test.tsx` and `i18n-parity.core.test.ts`.
 - 5.2b `pnpm --filter @borso-app/pragma exec stryker run --mutate site/src/components/organisms/session-gate.core.ts`, zero surviving mutants.
-- 5.3 `pnpm exec tsx .claude/skills/blueprint/blueprint-indexing.ts --check` and `scripts/check-vocabulary-paths.sh`.
+- 5.3 `pnpm exec tsx .claude/skills/blueprint/blueprint-indexing.ts --check` and `scripts/gates/vocabulary-paths.gate.ts`.
 - 5.4 Acceptance measurement. Against `pnpm dev`, signed in with the seeded member (the seed's only session is a concert 7 days ahead with a setlist, measured in `test-seed.service.ts:193`). "Cold" clears `pragma.query-cache` in `localStorage` and keeps the cookie and the session marker. "Warm" reloads within 5 minutes of a cold open. For each route in the spec's Test strategy table, open it, wait until 3 s pass with no new entry, then run:
 
   ```

@@ -6,6 +6,7 @@ import {
 } from '@domain/game-settings.types';
 import { predictSeatColours } from '@domain/seat-colour.core';
 import type { TableSeat } from '@domain/views/live-message.types';
+import type { LobbyChange } from './api.client';
 import type { GameCache } from './game-cache.core';
 
 export type LobbySeatPresence = 'connected' | 'away' | 'bot' | 'open';
@@ -116,4 +117,53 @@ export function isViewerReady(cache: GameCache): boolean {
 
 export function isInvitationShown(token: string | null, hasAnsweredInvitation: boolean): boolean {
   return token === null && !hasAnsweredInvitation;
+}
+
+export function isTableFull(cache: GameCache): boolean {
+  return countSeated(cache) >= cache.view.settings.seatCount;
+}
+
+export type LobbySeatMark = 'ready' | 'waiting';
+
+export function selectLobbySeatMark(
+  presence: LobbySeatPresence,
+  isReady: boolean,
+): LobbySeatMark | null {
+  if (presence === 'open') return null;
+  return isReady && presence !== 'away' ? 'ready' : 'waiting';
+}
+
+export interface LobbyScreenFacts {
+  readonly change: {
+    readonly isError: boolean;
+    readonly variables: LobbyChange | undefined;
+  };
+  readonly hasStartFailed: boolean;
+  readonly hasLeaveFailed: boolean;
+  readonly isColourOpen: boolean;
+  readonly areBotsOpen: boolean;
+  readonly isConfirmingLeave: boolean;
+}
+
+export interface LobbyScreenView {
+  readonly isColourFailureShown: boolean;
+  readonly isBotsFailureShown: boolean;
+  readonly isLobbyFailureShown: boolean;
+  readonly isLeaveClosing: boolean;
+  readonly isLeaveQuestionOutdated: boolean;
+}
+
+export function describeLobbyScreen(cache: GameCache, facts: LobbyScreenFacts): LobbyScreenView {
+  const { isError, variables } = facts.change;
+  const isColourFailureShown = isError && facts.isColourOpen && variables?.colour !== undefined;
+  const isBotsFailureShown = isError && facts.areBotsOpen && variables?.bots !== undefined;
+  const isChangeFailureLeft = isError && !isColourFailureShown && !isBotsFailureShown;
+  const isClosing = isLeaveClosing(cache);
+  return {
+    isColourFailureShown,
+    isBotsFailureShown,
+    isLobbyFailureShown: facts.hasStartFailed || isChangeFailureLeft || facts.hasLeaveFailed,
+    isLeaveClosing: isClosing,
+    isLeaveQuestionOutdated: facts.isConfirmingLeave && !isClosing,
+  };
 }

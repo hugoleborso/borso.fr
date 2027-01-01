@@ -1,41 +1,47 @@
-import type { MutationStatus } from '@tanstack/react-query';
 import clsx from 'clsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { openAsModalDialog } from '../../lib/modal-dialog.adapter';
+import { openAsModalDialog } from '@borso/shared/modal-dialog/modal-dialog';
 import { formatCoveredKilometres } from '../../lib/formatters.utils';
 import { initialsAvatar } from '../../lib/initials.utils';
+import { type NameSize, selectNameSize } from '../../lib/name-size.utils';
 import { listPresent } from '../../lib/optional.utils';
 import type { useApplyPushBell } from '../../lib/queries/push.queries';
 import type { RankedRunnerDto } from '../../lib/race.types';
 import { selectStanding } from '../../routes/runner-profile.core';
 import { Icon } from '../atoms/Icon';
-import { ErrorText } from '../atoms/ErrorText';
 import { ProgressBar } from '../atoms/ProgressBar';
 import { Show } from '../atoms/Show';
 import { formatRank } from '../molecules/leaderboard-chip.utils';
 import { StandingMark } from '../molecules/StandingMark';
+import type { AdminErrorMessage } from './admin-errors.core';
+import type { FollowControls } from './follow-controls.types';
 import { FollowAlertSwitch } from './FollowAlertSwitch';
 import { FollowStar } from './FollowStar';
 import type { LiveAction } from './live-failure.core';
+import { RefusalText } from './RefusalText';
 import { listFollowedRunners } from './runner-focus.core';
 import { filterRunnerList } from './runner-list.core';
 
 const CLOSE_ICON_SIZE_PX = 24;
 
 const DIALOG_CLASS =
-  'fixed inset-0 m-0 flex h-full max-h-none w-full max-w-none items-end justify-center border-0 bg-scrim p-0 backdrop:bg-transparent sm:items-center';
+  'pinned inset-0 m-0 flex h-full max-h-none w-full max-w-none items-end justify-center border-0 bg-scrim p-0 backdrop:bg-transparent sm:items-center';
 
 const ROW_TONE = { followed: 'bg-sky', 'not-followed': '' } as const;
 const AVATAR_TONE = { followed: 'bg-rust', 'not-followed': 'bg-forest' } as const;
+
+const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
+  regular: 'text-[15px]',
+  long: 'text-[13px]',
+};
 
 interface FollowSheetProps {
   readonly entries: readonly RankedRunnerDto[];
   readonly progressBySlug: ReadonlyMap<string, number>;
   readonly loopDistanceMetres: number;
-  readonly followedSlugs: ReadonlySet<string>;
-  readonly followStatus: MutationStatus;
-  readonly onToggleFollow: (runnerSlug: string, isFollowing: boolean) => void;
+  readonly follow: FollowControls;
+  readonly followRefusal: AdminErrorMessage | null;
   readonly sheetBell: ReturnType<typeof useApplyPushBell>;
   readonly latestAction: LiveAction;
   readonly onAttempt: (action: LiveAction) => void;
@@ -49,9 +55,8 @@ export function FollowSheet({
   entries,
   progressBySlug,
   loopDistanceMetres,
-  followedSlugs,
-  followStatus,
-  onToggleFollow,
+  follow: { followedSlugs, sends, onToggle },
+  followRefusal,
   sheetBell,
   latestAction,
   onAttempt,
@@ -154,7 +159,12 @@ export function FollowSheet({
                       {initialsAvatar(entry.runner.displayName).initials}
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
-                      <span className="break-words text-[15px] font-bold leading-tight">
+                      <span
+                        className={clsx(
+                          'break-words font-bold leading-tight',
+                          NAME_CLASS_BY_SIZE[selectNameSize(entry.runner.displayName)],
+                        )}
+                      >
                         {entry.runner.displayName}
                       </span>
                       {listPresent(progress).map((fraction) => (
@@ -179,11 +189,12 @@ export function FollowSheet({
                     </Show>
                   </button>
                   <FollowStar
+                    runnerSlug={entry.runner.slug}
                     runnerName={entry.runner.displayName}
                     isFollowing={isFollowing}
-                    isPending={followStatus === 'pending'}
+                    sends={sends}
                     onToggle={() => {
-                      onToggleFollow(entry.runner.slug, isFollowing);
+                      onToggle(entry.runner, isFollowing);
                     }}
                   />
                 </li>
@@ -191,8 +202,8 @@ export function FollowSheet({
             })}
           </ul>
         </Show>
-        <Show when={followStatus === 'error' && isFollowLatest}>
-          <ErrorText>{t('follow.failed')}</ErrorText>
+        <Show when={isFollowLatest}>
+          <RefusalText failure={followRefusal} />
         </Show>
         <FollowAlertSwitch
           applyBell={sheetBell}

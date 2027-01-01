@@ -1,6 +1,6 @@
 import type { SeatView } from '@domain/views/seat-view.types';
 import { describe, expect, it } from 'vitest';
-import { type ActionRowState, selectBuildAccess } from './build-access.core';
+import { type ActionRowState, selectActionRowPlace, selectBuildAccess } from './build-access.core';
 import { makeFixtureView } from './game-cache.test-utils';
 
 const CLOSED = { button: null, isInOwnSeat: false, isPanelOpen: false };
@@ -66,5 +66,14 @@ describe('selectBuildAccess', () => {
       pending: [{ kind: 'move-blocker', seat: 0, blockers: ['blocker'] }],
     });
     expect(selectBuildAccess(owing, row)).toStrictEqual(CLOSED);
+  });
+});
+
+describe('selectActionRowPlace', () => {
+  it('goes under the board on a phone, and beside the hand of a player on a wide table', () => {
+    expect(selectActionRowPlace(false, false)).toBe('under-the-board');
+    expect(selectActionRowPlace(false, true)).toBe('under-the-board');
+    expect(selectActionRowPlace(true, false)).toBe('beside-the-hand');
+    expect(selectActionRowPlace(true, true)).toBeNull();
   });
 });

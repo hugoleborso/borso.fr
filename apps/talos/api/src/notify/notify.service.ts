@@ -1,14 +1,14 @@
 import { authorizeAgent } from '../agent/agent.service';
 import { areSecretsEqual } from '../helpers/crypto/secret-comparison.utils';
 import { TalosError } from '../helpers/errors/talos-error.types';
-import { readBearerToken } from '../helpers/http/bearer-token.core';
+import { readBearerToken } from '@borso/shared/http/bearer-token';
 import { readTalosSecret } from '../helpers/secrets/secrets.setup';
 import {
   type DeliveryReport,
   type PushMessage,
   pushToEverySubscription,
 } from '../push/push.service';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 // @FollowsBlueprint service-orchestration
 export async function authorizeNotifier(authorizationHeader: string | undefined): Promise<void> {

@@ -1,7 +1,7 @@
 /** @Feature band */
 
 import { BAND_LINK_LABEL_MAX_LENGTH, BAND_LINK_URL_MAX_LENGTH } from '@domain/input-limits.core';
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
 import type { ParseKeys } from 'i18next';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';

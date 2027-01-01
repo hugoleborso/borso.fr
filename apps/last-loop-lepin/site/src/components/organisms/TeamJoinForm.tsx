@@ -1,4 +1,5 @@
-import { useForm, useSelector } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
+import { useSelector } from '@tanstack/react-form';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { reopenRecord } from '../../lib/changed-fields.utils';
@@ -18,7 +19,7 @@ import { type RegistrationErrorKey, selectRegistrationErrorKey } from './registr
 import { FormGapsNote } from './FormGapsNote';
 import {
   deriveProfileFormGaps,
-  hasNoGap,
+  describeProfileForm,
   type RegistrationFormTab,
   selectOpeningTab,
 } from './form-gaps.core';
@@ -95,8 +96,12 @@ export function TeamJoinForm({
   });
   const values = useSelector(form.store, (state) => state.values.edited);
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
-  const gaps = deriveProfileFormGaps(values, requiresLicenceOrPps);
-  const canSubmit = hasNoGap(gaps) && hasAcceptedWaiver && !isSubmitting;
+  const { gaps, canSubmit } = describeProfileForm({
+    values,
+    requiresLicenceOrPps,
+    isWaiverMissing: !hasAcceptedWaiver,
+    isSubmitting,
+  });
 
   return (
     <form

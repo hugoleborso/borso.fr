@@ -1,6 +1,6 @@
 import { focusItemSchema } from '@domain/focus.core';
 import { z } from 'zod';
-import { parseJsonOrNull } from '../helpers/json/json.core';
+import { parseJsonOrNull } from '@borso/shared/json/json';
 
 export interface FocusCandidate {
   readonly title: string;

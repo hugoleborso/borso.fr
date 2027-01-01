@@ -40,7 +40,7 @@ export function groupTodosByMoment<Todo extends MomentTodo>(
   today: string,
 ): MomentGroup<Todo>[] {
   const weekEnd = selectWeekEnd(today);
-  const shownTodos = todos.filter((todo) => isShownOnDay(todo, today)).toSorted(compareByDueDate);
+  const shownTodos = todos.filter((todo) => isShownOnDay(todo, today)).sort(compareByDueDate);
   return MOMENTS.map((moment) => {
     const momentTodos = shownTodos.filter(
       (todo) => placeInMoment(todo.dueDate, today, weekEnd) === moment,

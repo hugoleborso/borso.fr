@@ -34,7 +34,7 @@ export default defineConfig({
           name: 'core',
           environment: 'node',
           globals: true,
-          setupFiles: ['./site/src/test-setup.ts'],
+          setupFiles: ['@borso/shared/build/waits-counted-in-turns', './site/src/test-setup.ts'],
           globalSetup: ['../../scripts/vitest-cdk-outdir-teardown.js'],
           include: [
             'site/src/**/*.test.ts',

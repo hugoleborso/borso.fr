@@ -120,6 +120,12 @@ export interface CreatedSeat extends PlayerMark {
   readonly accountId: string | null;
 }
 
+const MOST_SEATS_PER_ACCOUNT = 1;
+
+export function isOneSeatPerAccount(players: readonly Pick<SeatToCreate, 'isMe'>[]): boolean {
+  return players.filter((player) => player.isMe === true).length <= MOST_SEATS_PER_ACCOUNT;
+}
+
 function storeAvatar(avatar: PirateAvatar | undefined): string | null {
   return avatar === undefined ? null : JSON.stringify(avatar);
 }
@@ -185,6 +191,10 @@ export function decideSeatClaim(
 export interface PhasePosition {
   readonly round: number;
   readonly phase: RoundPhase;
+}
+
+export function isFinishedByTheLastRound(target: PhasePosition): boolean {
+  return target.phase !== 'finished' || target.round === ROUND_COUNT;
 }
 
 export interface PlayedRound extends RoundDiscards {

@@ -19,7 +19,7 @@ export function listSnakeOrder(seatCount: number, firstSeat: SeatIndex): SeatInd
     { length: seatCount },
     (_, offset) => (firstSeat + offset) % seatCount,
   );
-  return [...forward, ...forward.toReversed()];
+  return [...forward, ...[...forward].reverse()];
 }
 
 export function selectSetupSeat(state: GameState): SeatIndex {

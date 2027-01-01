@@ -1,4 +1,5 @@
 // @FollowsBlueprint utils-pure-module
+import { isCallTo } from '../agent-actions.core.ts';
 import { type Check, type HookInput, type HookWorld, PASS, type Verdict } from '../check.core.ts';
 import { readPullRequestCall } from '../pull-request-call.core.ts';
 import { AGREED_ENDING } from './session-title-is-the-operators.core.ts';
@@ -11,9 +12,6 @@ const KAIZEN_BRANCH = /^\S+ claude\/lessons-from-pr-\d/u;
 const NO_FEATURE = /^\S+ \S+ (?:docs: lessons from PR|(?:build|chore)\(deps(?:-dev)?\))/u;
 const PULL_REQUEST = /(?:#|pull\/|pr-)(\d+)/gu;
 const SHA_LENGTH = 40;
-const START_SESSION = /^mcp__(?:claude-code-remote__create|ccd_session__start)_session$/u;
-const CREATE_TRIGGER = 'mcp__claude-code-remote__create_trigger';
-const RENAME_SESSION = 'mcp__claude-code-remote__set_session_title';
 
 interface Merge {
   readonly number: string;
@@ -46,7 +44,9 @@ function isKaizenStart({ name, input }: ToolCall, number: string): boolean {
   const isAboutPullRequest = [...prompt.matchAll(PULL_REQUEST)].some(
     ([, named]) => named === number,
   );
-  return START_SESSION.test(name) && prompt.includes('after-task-kaizen') && isAboutPullRequest;
+  return (
+    isCallTo('start a session', name) && prompt.includes('after-task-kaizen') && isAboutPullRequest
+  );
 }
 
 function listMissingSteps({ number, later }: Merge, world: HookWorld): string[] {
@@ -66,12 +66,13 @@ function listMissingSteps({ number, later }: Merge, world: HookWorld): string[] 
     ...(isKaizenDue && !later.some((call) => isKaizenStart(call, number))
       ? [`the kaizen of #${number}, in a session of its own (step 5)`]
       : []),
-    ...(isCheckDue && !later.some(({ name }) => name === CREATE_TRIGGER)
+    ...(isCheckDue && !later.some(({ name }) => isCallTo('schedule a task', name))
       ? [`the scheduled success check of #${number} (step 6)`]
       : []),
     ...(isEndingDue &&
     !later.some(
-      ({ name, input }) => name === RENAME_SESSION && AGREED_ENDING.test(String(input['title'])),
+      ({ name, input }) =>
+        isCallTo('rename a session', name) && AGREED_ENDING.test(String(input['title'])),
     )
       ? [`the title that ends this session, after #${number} (step 8)`]
       : []),
@@ -97,6 +98,7 @@ function judgeEnd(input: HookInput, world: HookWorld): Verdict {
 export const featureIsFinished: Check = {
   name: 'feature-is-finished',
   tools: null,
+  actions: ['start a session', 'schedule a task', 'rename a session'],
   run(input, world) {
     try {
       return judgeEnd(input, world);

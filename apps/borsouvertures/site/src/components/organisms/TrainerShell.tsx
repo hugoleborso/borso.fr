@@ -6,8 +6,7 @@ import { TabBar } from '@/components/molecules/TabBar';
 import type { ComponentByFlag, ValueByFlag } from '@/lib/componentTable.types';
 import {
   type AppTab,
-  hasRoomForABand,
-  hasRoomForTheNavigation,
+  describeTrainerShell,
   selectActiveTab,
   selectTabScreen,
 } from '@/navigation/app-screen.core';
@@ -61,15 +60,14 @@ const TABS_BY_ROOM: ComponentByFlag<Record<string, never>> = {
 // @FollowsBlueprint organism-shell
 export function TrainerShell() {
   const screen = useAppScreen();
-  const isSyncPaused = useSyncStatus() === 'paused' && hasRoomForABand(screen);
-  const room = `${hasRoomForTheNavigation(screen)}` as const;
+  const { room, isSyncPausedShown } = describeTrainerShell(screen, useSyncStatus());
   const TopSlot = TOP_BY_ROOM[room];
   const TabsSlot = TABS_BY_ROOM[room];
   return (
     <div ref={focusForTheKeyboard} tabIndex={-1} data-app-scroll className={SCREEN_CLASS}>
       <div className={SHELL_CLASS_BY_ROOM[room]}>
         <TopSlot />
-        {isSyncPaused ? <SyncPausedBanner /> : null}
+        {isSyncPausedShown ? <SyncPausedBanner /> : null}
         <main className="flex flex-col flex-1 gap-5 has-[[data-one-screen]]:min-h-0">
           <Suspense fallback={<OpeningsLoadingPanel />}>
             <AppScreens />

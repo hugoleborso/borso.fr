@@ -11,12 +11,12 @@ import {
   PLAYER_COLOURS,
   POINT_TARGET_BOUNDS,
   RUSH_CLOCK_BOUNDS,
-  SEAT_COUNT_BOUNDS,
   SEAT_KINDS,
   type SeatCount,
   TURN_TIMER_BOUNDS,
 } from '@domain/game-settings.types';
 import { GAME_STATUSES } from '@domain/game-state.types';
+import { isSeatCount } from '@domain/seat-count.core';
 import { z } from 'zod';
 
 function moment(name: string) {
@@ -108,13 +108,7 @@ export const gameActionTable = pgTable(
   (table) => [primaryKey({ columns: [table.gameCode, table.revision] })],
 );
 
-export const seatCountSchema = z.custom<SeatCount>(
-  (value) =>
-    typeof value === 'number' &&
-    Number.isInteger(value) &&
-    value >= SEAT_COUNT_BOUNDS.minimum &&
-    value <= SEAT_COUNT_BOUNDS.maximum,
-);
+export const seatCountSchema = z.custom<SeatCount>(isSeatCount);
 
 export const lobbySettingsSchema = z.object({
   mode: z.enum(MODES),

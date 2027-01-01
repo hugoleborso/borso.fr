@@ -81,8 +81,8 @@ export const CATALOG_CHANGE_REQUESTS = {
       return await api.api.instruments.order.$put({ json: { instrumentIds, ...seen } }, options);
     },
     seeNow: (_change, { instruments }) => ({
-      instrumentIdsSeen: instruments.toArray
-        .toSorted((left, right) => left.position - right.position)
+      instrumentIdsSeen: [...instruments.toArray]
+        .sort((left, right) => left.position - right.position)
         .map(({ id }) => id),
     }),
   },

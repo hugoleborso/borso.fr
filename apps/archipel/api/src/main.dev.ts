@@ -8,8 +8,8 @@ import {
   refuseNextAccountEmails,
 } from '@borso/shared/account-handling/recorded-account-email';
 import { createApp } from './app';
-import { useConnectionPoster } from './realtime/connection-poster.setup';
-import { sendToAcceptedSocket } from './realtime/local-socket.core';
+import { useConnectionPoster } from '@borso/shared/realtime/connection-poster';
+import { sendToAcceptedSocket } from '@borso/shared/realtime/local-socket';
 import { buildSocketReply } from './realtime/socket.service';
 import type { SocketEvent } from './realtime/socket-route.core';
 

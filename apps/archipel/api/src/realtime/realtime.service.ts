@@ -11,8 +11,8 @@ import { buildLogView } from '@domain/views/record-view.core';
 import { buildSeatView } from '@domain/views/seat-view.core';
 import type { DatabaseExecutor } from '../database/client';
 import { type PlayedLog, readAbsence } from '../games/absence-reading.service';
-import { postToConnection } from './broadcast.adapter';
-import { resolveConnectionPoster } from './connection-poster.setup';
+import { postToConnection } from '@borso/shared/realtime/broadcast';
+import { resolveConnectionPoster } from '@borso/shared/realtime/connection-poster';
 import {
   countSpectators,
   listConnectedSeats,
@@ -41,7 +41,7 @@ import {
   runRealtimeTransaction,
   type SocketConnectionRow,
 } from './realtime.repository';
-import { addWideEventFields, countInWideEvent } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields, countInWideEvent } from '@borso/shared/observability/wide-event';
 
 export async function leaveConnection(connectionId: string, now: Date): Promise<string | null> {
   return await runRealtimeTransaction(async (executor) => {

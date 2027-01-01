@@ -47,7 +47,6 @@ createRuleTester(serviceFile, { jsx: false }).run('conditions-live-in-pure-funct
     'function get(id: string) { if (id === null) { throw new NotFoundError(); } return load(id); }',
     'function get(id: string) { if (id === null) throw new NotFoundError(); return load(id); }',
     'function get(id: string) { if (cache.has(id)) { return cache.get(id); } return load(id); }',
-    'function rank(runner: Runner) { if (runner.laps > runner.required) return "finisher"; return "running"; }',
 
     'function mount() { if (rootElement) { createRoot(rootElement).render(tree); } }',
     'function mount() { if (this.enabled) { start(); } }',
@@ -66,7 +65,6 @@ createRuleTester(serviceFile, { jsx: false }).run('conditions-live-in-pure-funct
 
     'const limit = requested ?? DEFAULT_LIMIT;',
     'const label = runner.nickname || runner.firstName;',
-    'const ready = loaded && parsed;',
   ],
   invalid: [
     {
@@ -215,7 +213,6 @@ createRuleTester(componentFile).run('conditions-live-in-pure-functions (componen
     'const Row = () => <span>{props.showTransitionWarningBefore ? <TransitionWarning gap={props.gap} /> : null}</span>;',
     'const Row = () => <span>{props.canEdit && <EditButton onClick={props.onEdit} />}</span>;',
     'const Row = () => <span>{props.entry.isStale && <StaleBadge entry={props.entry} />}</span>;',
-    'const Row = () => <span>{props.shouldWarn || props.wasSkipped ? <Warning entry={entry} /> : null}</span>;',
 
     'const Row = () => <span>{isConcert && session.capacity !== null ? <Seats session={session} /> : null}</span>;',
     'const Row = () => <span>{isConcert && !editingConcert ? <ConcertPanel session={session} /> : null}</span>;',
@@ -251,3 +248,71 @@ createRuleTester(componentFile).run('conditions-live-in-pure-functions (componen
     },
   ],
 });
+
+const readsAsDecision = (code) => ({
+  code,
+  errors: [{ messageId: 'moveToPureFunction' }],
+});
+
+createRuleTester(componentFile).run(
+  'conditions-live-in-pure-functions (a name does not move a decision)',
+  rule,
+  {
+    valid: [
+      'const isPending = registerPunch.isPending;',
+      'const isMine = row.memberId === me.id;',
+      'const isShown = draft !== undefined && isOnline;',
+      'const isShown = typeof draft === "string" && isOnline;',
+      'const isShown = Array.isArray(drafts) && isOnline;',
+      'const isUnread = title !== null && subtitle !== null;',
+      'const isLate = kind instanceof Late || "late" in kind || !row;',
+      'const label = runner.nickname || runner.firstName;',
+      'const limit = (isAdmin && requested) ?? DEFAULT_LIMIT;',
+      'const query = { enabled: isEnabled && editionSlug !== "" && runnerSlug !== "" };',
+      'const query = { enabled: editionSlug !== "" && runnerSlug !== "" };',
+      'const hasRows = count > 0;',
+      'const hasRows = 0 < count;',
+      'const total = laps + penalties;',
+      'function wait(end: number) { while (clock.read() < end) { rest(); } }',
+      'function start() { isReady && launch(options); }',
+      'const Row = () => <span className={clsx(isActive && ACTIVE_CLASS, laps % 2 === 0 && "even")} />;',
+      'const Row = () => <span className={clsx(isLeader && laps > required && "font-bold")} />;',
+      'const Row = () => <Dot dotClassName={laps > required ? "bg-red" : "bg-blue"} />;',
+      'const Row = () => <span>{isBusy && <Spinner />}</span>;',
+      'function read(row: Row) { if (row.kind === "late") { return null; } return row; }',
+    ],
+    invalid: [
+      'const isPending = registerPunch.isPending || recordPassage.isPending;',
+      'const canPunch = !isLocked && !isPending;',
+      'const canPunch = !(isLocked || isPending);',
+      'const canPunch = isOpen && isLocked && isPending;',
+      'const canPunch = isOpen as boolean && row.kind === "late";',
+      'const canPunch = (query.data?.isOpen ?? false) && isOnline;',
+      'const isShown = kinds.has(kind) || kind === wanted;',
+      'const isShown = isOpen(row) && rows.length === 0;',
+      'const isShown = isOnline && name === "";',
+      'const query = { enabled: isEnabled && isOnline && slug !== "" };',
+      'const query = { enabled: isEnabled || slug !== "" };',
+      'const query = { enabled: isEnabled && slug === "" };',
+      'const query = { isShown: isEnabled && slug !== "" };',
+      'const isShown = isEnabled && slug !== "";',
+      'const isFull = runners.length >= capacity;',
+      'const isFull = draft !== null && runners.length >= capacity;',
+      'const Row = () => <Button disabled={isFull || isSaving} />;',
+      'const Row = () => <div className="row">{isFull || isSaving}</div>;',
+      'const Row = () => <span>{isConcert && isUpcoming && <Friends />}</span>;',
+      'const Row = () => <span>{isConcert && !isEditing ? <ConcertPanel /> : null}</span>;',
+      'const Row = () => <span>{laps > required && <Medal />}</span>;',
+      'const Row = () => <span>{laps > required ? <Medal /> : <Runner />}</span>;',
+      'const label = laps > required ? "done" : "running";',
+      'function read(row: Row) { if (isLocked || row.laps > row.required) { return null; } return row; }',
+      'function read(row: Row) { if (isLocked && isOwn) { lock(row); } else { free(row); } }',
+    ].map(readsAsDecision),
+  },
+);
+
+createRuleTester(coreFile, { jsx: false }).run(
+  'conditions-live-in-pure-functions (a pure file combines facts)',
+  rule,
+  { valid: ['export const canPunch = isOpen && !isLocked;'], invalid: [] },
+);

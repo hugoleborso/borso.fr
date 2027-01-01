@@ -1,4 +1,4 @@
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import type { Context } from 'hono';
 import type { z } from 'zod';
 import { readAccountOrigins } from '../accounts/accounts.environment';

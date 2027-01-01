@@ -1,4 +1,4 @@
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { readBusyTimeOfEveryFeed } from '../calendar-feeds/calendar-feeds.service';
 import { getMembersSortedByFirstName } from '../members/members.service';
 import { SEARCH_DAYS, selectFreeSlots } from './free-slots.core';

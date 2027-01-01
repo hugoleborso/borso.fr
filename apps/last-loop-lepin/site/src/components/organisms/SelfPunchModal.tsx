@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { openAsModalDialog } from '../../lib/modal-dialog.adapter';
+import { openAsModalDialog } from '@borso/shared/modal-dialog/modal-dialog';
 import { useSignedInAccount } from '../../lib/queries/auth';
-import type { useSelfPunch } from '../../lib/queries/punches';
+import type { SelfPunchVariables } from '../../lib/queries/punches';
 import { useMyRegistration } from '../../lib/queries/registration.queries';
 import type { RankedRunnerDto, TeamMemberDto } from '../../lib/race.types';
 import type { LiveAction } from './live-failure.core';
@@ -11,21 +11,24 @@ import {
   nextStep,
   readValidatedLoopIndex,
   selectFailureEvent,
+  selectPunchFailureKey,
   type SelfPunchState,
 } from './self-punch.core';
+import { type ReportFailure, sendAbout, type SendOf } from './send-about.utils';
 import { SelfPunchBody } from './SelfPunchBodies';
 
 const NO_RELAY_MEMBERS: readonly TeamMemberDto[] = [];
 
 const DIALOG_CLASS =
-  'fixed inset-0 m-0 flex h-full max-h-none w-full max-w-none items-end justify-center border-0 bg-scrim p-0 backdrop:bg-transparent sm:items-center';
+  'pinned inset-0 m-0 flex h-full max-h-none w-full max-w-none items-end justify-center border-0 bg-scrim p-0 backdrop:bg-transparent sm:items-center';
 
 interface SelfPunchModalProps {
   readonly runner: RankedRunnerDto;
   readonly editionSlug: string;
   readonly loopIndex: number;
-  readonly punch: ReturnType<typeof useSelfPunch>;
+  readonly punch: SendOf<SelfPunchVariables>;
   readonly onAttempt: (action: LiveAction) => void;
+  readonly onRefusalChange: ReportFailure;
   readonly onClose: () => void;
 }
 
@@ -42,6 +45,7 @@ export function SelfPunchModal({
   loopIndex,
   punch,
   onAttempt,
+  onRefusalChange,
   onClose,
 }: SelfPunchModalProps) {
   const { t } = useTranslation();
@@ -57,8 +61,9 @@ export function SelfPunchModal({
   function confirmPunch(): void {
     onAttempt('punch');
     setState((current) => nextStep(current, { type: 'confirm-tap' }));
-    punch.mutate(
-      {
+    sendAbout(onRefusalChange, {
+      send: punch,
+      variables: {
         editionSlug,
         runnerSlug: runner.runner.slug,
         clientLat: null,
@@ -66,17 +71,17 @@ export function SelfPunchModal({
         clientAccuracyM: null,
         ranBySlotIndex,
       },
-      {
-        onSuccess: (body: unknown) => {
-          setState((current) =>
-            nextStep(current, { type: 'server-success', loopIndex: readValidatedLoopIndex(body) }),
-          );
-        },
-        onError: (error: unknown) => {
-          setState((current) => nextStep(current, selectFailureEvent(error)));
-        },
+      about: { fact: `punch:${runner.runner.slug}`, name: runner.runner.displayName },
+      selectReason: selectPunchFailureKey,
+      onSent: (body) => {
+        setState((current) =>
+          nextStep(current, { type: 'server-success', loopIndex: readValidatedLoopIndex(body) }),
+        );
       },
-    );
+      onRefused: (_refusal, error) => {
+        setState((current) => nextStep(current, selectFailureEvent(error)));
+      },
+    });
   }
 
   function retry(): void {

@@ -1,7 +1,7 @@
 import { TalosError } from '../helpers/errors/talos-error.types';
 import { attachPageTitlesToOne, readSummarizedMemoryPage } from '../memory/memory-pwa.service';
 import { applyStoredTitle, listPathsOfPage, type Page, projectStoredPage } from './pages.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 // @FollowsBlueprint service-read-model
 export async function readPage(slug: string): Promise<Page> {
@@ -13,7 +13,7 @@ export async function readPage(slug: string): Promise<Page> {
     });
     return applyStoredTitle(await attachPageTitlesToOne(projectStoredPage(page), listPathsOfPage));
   } catch (error) {
-    if (error instanceof TalosError && error.code === 'memory-not-found') {
+    if (error instanceof TalosError && error.code === 'memory-slug-absent') {
       throw new TalosError('page-not-found');
     }
     throw error;

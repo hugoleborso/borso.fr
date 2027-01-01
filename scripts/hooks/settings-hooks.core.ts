@@ -1,8 +1,11 @@
 // @FollowsBlueprint utils-pure-module
+import { listNameForms } from './agent-actions.core.ts';
 import { type Check, type HookEvent, isRecord } from './check.core.ts';
 
 export const HOOK_COMMAND =
   'NODE_COMPILE_CACHE="${TMPDIR:-/tmp}/borso-hook-compile-cache" node "$CLAUDE_PROJECT_DIR"/scripts/hooks/hook.ts';
+
+const EXACT_NAMES = /^[\w|-]+$/u;
 
 interface SettingsHookCommand {
   readonly event: string;
@@ -38,6 +41,7 @@ export function selectForeignHookCommands(settings: unknown): SettingsHookComman
 
 function listToolsNamedBy(check: Check): string[] {
   if (check.tools === null) return [];
+  if (check.actions !== undefined) return check.actions.flatMap(listNameForms);
   return check.tools.source
     .replace(/^\^\(?(?:\?:)?/u, '')
     .replace(/\)?\$$/u, '')
@@ -45,7 +49,9 @@ function listToolsNamedBy(check: Check): string[] {
 }
 
 function isMatchedBy(matcher: string, toolName: string): boolean {
-  return matcher === '' || matcher === '*' || new RegExp(`^(?:${matcher})$`, 'u').test(toolName);
+  if (matcher === '*') return true;
+  if (EXACT_NAMES.test(matcher)) return matcher.split('|').includes(toolName);
+  return new RegExp(matcher, 'u').test(toolName);
 }
 
 export function listToolsNoMatcherReaches(
@@ -64,4 +70,12 @@ export function listToolsNoMatcherReaches(
           : [`${event} ${toolName}`],
       ),
   );
+}
+
+export function describeWorktreeBase(settings: unknown): string[] {
+  const worktree = isRecord(settings) ? settings['worktree'] : undefined;
+  if (isRecord(worktree) && worktree['baseRef'] === 'head') return [];
+  return [
+    '  worktree.baseRef is not "head", so Claude Code opens the worktree of each agent on origin/main instead of the commit of its session',
+  ];
 }

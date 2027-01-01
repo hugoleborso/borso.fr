@@ -1,6 +1,7 @@
 import type { PlayerColour } from '@domain/game-settings.types';
 import { SeatDisc } from '@site/components/atoms/history/SeatDisc';
 import { clsx } from 'clsx';
+import { describeSeatStack } from './seat-stack.core';
 
 export interface StackedSeat {
   readonly key: string;
@@ -22,25 +23,18 @@ const SHOWN_FROM_ROOM_FOR_STEPS_OF_20_PX = [
   'hidden @min-[128px]:flex',
 ] as const;
 
-const COUNT_CHIP_WHILE_WHOLE_DISCS_FIT = [
+const COUNT_CHIP_BY_ROOM = [
   'flex @min-[48px]:hidden',
   'hidden @min-[48px]:@max-[68px]:flex',
   'hidden @min-[68px]:@max-[88px]:flex',
   'hidden @min-[88px]:@max-[108px]:flex',
   'hidden @min-[108px]:@max-[128px]:flex',
+  'hidden @min-[128px]:flex',
 ] as const;
-
-const COUNT_CHIP_OF_A_CROWD = 'hidden @min-[128px]:flex';
-const MOST_DISCS_IN_A_ROW = SHOWN_FROM_ROOM_FOR_STEPS_OF_20_PX.length;
 
 // @FollowsBlueprint molecule-presentational
 export function SeatStack({ seats }: SeatStackProps) {
-  const isCrowded = seats.length > MOST_DISCS_IN_A_ROW;
-  const drawn = isCrowded ? seats.slice(0, MOST_DISCS_IN_A_ROW - 1) : seats;
-  const lastIndex = isCrowded ? drawn.length : drawn.length - 1;
-  const chips = isCrowded
-    ? [...COUNT_CHIP_WHILE_WHOLE_DISCS_FIT, COUNT_CHIP_OF_A_CROWD]
-    : COUNT_CHIP_WHILE_WHOLE_DISCS_FIT.slice(0, Math.max(lastIndex, 0));
+  const { drawn, lastIndex, chipCount } = describeSeatStack(seats);
   return (
     <span className="@container flex min-w-0 flex-1 justify-end" data-testid="seat-stack">
       {drawn.map((seat, index) => (
@@ -55,7 +49,7 @@ export function SeatStack({ seats }: SeatStackProps) {
           <SeatDisc nickname={seat.nickname} colour={seat.colour} isBot={seat.isBot} size="small" />
         </span>
       ))}
-      {chips.map((visibility, shown) => (
+      {COUNT_CHIP_BY_ROOM.slice(0, chipCount).map((visibility, shown) => (
         <span
           key={visibility}
           aria-hidden="true"

@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#327'
 fix-commits: [self]
 eradication-level: 2
-eradication-paths: [scripts/check-spec-records.sh, .husky/pre-commit, .claude/skills/specification/template.md]
+eradication-paths: [scripts/gates/spec-records.gate.ts, .husky/pre-commit, .claude/skills/specification/template.md]
 time-to-detect: hours
 tags: [spec, skill, pragma, preview, process]
 zone: .claude/skills/specification
@@ -110,7 +110,7 @@ question settles.
 **Reference:** [PR #334](https://github.com/hugoleborso/borso.fr/pull/334), the commit adding this paragraph
 
 The spec template gains a `### Records` table, and the specification skill
-asks its two questions at step 7. `scripts/check-spec-records.sh` runs in
+asks its two questions at step 7. `scripts/gates/spec-records.gate.ts` runs in
 pre-commit on every staged `spec.md` that is not on `main` yet, and since
 then on every migration a branch adds (`.husky/pre-commit:343`):
 

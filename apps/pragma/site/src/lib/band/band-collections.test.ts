@@ -8,10 +8,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { selectOpeningWait } from '../../components/organisms/session-gate.core';
 import {
   createIsolatedQueryClient,
+  deferred,
   type FetchStub,
   stubFetch,
 } from '../queries/queries.test-utils';
-import { createBandClient } from './band.test-utils';
+import { createBandClient, ignoreStreaksUnread } from './band.test-utils';
 import { FakeBandServer } from './fake-band-server.test-utils';
 import { type OpenedCollections, startBandCollections } from './band-collections.setup';
 import { bandListKey } from './band-lists.core';
@@ -57,7 +58,7 @@ describe('the collections of the band', () => {
 
   it('are one for each name the read routes are filed under, and no other', async () => {
     const queryClient = createBandClient();
-    opened = startBandCollections(queryClient);
+    opened = startBandCollections(queryClient, ignoreStreaksUnread);
     expect(Object.keys(opened.collections).toSorted()).toEqual(
       [...BAND_COLLECTION_NAMES].toSorted(),
     );
@@ -68,7 +69,7 @@ describe('the collections of the band', () => {
 
   it('show the rows of the disk before any request, and read them again', async () => {
     const first = createBandClient();
-    opened = startBandCollections(first);
+    opened = startBandCollections(first, ignoreStreaksUnread);
     await whenEveryListIsRead(first);
     const onDisk = dehydrate(first);
     opened.close();
@@ -76,7 +77,7 @@ describe('the collections of the band', () => {
     network.calls.length = 0;
     const second = createBandClient();
     hydrate(second, onDisk);
-    opened = startBandCollections(second);
+    opened = startBandCollections(second, ignoreStreaksUnread);
     expect(opened.collections.songs.size).toBe(2);
     expect(network.calls).toHaveLength(0);
     server.isCut = false;
@@ -86,7 +87,7 @@ describe('the collections of the band', () => {
   it('fill the lists already on the screen once a first read that failed succeeds', async () => {
     server.isCut = true;
     const queryClient = createBandClient();
-    const { collections } = (opened = startBandCollections(queryClient));
+    const { collections } = (opened = startBandCollections(queryClient, ignoreStreaksUnread));
     const shown = createLiveQueryCollection((query) => query.from({ song: collections.songs }));
     const showing = shown.subscribeChanges(() => undefined);
     await vi.waitFor(
@@ -104,7 +105,7 @@ describe('the collections of the band', () => {
   it('read a list whose first read the lost network held back, though a screen that asks nothing opened meanwhile', async () => {
     onlineManager.setOnline(false);
     const queryClient = createIsolatedQueryClient();
-    opened = startBandCollections(queryClient);
+    opened = startBandCollections(queryClient, ignoreStreaksUnread);
     const readSongs = () => queryClient.getQueryState(bandListKey('songs'));
     await vi.waitFor(() => expect(readSongs()?.fetchStatus).toBe('paused'));
     const { unmount } = renderHook(() => useBandRead(['songs'], []), {
@@ -124,7 +125,7 @@ describe('the collections of the band', () => {
     server.answers[registrationsPath('next')] = { registrations: [{ id: 'friend-1' }] };
     server.isCut = true;
     const queryClient = createBandClient();
-    opened = startBandCollections(queryClient);
+    opened = startBandCollections(queryClient, ignoreStreaksUnread);
     const readWait = () => selectOpeningWait(queryClient.getQueryCache().getAll());
     await vi.waitFor(() => expect(readWait()).toBe('failed'), { timeout: 5_000 });
     expect(queryClient.getQueryState(REGISTRATIONS)?.error).toBe(
@@ -144,7 +145,7 @@ describe('the collections of the band', () => {
     };
     server.answers[registrationsPath('next')] = { registrations: [{ id: 'friend-1' }] };
     const queryClient = createBandClient();
-    opened = startBandCollections(queryClient);
+    opened = startBandCollections(queryClient, ignoreStreaksUnread);
     await whenEveryListIsRead(queryClient);
     await vi.waitFor(() => expect(queryClient.isFetching()).toBe(0));
     const asked = server.reads.filter(({ url }) => url.endsWith(registrationsPath('next')));
@@ -154,7 +155,7 @@ describe('the collections of the band', () => {
   it('remember a row of the disk that left', async () => {
     const queryClient = createBandClient();
     queryClient.setQueryData(bandListKey('songs'), { etag: null, rows: server.songs });
-    const { rowsByName } = (opened = startBandCollections(queryClient));
+    const { rowsByName } = (opened = startBandCollections(queryClient, ignoreStreaksUnread));
     server.songs = server.songs.filter(({ id }) => id !== 'song-1');
     expect(rowsByName.get('songs')?.findLeft('song-1')).toBeUndefined();
     await vi.waitFor(() =>
@@ -165,7 +166,7 @@ describe('the collections of the band', () => {
 
   it('spare a list that did not change, and read whole a list written meanwhile', async () => {
     const queryClient = createBandClient();
-    opened = startBandCollections(queryClient);
+    opened = startBandCollections(queryClient, ignoreStreaksUnread);
     await whenEveryListIsRead(queryClient);
     const kept = queryClient.getQueryData(bandListKey('songs'));
     await queryClient.refetchQueries({ queryKey: bandListKey('songs') });
@@ -193,7 +194,7 @@ describe('the collections of the band', () => {
 
   it('take the fields the server answered about rows they hold, add none, and are read whole next', async () => {
     const queryClient = createBandClient();
-    opened = startBandCollections(queryClient);
+    opened = startBandCollections(queryClient, ignoreStreaksUnread);
     await whenEveryListIsRead(queryClient);
     const songs = opened.rowsByName.get('songs');
     const answer = { id: 'song-1', spotifyTrackId: 'track-1' };
@@ -207,20 +208,38 @@ describe('the collections of the band', () => {
     });
   });
 
-  it('keep the answered fields when a read that left before them arrives after', async () => {
+  it('keep the answered fields and what another member wrote when a read left before them arrives after', async () => {
     const queryClient = createBandClient();
-    opened = startBandCollections(queryClient);
+    opened = startBandCollections(queryClient, ignoreStreaksUnread);
     await whenEveryListIsRead(queryClient);
+    const arrival = deferred<null>();
+    network.restore();
+    network = stubFetch(async (request) => {
+      const answer = await server.answer(request);
+      await arrival.promise;
+      return answer;
+    });
+    server.songs = server.songs.map((song) => ({ ...song, notes: 'from another member' }));
+    const readCount = server.reads.length;
     const reading = queryClient.refetchQueries({ queryKey: bandListKey('songs') });
+    await vi.waitFor(() => expect(server.reads).toHaveLength(readCount + 1));
     const answer = { id: 'song-1', spotifyTrackId: 'track-1' };
+    server.songs = server.songs.map((song) =>
+      song.id === answer.id ? { ...song, ...answer } : song,
+    );
     await opened.rowsByName.get('songs')?.mergeAnswered([answer]);
+    arrival.resolve(null);
     await reading;
-    expect(opened.collections.songs.get('song-1')).toMatchObject(answer);
+    await vi.waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    expect(opened.collections.songs.get('song-1')).toMatchObject({
+      ...answer,
+      notes: 'from another member',
+    });
   });
 
   it('leave nothing behind when they close', async () => {
     const queryClient = createBandClient();
-    opened = startBandCollections(queryClient);
+    opened = startBandCollections(queryClient, ignoreStreaksUnread);
     await whenEveryListIsRead(queryClient);
     opened.close();
     opened = null;
@@ -239,7 +258,7 @@ describe('the collections of the band', () => {
       registrations: [{ id: 'friend-1', firstName: 'Zoe', email: 'zoe@example.com' }],
     };
     const first = createBandClient();
-    opened = startBandCollections(first);
+    opened = startBandCollections(first, ignoreStreaksUnread);
     await whenEveryListIsRead(first);
     expect(opened.collections.registrations.toArray.map(({ id }) => id)).toEqual(['friend-1']);
     const onDisk = dehydrate(first);
@@ -248,14 +267,14 @@ describe('the collections of the band', () => {
 
     const sameEvening = createBandClient();
     hydrate(sameEvening, onDisk);
-    opened = startBandCollections(sameEvening);
+    opened = startBandCollections(sameEvening, ignoreStreaksUnread);
     expect(opened.collections.registrations.size).toBe(1);
     opened.close();
 
     vi.setSystemTime(new Date('2026-12-25T23:01:00.000Z'));
     const dayAfter = createBandClient();
     hydrate(dayAfter, onDisk);
-    opened = startBandCollections(dayAfter);
+    opened = startBandCollections(dayAfter, ignoreStreaksUnread);
     expect(opened.collections.registrations.size).toBe(0);
     expect(JSON.stringify(dehydrate(dayAfter))).not.toContain('zoe@example.com');
   });
@@ -267,7 +286,7 @@ describe('the collections of the band', () => {
     server.answers[registrationsPath('far')] = { registrations: [{ id: 'of-far' }] };
     server.answers[registrationsPath('near')] = { registrations: [{ id: 'of-near' }] };
     const queryClient = createBandClient();
-    const { collections } = (opened = startBandCollections(queryClient));
+    const { collections } = (opened = startBandCollections(queryClient, ignoreStreaksUnread));
     await whenEveryListIsRead(queryClient);
     expect(collections.registrations.toArray.map(({ id }) => id)).toEqual(['of-far']);
     server.answers['/api/sessions'] = {
@@ -291,7 +310,7 @@ describe('the collections of the band', () => {
     const queryClient = createBandClient();
     server.answers['/api/sessions'] = { sessions: [following, next] };
     queryClient.setQueryData(bandListKey('sessions'), { etag: null, rows: [following, next] });
-    const { collections } = (opened = startBandCollections(queryClient));
+    const { collections } = (opened = startBandCollections(queryClient, ignoreStreaksUnread));
     await whenEveryListIsRead(queryClient);
     await vi.waitFor(() => expect(queryClient.isFetching()).toBe(0));
     expect(collections.registrations.toArray.map(({ id }) => id)).toEqual(['of-near']);

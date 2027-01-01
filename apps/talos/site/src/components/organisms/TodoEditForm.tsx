@@ -1,4 +1,5 @@
-import { useForm } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
+import { todoTextSchema } from '@domain/todo.core';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../atoms/Button';
@@ -29,7 +30,7 @@ export function TodoEditForm({
     },
   });
   return (
-    <li className="py-3 short:py-2 border-b border-line last:border-b-0">
+    <li className="py-3 short:py-2 with-offer:short:py-0.5 border-b border-line last:border-b-0">
       <form
         className="flex flex-col gap-2 px-2"
         onSubmit={(event) => {
@@ -37,7 +38,7 @@ export function TodoEditForm({
           void form.handleSubmit();
         }}
       >
-        <form.Field name="text">
+        <form.Field name="text" validators={{ onChange: todoTextSchema }}>
           {(field) => (
             <Input
               aria-label={t('todo.row.text-label')}

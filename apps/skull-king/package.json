@@ -15,7 +15,7 @@
     "build": "vite build && vite build --config vite.sw.config.ts",
     "preview": "vite preview",
     "lint": "../../scripts/lint-workspace.sh",
-    "typecheck": "tsc -p tsconfig.cdk.json --noEmit && tsc -p tsconfig.sw.json --noEmit && tsc --noEmit",
+    "typecheck": "../../scripts/typecheck-workspace.sh tsconfig.api.json tsconfig.site.json tsconfig.cdk.json tsconfig.sw.json tsconfig.json",
     "test:core": "vitest run --project core",
     "test:e2e": "DATABASE_URL=$(../../scripts/local-postgres.sh start skull-king) vitest run --project back-e2e",
     "test:full-suite": "pnpm run test:core && pnpm run test:e2e",
@@ -27,8 +27,6 @@
     "test:mutation": "stryker run"
   },
   "dependencies": {
-    "@aws-sdk/client-apigatewaymanagementapi": "catalog:",
-    "@aws-sdk/dsql-signer": "catalog:",
     "@borso/infra": "workspace:*",
     "@borso/shared": "workspace:*",
     "@dicebear/collection": "^9.4.3",
@@ -39,7 +37,6 @@
     "@sentry/react": "catalog:",
     "@simplewebauthn/browser": "catalog:",
     "@tailwindcss/vite": "catalog:",
-    "@tanstack/react-form": "catalog:",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-table": "catalog:",
     "clsx": "catalog:",

@@ -1,18 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildTodoCreation, buildTodoEdit, canCreateTodo } from './todo-form.core';
-
-describe('canCreateTodo', () => {
-  it('needs a text that is not blank', () => {
-    expect(canCreateTodo(' Appeler ')).toBe(true);
-    expect(canCreateTodo('  ')).toBe(false);
-  });
-
-  it('refuses what the API would refuse: a pipe or a text past 500 characters', () => {
-    expect(canCreateTodo('Appeler | Lucie')).toBe(false);
-    expect(canCreateTodo('a'.repeat(501))).toBe(false);
-    expect(canCreateTodo('a'.repeat(500))).toBe(true);
-  });
-});
+import { buildTodoCreation, buildTodoEdit, selectRefusedDraft } from './todo-form.core';
 
 describe('buildTodoCreation', () => {
   it('sends the trimmed text and the due date', () => {
@@ -60,5 +47,15 @@ describe('buildTodoEdit', () => {
     ).toStrictEqual({
       dueDate: '2026-10-09',
     });
+  });
+});
+
+describe('selectRefusedDraft', () => {
+  const refused = { text: 'Appeler Lucie', dueDate: '2026-10-09' };
+
+  it('gives a refused todo back to an empty field, and never over what was typed since', () => {
+    expect(selectRefusedDraft(refused, { text: '', dueDate: '' })).toBe(refused);
+    expect(selectRefusedDraft(refused, { text: 'Autre', dueDate: '' })).toBeNull();
+    expect(selectRefusedDraft(refused, { text: '', dueDate: '2026-10-10' })).toBeNull();
   });
 });

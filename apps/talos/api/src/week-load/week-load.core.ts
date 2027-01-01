@@ -1,6 +1,6 @@
 import { readWeather, type Weather } from '@domain/weather.core';
 import { z } from 'zod';
-import { parseJsonOrNull } from '../helpers/json/json.core';
+import { parseJsonOrNull } from '@borso/shared/json/json';
 
 export type WeekVerdict = 'light' | 'normal' | 'busy';
 export type WeekEveningKind = 'meeting' | 'block';

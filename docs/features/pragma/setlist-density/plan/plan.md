@@ -66,7 +66,7 @@ Read from the tree, not from the spec, per the standard's step 2.
 | Reorder write | The reorder settles from its own response, never from a refetch | `instruments.queries.ts`: `useReorderInstruments` follows `query-optimistic-mutation`, writes the predicted order in `onMutate`, reconciles from the response in `onSuccess`, restores the snapshot in `onError`, and **calls no `invalidateQueries` and no refetch** | `pnpm --filter @borso-app/pragma run lint` passes `borso/no-refetch-of-optimistically-written-query`. See R2 |
 | Test strategy → unit | `lineup-slots.core.ts` at 100% on four axes | Sibling `lineup-slots.core.test.ts` covering the fixed order, the cap at members plus two, the breakpoint budget, the overflow count, a slot with no holder, a member holding two slots, and an instrument whose icon is the fallback | `pnpm --filter @borso-app/pragma run test:core` with coverage |
 | Test strategy → visual | Every numbered step and edge case at 360 px and 1280 px | `/visual-validation` against this spec | Its report lands under `docs/features/pragma/setlist-density/validation/` |
-| Vocabulary | Three new facts about nouns the app already names | `apps/pragma/VOCABULARY.md`: the **Instrument** section's claim *"The list is sorted by name"* becomes false and must be rewritten to position then name, and gains `icon` and `position`; a new **Lineup slot** section names the fixed column, its cap and its fallback; the **Lineup** section gains the primacy sentence | `scripts/check-vocabulary-paths.sh` passes; every `Lives in:` line names a folder that exists |
+| Vocabulary | Three new facts about nouns the app already names | `apps/pragma/VOCABULARY.md`: the **Instrument** section's claim *"The list is sorted by name"* becomes false and must be rewritten to position then name, and gains `icon` and `position`; a new **Lineup slot** section names the fixed column, its cap and its fallback; the **Lineup** section gains the primacy sentence | `scripts/gates/vocabulary-paths.gate.ts` passes; every `Lives in:` line names a folder that exists |
 | Out of scope | Reordering instruments from the setlist screen, per-member icons, glyphs beyond the bass, the scene screen, dark-mode tints | (out of scope) | `grep -rn "instrument" apps/pragma/site/src/routes/scene` shows no new call site |
 
 ## Risk register
@@ -115,7 +115,7 @@ Run, in order, before push:
 6. `pnpm --filter @borso-app/pragma run test:coverage` — per file 100% on every `.core.ts`, `.utils.ts` and `.schema.ts`, and the back-e2e suite against the sandbox Postgres, which is where R1, R6 and the migration are proved.
 7. `pnpm --filter @borso-app/pragma run build`.
 8. `pnpm exec knip` — no unused entries, which is where R10 is caught.
-9. `bash scripts/check-vocabulary-paths.sh`.
+9. `bash scripts/gates/vocabulary-paths.gate.ts`.
 10. `pnpm exec tsx scripts/standards/convention-drift.ts --check`.
 11. `/visual-validation docs/features/pragma/setlist-density/spec/spec.md` at 360 px and 1280 px, plus `scripts/argent.sh` for the two touch assertions, because a synthetic click is not a tap and the column and the energy meter are both thumb targets.
 12. `human:` read the 360 px screenshot and confirm the card is no taller than it was and the title of the longest seeded song is not truncated. This is the one gate no command decides.

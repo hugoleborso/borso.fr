@@ -14,12 +14,12 @@ export async function runReadOnlyQuery(
   timeoutMilliseconds: number,
 ): Promise<ReadOnlyQueryAnswer> {
   return await getDatabase().$client.begin('read only', async (transaction) => {
-    const pending = transaction.unsafe(boundedQuery).values();
+    const statement = transaction.unsafe(boundedQuery);
     const timer = setTimeout(() => {
-      pending.cancel();
+      statement.cancel();
     }, timeoutMilliseconds);
     try {
-      const rows = await pending;
+      const rows = await statement.values();
       return {
         columns: rows.columns.map((column) => column.name),
         rows: rows.map((row: unknown) => valuesRowSchema.parse(row)),

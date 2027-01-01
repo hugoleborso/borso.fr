@@ -2,6 +2,8 @@ import { integer, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import {
   DEFAULT_INTERVAL_MINUTES,
+  EDITION_ENDS_BEFORE_START_REASON,
+  isEditionScheduleOrdered,
   MAXIMUM_EDITION_NAME_LENGTH,
   MAXIMUM_EDITION_SLUG_LENGTH,
   MAXIMUM_INTERVAL_MINUTES,
@@ -79,7 +81,7 @@ export const editionSlugSchema = z
   .max(MAXIMUM_EDITION_SLUG_LENGTH)
   .regex(SLUG_CHARACTERS_PATTERN, 'lowercase letters, digits and dashes only');
 
-export const createEditionInputSchema = z.object({
+const editionFieldsSchema = z.object({
   slug: editionSlugSchema,
   displayName: storedTextSchema.min(1).max(MAXIMUM_EDITION_NAME_LENGTH),
   startsAt: storedInstantSchema,
@@ -93,15 +95,34 @@ export const createEditionInputSchema = z.object({
   gpxXml: z.string().min(1),
 });
 
-export const updateEditionInputSchema = createEditionInputSchema.omit({ slug: true }).extend({
-  gpxXml: z.string().min(1).optional(),
-  seen: createEditionInputSchema
-    .omit({ slug: true, gpxXml: true })
-    .required({ intervalMinutes: true })
-    .extend({
-      trackDigest: z.number(),
-    }),
-});
+export const createEditionInputSchema = editionFieldsSchema
+  .refine(
+    ({ startsAt, endsAt }) => isEditionScheduleOrdered(new Date(startsAt), new Date(endsAt)),
+    { path: ['endsAt'], message: EDITION_ENDS_BEFORE_START_REASON },
+  )
+  .brand<'OrderedSchedule'>();
+
+export type CreateEditionInput = z.infer<typeof createEditionInputSchema>;
+
+const DATES_CHECKED_ONCE_MERGED = {
+  inAnyOrder: {
+    'replaceSetupEdition checks the dates once merged with the saved ones': ['startsAt', 'endsAt'],
+  },
+};
+
+export const updateEditionInputSchema = editionFieldsSchema
+  .omit({ slug: true })
+  .extend({
+    gpxXml: z.string().min(1).optional(),
+    seen: editionFieldsSchema
+      .omit({ slug: true, gpxXml: true })
+      .required({ intervalMinutes: true })
+      .extend({
+        trackDigest: z.number(),
+      })
+      .meta(DATES_CHECKED_ONCE_MERGED),
+  })
+  .meta(DATES_CHECKED_ONCE_MERGED);
 
 export type UpdateEditionInput = z.infer<typeof updateEditionInputSchema>;
 

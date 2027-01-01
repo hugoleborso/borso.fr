@@ -1,5 +1,7 @@
 /** @Feature setlists */
 
+import type { ReadOutcome } from './read-outcome.utils';
+
 export interface IndexSession {
   readonly id: string;
   readonly kind: string;
@@ -55,15 +57,15 @@ export function buildSetlistIndexRows<TSession extends IndexSession>(
     sessions: setlist.sessionIds
       .map((sessionId) => sessionById.get(sessionId))
       .filter((session): session is TSession => session !== undefined)
-      .toSorted((left, right) => right.date.localeCompare(left.date)),
+      .sort((left, right) => right.date.localeCompare(left.date)),
   }));
-  return rows.toSorted(compareRows);
+  return [...rows].sort(compareRows);
 }
 
 // @FollowsBlueprint core-projection
 export function selectConcertSessionId(sessions: readonly IndexSession[]): string | null {
   const concerts = sessions.filter((session) => session.kind === CONCERT_SESSION_KIND);
-  const latest = concerts.toSorted((left, right) => right.date.localeCompare(left.date))[0];
+  const latest = [...concerts].sort((left, right) => right.date.localeCompare(left.date))[0];
   return latest?.id ?? null;
 }
 
@@ -76,4 +78,9 @@ export function isPracticeSetlist(
     .filter((session) => sessionIds.includes(session.id))
     .map((session) => session.kind);
   return linkedKinds.length > 0 && !linkedKinds.includes(CONCERT_SESSION_KIND);
+}
+
+// @FollowsBlueprint core-decision
+export function isSetlistListShown(outcome: ReadOutcome, rowCount: number): boolean {
+  return outcome === 'read' || rowCount > 0;
 }

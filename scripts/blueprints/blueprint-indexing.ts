@@ -1,8 +1,8 @@
 #!/usr/bin/env tsx
 
-import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { git, listAddedPaths, listPathsOfThisBranch } from '../branch-paths.adapter.js';
 import {
   type Blueprint,
   type BlueprintScan,
@@ -16,7 +16,6 @@ import { describeUnmarkedNewFile, listUnmarkedNewFiles } from './new-file-marker
 import { describeDetachedClaim, listDetachedClaims, type MarkerClaim } from './subjects.core.js';
 
 const BASE_BRANCH = 'origin/main';
-const MERGED_REVISION = 'MERGE_HEAD';
 const OUTPUT_FILE = path.join(REPOSITORY_ROOT, 'docs', 'standards', 'blueprint-index.md');
 
 function countFollowersByBlueprintId(followers: readonly FollowerReference[]): Map<string, number> {
@@ -157,14 +156,6 @@ function toMarkerClaims(followers: readonly FollowerReference[]): MarkerClaim[] 
     }));
 }
 
-function git(argumentList: readonly string[]): string {
-  return execFileSync('git', argumentList, {
-    cwd: REPOSITORY_ROOT,
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-}
-
 function readBaseRevision(): string {
   try {
     return git(['merge-base', BASE_BRANCH, 'HEAD']).trim();
@@ -174,28 +165,6 @@ function readBaseRevision(): string {
     );
     return 'HEAD';
   }
-}
-
-function isMerging(): boolean {
-  try {
-    git(['rev-parse', '-q', '--verify', MERGED_REVISION]);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function listPaths(diffArguments: readonly string[]): string[] {
-  return git(['diff', '-z', '--name-only', ...diffArguments])
-    .split('\0')
-    .filter((filePath) => filePath.length > 0);
-}
-
-function listPathsOfThisBranch(diffArguments: readonly string[], revision: string): string[] {
-  const sinceRevision = listPaths([...diffArguments, revision]);
-  if (!isMerging()) return sinceRevision;
-  const broughtByThisBranch = new Set(listPaths([...diffArguments, MERGED_REVISION]));
-  return sinceRevision.filter((filePath) => broughtByThisBranch.has(filePath));
 }
 
 function buildChangedFileSet(baseRevision: string): Set<string> {
@@ -222,19 +191,6 @@ function listSubjectDrift(followers: readonly FollowerReference[]): string[] {
       hasDeclarationOf(fs.readFileSync(path.join(REPOSITORY_ROOT, filePath), 'utf8'), subject),
     (filePath, subject) => hasDeclarationOf(contentAtBase.get(filePath) ?? '', subject),
   ).map(describeDetachedClaim);
-}
-
-const ADDED_SINCE_FLAG = '--added-since=';
-const ADDED_FILES = ['--diff-filter=A', '--find-renames'];
-
-function listAddedPaths(): string[] {
-  const baseReference = process.argv
-    .find((argument) => argument.startsWith(ADDED_SINCE_FLAG))
-    ?.slice(ADDED_SINCE_FLAG.length);
-  if (baseReference !== undefined) {
-    return listPaths([...ADDED_FILES, '--merge-base', baseReference, 'HEAD']);
-  }
-  return listPathsOfThisBranch(['--cached', ...ADDED_FILES], 'HEAD');
 }
 
 function listNewFilesWithoutMarker(scan: BlueprintScan): string[] {

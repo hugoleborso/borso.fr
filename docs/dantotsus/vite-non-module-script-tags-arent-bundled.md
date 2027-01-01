@@ -6,7 +6,7 @@ severity: high
 related-pr: '#6'
 fix-commits: [88b1178cf]
 eradication-level: 2
-eradication-paths: [scripts/check-non-module-scripts.sh, .husky/pre-commit, .github/workflows/ci.yml]
+eradication-paths: [scripts/gates/non-module-scripts.gate.ts, .husky/pre-commit, .github/workflows/ci.yml]
 time-to-detect: hours
 tags: [vite, ci, frontend]
 zone: apps/borso-fr/site/index.html
@@ -94,7 +94,7 @@ Commit `7c62539` adds `type="module"` to the tag,
 **Type:** DevX check (level 2)
 
 **Reference:** commit `88b1178cf` ("docs: lessons from PR #6") added
-`scripts/check-non-module-scripts.sh`. It fails when any
+`scripts/gates/non-module-scripts.gate.ts`. It fails when any
 `apps/*/site/**/*.html` holds a `<script src>` without `type="module"`.
 `.husky/pre-commit:358` runs it on staged HTML, and `.github/workflows/ci.yml:159`
 runs it on every pull request. This entry first said pre-push.
@@ -116,7 +116,7 @@ skips on purpose.
 
 **Proposed:** replace the grep with a post-build check in CI. For each
 `apps/*/dist/**/*.html`, every local `src` and `href` must resolve to a file in
-that `dist/`. Delete `scripts/check-non-module-scripts.sh` and its two call
+that `dist/`. Delete `scripts/gates/non-module-scripts.gate.ts` and its two call
 sites in the same change. A page whose output points at a file the build did
 not emit would then fail CI, whatever the tag, and whether it came from a
 migration or not.

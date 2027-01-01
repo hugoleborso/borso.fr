@@ -1,4 +1,5 @@
-import { useForm, useSelector } from '@tanstack/react-form';
+import { useForm } from '@borso/shared/form/form';
+import { useSelector } from '@tanstack/react-form';
 import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { reopenRecord } from '../../lib/changed-fields.utils';
@@ -12,7 +13,7 @@ import { ErrorText } from '../atoms/ErrorText';
 import { ShrinkingGap } from '../atoms/ShrinkingGap';
 import { type RegistrationErrorKey, selectRegistrationErrorKey } from './registration-status.core';
 import { FormGapsNote } from './FormGapsNote';
-import { deriveProfileFormGaps, hasNoGap } from './form-gaps.core';
+import { describeProfileForm } from './form-gaps.core';
 import { RunnerProfileFields } from './RunnerProfileFields';
 import {
   buildProfileFormDefaults,
@@ -21,6 +22,7 @@ import {
 } from './shotgun-card.core';
 
 const ID_PREFIX = 'runner-profile';
+const GAPS_NOTE_ID = 'runner-profile-gaps';
 
 interface RunnerProfileFormProps {
   readonly profile: RunnerProfileDto | null;
@@ -70,7 +72,12 @@ export function RunnerProfileForm({
   });
   const values = useSelector(form.store, (state) => state.values.edited);
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
-  const gaps = deriveProfileFormGaps(values, requiresLicenceOrPps);
+  const { gaps, canSubmit } = describeProfileForm({
+    values,
+    requiresLicenceOrPps,
+    isWaiverMissing: false,
+    isSubmitting,
+  });
 
   return (
     <form
@@ -101,11 +108,12 @@ export function RunnerProfileForm({
         </Fragment>
       ))}
       <ShrinkingGap />
-      <FormGapsNote gaps={gaps} />
+      <FormGapsNote id={GAPS_NOTE_ID} gaps={gaps} />
       <ShrinkingGap />
       <button
         type="submit"
-        disabled={!hasNoGap(gaps) || isSubmitting}
+        disabled={!canSubmit}
+        aria-describedby={GAPS_NOTE_ID}
         className="flex min-h-12 items-center justify-center border-2 border-ink bg-rust px-4 font-display type-22 font-black uppercase text-on-rust disabled:opacity-50"
       >
         {t(selectLabel(isSubmitting, 'shotgun.profile.saving', 'shotgun.profile.save'))}

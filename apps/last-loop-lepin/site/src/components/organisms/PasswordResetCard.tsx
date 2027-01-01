@@ -2,12 +2,12 @@ import { useTranslation } from 'react-i18next';
 import { Card, CardBody } from '../atoms/Card';
 import { CardHeader } from '../atoms/CardHeader';
 import { Show } from '../atoms/Show';
-import type { AdminErrorMessage } from './admin-errors.core';
 import { PasswordResetForm } from './PasswordResetForm';
+import type { ReportFailure } from './send-about.utils';
 
 interface PasswordResetCardProps {
   readonly place: 'page' | 'tab';
-  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
+  readonly onFailureChange: ReportFailure;
 }
 
 // @FollowsBlueprint organism-presentational

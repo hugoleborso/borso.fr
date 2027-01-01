@@ -20,7 +20,7 @@ import {
   setRunnerBib,
 } from './runner.repository';
 import type { ConfirmedRunner, Runner, RunnerKind, RunnerParticipation } from './runner.types';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 export { EditionNotFoundError } from '../edition/edition.service';
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
@@ -136,7 +136,7 @@ export async function seedRunner(runner: Runner): Promise<void> {
 }
 
 const SLUG_CANDIDATES_PER_NAME = 50;
-const CONFIRMATION_ATTEMPTS = 5;
+const CONFIRMATION_RETRIES = 4;
 
 export interface ConfirmRunnerInput {
   readonly editionSlug: string;
@@ -168,16 +168,16 @@ async function claimLowestFreeBib(
   input: ConfirmRunnerInput,
   runner: ConfirmedRunner,
   takenBibs: readonly number[],
-  attemptsLeft: number,
+  retriesLeft: number,
 ): Promise<ConfirmedRunner> {
   if (await didClaimBib(executor, runner)) return runner;
-  if (attemptsLeft <= 1) {
+  if (retriesLeft === 0) {
     throw new RunnerBibTakenError(`bib ${runner.bib} already in edition "${input.editionSlug}"`);
   }
   const stillTaken = [...takenBibs, runner.bib];
   const next = { ...runner, bib: selectFreeBib(input, stillTaken) };
   await setRunnerBib(executor, next);
-  return claimLowestFreeBib(executor, input, next, stillTaken, attemptsLeft - 1);
+  return claimLowestFreeBib(executor, input, next, stillTaken, retriesLeft - 1);
 }
 
 // @FollowsBlueprint service-orchestration
@@ -192,7 +192,7 @@ export async function createConfirmedRunner(
     photoKey: null,
     bib: selectFreeBib(input, takenBibs),
   });
-  return claimLowestFreeBib(executor, input, runner, takenBibs, CONFIRMATION_ATTEMPTS);
+  return claimLowestFreeBib(executor, input, runner, takenBibs, CONFIRMATION_RETRIES);
 }
 
 export async function findRunnerLockedWithin(

@@ -64,16 +64,65 @@ function isKeptUntilSignOut(queryKey: QueryKey): boolean {
   return queryKey[0] === AUTH_QUERY_ROOT || readBandListName(queryKey) !== null;
 }
 
-function isStillKept({ queryKey, state }: KeptQuery, now: number): boolean {
-  return isKeptUntilSignOut(queryKey) || now - state.dataUpdatedAt <= OTHER_READS_MAX_AGE_MS;
+export type AnswersOfRoot = Readonly<Record<string, string>>;
+
+export interface SignedClient extends PersistedClient {
+  readonly answersByRoot?: Readonly<Record<string, AnswersOfRoot>>;
+}
+
+const answersByRootSchema = z.record(z.string(), z.record(z.string(), z.string()));
+
+// @FollowsBlueprint core-projection
+export function signKeptReads(
+  kept: PersistedClient,
+  describe: (queryRoot: string) => AnswersOfRoot,
+): SignedClient {
+  const others = kept.clientState.queries.filter(({ queryKey }) => !isKeptUntilSignOut(queryKey));
+  const roots = new Set(others.map(({ queryKey }) => String(queryKey[0])));
+  return {
+    ...kept,
+    answersByRoot: Object.fromEntries([...roots].map((root) => [root, describe(root)])),
+  };
+}
+
+export interface Reopening {
+  readonly build: string;
+  readonly now: number;
+  readonly describe: (queryRoot: string) => AnswersOfRoot;
+  readonly isReadable: (query: PersistableQuery) => boolean;
+}
+
+function areAnswersUnchanged(
+  queryRoot: string,
+  { answersByRoot }: SignedClient,
+  describe: Reopening['describe'],
+): boolean {
+  const signed = answersByRootSchema.safeParse(answersByRoot);
+  if (!signed.success) return true;
+  const current = describe(queryRoot);
+  return Object.entries(signed.data[queryRoot] ?? {}).every(
+    ([route, answer]) => current[route] === answer,
+  );
+}
+
+function isStillKept(
+  query: KeptQuery,
+  kept: SignedClient,
+  { build, now, describe, isReadable }: Reopening,
+): boolean {
+  if (isKeptUntilSignOut(query.queryKey)) return true;
+  const isRecent = now - query.state.dataUpdatedAt <= OTHER_READS_MAX_AGE_MS;
+  return (
+    isRecent &&
+    (kept.buster === build ||
+      areAnswersUnchanged(String(query.queryKey[0]), kept, describe) ||
+      isReadable(query))
+  );
 }
 
 // @FollowsBlueprint core-decision
-export function reopenKeptReads(
-  kept: PersistedClient,
-  build: string,
-  now: number,
-): PersistedClient {
+export function reopenKeptReads(kept: SignedClient, reopening: Reopening): PersistedClient {
+  const { build } = reopening;
   const isSameBuild = kept.buster === build;
   return {
     ...kept,
@@ -81,7 +130,7 @@ export function reopenKeptReads(
     clientState: {
       ...kept.clientState,
       queries: kept.clientState.queries
-        .filter((query) => isStillKept(query, now))
+        .filter((query) => isStillKept(query, kept, reopening))
         .map((query) => reopenQuery(query, isSameBuild)),
     },
   };

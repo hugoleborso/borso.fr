@@ -1,5 +1,6 @@
 import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { selectSendsOf, useMutation } from '@borso/shared/query-cache/row-mutation';
 import { pickThrottledRetryDelay, shouldRetryThrottledClick } from '../throttled-click.utils';
 import { keepUnclaimedRequest, type UnclaimedRequestDto } from '../unclaimed-request.utils';
 import { api, readApiError } from '../api';
@@ -14,8 +15,10 @@ export const registrationKeys = {
   unclaimed: (editionSlug: string) => [...registrationKeys.all, 'unclaimed', editionSlug] as const,
   profile: () => [...registrationKeys.all, 'profile'] as const,
   waiver: () => [...registrationKeys.all, 'waiver'] as const,
-  team: (code: string) => [...registrationKeys.all, 'team', code] as const,
+  teams: () => [...registrationKeys.all, 'team'] as const,
+  team: (code: string) => [...registrationKeys.teams(), code] as const,
   admin: (editionSlug: string) => [...registrationKeys.all, 'admin', editionSlug] as const,
+  adminAction: () => [...registrationKeys.all, 'admin-action'] as const,
 };
 
 export type ProfileVariables = Parameters<typeof api.api.me.profile.$put>[0]['json'];
@@ -151,6 +154,7 @@ export function useRequestSeat() {
 export function useAcceptWaiver() {
   const queryClient = useQueryClient();
   return useMutation({
+    content: ['textVersion'],
     mutationFn: async (variables: WaiverVariables) => {
       const response = await api.api.me.waiver.$post({ json: variables });
       if (!response.ok) throw await readApiError(response);
@@ -220,10 +224,15 @@ const ADMIN_ACTION_BY_NAME = {
 
 export type AdminRegistrationAction = keyof typeof ADMIN_ACTION_BY_NAME;
 
+export const sendsOfAdminActions = selectSendsOf<AdminRegistrationActionVariables>(
+  registrationKeys.adminAction(),
+);
+
 // @FollowsBlueprint query-pessimistic-mutation
 export function useAdminRegistrationAction(editionSlug: string, action: AdminRegistrationAction) {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: registrationKeys.adminAction(),
     mutationFn: async (variables: AdminRegistrationActionVariables) => {
       const response = await ADMIN_ACTION_BY_NAME[action](variables.requestId);
       if (!response.ok) throw await readApiError(response);

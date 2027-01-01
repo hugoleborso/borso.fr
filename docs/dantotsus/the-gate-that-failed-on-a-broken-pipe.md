@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#59'
 fix-commits: [0770ef3fe4, ef6b988c9]
 eradication-level: 2
-eradication-paths: [scripts/check-no-racy-pipelines.sh, .husky/pre-commit, .github/workflows/ci.yml]
+eradication-paths: [scripts/gates/no-racy-pipelines.gate.ts, .husky/pre-commit, .github/workflows/ci.yml]
 time-to-detect: hours
 tags: [ci, gates, shell, meta, self-improvement-loop]
 zone: scripts/check-mutation-covers-gated-files.sh
@@ -89,7 +89,7 @@ The script itself was later deleted, in `c54e32da7` (#224).
 
 **Type:** DevX check (level 2)
 
-**Reference:** commit `ef6b988c9` added `scripts/check-no-racy-pipelines.sh`.
+**Reference:** commit `ef6b988c9` added `scripts/gates/no-racy-pipelines.gate.ts`.
 `.husky/pre-commit:361` runs it on staged shell scripts and hooks.
 `.github/workflows/ci.yml:163` runs it on every tracked one. It fails a script
 that pipes a walking producer (`find`, `git ls-files`) into a consumer that
@@ -115,8 +115,12 @@ It exited 1.
 **What stays possible:** a walk assembled through a variable
 (`producer="find …"; $producer | head -1`) passes the check.
 
+| Way | Run | Result |
+| --- | --- | --- |
+| A long text piped into `grep -q`, in [Mutation job: 0 workspace dry-runs after a change to Stryker's setup instead of all](./the-change-to-stryker-that-graded-nothing.md) | `echo "$changed" \| grep -qx first` with 3,000 paths | passes |
+
 **Similar instances:** in 2026-08 the hook `.claude/hooks/pretool-gh-pr-create.sh`
 had `find docs/features -type d -name validation | head -n1` under `pipefail`
 and moved to `-print -quit`. That hook no longer exists. Today
-`scripts/check-no-racy-pipelines.sh` with no argument prints "no script pipes a
+`scripts/gates/no-racy-pipelines.gate.ts` with no argument prints "no script pipes a
 directory walk into an early-stopping consumer" (measured 2026-11-27).

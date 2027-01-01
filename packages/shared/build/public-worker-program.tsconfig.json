@@ -1,0 +1,14 @@
+{
+  "extends": "./worker-program.tsconfig.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noUncheckedIndexedAccess": false,
+    "isolatedModules": false
+  },
+  "include": [
+    "./public-worker-globals.d.ts",
+    "${configDir}/site/public/**/*.js",
+    "${configDir}/site/public/**/*.mjs"
+  ]
+}

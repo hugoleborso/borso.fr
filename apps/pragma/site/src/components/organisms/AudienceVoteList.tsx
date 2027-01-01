@@ -58,6 +58,7 @@ export function AudienceVoteList({
               status={entry.status}
               voteCount={entry.voteCount}
               isChosenByThisBallot={isChosen}
+              // eslint-disable-next-line borso/row-waits-for-itself -- no send is read here, and a closed round takes no vote at all
               isDisabled={ballotToken === null || !round.isOpen}
               onToggle={() => toggleVote(entry.songId, isChosen)}
             />

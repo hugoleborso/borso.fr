@@ -16,6 +16,7 @@ import {
   addStation,
   buildStationCode,
   formatStationKilometres,
+  isStationListFull,
   removeStation,
   type StationDraft,
 } from './station-list.utils';
@@ -31,7 +32,7 @@ interface StationListEditorProps {
 // @FollowsBlueprint organism-presentational
 export function StationListEditor({ stations, locale, onStationsChange }: StationListEditorProps) {
   const { t } = useTranslation();
-  const isListFull = stations.length >= MAXIMUM_STATIONS;
+  const isListFull = isStationListFull(stations);
   const [draft, setDraft] = useState<StationDraft>(EMPTY_DRAFT);
   const [isDraftRefused, setIsDraftRefused] = useState(false);
 

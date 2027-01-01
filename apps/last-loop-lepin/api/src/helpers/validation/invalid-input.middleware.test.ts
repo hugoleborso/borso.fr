@@ -2,7 +2,7 @@ import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { recordWideEvents } from '../observability/wide-event.middleware';
+import { recordWideEvents } from '../observability/wide-event.setup';
 import { answerInvalidInput } from './invalid-input.middleware';
 
 const app = new Hono().post(

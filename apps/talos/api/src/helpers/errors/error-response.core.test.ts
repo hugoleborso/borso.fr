@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isReportableFailure, selectErrorResponse } from './error-response.core';
+import { isMemoryConflict, isReportableFailure, selectErrorResponse } from './error-response.core';
 import { TalosError } from './talos-error.types';
 
 describe('selectErrorResponse', () => {
@@ -52,10 +52,26 @@ describe('isReportableFailure', () => {
     expect(isReportableFailure(new Error('boom'))).toBe(true);
   });
 
-  it.each([new TalosError('todo-not-found'), { status: 400 }])(
-    'leaves a named or client refusal unflagged: %o',
-    (failure) => {
-      expect(isReportableFailure(failure)).toBe(false);
+  it.each(['memory-refused', 'memory-not-found', 'invalid-agent-token'] as const)(
+    'reports a call of the assistant refused as %s',
+    (code) => {
+      expect(isReportableFailure(new TalosError(code))).toBe(true);
     },
   );
+
+  it.each([
+    new TalosError('memory-slug-absent'),
+    new TalosError('todo-not-found'),
+    { status: 400 },
+  ])('leaves a named or client refusal unflagged: %o', (failure) => {
+    expect(isReportableFailure(failure)).toBe(false);
+  });
+});
+
+describe('isMemoryConflict', () => {
+  it('knows the refusal of a write somebody else overtook from every other failure', () => {
+    expect(isMemoryConflict(new TalosError('memory-conflict'))).toBe(true);
+    expect(isMemoryConflict(new TalosError('memory-not-found'))).toBe(false);
+    expect(isMemoryConflict({ code: 'memory-conflict' })).toBe(false);
+  });
 });

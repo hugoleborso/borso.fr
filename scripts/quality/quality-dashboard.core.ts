@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { requireAt } from './require-at.core';
+import { listForgottenIssues, type SentryIssueStatuses } from './sentry-issue-numbers.core';
 import { startOfWeek, type DefectDot } from './weak-points.core';
 
 export type Pillar = 'security' | 'stability' | 'speed';
@@ -75,11 +76,6 @@ export interface SecurityCounts {
   readonly other: number;
 }
 
-export interface SentryIssueCount {
-  readonly app: string;
-  readonly count: number;
-}
-
 export interface SentryCount {
   readonly app: string;
   readonly environment: string;
@@ -126,19 +122,9 @@ export const FULL_STACK_APPS: readonly string[] = [
   'mois-des-darons',
 ];
 export const FRONT_END_APPS: readonly string[] = ['borso-fr'];
-export const SENTRY_APPS: readonly string[] = [
-  'pragma',
-  'last-loop-lepin',
-  'banana-rush',
-  'skull-king',
-  'talos',
-  'borso-fr',
-  'borsouvertures',
-  'archipel',
-  'mois-des-darons',
-];
 export const BUG_REPORT_APP = 'pragma';
 export const REPOSITORY_ROW = 'repository';
+export const EVERY_APP = 'every app';
 export const WEEKS_SHOWN = 8;
 export const SECONDS_PER_WEEK = 604_800;
 export const SECONDS_PER_HOUR = 3_600;
@@ -184,13 +170,12 @@ const CLOSED_IMPROVEMENT_STATUSES: ReadonlySet<string> = new Set(['shipped', 'de
 const BUG_REPORT_ZONE = 'apps/pragma';
 const BUG_KIND = 'bug';
 const BUG_REPORT_LINK = 'https://pragma-music.fr/improvements';
-const TARGET_ROW_PATTERN = /^\|\s*`([a-z0-9-]+)`\s*\|\s*([a-z0-9-]+)\s*\|\s*([0-9.]+)\s*\|/;
+const TARGET_ROW_PATTERN =
+  /^\|\s*`([a-z0-9-]+)`\s*\|\s*(every app|[a-z0-9-]+)\s*\|\s*([0-9.]+)\s*\|/;
 const NO_API_REASON = 'no API';
 const NO_PREVIEW_REASON = 'no preview deployed';
 const NO_PRODUCTION_API_REASON = 'no production API deployed';
-const NO_SENTRY_REASON = 'no Sentry';
 const NO_BUG_REPORTS_REASON = 'pragma only';
-const NO_ISSUE_ROW_REASON = 'no issue count collected for this app';
 const PULL_REQUEST_EVENT = 'pull_request';
 const SKIPPED_CONCLUSION = 'skipped';
 const APP_UNIT_SUITE_STEPS: readonly string[] = [
@@ -474,8 +459,6 @@ export function buildSentryIndicators(
         current: null,
         points: buckets.map((label) => ({ label, value: null })),
       };
-      if (!SENTRY_APPS.includes(app))
-        return { ...empty, status: { kind: 'not-applicable', reason: NO_SENTRY_REASON } };
       if (reading.kind === 'unavailable') return { ...empty, status: reading };
       return {
         ...base,
@@ -493,39 +476,17 @@ export function buildSentryIndicators(
   );
 }
 
-export function buildSentryIssueIndicators(
-  reading: SourceResult<readonly SentryIssueCount[]>,
-  apps: readonly string[],
-): readonly Indicator[] {
-  return apps.map((app): Indicator => {
-    const base = {
-      id: 'sentry-issues-open',
-      pillar: 'stability' as const,
-      label: 'Sentry issues open',
-      unit: 'count' as const,
-      app,
-      points: [],
-    };
-    if (!SENTRY_APPS.includes(app))
-      return {
-        ...base,
-        current: null,
-        status: { kind: 'not-applicable', reason: NO_SENTRY_REASON },
-      };
-    if (reading.kind === 'unavailable') return { ...base, current: null, status: reading };
-    const own = reading.value.filter((count) => count.app === app);
-    if (own.length === 0)
-      return {
-        ...base,
-        current: null,
-        status: { kind: 'unavailable', reason: NO_ISSUE_ROW_REASON },
-      };
-    return {
-      ...base,
-      current: own.reduce((total, count) => total + count.count, 0),
-      status: { kind: 'ok' },
-    };
-  });
+export function buildSentryIssueIndicator(reading: SourceResult<SentryIssueStatuses>): Indicator {
+  return {
+    id: 'sentry-issues-open',
+    pillar: 'stability',
+    label: 'Sentry issues open',
+    unit: 'count',
+    app: REPOSITORY_ROW,
+    points: [],
+    current: reading.kind === 'ok' ? reading.value.open.length : null,
+    status: reading.kind === 'ok' ? { kind: 'ok' } : reading,
+  };
 }
 
 export function buildBugReportIndicators(
@@ -786,13 +747,19 @@ export function readTargets(markdown: string): readonly Target[] {
 
 export type TargetVerdict = 'within' | 'over' | 'none';
 
+export function findTarget(indicator: Indicator, targets: readonly Target[]): Target | undefined {
+  const own = targets.filter((target) => target.indicatorId === indicator.id);
+  return (
+    own.find((target) => target.app === indicator.app) ??
+    own.find((target) => target.app === EVERY_APP)
+  );
+}
+
 export function judgeAgainstTarget(
   indicator: Indicator,
   targets: readonly Target[],
 ): TargetVerdict {
-  const target = targets.find(
-    (candidate) => candidate.indicatorId === indicator.id && candidate.app === indicator.app,
-  );
+  const target = findTarget(indicator, targets);
   if (target === undefined || indicator.current === null) return 'none';
   return indicator.current <= target.ceiling ? 'within' : 'over';
 }
@@ -819,7 +786,7 @@ export interface SentrySnapshot {
 
 export interface Snapshot {
   readonly sentry: SourceResult<SentrySnapshot>;
-  readonly sentryIssues: SourceResult<readonly SentryIssueCount[]>;
+  readonly sentryIssues: SourceResult<SentryIssueStatuses>;
   readonly bugReports: SourceResult<readonly BugReport[]>;
   readonly dependabot: SourceResult<SecurityCounts>;
   readonly secretScanning: SourceResult<number>;
@@ -876,6 +843,8 @@ function sourceSchema<Schema extends z.ZodType>(schema: Schema) {
   ]);
 }
 
+const sentryIssueSchema = z.string().regex(/^BORSOFR-[1-9A-HJKMNP-TV-Z][0-9A-HJKMNP-TV-Z]*$/u);
+
 const snapshotSchema = z.object({
   sentry: sourceSchema(
     z.object({
@@ -886,7 +855,7 @@ const snapshotSchema = z.object({
     }),
   ),
   sentryIssues: sourceSchema(
-    z.array(z.object({ app: z.string(), count: z.number().int().nonnegative() })),
+    z.object({ open: z.array(sentryIssueSchema), closed: z.array(sentryIssueSchema) }),
   ),
   improvements: sourceSchema(z.array(improvementSchema)),
   dependabot: sourceSchema(securityCountsSchema),
@@ -903,6 +872,13 @@ export function readSnapshot(raw: unknown): Snapshot {
     throw new Error(`the snapshot is malformed at ${faults.join(', ')}`);
   }
   const snapshot = parsed.data;
+  const issues = snapshot.sentryIssues;
+  const forgotten = listForgottenIssues(
+    issues.kind === 'ok' ? [...issues.value.open, ...issues.value.closed] : [],
+    [],
+  );
+  if (forgotten.length > 0)
+    throw new Error(`the snapshot gives no status for ${forgotten.join(', ')}`);
   return {
     sentry: mapResult(snapshot.sentry, (sentry) => ({
       week: { rolling: sentry.rolling, history: new Map(Object.entries(sentry.weekly)) },

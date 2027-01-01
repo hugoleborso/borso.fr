@@ -32,7 +32,7 @@ function keptInstruments(
   const heldOnB = new Set(instrumentsHeldBy(lineupB, memberId));
   return instrumentsHeldBy(lineupA, memberId)
     .filter((instrumentId) => heldOnB.has(instrumentId))
-    .toSorted();
+    .sort();
 }
 
 function withinFamilies(
@@ -55,7 +55,7 @@ export function evaluateTransition(
   const supportCarriers: TransitionCarrier[] = [];
   const memberIds = instrumentedMembers(lineupA)
     .map(([memberId]) => memberId)
-    .toSorted();
+    .sort();
 
   for (const memberId of memberIds) {
     const kept = keptInstruments(lineupA, lineupB, memberId);

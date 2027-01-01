@@ -2,7 +2,9 @@
 
 import { PRAGMA_REQUEST_HEADERS } from '@domain/request-headers.core';
 import { useLiveQuery } from '@tanstack/react-db';
-import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+// eslint-disable-next-line no-restricted-imports -- a removal that fails puts the whole list back
+import { useIsMutating, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@borso/shared/query-cache/row-mutation';
 import { useMemo } from 'react';
 import { z } from 'zod';
 import { ApiError, api, readErrorBody } from '../api.client';
@@ -11,13 +13,14 @@ import { useBandChange } from '../band/band-change.hook';
 import { bandListKey, type KeptList } from '../band/band-lists.core';
 import type { BandRow } from '../band/band-lists.setup';
 import { useBandRead } from '../band/band-read.hook';
+import { isRefusedStatus } from '../band/change-verdict.core';
 import { askBand, changeBand, keepAnsweredRows, readBand } from '../band/band.setup';
 import { rollBackWrite, writeKeepingStaleness } from './cache-write.queries';
+import { type RegistrationsPlace, selectFriendsSource } from './concert-friends.core';
 import { CONCERT_CHANGE_REQUESTS } from './concert-change-requests.queries';
 import { concertRegistrationKeys } from './concert-registrations.queries';
 import { STALE_ON_EVERY_VISIT_MS } from './network-retry.core';
 
-const FIRST_REFUSED_STATUS = 400;
 const REGISTRATIONS_WRITE_SCOPE = { id: 'concert-registrations-writes' } as const;
 
 export type ConcertRegistrationEntry = BandRow<'registrations'>;
@@ -39,8 +42,6 @@ const drawnSchema = z.object({
     }),
   ),
 });
-
-type RegistrationsPlace = 'on-the-phone' | 'on-the-server' | 'unknown';
 
 function useRegistrationsPlace(sessionId: string): RegistrationsPlace {
   const { data: list } = useQuery<KeptList<unknown>>({
@@ -85,16 +86,16 @@ function useRegistrationsOfAnotherConcert(sessionId: string, isEnabled: boolean)
 
 export function useAreFriendsOutOfReach(sessionId: string): boolean {
   const isOnline = useIsOnline();
-  return useRegistrationsPlace(sessionId) === 'on-the-server' && !isOnline;
+  return selectFriendsSource(useRegistrationsPlace(sessionId), isOnline) === 'out-of-reach';
 }
 
 // @FollowsBlueprint query-band-read
 export function useConcertRegistrations(sessionId: string) {
   const isOnline = useIsOnline();
-  const isOnTheServer = useRegistrationsPlace(sessionId) === 'on-the-server';
+  const source = selectFriendsSource(useRegistrationsPlace(sessionId), isOnline);
   const kept = useRegistrationsOfNextConcert(sessionId);
-  const asked = useRegistrationsOfAnotherConcert(sessionId, isOnTheServer && isOnline);
-  return isOnTheServer ? asked : kept;
+  const asked = useRegistrationsOfAnotherConcert(sessionId, source === 'server');
+  return source === 'phone' ? kept : asked;
 }
 
 async function sendNow(
@@ -108,7 +109,7 @@ async function sendNow(
     options: { headers },
   });
   const body = await readErrorBody(answer);
-  const isRefused = answer.status >= FIRST_REFUSED_STATUS;
+  const isRefused = isRefusedStatus(answer.status);
   if (isRefused) throw new ApiError(answer.status, `${request} ${answer.status}`, body);
   return body;
 }

@@ -42,7 +42,7 @@ import {
 } from './due-work.core';
 import { resolvePickIndex } from './random-outcome.setup';
 import { appendToLoaded, applyEntry, reuseLoaded, selectGameStatus } from './record-draft.core';
-import { addWideEventFields, countInWideEvent } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields, countInWideEvent } from '@borso/shared/observability/wide-event';
 
 type ChooseEntries = (
   executor: DatabaseExecutor,

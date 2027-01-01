@@ -6,7 +6,7 @@ severity: low
 related-pr: '#107'
 fix-commits: [57fb0a3834]
 eradication-level: 2
-eradication-paths: [scripts/check-instructions-name-installed-tools.sh]
+eradication-paths: [scripts/gates/instructions-name-installed-tools.gate.ts]
 time-to-detect: hours
 tags: [pnpm, gates, pre-commit, agents, spec]
 zone: .claude/skills

@@ -1,7 +1,8 @@
-import { useForm, useSelector } from '@tanstack/react-form';
+import { useIsSending } from '@borso/shared/query-cache/row-mutation';
+import { useForm } from '@borso/shared/form/form';
+import { useSelector } from '@tanstack/react-form';
 import { useTranslation } from 'react-i18next';
 import { formatElevationMetres, formatLocaleKilometres } from '../../lib/formatters.utils';
-import { selectLabel } from '../../lib/label.utils';
 import { listPresent, listWhen } from '../../lib/optional.utils';
 import {
   useDeleteEdition,
@@ -21,6 +22,7 @@ import {
 import {
   buildEditFormDefaults,
   buildReplaceEditionPayload,
+  describeEditionActions,
   type EditionEditValues,
   editionEditValuesSchema,
   readRefusedEdition,
@@ -109,8 +111,12 @@ export function EditionEditForm({ edition, onFailureChange }: EditionEditFormPro
     }
   }
 
-  const isBeingWritten = useIsEditionBeingWritten();
-  const isBusy = replaceEdition.isPending || isBeingWritten;
+  const actions = describeEditionActions({
+    isAnyBeingWritten: useIsEditionBeingWritten(),
+    isSaving: useIsSending(replaceEdition.sends, { slug: edition.slug }),
+    isStarting: useIsSending(transition.sends, { slug: edition.slug }),
+    isDeleting: useIsSending(deleteEdition.sends, { slug: edition.slug }),
+  });
 
   return (
     <Card label={t('admin.setup.edit-title')}>
@@ -190,22 +196,14 @@ export function EditionEditForm({ edition, onFailureChange }: EditionEditFormPro
           gpxErrorKey={gpx.errorKey}
         />
         <div className="grid grid-cols-3 gap-2 short:grid-cols-[auto_auto_auto] short:gap-1 sm:flex">
-          <Button type="submit" variant="primary" size="small" disabled={isBusy}>
-            {t(
-              selectLabel(
-                replaceEdition.isPending,
-                'admin.setup.updating',
-                'admin.setup.update-action',
-              ),
-            )}
+          <Button type="submit" variant="primary" size="small" disabled={actions.isBusy}>
+            {t(actions.saveKey)}
           </Button>
-          <Button variant="primary" size="small" onClick={startRace} disabled={isBusy}>
-            {t(
-              selectLabel(transition.isPending, 'admin.setup.starting', 'admin.setup.start-action'),
-            )}
+          <Button variant="primary" size="small" onClick={startRace} disabled={actions.isBusy}>
+            {t(actions.startKey)}
           </Button>
-          <Button variant="danger" size="small" onClick={removeEdition} disabled={isBusy}>
-            {t(selectLabel(deleteEdition.isPending, 'admin.setup.deleting', 'admin.setup.delete'))}
+          <Button variant="danger" size="small" onClick={removeEdition} disabled={actions.isBusy}>
+            {t(actions.deleteKey)}
           </Button>
         </div>
       </form>

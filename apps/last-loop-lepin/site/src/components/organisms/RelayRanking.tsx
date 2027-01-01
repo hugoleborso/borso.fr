@@ -19,7 +19,7 @@ const NOBODY: ReadonlySet<string> = new Set();
 
 const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
   regular: 'short:text-[14px]',
-  long: 'text-[12px]',
+  long: 'text-[12px] short:font-display short:text-[11px]',
 };
 
 const ROW_CLASS_BY_TONE = { followed: 'bg-sky', 'not-followed': '' } as const;
@@ -130,12 +130,13 @@ export function RelayRanking({
                 </a>
                 {listPresent(follow).map((controls) => (
                   <FollowStar
+                    runnerSlug={team.runner.slug}
                     key="follow"
                     runnerName={team.runner.displayName}
                     isFollowing={isFollowing}
-                    isPending={controls.isPending}
+                    sends={controls.sends}
                     onToggle={() => {
-                      controls.onToggle(team.runner.slug, isFollowing);
+                      controls.onToggle(team.runner, isFollowing);
                     }}
                   />
                 ))}

@@ -6,7 +6,7 @@ severity: high
 related-pr: '#23'
 fix-commits: [c5eb3e0b3d]
 eradication-level: 2
-eradication-paths: [scripts/check-migration-sql-dsql-compat.sh, scripts/check-migration-sql-dsql-compat.test.ts]
+eradication-paths: [scripts/gates/migration-sql-dsql-compat.gate.ts, scripts/gates/migration-sql-dsql-compat.gate.test.ts]
 time-to-detect: hours
 tags: [dsql, postgres, drizzle, ddl, deploy]
 zone: apps/last-loop-lepin/api/src/database/migrations
@@ -78,9 +78,9 @@ the SQL file, so a retry after a partial apply is a no-op.
 **Type:** DevX check (level 2).
 
 **Reference:** commit [`c5eb3e0b3d`](https://github.com/hugoleborso/borso.fr/commit/c5eb3e0b3d)
-added `scripts/check-migration-sql-dsql-compat.sh`. `.husky/pre-commit:259`
+added `scripts/gates/migration-sql-dsql-compat.gate.ts`. `.husky/pre-commit:259`
 runs it on staged migrations and `.github/workflows/ci.yml:81` on all of
-them. `scripts/check-migration-sql-dsql-compat.test.ts` tests it. No
+them. `scripts/gates/migration-sql-dsql-compat.gate.test.ts` tests it. No
 library checks drizzle output against DSQL (squawk, atlas and
 aurora-dsql-connectors were read when the entry was written; none has DSQL
 DDL rules).
@@ -98,7 +98,7 @@ passes. It already happened once:
 (2026-06-05) reached a deploy, and `jsonb` joined the list only then in
 8776ee26d.
 
-**Proof it can fail:** `scripts/check-migration-sql-dsql-compat.test.ts`
+**Proof it can fail:** `scripts/gates/migration-sql-dsql-compat.gate.test.ts`
 plants each form and expects the refusal. Not rerun for this rewrite.
 
 **Proposed:** turn the deny-list into an allow-list. The script would

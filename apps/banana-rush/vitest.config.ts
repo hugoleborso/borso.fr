@@ -23,6 +23,7 @@ export default defineConfig({
         test: {
           name: 'core',
           environment: 'node',
+          setupFiles: ['@borso/shared/build/waits-counted-in-turns'],
           include: [
             'domain/**/*.core.test.ts',
             'api/src/**/*.core.test.ts',

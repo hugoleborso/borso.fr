@@ -47,7 +47,7 @@ Each session spent a commit cycle putting back files it never meant to change.
 (Man)
 
 The model's default won. The retirement in PR #197 rested on the opposite belief,
-that Prettier was gone once its dependency was. `scripts/check-coupled-lists.sh`
+that Prettier was gone once its dependency was. `scripts/gates/coupled-lists.gate.ts`
 then said "Prettier is gone and oxfmt replaced
 it, so there is no such command left to guard". The command was one `npx` away,
 and `.prettierrc.json` from commit `314f24821` was still at the root, a

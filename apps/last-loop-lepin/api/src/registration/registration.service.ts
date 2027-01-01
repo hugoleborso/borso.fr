@@ -33,7 +33,7 @@ import type {
 } from './registration.types';
 import { hasClaimedRequest } from './shotgun-claim.core';
 import { CURRENT_WAIVER_VERSION } from './waiver-text.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
 export {

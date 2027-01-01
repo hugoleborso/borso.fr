@@ -14,6 +14,7 @@ import {
   mountWithClient,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import { proposalKeys } from '../../lib/queries/proposals.queries';
 import { dismissToast } from '../../lib/toast.hook';
 import { ProposalBoard } from './ProposalBoard';
 import { ToastViewport } from './ToastViewport';
@@ -151,9 +152,9 @@ function ShownPath(): React.JSX.Element {
   return <output data-path="">{useLocation().pathname}</output>;
 }
 
-function mountBoard(): MountedTree {
+function mountBoard(queryClient = createIsolatedQueryClient()): MountedTree {
   return mountWithClient(
-    createIsolatedQueryClient(),
+    queryClient,
     <MemoryRouter initialEntries={['/proposals']}>
       <Routes>
         <Route path="/proposals" element={<ProposalBoard />} />
@@ -264,6 +265,39 @@ describe('« Talos propose », the proposals', () => {
     tree.unmount();
   });
 
+  it('holds each card until its own decision is answered, whatever was decided after it', async () => {
+    const answers = holdResponse();
+    fetchStub = serveBoard({
+      proposals: [
+        buildProposal('2026-10-04-cv', 'proposee', 'Envoyer le CV'),
+        buildProposal('2026-10-04-salle', 'proposee', 'Réserver la salle'),
+        buildProposal('2026-10-04-train', 'proposee', 'Prendre le train'),
+      ],
+      drafts: [],
+      held: new Map([['POST /api/proposals/2026-10-04-cv/decision', answers.promise]]),
+    });
+    const queryClient = createIsolatedQueryClient();
+    const tree = mountBoard(queryClient);
+    const titles = ['Envoyer le CV', 'Réserver la salle', 'Prendre le train'];
+    const readHeld = () =>
+      titles.map((title) => findButton(tree, `Accepter : ${title}`)?.getAttribute('aria-disabled'));
+    await flushUntil(() => readHeld().every((held) => held === 'false'));
+    for (const title of titles.slice(0, 2)) {
+      act(() => {
+        findButton(tree, `Accepter : ${title}`)?.click();
+      });
+      await flushUntil(() => findButton(tree, `Accepter : ${title}`) === undefined);
+    }
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: proposalKeys.list() });
+    });
+    await flushUntil(() => readHeld().every((held) => held !== undefined));
+    expect(readHeld()).toEqual(['true', 'true', 'false']);
+    answers.release();
+    await flushUntil(() => sentDecisions.length === 2);
+    tree.unmount();
+  });
+
   it('opens the full card of a proposal with options on a tap, deciding nothing', async () => {
     fetchStub = serveBoard({
       proposals: [
@@ -335,6 +369,37 @@ describe('« Talos propose », the proposals', () => {
     await flushUntil(() => findButton(tree, 'Accepter : Réserver la salle') !== undefined);
     expect(tree.container.querySelector('dialog')).toBeNull();
     expect(findButton(tree, 'Historique (1)')).toBeDefined();
+    tree.unmount();
+  });
+
+  it.each([
+    ['taken back', proposalKeys.cancellation()],
+    ['recorded', proposalKeys.decision()],
+  ])('holds in the history the decision being %s alone', async (_, mutationKey) => {
+    fetchStub = serveBoard({
+      proposals: [
+        buildProposal('2026-10-03-salle', 'refusee', 'Réserver la salle'),
+        buildProposal('2026-10-04-train', 'refusee', 'Prendre le train'),
+      ],
+      drafts: [],
+    });
+    const queryClient = createIsolatedQueryClient();
+    const write = queryClient
+      .getMutationCache()
+      .build<unknown, Error, { readonly slug: string }, unknown>(queryClient, {
+        mutationKey,
+        mutationFn: async () => await new Promise(() => undefined),
+      });
+    void write.execute({ slug: '2026-10-03-salle' });
+    const tree = mountBoard(queryClient);
+    await flushUntil(() => findButton(tree, 'Historique (2)') !== undefined);
+    act(() => {
+      findButton(tree, 'Historique (2)')?.click();
+    });
+    const heldTitles = [...tree.container.querySelectorAll('dialog li')]
+      .filter((row) => row.querySelector('button:disabled') !== null)
+      .map((row) => row.textContent);
+    expect(heldTitles).toEqual([expect.stringContaining('Réserver la salle')]);
     tree.unmount();
   });
 

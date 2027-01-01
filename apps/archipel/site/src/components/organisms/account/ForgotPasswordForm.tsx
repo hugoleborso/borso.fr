@@ -15,7 +15,7 @@ export function ForgotPasswordForm() {
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    request.mutate(readTextField(new FormData(event.currentTarget), 'email'));
+    request.mutate({ email: readTextField(new FormData(event.currentTarget), 'email') });
   }
 
   return (

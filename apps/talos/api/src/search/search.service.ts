@@ -1,7 +1,7 @@
 import type { NamedPages } from '@domain/markdown-page.core';
 import type { SearchHit } from '@domain/search.core';
 import { attachPageTitles, searchMemoryForReading } from '../memory/memory-pwa.service';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 const MAXIMUM_SEARCH_HITS = 20;
 

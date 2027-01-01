@@ -2,6 +2,7 @@ import { mountGoogleSignInButton } from '@borso/shared/account-handling/google-i
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccountNotice } from '@site/components/atoms/account/AccountNotice';
+import { isGoogleFailureShown } from './account-view.core';
 
 interface GoogleButtonProps {
   readonly clientId: string;
@@ -41,7 +42,7 @@ export function GoogleButton({ clientId, isNoticeShown, onCredential }: GoogleBu
     [clientId, i18n.language, onCredential],
   );
 
-  const isFailureShown = hasFailedToLoad && isNoticeShown;
+  const isFailureShown = isGoogleFailureShown(hasFailedToLoad, isNoticeShown);
 
   return (
     <div className="flex flex-col gap-2">

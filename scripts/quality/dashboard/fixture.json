@@ -58,6 +58,168 @@
       }
     ]
   },
+  "open_issues": [
+    {
+      "issue": "BORSOFR-1",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-1"
+    },
+    {
+      "issue": "BORSOFR-2",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-2"
+    },
+    {
+      "issue": "BORSOFR-3",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-3"
+    },
+    {
+      "issue": "BORSOFR-4",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-4"
+    },
+    {
+      "issue": "BORSOFR-5",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-5"
+    },
+    {
+      "issue": "BORSOFR-6",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-6"
+    },
+    {
+      "issue": "BORSOFR-7",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-7"
+    },
+    {
+      "issue": "BORSOFR-8",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-8"
+    },
+    {
+      "issue": "BORSOFR-9",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-9"
+    },
+    {
+      "issue": "BORSOFR-A",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-A"
+    },
+    {
+      "issue": "BORSOFR-B",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-B"
+    },
+    {
+      "issue": "BORSOFR-C",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-C"
+    },
+    {
+      "issue": "BORSOFR-D",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-D"
+    },
+    {
+      "issue": "BORSOFR-E",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-E"
+    },
+    {
+      "issue": "BORSOFR-F",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-F"
+    },
+    {
+      "issue": "BORSOFR-G",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-G"
+    },
+    {
+      "issue": "BORSOFR-H",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-H"
+    },
+    {
+      "issue": "BORSOFR-J",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-J"
+    },
+    {
+      "issue": "BORSOFR-K",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-K"
+    },
+    {
+      "issue": "BORSOFR-M",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-M"
+    },
+    {
+      "issue": "BORSOFR-P",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-P"
+    },
+    {
+      "issue": "BORSOFR-Q",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-Q"
+    },
+    {
+      "issue": "BORSOFR-R",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-R"
+    },
+    {
+      "issue": "BORSOFR-S",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-S"
+    },
+    {
+      "issue": "BORSOFR-T",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-T"
+    },
+    {
+      "issue": "BORSOFR-V",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-V"
+    },
+    {
+      "issue": "BORSOFR-W",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-W"
+    },
+    {
+      "issue": "BORSOFR-X",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-X"
+    },
+    {
+      "issue": "BORSOFR-Y",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-Y"
+    },
+    {
+      "issue": "BORSOFR-Z",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-Z"
+    },
+    {
+      "issue": "BORSOFR-10",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-10"
+    },
+    {
+      "issue": "BORSOFR-11",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-11"
+    },
+    {
+      "issue": "BORSOFR-12",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-12"
+    },
+    {
+      "issue": "BORSOFR-13",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-13"
+    },
+    {
+      "issue": "BORSOFR-14",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-14"
+    },
+    {
+      "issue": "BORSOFR-15",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-15"
+    },
+    {
+      "issue": "BORSOFR-16",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-16"
+    },
+    {
+      "issue": "BORSOFR-17",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-17"
+    },
+    {
+      "issue": "BORSOFR-18",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-18"
+    },
+    {
+      "issue": "BORSOFR-19",
+      "url": "https://borsofr.sentry.io/issues/BORSOFR-19"
+    }
+  ],
   "live_improvements": {
     "improvements": [
       {

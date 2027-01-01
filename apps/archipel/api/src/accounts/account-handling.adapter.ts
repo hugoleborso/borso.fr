@@ -20,7 +20,7 @@ import {
   requireDiscoverableCredential,
 } from './account-answer.core';
 import { sendingAccountEmailFrom } from './account-email.setup';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { isCookieSecure, readGoogleClientId, readRelyingParty } from './accounts.environment';
 import { lendAccountHandlingDatabase, movePlayerRecords } from './accounts.repository';
 import { authUserTable } from './accounts.schema';

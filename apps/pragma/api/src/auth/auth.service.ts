@@ -8,7 +8,7 @@ import {
 } from './auth.repository';
 import { deleteEverySession, runInOneCredentialTransaction } from './credentials.repository';
 import { hashPassword } from './password-hash.utils';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 const HMAC_KEY_BYTES = 32;
 

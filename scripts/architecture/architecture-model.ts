@@ -11,6 +11,7 @@ import {
   type SyntaxNode,
 } from './syntax-tree';
 import { inferApplication, inferLayer, inferProject } from '../blueprints/blueprint-utils';
+import { selectExportedFile } from '../deploy/shared-module-importers.core';
 
 export interface ExportedSymbol {
   readonly name: string;
@@ -783,6 +784,101 @@ function inferContext(filePath: string, container: string): string {
   return 'root';
 }
 
+const SHARED_PACKAGE_DIRECTORY = 'packages/shared';
+const SHARED_PACKAGE_PREFIX = '@borso/shared/';
+
+interface RuntimeImport {
+  readonly specifier: string;
+  readonly names: readonly string[] | 'every-export';
+}
+
+function readStaticImport(statement: SyntaxNode): RuntimeImport[] {
+  if (!isKind(statement, 'ImportDeclaration') || statement.importKind === 'type') return [];
+  const specifier = statement.source.value;
+  const values = statement.specifiers.filter(
+    (each) => each.type !== 'ImportSpecifier' || each.importKind !== 'type',
+  );
+  if (values.length === 0 && statement.specifiers.length > 0) return [];
+  const names = values.flatMap((each) =>
+    each.type === 'ImportSpecifier' ? (readIdentifierName(each.imported) ?? []) : [],
+  );
+  const isNamed = values.length > 0 && names.length === values.length;
+  return [{ specifier, names: isNamed ? names : 'every-export' }];
+}
+
+function readLazyImports(node: SyntaxNode): RuntimeImport[] {
+  const found: RuntimeImport[] = [];
+  forEachChild(node, (child) => {
+    found.push(...readLazyImports(child));
+  });
+  if (!isKind(node, 'ImportExpression')) return found;
+  const specifier = readStringLiteral(node.source);
+  return specifier === null ? found : [...found, { specifier, names: 'every-export' }];
+}
+
+function readRuntimeImports(source: ParsedSource): RuntimeImport[] {
+  return [...source.program.body.flatMap(readStaticImport), ...readLazyImports(source.program)];
+}
+
+function readSharedExports(repositoryRoot: string): ReadonlyMap<string, string> {
+  const manifest = readConfigurationFile(
+    join(repositoryRoot, SHARED_PACKAGE_DIRECTORY, 'package.json'),
+  );
+  const exported = readProperty(manifest, 'exports');
+  if (typeof exported !== 'object' || exported === null) return new Map();
+  return new Map(
+    Object.entries(exported).map(([subpath, target]) => [
+      subpath,
+      join(repositoryRoot, SHARED_PACKAGE_DIRECTORY, selectExportedFile(target)),
+    ]),
+  );
+}
+
+function readExternalsOfModule(
+  path: string,
+  names: RuntimeImport['names'],
+  repositoryRoot: string,
+  applicationRoot: string,
+): string[] {
+  if (!SOURCE_EXTENSIONS.some((extension) => path.endsWith(extension))) return [];
+  const text = readFileSync(path, 'utf8');
+  const source = parseSource(path, text);
+  const headerExternals = matchAll(DEPENDS_ON_EXTERNAL_TAG, readModuleHeaderText(text));
+  const own = readExportedSymbols(source, new Map(), headerExternals, null)
+    .filter((exported) => names === 'every-export' || names.includes(exported.name))
+    .flatMap((exported) => exported.dependsOnExternal);
+  const reached = readRuntimeImports(source).flatMap((imported) => {
+    const { targetFile } = resolveSpecifier(
+      imported.specifier,
+      path,
+      repositoryRoot,
+      applicationRoot,
+    );
+    if (targetFile === null) return [];
+    const target = join(repositoryRoot, targetFile);
+    return readExternalsOfModule(target, imported.names, repositoryRoot, applicationRoot);
+  });
+  return [...own, ...reached];
+}
+
+function readSharedExternals(
+  source: ParsedSource,
+  repositoryRoot: string,
+  applicationRoot: string,
+): string[] {
+  const shared = readRuntimeImports(source).filter(({ specifier }) =>
+    specifier.startsWith(SHARED_PACKAGE_PREFIX),
+  );
+  if (shared.length === 0) return [];
+  const exported = readSharedExports(repositoryRoot);
+  return shared.flatMap(({ specifier, names }) => {
+    const target = exported.get(`./${specifier.slice(SHARED_PACKAGE_PREFIX.length)}`);
+    return target === undefined
+      ? []
+      : readExternalsOfModule(target, names, repositoryRoot, applicationRoot);
+  });
+}
+
 const MODULE_HEADER_END = '\nimport ';
 
 function readModuleHeaderText(text: string): string {
@@ -812,7 +908,11 @@ export function buildArchitectureFileFromText(
   const relativePath = relative(repositoryRoot, absolutePath);
   const sourceFile = parseSource(absolutePath, text);
 
-  const headerExternals = matchAll(DEPENDS_ON_EXTERNAL_TAG, readModuleHeaderText(text));
+  const sharedExternals = readSharedExternals(sourceFile, repositoryRoot, applicationRoot);
+  const headerExternals = [
+    ...matchAll(DEPENDS_ON_EXTERNAL_TAG, readModuleHeaderText(text)),
+    ...sharedExternals,
+  ];
 
   const imports = readImports(sourceFile, absolutePath, repositoryRoot, applicationRoot);
   const importLookup = buildImportLookup(imports);
@@ -838,7 +938,9 @@ export function buildArchitectureFileFromText(
     lintExceptions: (text.match(LINT_DISABLE_PATTERN) ?? []).length,
     blueprints: matchAll(BLUEPRINT_TAG, text),
     followsBlueprints: matchAll(FOLLOWS_BLUEPRINT_TAG, text),
-    dependsOnExternal: matchAll(DEPENDS_ON_EXTERNAL_TAG, text),
+    dependsOnExternal: [
+      ...new Set([...matchAll(DEPENDS_ON_EXTERNAL_TAG, text), ...sharedExternals]),
+    ],
     exports: readExportedSymbols(sourceFile, importLookup, headerExternals, clientBinding ?? null),
     imports,
     routes,

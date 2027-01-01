@@ -47,7 +47,7 @@ import {
   type setlistCreateSchema,
   type setlistRenameSchema,
 } from './setlists.schema';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 type SetlistCreateInput = z.infer<typeof setlistCreateSchema>;
 

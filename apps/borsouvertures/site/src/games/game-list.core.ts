@@ -97,3 +97,9 @@ export function selectAnalysisOffer(
     count: Math.min(waitingCount, ANALYSIS_BATCH_SIZE),
   };
 }
+
+export type GamesSection = 'list' | 'import';
+
+export function selectShownSection(gameCount: number, chosen: GamesSection): GamesSection {
+  return gameCount === 0 ? 'import' : chosen;
+}

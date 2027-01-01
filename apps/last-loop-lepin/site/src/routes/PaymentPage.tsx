@@ -1,3 +1,4 @@
+import { useIsSending } from '@borso/shared/query-cache/row-mutation';
 import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ErrorText } from '../components/atoms/ErrorText';
@@ -56,6 +57,9 @@ export function PaymentPage() {
   const declareTransfer = useDeclareTransferSent();
   const withdraw = useWithdrawMyRegistration();
   const acceptWaiver = useAcceptWaiver();
+  const isDeclaring = useIsSending(declareTransfer.sends, editionSlug);
+  const isSigning = useIsSending(acceptWaiver.sends, { editionSlug });
+  const isWithdrawing = useIsSending(withdraw.sends, editionSlug);
   const [selectedTab, setSelectedTab] = useState<PaymentTab>('transfer');
   const [hasTickedWaiver, setHasTickedWaiver] = useState(false);
   const [latestAction, setLatestAction] = useState<PaymentAction>('declare');
@@ -97,7 +101,7 @@ export function PaymentPage() {
             locale={i18n.language}
             transferDeclaredAt={current.transferDeclaredAt}
             canDeclare={canDeclareTransfer(current)}
-            isDeclaring={declareTransfer.isPending}
+            isDeclaring={isDeclaring}
             onDeclare={() => {
               setLatestAction('declare');
               declareTransfer.mutate(editionSlug);
@@ -126,7 +130,7 @@ export function PaymentPage() {
       <PaymentWaiverPanel
         isTicked={hasTickedWaiver}
         onTickedChange={setHasTickedWaiver}
-        isSigning={acceptWaiver.isPending}
+        isSigning={isSigning}
         failure={refusalPlace === 'waiver' ? failure : null}
         onSign={() => {
           setLatestAction('sign');
@@ -194,7 +198,7 @@ export function PaymentPage() {
         <PaymentActions
           hasTeam={current.team !== null}
           canWithdraw={canWithdraw(current)}
-          isWithdrawing={withdraw.isPending}
+          isWithdrawing={isWithdrawing}
           onWithdraw={withdrawAfterConfirmation}
         />
       </div>

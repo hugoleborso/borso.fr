@@ -1,6 +1,6 @@
 import type { Context, MiddlewareHandler } from 'hono';
 import { getCookie } from 'hono/cookie';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 import { SESSION_COOKIE_NAME } from './account-handling.adapter';
 import { getAppConfig } from './auth.service';
 import { readSessionMemberId } from './credentials.service';

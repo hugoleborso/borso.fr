@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  canAskSongPreview,
   buildOptimisticSong,
   describeSongUpdate,
   mergeSongUpdate,
@@ -276,5 +277,16 @@ describe('the duration a change of a song draws', () => {
         durationSeconds: null,
       }).durationSeconds,
     ).toBe(200);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('canAskSongPreview', () => {
+  it('asks for a preview only online, for a song the server holds, once it is wanted', () => {
+    const reach = { isEnabled: true, isOnServer: true, isOnline: true };
+    expect(canAskSongPreview(reach)).toBe(true);
+    expect(canAskSongPreview({ ...reach, isEnabled: false })).toBe(false);
+    expect(canAskSongPreview({ ...reach, isOnServer: false })).toBe(false);
+    expect(canAskSongPreview({ ...reach, isOnline: false })).toBe(false);
   });
 });

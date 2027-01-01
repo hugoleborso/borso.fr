@@ -15,8 +15,8 @@
     "build": "vite build && vite build --config vite.sw.config.ts",
     "preview": "vite preview",
     "lint": "../../scripts/lint-workspace.sh",
-    "typecheck": "tsc -p tsconfig.cdk.json --noEmit && tsc -p tsconfig.sw.json --noEmit && tsc --noEmit",
-    "test:core": "vitest run --project core --project core-ungated",
+    "typecheck": "../../scripts/typecheck-workspace.sh tsconfig.api.json tsconfig.site.json tsconfig.cdk.json tsconfig.sw.json tsconfig.json",
+    "test:core": "../../scripts/app-core-tests.sh",
     "test:e2e": "DATABASE_URL=$(../../scripts/local-postgres.sh start archipel) vitest run --project back-e2e",
     "test:browser": "../../scripts/browser/playwright-browsers.sh > /dev/null && NODE_ENV=production vitest run --config vitest.browser.config.ts",
     "test:full-suite": "pnpm run test:core && pnpm run test:e2e",
@@ -28,8 +28,6 @@
     "test:mutation": "stryker run"
   },
   "dependencies": {
-    "@aws-sdk/client-apigatewaymanagementapi": "catalog:",
-    "@aws-sdk/dsql-signer": "catalog:",
     "@borso/infra": "workspace:*",
     "@borso/shared": "workspace:*",
     "@fontsource/figtree": "5.3.1",

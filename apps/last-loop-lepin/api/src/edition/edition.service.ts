@@ -22,9 +22,9 @@ import {
   updateEditionStatus,
   upsertEdition,
 } from './edition.repository';
-import type { UpdateEditionInput } from './edition.schema';
+import type { CreateEditionInput, UpdateEditionInput } from './edition.schema';
 import type { GpxMetadata, RaceEdition } from './edition.types';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields } from '@borso/shared/observability/wide-event';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
 export { hasEdition, keepEditionWithin, type KeptEdition } from './edition.repository';
@@ -63,7 +63,7 @@ export class EditionNotFoundError extends Error {
 // @FollowsBlueprint named-domain-error
 export class EditionScheduleInvertedError extends Error {
   override readonly name = 'EditionScheduleInvertedError';
-  constructor(readonly current: RaceEdition | null) {
+  constructor(readonly current: RaceEdition) {
     super('startsAt must precede endsAt');
   }
 }
@@ -93,29 +93,17 @@ export class EditionNotInSetupError extends Error {
 export { GpxParseError } from '../helpers/gpx/gpx.core';
 export { SunCalculationError } from '../helpers/sun/sun.core';
 
-export interface CreateEditionInput {
-  readonly slug: string;
-  readonly displayName: string;
-  readonly startsAt: Date;
-  readonly endsAt: Date;
-  readonly intervalMinutes?: number;
-  readonly gpxXml: string;
-}
-
 // @FollowsBlueprint service-orchestration
 export async function createEdition(input: CreateEditionInput): Promise<RaceEdition> {
-  if (!isEditionScheduleOrdered(input.startsAt, input.endsAt)) {
-    throw new EditionScheduleInvertedError(null);
-  }
-
+  const startsAt = new Date(input.startsAt);
   const track = parseGpx(input.gpxXml);
-  const { sunriseAt, sunsetAt } = computeSunriseSunset(track.startLatLng, input.startsAt);
+  const { sunriseAt, sunsetAt } = computeSunriseSunset(track.startLatLng, startsAt);
 
   const edition: RaceEdition = {
     slug: input.slug,
     displayName: input.displayName,
-    startsAt: input.startsAt,
-    endsAt: input.endsAt,
+    startsAt,
+    endsAt: new Date(input.endsAt),
     sunriseAt,
     sunsetAt,
     intervalMinutes: input.intervalMinutes ?? DEFAULT_INTERVAL_MINUTES,
@@ -174,28 +162,6 @@ export async function getAllEditions(): Promise<readonly RaceEdition[]> {
   const editions = await listEditions();
   addWideEventFields({ 'edition.listed': editions.length });
   return editions;
-}
-
-export interface CreateEditionFromIsoInput {
-  readonly slug: string;
-  readonly displayName: string;
-  readonly startsAt: string;
-  readonly endsAt: string;
-  readonly intervalMinutes?: number;
-  readonly gpxXml: string;
-}
-
-export async function createEditionFromInput(
-  input: CreateEditionFromIsoInput,
-): Promise<RaceEdition> {
-  return createEdition({
-    slug: input.slug,
-    displayName: input.displayName,
-    startsAt: new Date(input.startsAt),
-    endsAt: new Date(input.endsAt),
-    ...(input.intervalMinutes === undefined ? {} : { intervalMinutes: input.intervalMinutes }),
-    gpxXml: input.gpxXml,
-  });
 }
 
 export async function replaceEditionFromInput(

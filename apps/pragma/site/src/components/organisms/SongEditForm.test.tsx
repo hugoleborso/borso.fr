@@ -93,6 +93,7 @@ interface RenderOptions {
   readonly section?: SongEditSection;
   readonly onSubmit?: (value: SongDraftState) => Promise<void>;
   readonly charts?: readonly SongChartCardDraft[];
+  readonly title?: string;
 }
 
 function songEditForm(
@@ -101,6 +102,7 @@ function songEditForm(
   section: SongEditSection,
   onSubmit: (value: SongDraftState) => Promise<void>,
   charts: readonly SongChartCardDraft[] = BLANK_SONG_DRAFT.charts,
+  title = 'Slow Burn',
 ): JSX.Element {
   return (
     <QueryClientProvider client={client}>
@@ -110,7 +112,7 @@ function songEditForm(
           songId={undefined}
           defaultValues={{
             ...BLANK_SONG_DRAFT,
-            title: 'Slow Burn',
+            title,
             charts,
             links: LINKS,
             deezerTrackId: DEEZER_TRACK_ID,
@@ -137,10 +139,19 @@ function renderForm(
   const client = createIsolatedQueryClient();
   const onSubmit = options.onSubmit ?? vi.fn();
   const view = render(
-    songEditForm(client, takenTrack, options.section ?? 'identity', onSubmit, options.charts),
+    songEditForm(
+      client,
+      takenTrack,
+      options.section ?? 'identity',
+      onSubmit,
+      options.charts,
+      options.title,
+    ),
   );
   return (section) =>
-    view.rerender(songEditForm(client, takenTrack, section, onSubmit, options.charts));
+    view.rerender(
+      songEditForm(client, takenTrack, section, onSubmit, options.charts, options.title),
+    );
 }
 
 // @FollowsBlueprint test-component-render
@@ -430,6 +441,17 @@ describe('SongEditForm', () => {
 
     expect(screen.getByRole('button', { name: 'Add a chart' })).toHaveProperty('disabled', true);
     expect(screen.getByText('Up to 6 charts per song.')).toBeDefined();
+  });
+
+  it('says on Save that the title is missing, whichever tab is open', async () => {
+    const onSubmit = vi.fn();
+    renderForm(null, { section: 'notes', title: '', onSubmit });
+
+    const save = screen.getByRole<HTMLButtonElement>('button', { name: 'Save' });
+    fireEvent.click(save);
+
+    await waitFor(() => expect(save.validationMessage).toBe('Give the song a title.'));
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it('shows no alert before a save is refused', () => {

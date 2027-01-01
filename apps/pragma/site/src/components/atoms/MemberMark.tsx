@@ -22,6 +22,13 @@ const STYLE_BY_SHAPE: Readonly<Record<MemberMarkProps['shape'], (color: string) 
     }),
   };
 
+const HIDDEN_BY_SHAPE: Readonly<Record<MemberMarkProps['shape'], true | undefined>> = {
+  dot: true,
+  ring: true,
+  cell: undefined,
+  lane: undefined,
+};
+
 // @FollowsBlueprint atom-variant
 export const MemberMark = forwardRef<HTMLSpanElement, MemberMarkProps>(
   ({ color, shape, className, style, ...rest }, ref) => (
@@ -32,7 +39,7 @@ export const MemberMark = forwardRef<HTMLSpanElement, MemberMarkProps>(
         className,
       )}
       style={{ ...STYLE_BY_SHAPE[shape](color), ...style }}
-      aria-hidden={shape === 'dot' || shape === 'ring' ? true : undefined}
+      aria-hidden={HIDDEN_BY_SHAPE[shape]}
       {...rest}
     />
   ),

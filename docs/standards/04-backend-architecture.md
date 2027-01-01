@@ -126,12 +126,25 @@ whole read and write runs again under `retryOnConflictAbort` from
 `@borso/shared/persistence/database/conflict-abort`, and the retry reads the
 winner's write.
 
-No lint rule holds this. A read followed by an insert in one function also
-matches every service that reads inside a transaction it has already claimed,
-and a scan in November 2026 of every `apps/*/api/src` function that awaits a
-`find`, `list` or `get` and then an `insert` or `create` found 22 such false
-alarms among its 29 matches (measured). The claim primitives above, this section and the
-**Scale** category of `/technical-validation` hold it instead.
+The row of a key a caller sends, such as an idempotency key, reserves the key
+before it holds an answer. It is inserted before the work and updated with the
+answer after. The database client refuses the other order with
+`KeyTakenLastError`, on the first send and before the insert leaves
+(`packages/shared/persistence/database/key-order.core.ts`). It reads the
+statements of a request, whatever the code that sent them: a row looked for
+under a unique key and not found is inserted before another table is written and
+before `measureOutboundCall` runs. An `insert ... on conflict do nothing
+returning` is work like any other write. Only the key of a table named in
+`requestKeyTables`, as `memory_change_batch` is in `apps/talos/api/src/database/client.ts`,
+covers the whole request: once it is taken, the other rows may be inserted late.
+
+No lint rule holds the rest of this section. A read followed by an insert in
+one function also matches every service that reads inside a transaction it has
+already claimed, and a scan in November 2026 of every `apps/*/api/src` function
+that awaits a `find`, `list` or `get` and then an `insert` or `create` found 22
+such false alarms among its 29 matches (measured). The claim primitives above,
+this section and the **Scale** category of `/technical-validation` hold it
+instead.
 
 The same question applies to anything a process keeps for itself, such as a
 counter or a cache in a module variable: two Lambda instances each hold their
@@ -184,6 +197,31 @@ When two slices need the same rule, the rule moves to
 `helpers/<topic>/<topic>.core.ts` rather than into one of the two slices.
 
 ## Errors
+
+A rule on what the request alone carries goes in the slice's `.schema.ts`. A Zod
+object checks each field alone, so a rule between two fields is a
+`.refine(rule, { path })`, and `zValidator` answers 400 with the field. The service
+takes the output type of that schema, marked with `.brand()`, so a caller that did not
+parse the request does not compile.
+
+`scripts/quality/check-schema-bounds.ts` loads every `.schema.ts` and sends each object
+its two bounds the wrong way round, and each pair of objects joined by `.and` as well. Two
+bounds are two fields whose names are opposites, whatever their format, such as
+`startWeek` and `endWeek`, or `rounds` and `maxRounds`. They are also two dates, two times,
+two values of a tuple, or two numbers whose names differ by one word, such as
+`shortestLoopKm` and `longestLoopKm`. The values it sends come from the limits each field
+declares. Three answers are possible:
+
+- The schema accepts the wrong order. Add the `.refine`.
+- It has no values to try on the two fields, such as a week written `2026-S30`. Add the
+  `.refine`, and give each field two values it accepts, the lower first:
+  `.meta({ examples: ['2026-S30', '2026-S45'] })`.
+- Either order is right. Say why on the object, and name the fields together:
+  `.meta({ inAnyOrder: { 'a draft can be written down after it was sent': ['createdOn', 'sentOn'] } })`.
+  A field added later is in no reason, so it is asked for.
+
+A route or a tool reads its request with a schema imported from a `.schema.ts`, so none
+escapes that check.
 
 A service throws a named domain error, and the controllers translate errors to
 status codes in one place, which is a Hono `onError` handler, rather than in a
@@ -260,15 +298,19 @@ its message. `error.failed_query` holds the statement of a failed query and the
 driver's facts, never a parameter. A failure Better Auth catches itself prints no
 line: `account_handling.failure_types`, `.failure_codes`, `.failed_queries` and
 `.failure_stacks` hold the same facts. One it logs as texts leaves only the type
-`FailureLoggedAsText` and the frames of its log call. Three functions of
-`helpers/observability/wide-event.adapter.ts` add the business context:
+`FailureLoggedAsText` and the frames of its log call. `recordWideEvents` and `runInWideEvent` come from
+the application's `helpers/observability/wide-event.setup.ts`, which gives the shared
+module its name and its Sentry. These functions of
+`@borso/shared/observability/wide-event` add the business context:
 
 - `addWideEventFields` merges facts, and appends when both values are lists.
   It drops `null` and `undefined`.
 - `countInWideEvent` adds to a number, for what happens several times.
 - `measureOutboundCall('<dependency>', call)` wraps a call that leaves the
   process and adds `<dependency>.calls`, `.duration_ms` and `.failures`. The
-  database client already does it for every query.
+  database client already does it for every query. A call that changes nothing
+  outside, such as a page read from a vendor, goes through `measureOutboundRead`,
+  which the order of the keys above does not count as work.
 
 ```ts
 export async function removeSong(id: string): Promise<DeletionOutcome> {
@@ -313,6 +355,9 @@ is checked, or the preview's stack withholds the secret the call needs.
 - `oxlint:borso/entrypoint-runs-in-wide-event` rejects an `app.ts` that does not
   mount `recordWideEvents` on `*` before its first route, and a Lambda `handler`
   with a branch that goes through neither `runInWideEvent` nor `handle(app)`.
+- `oxlint:borso/outside-call-is-measured` rejects a `fetch` or a vendor
+  `client.send(new ...)` that neither `measureOutboundCall` nor
+  `measureOutboundRead` wraps.
 - `reviewer` checks that no wide-event field can identify a person or open a
   door.
 - `reviewer` checks that an adapter that writes outside the application cannot do
@@ -324,6 +369,11 @@ is checked, or the preview's stack withholds the secret the call needs.
   another slice's repository.
 - `oxlint:borso/no-database-client-outside-repository` allows the client import
   only in `*.repository.ts` and `database/client.ts`.
+- `oxlint:borso/no-own-failure-on-caller-values` rejects a plain `Error` or an
+  `assert` that checks only what the function was given.
+- `oxlint:borso/request-schema-in-schema-file` rejects a `zValidator` or an
+  `inputSchema` given anything but a schema imported from a `.schema.ts`, and a raw
+  read of the body or of the query.
 - `oxlint:borso/no-array-methods-in-controllers` rejects `map`, `filter`,
   `reduce`, `find`, `some`, and `every` in a `*.controller.ts` file.
 - `oxlint:borso/no-outbound-call-outside-adapter` keeps a call that leaves the

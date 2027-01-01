@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { isHigherThanItsBox } from './clipped-text.utils';
 
 function subscribeToResize(onChange: () => void): () => void {
   window.addEventListener('resize', onChange);
@@ -7,8 +8,5 @@ function subscribeToResize(onChange: () => void): () => void {
 
 // @FollowsBlueprint hook-external-store
 export function useIsTextClipped(text: HTMLElement | null): boolean {
-  return useSyncExternalStore(
-    subscribeToResize,
-    () => text !== null && text.scrollHeight > text.clientHeight,
-  );
+  return useSyncExternalStore(subscribeToResize, () => text !== null && isHigherThanItsBox(text));
 }

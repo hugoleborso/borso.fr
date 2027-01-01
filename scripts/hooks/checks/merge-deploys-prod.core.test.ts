@@ -77,7 +77,7 @@ automatically. The merge is the gate, and this call is the merge.
 
 Merge only on the operator's go for this feature: his dated answer under Go in
 its spec, or his own message in this session.
-A kaizen pull request needs only its label: .github/workflows/kaizen-merge.yml merges it.
+A kaizen pull request needs only its title, « docs: lessons from PR #<N> »: .github/workflows/kaizen-merge.yml merges it.
 After it lands, go on with /check-feature-success: an owed shared-deploy,
 the kaizen session, the success check, the title. Read the kaizen rules from main, as this branch's
 copy can predate them:
@@ -205,6 +205,16 @@ describe('mergeDeploysProd', () => {
       '/repository/node_modules/.bin/tsx /repository/scripts/pr/deploy-fanout.ts origin/main HEAD --candidates-only',
       'git diff --name-only origin/main...HEAD',
     ]);
+  });
+
+  it('compares the HEAD of the worktree the command moves to', () => {
+    const { world, calls } = createWorld({
+      ...HAPPY,
+      'git -C /worktree rev-parse --path-format=absolute --show-toplevel': ok('/worktree\n'),
+      'git -C /worktree rev-parse HEAD': ok('cafe\n'),
+    });
+    mergeDeploysProd.run(bash('cd /worktree && gh pr merge --squash'), world);
+    expect(calls).toContain('git diff --name-only origin/main...cafe');
   });
 
   it.each(['hub pr merge 5', 'gh x merge 5', 'gh pr view 5'])(

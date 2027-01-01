@@ -67,12 +67,11 @@ async function answerWord(name: 'Attack' | 'Trade'): Promise<void> {
 
 beforeAll(async () => {
   vi.useFakeTimers({ toFake: ['Date'], now: LOADED_AT });
-  const factory = new IDBFactory();
   window.localStorage.clear();
   stubDecksFetch(buildExampleDocument());
-  vi.stubGlobal('indexedDB', factory);
+  vi.stubGlobal('indexedDB', new IDBFactory());
   stubBoardGeometry();
-  await putStoredReviewEvents(factory, EARLIER_ANSWERS);
+  await putStoredReviewEvents(EARLIER_ANSWERS);
 });
 
 beforeEach(openApplication);
