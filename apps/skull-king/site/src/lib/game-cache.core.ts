@@ -1,5 +1,5 @@
 import { applyGameEdit, type GameEdit } from './game-edits.core';
-import { type GameView, parseBroadcast } from './game-view.core';
+import { type GameView, parseBroadcast, parseChangeNotice } from './game-view.core';
 
 export interface PendingEdit {
   readonly edit: GameEdit;
@@ -35,6 +35,16 @@ export function receiveBroadcast(
   const incoming = parseBroadcast(rawMessage);
   if (incoming === null || incoming.joinCode !== joinCode) return cache;
   return receiveGame(cache, incoming);
+}
+
+export function isBehindNotice(
+  cache: GameCache | undefined,
+  rawMessage: unknown,
+  joinCode: string,
+): boolean {
+  const notice = parseChangeNotice(rawMessage);
+  if (notice === null || notice.joinCode !== joinCode) return false;
+  return cache === undefined || notice.revision > cache.server.revision;
 }
 
 export function addPendingEdit(

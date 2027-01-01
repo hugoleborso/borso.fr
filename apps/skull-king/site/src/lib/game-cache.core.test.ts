@@ -5,6 +5,7 @@ import {
   addPendingEdit,
   dropPendingEdit,
   type GameCache,
+  isBehindNotice,
   type PendingEdit,
   readShownGame,
   receiveBroadcast,
@@ -62,6 +63,9 @@ const cacheOf = (server: GameView, pending: readonly PendingEdit[] = []): GameCa
 });
 
 const broadcastOf = (game: GameView) => JSON.stringify({ kind: 'game', game });
+
+const noticeOf = (revision: number, joinCode = 'BRIG') =>
+  JSON.stringify({ kind: 'game-changed', joinCode, revision });
 
 const bidsShown = (cache: GameCache | undefined) =>
   readShownGame(cache)?.rounds[0]?.entries.map((entry) => entry.bid);
@@ -128,6 +132,25 @@ describe('receiveBroadcast', () => {
     const game = aGame(1, EARLIER);
 
     expect(receiveBroadcast(undefined, broadcastOf(game), 'BRIG')?.server).toStrictEqual(game);
+  });
+});
+
+describe('isBehindNotice', () => {
+  const cache = cacheOf(aGame(2, LATER));
+
+  it('is behind a notice of a later revision, and not one it already holds', () => {
+    expect(isBehindNotice(cache, noticeOf(3), 'BRIG')).toBe(true);
+    expect(isBehindNotice(cache, noticeOf(2), 'BRIG')).toBe(false);
+    expect(isBehindNotice(cache, noticeOf(1), 'BRIG')).toBe(false);
+  });
+
+  it('is behind any notice of its game while it holds no game yet', () => {
+    expect(isBehindNotice(undefined, noticeOf(1), 'BRIG')).toBe(true);
+  });
+
+  it('ignores the notice of another game, and a message that is no notice', () => {
+    expect(isBehindNotice(cache, noticeOf(3, 'KRAK'), 'BRIG')).toBe(false);
+    expect(isBehindNotice(undefined, broadcastOf(aGame(3, LATER)), 'BRIG')).toBe(false);
   });
 });
 

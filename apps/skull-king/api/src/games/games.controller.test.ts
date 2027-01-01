@@ -942,6 +942,34 @@ describe('the live channel', () => {
     }
   });
 
+  it('pushes the notice of a change when the game is too large for one socket frame', async () => {
+    const players = Array.from({ length: 40 }, (_, seat) => ({
+      ...TABLE_OF_FOUR[seat % TABLE_OF_FOUR.length],
+      name: `Éléonore ${seat}`,
+    }));
+    const created = await reachRound(await createAGame(players), 2, 'bidding');
+    await buildSocketReply({
+      requestContext: { connectionId: 'phone-1', routeKey: '$connect' },
+      queryStringParameters: { code: created.joinCode },
+    });
+
+    const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+    const response = await writeEntry(created.joinCode, 2, seatId(created, 39), { bid: 1 });
+    const events = write.mock.calls.map(([line]): unknown => JSON.parse(String(line)));
+    write.mockRestore();
+    const answered = await readGameEnvelope(response);
+
+    expect(events).toContainEqual(
+      expect.objectContaining({ 'broadcast.connections': 1, 'broadcast.message': 'game-changed' }),
+    );
+    expect(response.status).toBe(200);
+    expect(answered.revision).toBe(created.revision + 1);
+    expect(entryOf(answered, 2, seatId(created, 39)).bid).toBe(1);
+    expect(delivered.map((delivery): unknown => JSON.parse(delivery.data))).toEqual([
+      { kind: 'game-changed', joinCode: created.joinCode, revision: answered.revision },
+    ]);
+  });
+
   it('ignores a command a phone sends on the socket, and leaves the stored game as it was', async () => {
     const created = await createAGame();
     await buildSocketReply({

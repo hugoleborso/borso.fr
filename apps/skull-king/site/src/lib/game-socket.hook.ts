@@ -1,6 +1,6 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { type GameCache, receiveBroadcast } from './game-cache.core';
+import { type GameCache, isBehindNotice, receiveBroadcast } from './game-cache.core';
 import { gameKeys } from './queries/game.queries';
 
 const RECONNECT_DELAY_MS = 1_500;
@@ -9,6 +9,15 @@ function buildSocketAddress(baseUrl: string, joinCode: string): string {
   const address = new URL(baseUrl);
   address.searchParams.set('code', joinCode);
   return address.toString();
+}
+
+async function dropReadsUnderWayAndReadAgain(
+  queryClient: QueryClient,
+  joinCode: string,
+): Promise<void> {
+  const queryKey = gameKeys.detail(joinCode);
+  await queryClient.cancelQueries({ queryKey });
+  await queryClient.invalidateQueries({ queryKey });
 }
 
 // @FollowsBlueprint hook-socket-feeding-the-query-cache
@@ -27,9 +36,15 @@ export function useGameSocket(socketUrl: string | null, joinCode: string): void 
       if (isClosed) return;
       socket = new WebSocket(buildSocketAddress(socketUrl, joinCode));
       socket.addEventListener('message', (event: MessageEvent<unknown>) => {
-        queryClient.setQueryData<GameCache>(gameKeys.detail(joinCode), (cache) =>
+        const key = gameKeys.detail(joinCode);
+        queryClient.setQueryData<GameCache>(key, (cache) =>
           receiveBroadcast(cache, event.data, joinCode),
         );
+        const cache = queryClient.getQueryData<GameCache>(key);
+        const isBehind = isBehindNotice(cache, event.data, joinCode);
+        if (isBehind) {
+          void dropReadsUnderWayAndReadAgain(queryClient, joinCode);
+        }
       });
       socket.addEventListener('close', () => {
         if (isClosed) return;

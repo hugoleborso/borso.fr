@@ -1,7 +1,7 @@
 import { suggestAvatar } from '@domain/pirate-avatar.core';
 import { NO_BONUS } from '@domain/scoring.core';
 import { describe, expect, it } from 'vitest';
-import { type GameView, parseBroadcast } from './game-view.core';
+import { type GameView, parseBroadcast, parseChangeNotice } from './game-view.core';
 
 const EARLIER = '2026-11-22T10:00:00.000Z';
 
@@ -91,5 +91,17 @@ describe('parseBroadcast', () => {
 
   it('answers null for text that is not JSON', () => {
     expect(parseBroadcast('not json')).toBeNull();
+  });
+});
+
+describe('parseChangeNotice', () => {
+  it('reads the game and the revision out of a notice', () => {
+    const message = JSON.stringify({ kind: 'game-changed', joinCode: 'BRIG', revision: 4 });
+    expect(parseChangeNotice(message)).toStrictEqual({ joinCode: 'BRIG', revision: 4 });
+  });
+
+  it('answers null for a broadcast of the whole game, and for text that is not JSON', () => {
+    expect(parseChangeNotice(JSON.stringify({ kind: 'game', game: aGame(EARLIER) }))).toBeNull();
+    expect(parseChangeNotice('not json')).toBeNull();
   });
 });

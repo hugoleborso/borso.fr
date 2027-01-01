@@ -267,7 +267,8 @@ records which seat is the account's.
 
 The whole game as one phone shows it, `GameView`: players, every played
 round with its entries, the phase, the revision and the time the server
-read it. Every write answers it, and every connection receives it.
+read it. Every write answers it, and every connection receives it or a
+**change notice**.
 
 Lives in: `api/src/games/`
 
@@ -296,7 +297,7 @@ Lives in: `site/src/lib/game-cache.core.ts`
 ## Connection
 
 One open WebSocket from one phone watching one game. It carries no command,
-only the game view pushed after each write.
+only the game view pushed after each write, or a **change notice**.
 
 Lives in: `api/src/realtime/`
 
@@ -304,3 +305,13 @@ Invariants: `api/src/realtime/INVARIANTS.md`
 
 Often confused with **player**. A phone is not a player, so a connection
 names a game and nobody in it.
+
+## Change notice
+
+The short message a connection receives instead of a view too large for one
+socket frame, `GameChangedNotice`. It names the game and its new revision, and
+the phone reads the game again when it holds an older one.
+
+Lives in: `api/src/realtime/broadcast-message.core.ts`, `site/src/lib/game-socket.hook.ts`
+
+Invariants: `api/src/realtime/INVARIANTS.md`

@@ -72,6 +72,12 @@ const gameViewSchema = z.object({
 
 const broadcastSchema = z.object({ kind: z.literal('game'), game: gameViewSchema });
 
+const changeNoticeSchema = z.object({
+  kind: z.literal('game-changed'),
+  joinCode: z.string(),
+  revision: z.number(),
+});
+
 export interface GamePlayer {
   readonly id: string;
   readonly seat: number;
@@ -113,12 +119,26 @@ export interface GameView {
   readonly rematchJoinCode?: string | null;
 }
 
-export function parseBroadcast(rawMessage: unknown): GameView | null {
+export interface GameChangedNotice {
+  readonly joinCode: string;
+  readonly revision: number;
+}
+
+function readMessageBody(rawMessage: unknown): unknown {
   try {
     const messageBody: unknown = JSON.parse(String(rawMessage));
-    const broadcast = broadcastSchema.safeParse(messageBody);
-    return broadcast.success ? broadcast.data.game : null;
+    return messageBody;
   } catch {
     return null;
   }
+}
+
+export function parseBroadcast(rawMessage: unknown): GameView | null {
+  const broadcast = broadcastSchema.safeParse(readMessageBody(rawMessage));
+  return broadcast.success ? broadcast.data.game : null;
+}
+
+export function parseChangeNotice(rawMessage: unknown): GameChangedNotice | null {
+  const notice = changeNoticeSchema.safeParse(readMessageBody(rawMessage));
+  return notice.success ? { joinCode: notice.data.joinCode, revision: notice.data.revision } : null;
 }
