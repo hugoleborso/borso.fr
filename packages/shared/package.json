@@ -39,6 +39,7 @@
     "./build/clear-of-midnight": "./build/clear-of-midnight.setup.js",
     "./build/jsdom-missing-apis": "./build/jsdom-missing-apis.setup.js",
     "./build/local-api-proxy": "./build/local-api-proxy.config.ts",
+    "./build/waits-counted-in-turns": "./build/waits-counted-in-turns.setup.ts",
     "./account-handling/account-handling": "./account-handling/account-handling.adapter.ts",
     "./account-handling/account-email": "./account-handling/account-email.core.ts",
     "./account-handling/ses-account-email": "./account-handling/ses-account-email.adapter.ts",

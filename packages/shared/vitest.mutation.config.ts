@@ -4,5 +4,6 @@ export default defineConfig({
   test: {
     include: ['[a-z]*/**/*.test.ts'],
     environment: 'jsdom',
+    setupFiles: ['./build/waits-counted-in-turns.setup.ts'],
   },
 });

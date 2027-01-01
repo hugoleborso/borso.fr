@@ -4,9 +4,9 @@ introduced-at: implementation
 detected-at: local
 severity: medium
 related-pr: '#414'
-fix-commits: none (proposal under review)
-eradication-kind: knowledge
-eradication-paths: []
+fix-commits: [self]
+eradication-kind: structure
+eradication-paths: [packages/shared/build/waits-counted-in-turns.setup.ts, scripts/vitest-coverage-gate.test.ts]
 time-to-detect: weeks
 tags: [testing, vitest, react, pragma, pre-push, agents]
 zone: apps/pragma/site/src/components/organisms/ConcertFriendsCard.test.tsx
@@ -14,8 +14,6 @@ recurs: [a-retry-test-that-waited-a-fixed-number-of-turns]
 ---
 
 # Pragma: 25 correct tests refuse a push instead of none
-
-Status: a proposal. Nothing of it is shipped.
 
 ## User impact
 
@@ -81,30 +79,69 @@ quiet. « Held back » is the replay of the trigger.
 | Wait until the page stands still for 3 turns, then `getBy` | ours, prototype | Quiet, 19 tests of 168 fail in 2 files. Another budget of turns |
 | Read after each turn, give up when no request is open, no list is being read and the page stands still | ours, prototype | 168 of 168 quiet, and 168 of 168 held back. It leaves `band-without-network` as it is |
 | Only delete the waits | ours | Not run: the content is not there on the first draw |
+| Count the limit in turns of the program's own loop, 1 ms each at least, and none while a module loads | ours, one setup file | 236 of 236 held back, the seven files. 2,293 of 2,293 quiet, in 198 test files. **Shipped** |
+
+The form that waits while a request is open never ends on a request that never
+answers, and it has to be told of each client and each stub. Counting turns ends
+always, and needs to know neither. A turn runs all that is ready. So a program
+that gets 8 % of a processor does as much work in 1,000 turns as it does alone.
 
 ## Countermeasure
 
-Proposed, not built. The brief of this work was to build only if the seven files
-pass held back. Six do with the last form, and `band-without-network` does not.
-For that one, the walk done in one `beforeAll` has to be cut into one test per
-page, which was not tried.
+The seven files pass held back, 236 tests, with no change in six of them.
+
+`band-without-network.test.tsx` opened its 36 pages in one `beforeAll`. Each
+page is now read with the network in the test that compares it. What the 36 pages
+show was written to a file before and after the change, and the two files are
+identical.
+
+Two tests of the tooling failed a push the same way, at the 5 s of a test.
+`lint-staged-files.test.ts` linted Pragma. It lints a planted project of a few
+files. `mutate-changed.test.ts` ran the script three times in one test. Each
+test runs it once. No limit moved.
+
+| Slowest test, processes stopped 1 s out of 1.2 s | Before | After |
+| --- | --- | --- |
+| `lint-staged-files.test.ts` | 11.2 s, 2 tests of 2 fail | 3.6 s, none fails |
+| `mutate-changed.test.ts` | 4.9 s, none fails | 3.5 s, none fails |
 
 ## Eradication
 
-Proposed: one module gives the tests of components their `screen`, `within` and
-`waitFor`, in that form, and the lint refuses the ones of Testing Library. The
-author who thinks a wait has no limit is then right, as long as something is
-still going on that the module sees. It sees requests and lists. A page imported
-on demand or a timer is not one of them, and still ends after 3 turns.
+`packages/shared/build/waits-counted-in-turns.setup.ts` gives `findBy` and both
+`waitFor`, of Testing Library and of Vitest, a limit counted in turns. Tests
+import the same names as before. So the author who thinks a wait does not depend
+on the machine is right. Every site loads it, and a test refuses a site that
+does not.
 
-**Reference:** none yet, the proposal waits for a decision.
+It covers 199 files that wait, in nine workspaces. 13 files keep the clock. 9 of
+them drive a real browser, whose work is not in the program that waits. 4 test an
+API or its database.
 
-**Success check.** On the day it ships, hold the seven files back with a program
-that stops them 1.2 s out of 1.3 s. 0 file of 7 may fail. Today
-the seven fail.
+**Reference:** the commit that adds `waits-counted-in-turns.setup.ts`.
+
+```diff
+- setupFiles: ['@borso/shared/build/jsdom-missing-apis'],
++ setupFiles: [
++   '@borso/shared/build/jsdom-missing-apis',
++   '@borso/shared/build/waits-counted-in-turns',
++ ],
+```
+
+What it does not do: a module that never finishes loading stops the count, and
+the test then ends at its own time limit, without the message of Testing Library.
+A test limit, 60 s in Pragma, still reads the clock.
+
+**Success check.** On 2027-01-08, hold the seven files back with a program that
+stops them 1.2 s out of 1.3 s. 0 file of 7 may fail. The seven failed before.
 
 | Way | Run | Result |
 | --- | --- | --- |
-| A `findBy` on the real clock, on a loaded machine | `ConcertFriendsCard.test.tsx` held back, 2 runs | passes |
-| A `vi.waitFor` in a test that draws nothing | `git grep -n "vi.waitFor" -- 'apps/*/site/src'`, the same second by default | passes |
-| A `beforeAll` whose computing outlasts its 60 s | `band-without-network.test.tsx` held back | passes |
+| finds a text that a held back program shows after more milliseconds than the limit | `packages/shared/build/waits-counted-in-turns.setup.test.ts` | refused |
+| pass its limit in milliseconds when the program is held back | `packages/shared/build/waits-counted-in-turns.setup.test.ts` | refused |
+| counts no turn while a module is being loaded | `packages/shared/build/waits-counted-in-turns.setup.test.ts` | refused |
+| the text is wrong | `packages/shared/build/waits-counted-in-turns.setup.test.ts` | refused |
+| the request never answers | `packages/shared/build/waits-counted-in-turns.setup.test.ts` | refused |
+| a timer repeats for ever | `packages/shared/build/waits-counted-in-turns.setup.test.ts` | refused |
+| gives up on a check that never answers | `packages/shared/build/waits-counted-in-turns.setup.test.ts` | refused |
+| not by the clock of a busy machine | `scripts/vitest-coverage-gate.test.ts` | refused |
+| all that it shows with the network | `apps/pragma/site/src/routes/band-without-network.test.tsx` | refused |

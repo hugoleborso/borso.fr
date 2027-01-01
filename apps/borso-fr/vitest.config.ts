@@ -7,7 +7,7 @@ export default defineConfig({
     forceRerunTriggers: listRerunTriggers(import.meta.url),
     maxWorkers: '100%',
     environment: 'node',
-    setupFiles: ['./site/src/test-setup.ts'],
+    setupFiles: ['@borso/shared/build/waits-counted-in-turns', './site/src/test-setup.ts'],
     include: ['site/src/**/*.test.{ts,tsx}'],
     coverage: coverageGate(),
   },

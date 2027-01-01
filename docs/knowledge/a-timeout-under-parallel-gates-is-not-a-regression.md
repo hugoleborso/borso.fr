@@ -77,6 +77,12 @@ every run, not only under load.
 session profiled the page test with a `node:inspector` session opened inside a
 throwaway copy of the test.
 
+_2026-12-31_: a `findBy` or a `waitFor` no longer spends its limit on the time
+other programs take. `packages/shared/build/waits-counted-in-turns.setup.ts`
+counts it in turns of the test's own loop. So « Unable to find an element » on a
+busy machine now says that the text does not come. « Test timed out » still reads
+the clock.
+
 ## The rule
 
 **Before attributing a timeout to a code or version change, re-run the

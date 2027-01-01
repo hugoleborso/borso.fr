@@ -8,7 +8,7 @@ export default defineConfig({
         test: {
           name: 'pure',
           environment: 'jsdom',
-          setupFiles: ['./site/src/test-setup.ts'],
+          setupFiles: ['@borso/shared/build/waits-counted-in-turns', './site/src/test-setup.ts'],
           include: ['site/src/**/*.{core,utils,adapter,hook}.test.{ts,tsx}'],
         },
       },

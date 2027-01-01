@@ -50,7 +50,7 @@ describe('readImportedSpecifiers', () => {
       "import 'third';",
       "const later = await import('fourth');",
       "export { c } from 'fifth';",
-      "setupFiles: ['sixth'],",
+      "setupFiles:  [\n  'sixth',\n  'seventh',\n], name: 'core',",
     ].join('\n');
     expect([...readImportedSpecifiers(text)]).toStrictEqual([
       'first',
@@ -59,6 +59,7 @@ describe('readImportedSpecifiers', () => {
       'fourth',
       'fifth',
       'sixth',
+      'seventh',
     ]);
   });
 

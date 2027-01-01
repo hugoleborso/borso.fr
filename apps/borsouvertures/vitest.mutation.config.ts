@@ -19,7 +19,7 @@ export default defineConfig({
           name: 'pure',
           environment: 'jsdom',
           globals: true,
-          setupFiles: ['./site/src/test-setup.ts'],
+          setupFiles: ['@borso/shared/build/waits-counted-in-turns', './site/src/test-setup.ts'],
           include: [
             'domain/**/*.core.test.ts',
             'api/src/**/*.{core,utils,adapter}.test.ts',

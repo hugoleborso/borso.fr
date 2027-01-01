@@ -6,7 +6,7 @@ export const MINIMUM_IMPORTING_APPS = 2;
 
 const manifestSchema = z.object({ exports: z.record(z.string(), z.string()) });
 const IMPORTED_SPECIFIER =
-  /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\bsetupFiles:\s*\[)['"]([^'"]+)['"]/gu;
+  /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|(?<=\bsetupFiles:\s*\[[^\]]*))['"]([^'"]+)['"]/gu;
 
 export interface AppSource {
   readonly app: string;
