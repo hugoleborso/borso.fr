@@ -52,6 +52,9 @@ describe('barCreateSchema', () => {
   it('refuses a contact address that is not an address', () => {
     expect(barCreateSchema.safeParse(bar({ contactEmail: 'booking' })).success).toBe(false);
     expect(barCreateSchema.safeParse(bar({ contactEmail: 'booking@venue.fr' })).success).toBe(true);
+    const atTheLimit = `booking@${'venue.'.repeat(40)}paris`.padEnd(254, 's');
+    expect(barCreateSchema.safeParse(bar({ contactEmail: atTheLimit })).success).toBe(true);
+    expect(barCreateSchema.safeParse(bar({ contactEmail: `${atTheLimit}s` })).success).toBe(false);
   });
 });
 

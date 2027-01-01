@@ -16,3 +16,4 @@ export const BAR_CITY_MAX_LENGTH = 128;
 export const BAR_CAPACITY_MAX = 100_000;
 export const BAR_CONTACT_NAME_MAX_LENGTH = 128;
 export const BAR_CONTACT_PHONE_MAX_LENGTH = 32;
+export const BAR_CONTACT_EMAIL_MAX_LENGTH = 254;

@@ -27,6 +27,11 @@ describe('the account payloads', () => {
     expect(
       signUpSchema.parse({ email: ' Ada@Example.org ', password: '0123456789', nickname: ' Ada ' }),
     ).toEqual({ email: 'ada@example.org', password: '0123456789', nickname: 'Ada' });
+    const atTheLimit = `ada@${'example.'.repeat(31)}fr`;
+    expect(passwordSignInSchema.safeParse({ email: atTheLimit, password: 'x' }).success).toBe(true);
+    expect(passwordSignInSchema.safeParse({ email: `a${atTheLimit}`, password: 'x' }).success).toBe(
+      false,
+    );
     expect(
       signUpSchema.safeParse({ email: 'ada@example.org', password: '012345678', nickname: 'Ada' })
         .success,

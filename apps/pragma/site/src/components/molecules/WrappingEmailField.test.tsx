@@ -41,6 +41,7 @@ describe('WrappingEmailField', () => {
     expect(readField().value).toBe(ADDRESS);
     expect(readField().rows).toBe(1);
     expect(readField().inputMode).toBe('email');
+    expect(readField().maxLength).toBe(254);
   });
 
   it('holds an address, never a line break', () => {

@@ -1,3 +1,4 @@
+import { MAXIMUM_EMAIL_LENGTH } from '@domain/account.types';
 import { clsx } from 'clsx';
 import type { LucideIcon } from 'lucide-react';
 import { type ReactNode, useId } from 'react';
@@ -54,6 +55,7 @@ export function AccountField({
           autoComplete={autoComplete}
           defaultValue={defaultValue}
           minLength={minLength}
+          maxLength={type === 'email' ? MAXIMUM_EMAIL_LENGTH : undefined}
           pattern={pattern}
           title={patternReason}
           required

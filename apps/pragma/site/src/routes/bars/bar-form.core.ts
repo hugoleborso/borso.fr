@@ -4,6 +4,7 @@ import {
   AVAILABLE_SUPPORTS,
   BAR_CAPACITY_MAX,
   BAR_CITY_MAX_LENGTH,
+  BAR_CONTACT_EMAIL_MAX_LENGTH,
   BAR_CONTACT_NAME_MAX_LENGTH,
   BAR_CONTACT_PHONE_MAX_LENGTH,
   BAR_NAME_MAX_LENGTH,
@@ -36,8 +37,6 @@ export const BAR_STATUS_KEY = {
   cold: 'bars.statusCold',
 } as const satisfies Record<BarStatus, string>;
 
-const CONTACT_EMAIL_MAX_LENGTH = 256;
-
 export const barFormValuesSchema = z.object({
   name: z.string().trim().min(1).max(BAR_NAME_MAX_LENGTH),
   status: z.enum(BAR_STATUSES),
@@ -52,7 +51,7 @@ export const barFormValuesSchema = z.object({
       }
     }),
   contactName: z.string().max(BAR_CONTACT_NAME_MAX_LENGTH),
-  contactEmail: z.string().max(CONTACT_EMAIL_MAX_LENGTH),
+  contactEmail: z.string().max(BAR_CONTACT_EMAIL_MAX_LENGTH),
   contactPhone: z.string().max(BAR_CONTACT_PHONE_MAX_LENGTH),
   ownerMemberId: z.string(),
   concertMood: z.union([z.enum(CONCERT_MOODS), z.literal('')]),

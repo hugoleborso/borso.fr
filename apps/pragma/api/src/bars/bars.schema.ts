@@ -2,6 +2,7 @@ import { SEARCH_QUERY_MAX_LENGTH } from '@domain/input-limits.core';
 import {
   BAR_CAPACITY_MAX,
   BAR_CITY_MAX_LENGTH,
+  BAR_CONTACT_EMAIL_MAX_LENGTH,
   BAR_CONTACT_NAME_MAX_LENGTH,
   BAR_CONTACT_PHONE_MAX_LENGTH,
   BAR_NAME_MAX_LENGTH,
@@ -43,7 +44,7 @@ const barFieldShape = {
   city: z.string().max(BAR_CITY_MAX_LENGTH).nullable(),
   capacity: z.number().int().min(0).max(BAR_CAPACITY_MAX).nullable(),
   contactName: z.string().max(BAR_CONTACT_NAME_MAX_LENGTH).nullable(),
-  contactEmail: z.email().nullable(),
+  contactEmail: z.email().max(BAR_CONTACT_EMAIL_MAX_LENGTH).nullable(),
   contactPhone: z.string().max(BAR_CONTACT_PHONE_MAX_LENGTH).nullable(),
   ownerMemberId: z.guid().nullable(),
   concertMood: concertMoodSchema.nullable(),
