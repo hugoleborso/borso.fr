@@ -95,3 +95,5 @@
 2027-01-01	no-discarding-reset	refuse	2
 2027-01-01	worktree-dependencies	context	2
 2027-01-01	knowledge-triggers	context	1
+2027-01-01	knowledge-triggers	context	2
+2027-01-01	session-start	context	1

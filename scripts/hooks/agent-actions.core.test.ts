@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { isCallTo, listNameForms, listToolNamesTypedIn, onActions } from './agent-actions.core.ts';
+import {
+  isCallTo,
+  isOffered,
+  listNameForms,
+  listToolNamesTypedIn,
+  onActions,
+} from './agent-actions.core.ts';
 
 // @FollowsBlueprint test-pure-unit
 describe('isCallTo', () => {
@@ -41,6 +47,19 @@ describe('a server the application names by an id', () => {
     expect(listNameForms('end the turn').every((name) => isCallTo('end the turn', name))).toBe(
       true,
     );
+  });
+});
+
+describe('isOffered', () => {
+  it.each([
+    ['its own tool', ['Bash', 'mcp__github__merge_pull_request'], true],
+    ['its own tool and no command', ['mcp__github__merge_pull_request'], true],
+    ['a command, where its server is absent', ['Bash', 'Read', 'mcp__Sentry__whoami'], true],
+    ['a command, where its server came without the tool', ['Bash', 'mcp__github__get_me'], false],
+    ['neither a tool of the action nor a command', ['Read', 'mcp__Sentry__whoami'], false],
+    ['nothing', [], false],
+  ])('reads a session that offers %s', (_offer, names, expected) => {
+    expect(isOffered('merge a pull request', new Set(names))).toBe(expected);
   });
 });
 

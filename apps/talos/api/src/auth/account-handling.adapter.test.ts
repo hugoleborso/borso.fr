@@ -83,6 +83,7 @@ describe('account-handling.adapter', () => {
   });
 
   it('registers every passkey to the owner, whose account it creates when missing', async () => {
+    await getAccountHandling();
     const registration = readRegistration();
 
     expect(await registration.resolveUser()).toEqual({

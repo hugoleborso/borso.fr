@@ -108,6 +108,10 @@ describe('computeEradicationLevel', () => {
 });
 
 describe('checkWays', () => {
+  it('asks no way of an entry written before the rule', () => {
+    expect(checkWays(buildEntry(OLDER_ENTRY, 'A rule.'))).toEqual([]);
+  });
+
   it('accepts a new entry whose rows were each run', () => {
     expect(checkWays(buildEntry(NEW_ENTRY, buildTable(REPORTED, PASSING)))).toEqual([]);
   });
