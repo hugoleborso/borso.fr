@@ -1,6 +1,6 @@
 import { suggestAvatar } from '@domain/pirate-avatar.core';
 import { PLAYER_COLORS, PLAYER_ICONS, PLAYER_NAME_MAX_LENGTH } from '@domain/player-mark.core';
-import { MAXIMUM_PLAYERS } from '@domain/round.core';
+import { selectMaximumPlayers } from '@domain/round.core';
 import { describe, expect, it } from 'vitest';
 import {
   canSeatAnother,
@@ -33,7 +33,7 @@ const MAX: RosterPlayer = {
 };
 
 function aFullTable(): readonly RosterPlayer[] {
-  return Array.from({ length: MAXIMUM_PLAYERS }, (_, seat) => ({
+  return Array.from({ length: selectMaximumPlayers(false) }, (_, seat) => ({
     name: `Player ${seat}`,
     icon: PLAYER_ICONS[seat] ?? 'skull',
     color: PLAYER_COLORS[seat] ?? 'gold',
@@ -192,7 +192,7 @@ describe('canSeatAnother and canStartGame', () => {
     expect(canStartGame([HUGO, LEA, MAX])).toBe(true);
   });
 
-  it('refuses a ninth player', () => {
+  it('refuses one player more than the deck has cards', () => {
     expect(canSeatAnother(aFullTable())).toBe(false);
   });
 });
@@ -211,7 +211,7 @@ describe('seatPlayer', () => {
   });
 
   it('refuses a player once the table is full', () => {
-    expect(seatPlayer(aFullTable(), LEA)).toHaveLength(MAXIMUM_PLAYERS);
+    expect(seatPlayer(aFullTable(), LEA)).toHaveLength(selectMaximumPlayers(false));
   });
 });
 

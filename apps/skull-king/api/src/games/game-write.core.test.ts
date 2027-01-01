@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { suggestAvatar } from '@domain/pirate-avatar.core';
-import { NO_BONUS } from '@domain/scoring.core';
+import { type BonusCounts, listBonusKinds, NO_BONUS } from '@domain/scoring.core';
 import {
   type PlayedRound,
   refuseEntryWrite,
@@ -38,6 +38,7 @@ const facts = (overrides: Partial<Parameters<typeof refuseEntryWrite>[0]> = {}) 
   hasExpansion: false,
   playerId: 'p2',
   changes: {},
+  seenBonuses: {},
   roundEntries: UNTOUCHED_ROUND,
   ...overrides,
 });
@@ -178,39 +179,126 @@ describe('the one Rascal of Roatan bet of a round', () => {
   });
 });
 
+const EXPANSION_KINDS = [
+  'expansionEight',
+  'expansionSeven',
+  'firstMateCaptured',
+  'seaMonsterByDavyJones',
+] as const;
+
+const roundHolding = (bonuses: Partial<BonusCounts>) =>
+  SEATED.map((playerId) => ({
+    ...entryOf(playerId),
+    bonuses: playerId === 'p2' ? { ...NO_BONUS, ...bonuses } : NO_BONUS,
+  }));
+
+describe('the bonus kinds a game allows', () => {
+  it.each(EXPANSION_KINDS)('takes %s only in a game with the expansion', (kind) => {
+    const write = { changes: { [kind]: 1 }, seenBonuses: { [kind]: 0 } };
+    expect(refuseEntryWrite(facts({ ...write, hasExpansion: true }))).toBeNull();
+    expect(refuseEntryWrite(facts(write))).toBe('value-out-of-range');
+  });
+
+  it('refuses a kind of the expansion even at zero in a game without it', () => {
+    const write = { changes: { expansionEight: 0 }, seenBonuses: { expansionEight: 0 } };
+    expect(refuseEntryWrite(facts(write))).toBe('value-out-of-range');
+  });
+
+  it('takes a seventh pirate only in a game with the expansion', () => {
+    const seventh = {
+      changes: { pirateBySkullKing: 7 },
+      seenBonuses: { pirateBySkullKing: 6 },
+      roundEntries: roundHolding({ pirateBySkullKing: 6 }),
+    };
+    expect(refuseEntryWrite(facts({ ...seventh, hasExpansion: true }))).toBeNull();
+    expect(refuseEntryWrite(facts(seventh))).toBe('value-out-of-range');
+  });
+});
+
+describe('the count a bonus write saw', () => {
+  it('lets a count change from the one its author saw, up or down', () => {
+    const roundEntries = roundHolding({ loot: 1 });
+    const seenBonuses = { loot: 1 };
+    expect(refuseEntryWrite(facts({ changes: { loot: 2 }, seenBonuses, roundEntries }))).toBeNull();
+    expect(refuseEntryWrite(facts({ changes: { loot: 0 }, seenBonuses, roundEntries }))).toBeNull();
+  });
+
+  it('refuses a count changed since its author saw it, even to the same value', () => {
+    expect(
+      refuseEntryWrite(
+        facts({
+          changes: { loot: 1 },
+          seenBonuses: { loot: 0 },
+          roundEntries: roundHolding({ loot: 1 }),
+        }),
+      ),
+    ).toBe('bonus-changed');
+  });
+
+  it('looks at the kinds it writes only, whatever the others became', () => {
+    expect(
+      refuseEntryWrite(
+        facts({
+          changes: { loot: 1 },
+          seenBonuses: { loot: 0, blackFourteen: 0 },
+          roundEntries: roundHolding({ blackFourteen: 1 }),
+        }),
+      ),
+    ).toBeNull();
+  });
+
+  it('refuses a kind written without the count seen', () => {
+    expect(
+      refuseEntryWrite(facts({ changes: { loot: 1, blackFourteen: 1 }, seenBonuses: { loot: 0 } })),
+    ).toBe('value-out-of-range');
+  });
+
+  it('reads an entry nobody wrote as no card', () => {
+    const write = { changes: { loot: 1 }, roundEntries: [] };
+    expect(refuseEntryWrite(facts({ ...write, seenBonuses: { loot: 0 } }))).toBeNull();
+    expect(refuseEntryWrite(facts({ ...write, seenBonuses: { loot: 1 } }))).toBe('bonus-changed');
+  });
+});
+
 describe('selectEntryChanges', () => {
   it('changes nothing for an empty write', () => {
-    expect(selectEntryChanges({})).toStrictEqual({});
+    expect(selectEntryChanges({}, false)).toStrictEqual({});
   });
 
   it('keeps each value given, and a null that clears it', () => {
-    expect(selectEntryChanges({ bid: 2, tricks: null })).toStrictEqual({ bid: 2, tricks: null });
+    expect(selectEntryChanges({ bid: 2, tricks: null }, false)).toStrictEqual({
+      bid: 2,
+      tricks: null,
+    });
   });
 
   it('keeps a missed or made mark when one is given', () => {
-    expect(selectEntryChanges({ isMissed: true })).toStrictEqual({ isMissed: true });
-    expect(selectEntryChanges({ isMissed: false, tricks: null })).toStrictEqual({
+    expect(selectEntryChanges({ isMissed: true }, false)).toStrictEqual({ isMissed: true });
+    expect(selectEntryChanges({ isMissed: false, tricks: null }, false)).toStrictEqual({
       isMissed: false,
       tricks: null,
     });
   });
 
   it('changes only the bonus kinds given', () => {
-    expect(selectEntryChanges({ bonuses: { loot: 1 } })).toStrictEqual({ loot: 1 });
+    expect(selectEntryChanges({ bonuses: { loot: 1 } }, false)).toStrictEqual({ loot: 1 });
   });
 
   it('resets a cleared bet to none', () => {
-    expect(selectEntryChanges({ rascalBet: null })).toStrictEqual({ rascalBet: 0 });
-    expect(selectEntryChanges({ rascalBet: 20 })).toStrictEqual({ rascalBet: 20 });
+    expect(selectEntryChanges({ rascalBet: null }, false)).toStrictEqual({ rascalBet: 0 });
+    expect(selectEntryChanges({ rascalBet: 20 }, false)).toStrictEqual({ rascalBet: 20 });
   });
 
   it('resets a cleared adjustment to none', () => {
-    expect(selectEntryChanges({ bidAdjustment: null })).toStrictEqual({ bidAdjustment: 0 });
-    expect(selectEntryChanges({ bidAdjustment: -1 })).toStrictEqual({ bidAdjustment: -1 });
+    expect(selectEntryChanges({ bidAdjustment: null }, false)).toStrictEqual({ bidAdjustment: 0 });
+    expect(selectEntryChanges({ bidAdjustment: -1 }, false)).toStrictEqual({ bidAdjustment: -1 });
   });
 
-  it('resets every bonus kind when the bonuses are cleared', () => {
-    expect(selectEntryChanges({ bonuses: null })).toStrictEqual(NO_BONUS);
+  it('resets only the bonus kinds of the game when the bonuses are cleared', () => {
+    const cleared = selectEntryChanges({ bonuses: null }, false);
+    expect(Object.keys(cleared)).toStrictEqual([...listBonusKinds(false)]);
+    expect(Object.values(cleared).every((count) => count === 0)).toBe(true);
+    expect(selectEntryChanges({ bonuses: null }, true)).toStrictEqual(NO_BONUS);
   });
 });
 

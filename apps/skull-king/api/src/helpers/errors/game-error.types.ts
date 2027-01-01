@@ -7,6 +7,7 @@ const STATUS_BY_CODE: Readonly<Record<GameErrorCode, GameErrorStatus>> = {
   'player-not-found': 404,
   'round-not-played': 409,
   'value-out-of-range': 400,
+  'bonus-changed': 409,
   'bids-missing': 409,
   'tricks-unbalanced': 409,
   'seat-taken': 409,

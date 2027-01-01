@@ -13,7 +13,7 @@ import {
   pirateAvatarSchema,
   suggestAvatar,
 } from '@domain/pirate-avatar.core';
-import { MAXIMUM_PLAYERS, MINIMUM_PLAYERS } from '@domain/round.core';
+import { MINIMUM_PLAYERS, selectMaximumPlayers } from '@domain/round.core';
 import { z } from 'zod';
 import { parseStoredList } from '@borso/shared/persistence/browser/stored-value';
 
@@ -101,7 +101,7 @@ export function selectFreeMark(table: readonly RosterPlayer[]): PlayerMark {
 }
 
 export function canSeatAnother(table: readonly RosterPlayer[]): boolean {
-  return table.length < MAXIMUM_PLAYERS;
+  return table.length < selectMaximumPlayers(false);
 }
 
 export function canStartGame(table: readonly RosterPlayer[]): boolean {

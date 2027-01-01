@@ -46,6 +46,7 @@ const ERROR_KEYS = {
   'player-not-found': 'errors.player-not-found',
   'round-not-played': 'errors.round-not-played',
   'value-out-of-range': 'errors.value-out-of-range',
+  'bonus-changed': 'errors.bonus-changed',
   'bids-missing': 'errors.bids-missing',
   'tricks-unbalanced': 'errors.tricks-unbalanced',
   'seat-taken': 'errors.seat-taken',

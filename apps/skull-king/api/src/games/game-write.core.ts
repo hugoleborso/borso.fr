@@ -14,10 +14,14 @@ import {
 } from '@domain/round.core';
 import {
   type BidAdjustment,
+  BONUS_KINDS,
   type BonusCounts,
+  type BonusKind,
+  listBonusKinds,
   NO_BONUS,
   type RascalBet,
   type ScoredEntry,
+  selectMaximumBonusCount,
 } from '@domain/scoring.core';
 
 export interface RoundEntryFacts extends ScoredEntry {
@@ -31,6 +35,7 @@ export interface EntryWriteFacts {
   readonly hasExpansion: boolean;
   readonly playerId: string;
   readonly changes: EntryChanges;
+  readonly seenBonuses: Partial<BonusCounts>;
   readonly roundEntries: readonly RoundEntryFacts[];
 }
 
@@ -74,6 +79,36 @@ function isSecondAbility(facts: EntryWriteFacts): boolean {
   return !isBidAdjustedOnce(after) || !isRascalBetOnce(after);
 }
 
+interface WrittenBonus {
+  readonly kind: BonusKind;
+  readonly count: number;
+}
+
+function listWrittenBonuses(changes: EntryChanges): readonly WrittenBonus[] {
+  return BONUS_KINDS.flatMap((kind) => {
+    const count = changes[kind];
+    return count === undefined ? [] : [{ kind, count }];
+  });
+}
+
+function isBonusAllowed({ kind, count }: WrittenBonus, hasExpansion: boolean): boolean {
+  return (
+    listBonusKinds(hasExpansion).includes(kind) &&
+    count <= selectMaximumBonusCount(kind, hasExpansion)
+  );
+}
+
+function refuseBonusWrite(facts: EntryWriteFacts): GameErrorCode | null {
+  const { hasExpansion, seenBonuses, roundEntries, playerId } = facts;
+  const written = listWrittenBonuses(facts.changes);
+  const isEveryBonusValid = written.every(
+    (bonus) => isBonusAllowed(bonus, hasExpansion) && seenBonuses[bonus.kind] !== undefined,
+  );
+  if (!isEveryBonusValid) return 'value-out-of-range';
+  const stored = roundEntries.find((entry) => entry.playerId === playerId)?.bonuses ?? NO_BONUS;
+  return written.every(({ kind }) => seenBonuses[kind] === stored[kind]) ? null : 'bonus-changed';
+}
+
 // @FollowsBlueprint core-decision-table-for-a-lifecycle
 export function refuseEntryWrite(facts: EntryWriteFacts): GameErrorCode | null {
   const roundRefusal = refuseRoundWrite(facts.roundNumber, facts.currentRound);
@@ -91,24 +126,25 @@ export function refuseEntryWrite(facts: EntryWriteFacts): GameErrorCode | null {
     return 'value-out-of-range';
   }
   if (isSecondAbility(facts)) return 'value-out-of-range';
-  return null;
+  return refuseBonusWrite(facts);
 }
 
 function selectBonusChanges(
   bonuses: Partial<BonusCounts> | null | undefined,
+  hasExpansion: boolean,
 ): Partial<BonusCounts> {
   if (bonuses === undefined) return {};
-  return bonuses ?? NO_BONUS;
+  return bonuses ?? Object.fromEntries(listBonusKinds(hasExpansion).map((kind) => [kind, 0]));
 }
 
-export function selectEntryChanges(input: EntryChangesInput): EntryChanges {
+export function selectEntryChanges(input: EntryChangesInput, hasExpansion: boolean): EntryChanges {
   return {
     ...(input.bid === undefined ? {} : { bid: input.bid }),
     ...(input.bidAdjustment === undefined ? {} : { bidAdjustment: input.bidAdjustment ?? 0 }),
     ...(input.rascalBet === undefined ? {} : { rascalBet: input.rascalBet ?? 0 }),
     ...(input.isMissed === undefined ? {} : { isMissed: input.isMissed }),
     ...(input.tricks === undefined ? {} : { tricks: input.tricks }),
-    ...selectBonusChanges(input.bonuses),
+    ...selectBonusChanges(input.bonuses, hasExpansion),
   };
 }
 

@@ -3,7 +3,12 @@ import { z } from 'zod';
 import { JOIN_CODE_LENGTH, normalizeJoinCode } from '@domain/join-code.core';
 import { pirateAvatarSchema } from '@domain/pirate-avatar.core';
 import { PLAYER_COLORS, PLAYER_ICONS, PLAYER_NAME_MAX_LENGTH } from '@domain/player-mark.core';
-import { MAXIMUM_PLAYERS, MINIMUM_PLAYERS, ROUND_COUNT, ROUND_PHASES } from '@domain/round.core';
+import {
+  MINIMUM_PLAYERS,
+  ROUND_COUNT,
+  ROUND_PHASES,
+  selectMaximumPlayers,
+} from '@domain/round.core';
 import {
   BID_ADJUSTMENTS,
   type BonusKind,
@@ -113,13 +118,16 @@ export const createGameSchema = z
     players: z
       .array(seatToCreateSchema)
       .min(MINIMUM_PLAYERS)
-      .max(MAXIMUM_PLAYERS)
       .refine(
         (players) =>
           players.filter((player) => player.isMe === true).length <= MOST_SEATS_PER_ACCOUNT,
       ),
+    hasExpansion: z.boolean().optional(),
   })
-  .strict();
+  .strict()
+  .refine(
+    ({ players, hasExpansion }) => players.length <= selectMaximumPlayers(hasExpansion ?? false),
+  );
 
 export const updatePlayerSchema = z
   .object({
@@ -134,7 +142,7 @@ export const updatePlayerSchema = z
 const trickCountSchema = z.number().int().min(NO_TRICK).max(ROUND_COUNT);
 
 const bonusCountSchema = (kind: BonusKind) =>
-  z.number().int().min(0).max(selectMaximumBonusCount(kind, false)).optional();
+  z.number().int().min(0).max(selectMaximumBonusCount(kind, true)).optional();
 
 const bonusesSchema = z
   .object({
@@ -159,6 +167,7 @@ export const writeEntrySchema = z
     isMissed: z.boolean().optional(),
     tricks: trickCountSchema.nullable().optional(),
     bonuses: bonusesSchema.nullable().optional(),
+    seenBonuses: bonusesSchema.optional(),
   })
   .strict();
 

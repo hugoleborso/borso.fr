@@ -26,6 +26,18 @@ Lives in: `api/src/games/`
 
 Invariants: `api/src/games/INVARIANTS.md`
 
+## Expansion
+
+The Skull King expansion pack a table adds to its deck. A game is created with
+or without it, `hasExpansion`, and a rematch copies the choice. It makes the
+deck larger (`selectDeckSize`), seats one player per card at most
+(`selectMaximumPlayers`), and adds four kinds of **bonus**. A game that stored
+nothing reads as one without it.
+
+Lives in: `api/src/games/`, `domain/round.core.ts`, `domain/scoring.core.ts`
+
+Invariants: `api/src/games/INVARIANTS.md`
+
 ## Player
 
 One person seated at one game, at a fixed seat. A player is a name, a
@@ -116,7 +128,27 @@ under the card removes one (`site/src/lib/bonus-count.core.ts`). The kinds, thei
 `listBonusKinds`, `BONUS_POINTS` and `selectMaximumBonusCount` in
 `domain/scoring.core.ts`.
 
+The expansion adds four kinds. `expansionEight` is an 8 of the expansion
+captured and `expansionSeven` a 7, which costs points. `firstMateCaptured` is
+First Mate Con taken by the Skull King or a Mermaid. `seaMonsterByDavyJones` is
+the Kraken, the White Whale or the Spotted Stingray captured by Davy Jones.
+
 Lives in: `domain/scoring.core.ts`
+
+Invariants: `api/src/games/INVARIANTS.md`
+
+## Count seen
+
+The count of a bonus kind the phone showed when its player tapped,
+`seenBonuses` in a bonus write. The API refuses the write with `bonus-changed`
+when the stored count is another one, so no phone erases a card it never saw.
+
+Lives in: `api/src/games/`
+
+Invariants: `api/src/games/INVARIANTS.md`
+
+Often confused with **revision**. The revision changes at every write to the
+game; the count seen concerns one card of one player.
 
 ## Bid adjustment
 

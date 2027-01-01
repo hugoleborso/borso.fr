@@ -6,6 +6,7 @@ import {
   isEveryBidPlaced,
   selectCardCount,
   selectExpectedTricks,
+  selectMaximumPlayers,
   tallyTricks,
 } from './round.core';
 import { NO_BONUS } from './scoring.core';
@@ -52,6 +53,15 @@ describe('selectCardCount', () => {
     expect([6, 7, 8, 9, 10].map((round) => selectCardCount(round, 12, true))).toEqual([
       6, 7, 7, 7, 7,
     ]);
+  });
+});
+
+describe('selectMaximumPlayers', () => {
+  it('seats as many players as the deck has cards, so each gets one', () => {
+    expect(selectMaximumPlayers(false)).toBe(70);
+    expect(selectMaximumPlayers(true)).toBe(93);
+    expect(selectCardCount(10, selectMaximumPlayers(false), false)).toBe(1);
+    expect(selectCardCount(10, selectMaximumPlayers(true), true)).toBe(1);
   });
 });
 

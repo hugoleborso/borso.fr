@@ -110,6 +110,7 @@
     "game-not-created": "La partie n’a pas pu être créée. Vérifie les joueurs et réessaie.",
     "unexpected-failure": "Quelque chose est passé par-dessus bord. Réessaie.",
     "reload": "Recharger",
+    "bonus-changed": "Un autre téléphone a changé cette carte.",
     "bids-missing": "Il manque une annonce.",
     "tricks-unbalanced": "Les plis d’une manche ne tombent pas juste.",
     "seat-taken": "Un autre compte occupe déjà cette place.",

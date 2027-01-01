@@ -26,6 +26,7 @@ export interface GameToCreate {
   readonly joinCode: string;
   readonly phase: RoundPhase;
   readonly currentRound: number;
+  readonly hasExpansion: boolean;
   readonly players: readonly PlayerToSeat[];
   readonly now: Date;
 }
@@ -113,6 +114,7 @@ export async function insertGameUnlessCodeTaken(
       currentRound: input.currentRound,
       rematchJoinCode: null,
       revision: INITIAL_REVISION,
+      hasExpansion: input.hasExpansion,
       createdAt: input.now,
       updatedAt: input.now,
     })

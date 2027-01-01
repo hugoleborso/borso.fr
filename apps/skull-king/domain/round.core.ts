@@ -2,7 +2,6 @@ import { type ScoredEntry, selectTricksTaken } from './scoring.core';
 
 export const ROUND_COUNT = 10;
 export const MINIMUM_PLAYERS = 3;
-export const MAXIMUM_PLAYERS = 8;
 const BASE_DECK_SIZE = 70;
 const EXPANSION_DECK_SIZE = 93;
 
@@ -12,6 +11,11 @@ export type RoundPhase = (typeof ROUND_PHASES)[number];
 // @FollowsBlueprint domain-shared-selection
 export function selectDeckSize(hasExpansion: boolean): number {
   return hasExpansion ? EXPANSION_DECK_SIZE : BASE_DECK_SIZE;
+}
+
+// @FollowsBlueprint domain-shared-selection
+export function selectMaximumPlayers(hasExpansion: boolean): number {
+  return selectDeckSize(hasExpansion);
 }
 
 // @FollowsBlueprint domain-shared-selection

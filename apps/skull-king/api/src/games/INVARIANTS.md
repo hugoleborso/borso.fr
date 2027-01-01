@@ -12,6 +12,31 @@ Held by: `games.controller.test.ts` › moves the phase idempotently, so two pho
 - A game is never deleted, even once it is finished.
 Held by: `games.controller.test.ts` › keeps a finished game for ever, with no route that deletes it
 
+## Expansion
+
+- A game is created with or without the expansion and stays so. No later
+  write accepts the choice.
+Held by: `games.controller.test.ts` › keeps the expansion a game was created with, whatever a later write asks
+- A rematch has the expansion when the game it follows has it.
+Held by: `games.controller.test.ts` › starts a rematch with the expansion of the game it follows: %s
+
+## Bonus
+
+- A game without the expansion refuses the four kinds of the expansion and a
+  seventh pirate.
+Held by: `games.controller.test.ts` › takes the four cards of the expansion and a seventh pirate only in a game that has it
+- Two phones counting two different cards of one player at the same instant
+  both land.
+Held by: `games.controller.test.ts` › keeps two cards of one player counted at the same instant, $first first
+
+## Count seen
+
+- Of two phones changing the same card of one player at the same instant, the
+  first lands, and the second is refused and its author told.
+Held by: `games.controller.test.ts` › refuses the second of two changes of one card at the same instant, $first first
+- A card is never written without the count its author saw.
+Held by: `games.controller.test.ts` › refuses a card written without the count its author saw
+
 ## Revision
 
 - Two phones writing two different cells of one game at once both land.

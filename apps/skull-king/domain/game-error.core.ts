@@ -3,6 +3,7 @@ export const GAME_ERROR_CODES = [
   'player-not-found',
   'round-not-played',
   'value-out-of-range',
+  'bonus-changed',
   'bids-missing',
   'tricks-unbalanced',
   'seat-taken',

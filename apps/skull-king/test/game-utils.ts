@@ -109,8 +109,9 @@ export async function readGameEnvelope(response: Response): Promise<GameSnapshot
 
 export async function createAGame(
   players: readonly unknown[] = TABLE_OF_FOUR,
+  options: { readonly hasExpansion?: boolean } = {},
 ): Promise<GameSnapshot> {
-  return await readGameEnvelope(await request('POST', '/api/games', { players }));
+  return await readGameEnvelope(await request('POST', '/api/games', { players, ...options }));
 }
 
 export async function readGameView(joinCode: string): Promise<GameSnapshot> {

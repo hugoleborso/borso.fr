@@ -110,6 +110,7 @@
     "game-not-created": "The game could not be created. Check the players and try again.",
     "unexpected-failure": "Something went overboard. Try again.",
     "reload": "Reload",
+    "bonus-changed": "Another phone changed this card.",
     "bids-missing": "Every player needs a bid first.",
     "tricks-unbalanced": "The tricks of a round do not add up.",
     "seat-taken": "Another account already holds that seat.",
