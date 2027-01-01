@@ -1,0 +1,17 @@
+{
+  "pilotedByTechLead": true,
+  "specPath": "docs/features/skull-king/expansion-cards/spec/spec.md",
+  "stage": "implement",
+  "slices": [
+    "Ten bonus kinds, two deck sizes and the five columns",
+    "The API creates, checks and protects an expansion game",
+    "A game too large for one socket frame reaches every phone",
+    "The site writes one bonus at a time and shows a refusal",
+    "The home switch, its memory and the seats it allows",
+    "Ranking, invite and round grid above eight players, and the screen walk"
+  ],
+  "slicesDone": 0,
+  "counts": {
+    "technical-conception": 1
+  }
+}

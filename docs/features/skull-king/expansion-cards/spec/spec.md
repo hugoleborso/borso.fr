@@ -121,6 +121,12 @@ reparler. »
 
 | Decision | Refused option | Why |
 | --- | --- | --- |
+| A bonus write carries `seenBonuses`, the count its author saw for each kind it writes. A mismatch answers 409 `bonus-changed`: « Un autre téléphone a changé cette carte. », "Another phone changed this card." | The revision of the game as the thing seen | A revision changes at every write, so two phones on two different cards would refuse each other, against behaviour 10 |
+| `bonuses: null` needs the count seen of every kind of that game. A kind written without one answers `value-out-of-range` | Let `null` clear without a count seen | It would erase another phone's card in silence. The site never sends `null` |
+| From 32,000 bytes, the socket sends a short notice and each phone reads the game again | Send the whole view whatever its size. Cap the table below 35 players | Behaviour 6 seats up to 93. The view measures 132,660 bytes at 35 players on a stub, over the 128 KB a message may weigh, so the write would be stored and its author told it failed. A cap would undo the operator's choice. 32,000 stays under the 32 KB of one frame |
+| A refused write stays shown until the next tap, and the phone reads the game again. It also shows once the correction sheet is closed | Show the error of the last tap only | Two quick taps hide the refusal of the first, and behaviour 11 says its author is told |
+| Above eight players the round grid keeps the column width it has at eight, and scrolls sideways | Leave the grid as it is | The spec says it keeps its sideways scroll, but its columns shrink to fit instead (read in `ScoreGrid.tsx`): 29 px each at twelve players on 375 px, computed |
+| Every other bonus maximum stays as it is with the expansion | Raise others with the pirate one | The rulebook adds one pirate and no mermaid or Skull King |
 
 ## Architectural choices
 
