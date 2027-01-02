@@ -15,3 +15,6 @@
 2027-01-02	knowledge-triggers	context	1
 2027-01-02	session-start	context	1
 2027-01-02	worktree-dependencies	context	1
+2027-01-02	agent-work-folder	acted	4
+2027-01-02	worktree-agent-starts-on-branch	refuse	2
+2027-01-02	worktree-dependencies	context	2

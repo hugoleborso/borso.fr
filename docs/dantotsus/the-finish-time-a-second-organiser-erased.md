@@ -75,7 +75,7 @@ Both routes ask for `seen`. One conditional write compares it, so no read stands
 
 The field of Last Loop shows the stored time until someone types in it. What is typed keeps the time that was on screen when typing began, and a refusal drops it. Without that, the refused time stayed on screen and a second press would have overwritten a time its author still had not seen. The component test fails without it: `expected '06:41' to be '06:39'`.
 
-The first version of this fix refused one person who changed a value twice in a row, because the second request still named the value of before the first. The code review found it. Both applications now cancel the reads under way and write the answer on the screen at once. Mois des darons takes no second pick until the first is saved.
+The first version of this fix refused one person who changed a value twice in a row, because the second request still named the value of before the first. The code review found it. Both applications now cancel the reads under way and write the answer on the screen at once. Neither takes a second change until the first is saved, and both read that from the saves of the whole application: a panel closed and opened again forgot its own.
 
 The assistant of Mois des darons had the same hole. `set_task_limit` now takes the limit `list_tasks` gave, where it could have read the stored one a moment before the write.
 

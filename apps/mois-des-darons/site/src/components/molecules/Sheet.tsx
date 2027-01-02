@@ -27,7 +27,7 @@ const CLASS_BY_TITLE_FIT: Readonly<Record<TaskTitleFit, string>> = {
 const SPACING_CLASS = {
   regular: 'gap-(--form-gap) pt-(--sheet-top)',
   tight:
-    'gap-4 pt-5 max-lg:[@media(height<48rem)]:gap-1.5 max-lg:[@media(height<48rem)]:pt-2 max-lg:[@media(height<48rem)]:[&_form]:gap-2 max-lg:[@media(height<48rem)]:[&_form_input]:py-0',
+    'gap-4 pt-5 max-lg:[@media(height<48rem)]:gap-1 max-lg:[@media(height<48rem)]:pt-2 max-lg:[@media(height<48rem)]:[&_form]:gap-2 max-lg:[@media(height<48rem)]:[&_form_input]:py-0',
 } as const;
 
 interface SheetProps {

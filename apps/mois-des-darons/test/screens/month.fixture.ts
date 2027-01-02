@@ -154,6 +154,12 @@ export function tasksAt(now: string): Answer<Api['tasks']['$get']> {
   return { tasks: [...ADOPTED, ...times(12, (index) => votingAt(now, index)), ...DISCARDED] };
 }
 
+const WIDEST_TITLE = 'W'.repeat(INPUT_BOUNDS.taskTitleLength.maximum);
+
+export function tasksWithWidestTitles(now: string): Answer<Api['tasks']['$get']> {
+  return { tasks: tasksAt(now).tasks.map((task) => ({ ...task, title: WIDEST_TITLE })) };
+}
+
 export const OWN_SUCCESS_ID = 'success-1';
 export const PHOTO_SUCCESS_ID = 'success-2';
 export const PRIVATE_SUCCESS_ID = 'success-3';

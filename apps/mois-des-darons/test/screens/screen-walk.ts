@@ -39,6 +39,7 @@ import {
   standingsOf,
   SUCCESSES,
   tasksAt,
+  tasksWithWidestTitles,
   VIEWER,
   VOTE_ASKED_ID,
   VOTE_CAST_ID,
@@ -340,6 +341,16 @@ const TASK_DETAILS: readonly WalkedScreen[] = [
       },
     }),
   ),
+  task({
+    name: 'limit refused, widest title',
+    id: FOUR_VOTES_ID,
+    steps: [button('Changer la limite'), radio('Chaque semaine')],
+    answers: {
+      'GET /api/tasks': () => tasksWithWidestTitles(NOW_BY_PHASE.running),
+      [`PATCH /api/tasks/${FOUR_VOTES_ID}/limit`]: () =>
+        refuse(409, { error: 'task-limit-changed' }),
+    },
+  }),
   task({ name: 'done', id: DONE_ID }),
   task({ name: 'without detail', id: BARE_ID }),
   task({ name: 'member', id: ADOPTED_ID, member: MEMBER_ONLY }),

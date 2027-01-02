@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { api, isResponseSuccessful, readApiError } from '../api';
 import { writeCorrection } from '../punch-correction.core';
@@ -23,7 +23,6 @@ export type RecordDidNotFinishVariables = Parameters<typeof api.api.admin.dnfs.$
 export type SelfPunchVariables = Parameters<(typeof api.api)['self-punches']['$post']>[0]['json'];
 
 export interface CorrectPunchVariables {
-  readonly punchId: string;
   readonly editionSlug: string;
   readonly runnerSlug: string;
   readonly finishedAt: string;
@@ -98,9 +97,12 @@ export function useVoidPunch() {
 }
 
 // @FollowsBlueprint query-pessimistic-mutation
-export function useCorrectPunch() {
+export function useCorrectPunch(punchId: string) {
   const queryClient = useQueryClient();
-  return useMutation({
+  const mutationKey = ['punch-correction', punchId];
+  const isSaving = useIsMutating({ mutationKey }) > 0;
+  const correction = useMutation({
+    mutationKey,
     scope: PUNCHES_WRITE_SCOPE,
     onError: async (_error, variables) => {
       await queryClient.invalidateQueries({
@@ -109,7 +111,7 @@ export function useCorrectPunch() {
     },
     mutationFn: async (variables: CorrectPunchVariables) => {
       const response = await api.api.admin.punches[':id'].$put({
-        param: { id: variables.punchId },
+        param: { id: punchId },
         json: {
           finishedAt: variables.finishedAt,
           seen: { finishedAt: variables.seenFinishedAt },
@@ -127,6 +129,11 @@ export function useCorrectPunch() {
       void queryClient.invalidateQueries({ queryKey });
     },
   });
+  return {
+    saveCorrection: correction.mutateAsync,
+    isSaving,
+    isSavingFromEarlierOpening: isSaving && !correction.isPending,
+  };
 }
 
 // @FollowsBlueprint query-pessimistic-mutation

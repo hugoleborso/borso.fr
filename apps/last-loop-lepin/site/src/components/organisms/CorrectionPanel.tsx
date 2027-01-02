@@ -69,7 +69,11 @@ function PunchTimeField({
   onFailureChange,
 }: PunchTimeFieldProps) {
   const { t } = useTranslation();
-  const correctPunch = useCorrectPunch();
+  const {
+    saveCorrection: sendCorrection,
+    isSaving,
+    isSavingFromEarlierOpening,
+  } = useCorrectPunch(punchId);
   const [draft, setDraft] = useState<TimeDraft | null>(null);
   const { time: timeOfDay, seenFinishedAt } = draft ?? {
     time: formatHourMinute(new Date(finishedAt)),
@@ -80,25 +84,22 @@ function PunchTimeField({
   function saveCorrection(): void {
     onFailureChange(null);
     for (const corrected of listPresent(correctedFinishedAt)) {
-      void correctPunch
-        .mutateAsync({
-          punchId,
-          editionSlug,
-          runnerSlug: runner.slug,
-          finishedAt: corrected,
-          seenFinishedAt,
-        })
-        .then(
-          () => {
-            setDraft((latest) => keepLaterDraft(latest, timeOfDay, corrected));
-            recordAnalyticsEvent('correction_applied', { editionSlug, punchId });
-          },
-          (error: unknown) => {
-            const isRefusedAsChanged = isChangedMeanwhile(error);
-            setDraft((latest) => dropDraftMadeOverAnotherTime(latest, isRefusedAsChanged));
-            onFailureChange(selectCorrectionError(error, runner.displayName, timeOfDay));
-          },
-        );
+      void sendCorrection({
+        editionSlug,
+        runnerSlug: runner.slug,
+        finishedAt: corrected,
+        seenFinishedAt,
+      }).then(
+        () => {
+          setDraft((latest) => keepLaterDraft(latest, timeOfDay, corrected));
+          recordAnalyticsEvent('correction_applied', { editionSlug, punchId });
+        },
+        (error: unknown) => {
+          const isRefusedAsChanged = isChangedMeanwhile(error);
+          setDraft((latest) => dropDraftMadeOverAnotherTime(latest, isRefusedAsChanged));
+          onFailureChange(selectCorrectionError(error, runner.displayName, timeOfDay));
+        },
+      );
     }
   }
 
@@ -107,6 +108,7 @@ function PunchTimeField({
       <TimeOfDayField
         label={t('admin.corrections.time-label', { loop: loopIndex })}
         value={timeOfDay}
+        isDisabled={isSavingFromEarlierOpening}
         onValueChange={(time) => {
           setDraft({ time, seenFinishedAt });
         }}
@@ -114,7 +116,7 @@ function PunchTimeField({
       <Button
         size="small"
         onClick={saveCorrection}
-        disabled={correctPunch.isPending || correctedFinishedAt === null}
+        disabled={isSaving || correctedFinishedAt === null}
       >
         {t('admin.corrections.correct-action')}
       </Button>
