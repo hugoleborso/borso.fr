@@ -24,6 +24,7 @@ interface PullRequestFacts {
   readonly state?: string;
   readonly mergeState?: string;
   readonly isKaizen?: boolean;
+  readonly isDraft?: boolean;
   readonly checks?: string;
 }
 
@@ -45,6 +46,7 @@ function mergeKaizen(argument: string | null, facts: PullRequestFacts = {}, open
     facts.mergeState ?? 'clean',
     HEAD_SHA,
     String(facts.isKaizen ?? true),
+    String(facts.isDraft ?? false),
   ].join('\t');
   const result = spawnSync(MERGE_KAIZEN_SCRIPT, argument === null ? [] : [argument], {
     encoding: 'utf8',
@@ -80,11 +82,7 @@ describe('merge-kaizen.sh', () => {
     ['is already merged', { state: 'closed' }, 'it is closed'],
     ['is not clean', { mergeState: 'unstable' }, 'merge state as unstable, not clean'],
     ['has no check yet', { checks: '0' }, 'no check has run on its head'],
-    [
-      'is a draft, as a strategic one is',
-      { mergeState: 'draft' },
-      'merge state as draft, not clean',
-    ],
+    ['is a draft GitHub reports as clean', { isDraft: true }, 'it is a draft'],
   ])('refuses a pull request that %s', (_case, facts, reason) => {
     const run = mergeKaizen('7', facts);
     expect(run.status).toBe(1);
