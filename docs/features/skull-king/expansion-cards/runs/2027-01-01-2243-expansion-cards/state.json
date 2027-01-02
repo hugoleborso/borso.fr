@@ -1,7 +1,7 @@
 {
   "pilotedByTechLead": true,
   "specPath": "docs/features/skull-king/expansion-cards/spec/spec.md",
-  "stage": "technical",
+  "stage": "visual",
   "slices": [
     "Ten bonus kinds, two deck sizes and the five columns",
     "The API creates, checks and protects an expansion game",
@@ -14,26 +14,24 @@
   "counts": {
     "technical-conception": 1,
     "implementation": 8,
-    "technical-validation": 2
+    "technical-validation": 3
   },
   "technical": {
-    "runs": 1,
-    "verdict": "FAIL",
-    "report": "docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-01-2357.md",
-    "fixed": true,
+    "runs": 2,
+    "verdict": "PASS",
+    "report": "docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-02-0030.md",
+    "fixed": false,
     "disclosures": [],
     "findings": [
-      "B01 (non-blocking): the three new refusal texts name neither the player nor the value refused, which the backend standard asks for (site/src/i18n/fr.json:117-119). docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-01-2357.md",
-      "Notes, no row number (defect, about A04): both orders need closing. When the tricks come second, the API already receives the bid seen and ignores it. When the bid comes second, `selectBidStepEdit` sends only `seen: { bid }`, so the API cannot tell that the tricks changed. The same case exists with Harry the Giant's adjustment in place of the bid (read, not run). docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-01-2357.md",
-      "Notes, no row number (defect, about A04): the game where A04 occurs need not have the expansion. The encoding of a made bid predates this branch. The revision is what claims to close the race. docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-01-2357.md",
-      "Notes, no row number (defect and question): two phones renaming or recolouring one player at once still resolve to the last write in silence (`useChangePlayer`). It predates this branch, on a route the diff does not touch. Does it belong in this pull request, since the same standard covers it? docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-01-2357.md",
-      "Notes, no row number (question): the plan's risk row on a tab still on the old bundle names the bonus writes only (plan.md:71). Such a tab now has its bids and tricks refused too, until it reloads. Should the row say so? docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-01-2357.md",
-      "Notes, no row number (defect): plan.md:46 still names `canStartGame`, which the revision replaced with `selectTableGap`. docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-01-2357.md"
+      "B01 (non-blocking): the title of the `isRefusalKept` test says a player change is not kept, and the test asserts that it is (site/src/lib/game-edits.core.test.ts:259, assertion line 267). docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-02-0030.md",
+      "Notes, no row number (question): when a first tap fails for another reason, such as a server error, a second tap already sent carries a value the API never stored. It should then be refused with « trop tard » though no other phone wrote (read, not run). Its author is told and can tap again. `INVARIANTS.md:54` says \"One phone's quick taps never refuse each other\". Should it say so only for taps that land? docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-02-0030.md",
+      "Notes, no row number (question): while the pirate sheet stays open, it shows its own draft over what another phone changed since (`draft ?? kept`, PirateSheet.tsx, predates the fix). A later change of that field is refused and told, as D15 asks. Should the sheet drop its draft once the write lands? docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-02-0030.md",
+      "Notes, no row number (defect): plan.md:42 still says the cache keeps the refusal \"of a round write\". It now keeps that of a player change too. docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-02-0030.md"
     ],
-    "status": "failed",
-    "summary": "Technical validation run 2 fails on one blocking local code defect, A04: when one phone corrects a bid and another the tricks of the same player, the trick count entered is lost in silence.",
+    "status": "done",
+    "summary": "Technical validation round 2 passes on 8df6a45fc with no blocking finding, one non-blocking finding and three notes to triage.",
     "artifacts": [
-      "docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-01-2357.md"
+      "docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-02-0030.md"
     ]
   }
 }
