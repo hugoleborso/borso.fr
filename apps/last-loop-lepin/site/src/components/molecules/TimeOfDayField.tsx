@@ -25,7 +25,7 @@ export function TimeOfDayField({
     <I18nProvider locale={selectPickerLocale(i18n.language)}>
       <TimeField<Time>
         aria-label={label}
-        className="min-w-0 data-disabled:opacity-40"
+        className="min-w-0 data-disabled:opacity-50"
         isDisabled={isDisabled}
         value={readTimeOfDay(value)}
         onChange={(picked) => {

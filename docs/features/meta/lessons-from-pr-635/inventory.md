@@ -32,6 +32,7 @@ Swept in a session of its own. Sources: `operator-messages.md`, the friction log
 | 26 | 02:13, this sweep | A test of Mois des darons has failed on `main` since 1 January | replayed at `dc86b268c` | It read the real date as December | `grep` of the other tests was not made; the suite of the application passes | fixed: in this pull request |
 | 27 | 02:35 and 02:50, this sweep | The first versions of this fix refused one person's own second change, and erased a time typed during a save | technical reports 0235, 0250, 0330 and 0400, visual report 0250 (D1) | Root 1, in the fix itself. The value seen was taken from a cache a late read could set back, and a save under way was known to one opening of the panel alone | `useSettleTask` served every task write of Mois des darons | fixed: in this pull request, with a test for each |
 | 28 | 02:50, this sweep | The sheet of a task scrolled by 8 to 19 px once the refusal showed | visual reports 0250 and 0330, rows 08 and 14 | The walk opened no refusal, so nothing measured one | the correction of Last Loop | fixed: the refusal takes the place of the line on who proposed the task, and both refusals are now in the walk, one under the widest title |
+| 29 | 03:35, this sweep | A disabled button of Last Loop looks like one that works | visual report 0400, D5 | The shared button style had no disabled look, and the components that needed one each wrote their own | none: the `Button` of each other application has one | fixed: in `button-styles.ts`, which every `Button` and `ButtonLink` reads |
 
 The merge added no ADR.
 

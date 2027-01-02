@@ -10,3 +10,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2027-01-02 03:12] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)
 - [2027-01-02 03:19] `tech3` the brief says Round 3, and the agent's table names only rounds 1 and 2 and calls this one round 1 on the revision (where: .claude/agents/technical-validator.md, section Rounds)
 - [2027-01-02 03:21] `vis2` no defect on the refused limit with 4 votes, while scripts/browser/screens.ts measures 470 px in 438 px at 375x553 with a title of 80 W and 4 votes (where: pnpm screens mois-des-darons --only 'limit')
+- [2027-01-02 03:38] `vis3` it printed 'moves 461 px, all through one list' for every sheet that fits, whatever its content, and named no sheet height (where: scripts/browser/screens.ts on an open sheet of Mois des darons)
+- [2027-01-02 03:38] `vis3` No such file or directory, while the folder exists under the current directory (where: agent-browser screenshot <relative path>)

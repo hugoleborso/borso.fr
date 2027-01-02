@@ -3,7 +3,7 @@ export type ButtonSize = 'default' | 'small';
 export type ButtonJustify = 'center' | 'between';
 
 export const BUTTON_BASE_CLASS =
-  'inline-flex items-center gap-2 min-h-11 border-2 font-mono font-semibold uppercase tracking-[1px]';
+  'inline-flex items-center gap-2 min-h-11 border-2 font-mono font-semibold uppercase tracking-[1px] disabled:cursor-not-allowed disabled:opacity-50';
 
 export const BUTTON_CLASS_BY_VARIANT: Readonly<Record<ButtonVariant, string>> = {
   default: 'border-ink bg-card text-ink',
