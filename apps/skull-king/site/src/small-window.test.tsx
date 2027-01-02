@@ -368,12 +368,14 @@ describe('a small phone in Safari, its bars shown', () => {
     },
   );
 
-  it('keeps home whole on a phone held sideways in Safari, a name being typed or not', async () => {
+  it('keeps home whole on a phone held sideways in Safari, a name typed or a refusal shown', async () => {
     const pageShown = 335;
     const field = 52;
     const narrowestShipWindow = 140;
     const [, sidewaysLimit] = /sideways \(@media .*height < (\d+)px/u.exec(STYLESHEET) ?? [];
     expect(pageShown).toBeLessThan(Number(sidewaysLimit));
+    const players = makeFixturePlayers().slice(0, 3);
+    saveRegulars(players);
     stage.show(<HomeScreen />);
     const controls = 'div:has(> div > div > button[aria-pressed])';
     expect(getClassNames(controls)).toContain('sideways:flex-row');
@@ -391,6 +393,16 @@ describe('a small phone in Safari, its bars shown', () => {
     await press('Ajouter un joueur');
     expect(getClassNames('h1')).toContain('sideways:sr-only');
     expect(measureHome(field)).toBeLessThanOrEqual(pageShown);
+
+    for (const { name } of players) await press(`Ajouter ${name}`);
+    const network = holdWrites();
+    await press('Jouer');
+    await network.answerWrite(0, refuseWrite('value-out-of-range'));
+    expect(document.querySelector('input[placeholder="Nom"]')).toBeNull();
+    expect(getClassNames('h1')).toContain('sideways:sr-only');
+    const refusal = 2 * measure('[role="alert"]', 'py') + measure('[role="alert"]', 'text');
+    const refusalGap = measure(`div:has(> [role="alert"])`, 'gap');
+    expect(measureHome(0) + refusal + refusalGap).toBeLessThanOrEqual(pageShown);
   });
 
   it('shows two rows of players on home while a name is typed', async () => {
