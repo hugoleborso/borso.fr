@@ -74,6 +74,7 @@ What an organiser or an admin sees, in French, on the six sizes:
 - V2. The same, in English: « Alice, 00:54: too late, time already corrected. »
 - V3. Last Loop. One organiser saves two times in a row on one loop. Both are saved and no refusal shows. A time typed while the first is being saved stays in the field. A runner closed and opened again during the save takes no time until it ends. When the answer to the first save is lost, the second is refused and the field shows the first: the browser cannot tell its own lost save from the same time set by somebody else, so it never guesses.
 - V4. Mois des darons, the detail of a task, « Changer la limite ». Two admins have it open. The first picks « Chaque semaine ». The second picks « Chaque jour » and reads « « Chaque jour » : trop tard, limite changée. » in place of « Proposée par … », and the choice then shows « Chaque semaine ».
+- V4b. The refusal is forgotten ten seconds after the choice is closed. Opened again before that, it still tells an admin who closed it too early.
 - V5. Mois des darons. While a pick is being saved, the three other limits are dimmed and take no tap, even once the choice is closed and opened again. The next pick is then saved, and no refusal shows.
 - V6. The longest runner name and the refusal of V1 fit, and so does V4, on each size.
 

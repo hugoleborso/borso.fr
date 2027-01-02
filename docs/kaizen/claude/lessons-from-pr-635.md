@@ -13,3 +13,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2027-01-02 03:38] `vis3` it printed 'moves 461 px, all through one list' for every sheet that fits, whatever its content, and named no sheet height (where: scripts/browser/screens.ts on an open sheet of Mois des darons)
 - [2027-01-02 03:38] `vis3` No such file or directory, while the folder exists under the current directory (where: agent-browser screenshot <relative path>)
 - [2027-01-02 03:52] `vis4` after a psql update of the runners table, Alice came last in the list instead of first; runner.repository.ts listRunnersForEdition has no ORDER BY, and the script then opened Bob (where: /admin Corrections, GET /api/editions/lepin-2026/runners, local)
+- [2027-01-02 04:05] `vis5` printed 'moves 461 px, all through one list' for the board behind the sheet, and nothing on the sheet's own scroller (where: scripts/browser/screens.ts, Mois des darons task sheet open)
