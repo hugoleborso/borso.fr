@@ -129,6 +129,7 @@ const adminEditionRouter = new Hono()
   })
   .put(
     '/:slug/status',
+    // eslint-disable-next-line borso/edit-names-what-was-seen -- the target status names the one it leaves, which STATUS_BEFORE compares with the stored one
     zValidator('json', editionStatusUpdateSchema, answerInvalidInput),
     async (context) => {
       const slug = context.req.param('slug');

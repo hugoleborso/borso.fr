@@ -37,6 +37,7 @@ const notificationsRouter = new Hono()
     '/push/subscriptions/:deviceId',
     rejectForeignOrigin,
     zValidator('param', deviceIdParamSchema, answerInvalidInput),
+    // eslint-disable-next-line borso/edit-names-what-was-seen -- only the device itself writes its subscription
     zValidator('json', pushSubscriptionInputSchema, answerInvalidInput),
     async (context) => {
       const account = await readSessionAccount(context);

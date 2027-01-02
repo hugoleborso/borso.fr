@@ -154,12 +154,17 @@ export function buildMeRouter() {
   return new Hono()
     .use('*', readOptionalSession)
     .get('/', async (context) => context.json({ player: await readMe(readPlayerId(context)) }))
-    .patch('/', zValidator('json', profileChangeSchema, refuseInvalidInput), async (context) => {
-      const player = await changeMe(
-        requirePlayerId(context),
-        context.req.valid('json'),
-        new Date(),
-      );
-      return context.json({ player });
-    });
+    .patch(
+      '/',
+      // eslint-disable-next-line borso/edit-names-what-was-seen -- a player changes only their own profile
+      zValidator('json', profileChangeSchema, refuseInvalidInput),
+      async (context) => {
+        const player = await changeMe(
+          requirePlayerId(context),
+          context.req.valid('json'),
+          new Date(),
+        );
+        return context.json({ player });
+      },
+    );
 }

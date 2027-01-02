@@ -22,16 +22,22 @@ export function buildMeRouter() {
       context.json(await readMe(findMemberId(context), readRequestNow(context))),
     )
     .use('*', requireMember)
-    .put('/goal', zValidator('json', goalChangeSchema, refuseInvalidInput), async (context) => {
-      const member = await changeGoal(
-        getMemberId(context),
-        context.req.valid('json').goalPoints,
-        readRequestNow(context),
-      );
-      return context.json({ member });
-    })
+    .put(
+      '/goal',
+      // eslint-disable-next-line borso/edit-names-what-was-seen -- a member writes only their own goal
+      zValidator('json', goalChangeSchema, refuseInvalidInput),
+      async (context) => {
+        const member = await changeGoal(
+          getMemberId(context),
+          context.req.valid('json').goalPoints,
+          readRequestNow(context),
+        );
+        return context.json({ member });
+      },
+    )
     .put(
       '/photo',
+      // eslint-disable-next-line borso/edit-names-what-was-seen -- a member writes only their own portrait
       zValidator('json', portraitChangeSchema, refuseInvalidInput),
       async (context) => {
         const member = await changePortrait(

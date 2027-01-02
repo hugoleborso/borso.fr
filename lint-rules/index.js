@@ -54,6 +54,7 @@ import pureFunctionsLiveInCoreFiles from './pure-functions-live-in-core-files.js
 import testFileHasSiblingSource from './test-file-has-sibling-source.js';
 import verbPromisesMatchReturnType from './verb-promises-match-return-type.js';
 import apiSliceAddsWideEventFields from './api-slice-adds-wide-event-fields.js';
+import editNamesWhatWasSeen from './edit-names-what-was-seen.js';
 import entrypointRunsInWideEvent from './entrypoint-runs-in-wide-event.js';
 import siteTestListsSourcesAsModules from './site-test-lists-sources-as-modules.js';
 
@@ -61,6 +62,7 @@ export const borsoPlugin = {
   meta: { name: 'borso' },
   rules: {
     'api-slice-adds-wide-event-fields': apiSliceAddsWideEventFields,
+    'edit-names-what-was-seen': editNamesWhatWasSeen,
     'entrypoint-runs-in-wide-event': entrypointRunsInWideEvent,
     'atomic-design-composition': atomicDesignComposition,
     'atomic-design-import-direction': atomicDesignImportDirection,

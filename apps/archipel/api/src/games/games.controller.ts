@@ -89,6 +89,7 @@ export function buildGamesRouter() {
     .patch(
       '/:code/lobby',
       zValidator('param', joinCodeParamSchema, refuseInvalidInput),
+      // eslint-disable-next-line borso/edit-names-what-was-seen -- only the host changes the settings and the bots, and a player changes only their own seat
       zValidator('json', changeLobbySchema, refuseInvalidInput),
       async (context) => {
         const { code } = context.req.valid('param');

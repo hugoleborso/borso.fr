@@ -15,6 +15,7 @@ export function buildMembersRouter() {
     .get('/', async (context) => context.json({ members: await listTeam() }))
     .put(
       '/:id/admin',
+      // eslint-disable-next-line borso/edit-names-what-was-seen -- a switch, so the value written says which one was seen
       zValidator('json', adminChangeSchema, refuseInvalidInput),
       async (context) => {
         const member = await changeAdminRight({

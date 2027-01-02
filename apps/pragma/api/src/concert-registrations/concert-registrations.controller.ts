@@ -141,6 +141,7 @@ export function buildConcertRegistrationsRouter() {
       '/registrations/:registrationId',
       limitWrites,
       zValidator('param', registrationParamSchema),
+      // eslint-disable-next-line borso/edit-names-what-was-seen -- only the guest who holds the edit token amends a registration
       zValidator('json', registrationPatchSchema),
       async (context) => {
         const { registrationId } = context.req.valid('param');

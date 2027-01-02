@@ -29,14 +29,19 @@ export function buildTodosRouter(list: TodoList) {
     .delete('/:id', todoIdValidator, async (context) =>
       context.json(await deleteTodo(list, context.req.valid('param').id, new Date())),
     )
-    .patch('/:id', todoIdValidator, updateTodoValidator, async (context) =>
-      context.json(
-        await changeTodo(
-          list,
-          context.req.valid('param').id,
-          context.req.valid('json'),
-          new Date(),
+    .patch(
+      '/:id',
+      todoIdValidator,
+      // eslint-disable-next-line borso/edit-names-what-was-seen -- talos has one user
+      updateTodoValidator,
+      async (context) =>
+        context.json(
+          await changeTodo(
+            list,
+            context.req.valid('param').id,
+            context.req.valid('json'),
+            new Date(),
+          ),
         ),
-      ),
     );
 }

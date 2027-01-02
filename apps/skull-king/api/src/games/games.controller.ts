@@ -60,6 +60,7 @@ export function buildGamesRouter() {
     .put(
       '/:code/rounds/:round',
       zValidator('param', roundParamSchema, refuseInvalidInput),
+      // eslint-disable-next-line borso/edit-names-what-was-seen -- two switches, so the value written says which one was seen
       zValidator('json', writeRoundSchema, refuseInvalidInput),
       async (context) => {
         const { code, round } = context.req.valid('param');
@@ -70,6 +71,7 @@ export function buildGamesRouter() {
     .put(
       '/:code/phase',
       zValidator('param', joinCodeParamSchema, refuseInvalidInput),
+      // eslint-disable-next-line borso/edit-names-what-was-seen -- refusePhaseMove compares the target with the stored phase
       zValidator('json', movePhaseSchema, refuseInvalidInput),
       async (context) => {
         const { code } = context.req.valid('param');
