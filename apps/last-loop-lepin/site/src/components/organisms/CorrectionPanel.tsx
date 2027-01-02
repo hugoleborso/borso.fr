@@ -27,6 +27,7 @@ import {
   dropDraftMadeOverAnotherTime,
   keepLaterDraft,
   selectPunchTone,
+  selectSeenTime,
   selectToggledRunner,
   type TimeDraft,
 } from './correction-panel.core';
@@ -75,15 +76,15 @@ function PunchTimeField({
     isSavingFromEarlierOpening,
   } = useCorrectPunch(punchId);
   const [draft, setDraft] = useState<TimeDraft | null>(null);
-  const { time: timeOfDay, seenFinishedAt } = draft ?? {
-    time: formatHourMinute(new Date(finishedAt)),
-    seenFinishedAt: finishedAt,
-  };
+  const [sentFinishedAt, setSentFinishedAt] = useState<string | null>(null);
+  const timeOfDay = draft?.time ?? formatHourMinute(new Date(finishedAt));
+  const seenFinishedAt = selectSeenTime(draft, finishedAt, sentFinishedAt);
   const correctedFinishedAt = buildCorrectedFinishedAt(finishedAt, timeOfDay);
 
   function saveCorrection(): void {
     onFailureChange(null);
     for (const corrected of listPresent(correctedFinishedAt)) {
+      setSentFinishedAt(corrected);
       void sendCorrection({
         editionSlug,
         runnerSlug: runner.slug,

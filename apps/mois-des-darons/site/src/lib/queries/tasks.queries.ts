@@ -104,6 +104,8 @@ interface TaskLimitPick {
   readonly seenLimit: TaskLimit;
 }
 
+const REFUSED_PICK_KEPT_MILLISECONDS = 10_000;
+
 const limitPickKey = (taskId: string) => ['task-limit', taskId] as const;
 
 export function useLatestLimitPick(taskId: string) {
@@ -117,6 +119,7 @@ export function useChangeTaskLimit(taskId: string) {
   const settleTask = useSettleTask();
   return useMutation({
     mutationKey: limitPickKey(taskId),
+    gcTime: REFUSED_PICK_KEPT_MILLISECONDS,
     mutationFn: async ({ limit, seenLimit }: TaskLimitPick) => {
       const response = await limitRoute({
         param: { id: taskId },

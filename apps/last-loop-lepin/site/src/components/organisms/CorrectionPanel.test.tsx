@@ -177,7 +177,7 @@ describe('CorrectionPanel', () => {
   it('takes no time during a save for a runner closed and opened again, then corrects over the saved one', async () => {
     const corrected = buildCorrectedFinishedAt(PUNCH.finishedAt, '06:41') ?? '';
     const correctedAgain = buildCorrectedFinishedAt(PUNCH.finishedAt, '06:40');
-    const exchanges = stubApi([PUNCH.finishedAt, corrected], () =>
+    const exchanges = stubApi([PUNCH.finishedAt, PUNCH.finishedAt, corrected], () =>
       Response.json({ punch: { ...PUNCH, finishedAt: corrected, correctedAt: corrected } }),
     );
     const answerAtOnce = fetch;
@@ -199,7 +199,9 @@ describe('CorrectionPanel', () => {
     await userEvent.click(save);
     await userEvent.click(screen.getByRole('button', { name: /bruno/ }));
     await userEvent.click(screen.getByRole('button', { name: /bruno/ }));
-    await typeTime('0639');
+    const shownHours = screen.getAllByRole('spinbutton')[0]?.textContent;
+    await typeTime('0139');
+    expect(screen.getAllByRole('spinbutton')[0]?.textContent).toBe(shownHours);
     const saveAgain = screen.getByRole<HTMLButtonElement>('button', { name: 'Fix' });
     expect(saveAgain.disabled).toBe(true);
     pendingSaves[0]?.();
@@ -213,6 +215,26 @@ describe('CorrectionPanel', () => {
       { finishedAt: corrected, seen: { finishedAt: PUNCH.finishedAt } },
       { finishedAt: correctedAgain, seen: { finishedAt: corrected } },
     ]);
+  });
+
+  it('corrects its own correction when the answer to the first one was lost', async () => {
+    const corrected = buildCorrectedFinishedAt(PUNCH.finishedAt, '06:41') ?? '';
+    const exchanges = stubApi([PUNCH.finishedAt, corrected], () =>
+      Response.json({}, { status: 503 }),
+    );
+    render(<CorrectionPanel edition={EDITION} onFailureChange={vi.fn()} />, { wrapper: Wrapper });
+    await userEvent.click(screen.getByRole('button', { name: /bruno/ }));
+    for (const time of ['0641', '0640']) {
+      const [hours] = await screen.findAllByRole('spinbutton');
+      if (hours !== undefined) await userEvent.click(hours);
+      await userEvent.keyboard(time);
+      await userEvent.click(screen.getByRole('button', { name: 'Fix' }));
+      await vi.waitFor(() => {
+        expect(exchanges.at(-1)?.request).toMatch(/^GET/u);
+      });
+    }
+    const corrections = exchanges.filter(({ request }) => request.startsWith('PUT'));
+    expect(corrections[1]?.body).toMatchObject({ seen: { finishedAt: corrected } });
   });
 
   it('shows the time another organiser saved when a correction made over the old one is refused', async () => {

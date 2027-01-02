@@ -415,6 +415,19 @@ describe('TasksPage', () => {
     expect(sent[1]).toEqual({ limit: 'daily', seen: { limit: 'weekly' } });
   });
 
+  it('takes the next pick over the stored limit when the first one failed', async () => {
+    openTask('adopted');
+    visitTasks({ member: ADMIN, answers: { 'PATCH /api/tasks/adopted/limit': [500, {}] } });
+    await userEvent.click(await screen.findByRole('button', { name: 'Changer la limite' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Chaque semaine' }));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    await userEvent.click(screen.getByRole('radio', { name: 'Chaque jour' }));
+    const bodies = vi
+      .mocked(fetch)
+      .mock.calls.flatMap(([, init]) => (init?.method === 'PATCH' ? [init.body] : []));
+    expect(bodies[1]).toBe(`{"limit":"daily","seen":{"limit":"${ADOPTED.limit}"}}`);
+  });
+
   it('names the limit refused and shows the one another admin picked', async () => {
     openTask('adopted');
     const { answer } = visitTasks({
