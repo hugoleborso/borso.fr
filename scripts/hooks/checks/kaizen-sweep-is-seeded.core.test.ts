@@ -75,13 +75,17 @@ describe('kaizenSweepIsSeeded', () => {
 
   it('refuses a sweep whose branch lacks lines the hooks logged since the last commit', () => {
     const log = 'docs/kaizen/claude/topic.md';
+    const calls: string[] = [];
     const answering = (isLogOnBranch: boolean): HookWorld => ({
       ...worldAnswering(0, 0).world,
-      run: (_command, [verb, ...rest]) => ({
-        status: verb === 'diff' && !(isLogOnBranch && rest.at(-1) === log) ? 1 : 0,
-        stdout: verb === 'status' ? ` M ${log}\n` : '',
-        stderr: '',
-      }),
+      run: (command, args) => {
+        calls.push([command, ...args].join(' '));
+        return {
+          status: args[0] === 'diff' && !isLogOnBranch ? 1 : 0,
+          stdout: args[0] === 'status' ? ` M ${log}\n` : '',
+          stderr: '',
+        };
+      },
     });
     expect(kaizenSweepIsSeeded.run(createSession(SWEEP_PROMPT), answering(false))).toEqual({
       kind: 'refuse',
@@ -93,6 +97,10 @@ describe('kaizenSweepIsSeeded', () => {
       ],
     });
     expect(kaizenSweepIsSeeded.run(createSession(SWEEP_PROMPT), answering(true)).kind).toBe('pass');
+    expect(calls.slice(2, 4)).toEqual([
+      'git status --porcelain -- docs/kaizen',
+      `git diff --quiet FETCH_HEAD -- ${log}`,
+    ]);
   });
 
   it('passes a session that names no sweep, or a sweep with no pull request number', () => {

@@ -55,7 +55,7 @@ landing, which scrolls under its large poster. The operator designed it that way
 and refused the version that fits (2026-12-23). Do not shrink the poster.
 
 Every application covers these six screens and is checked on no other (operator,
-2026-12-25). `SCREENS` in `scripts/hooks/checks/screen-fits.core.ts` holds them.
+2026-12-25). `SCREENS` in `scripts/screens/scroll-scan-script.ts` holds them.
 
 | Screen | What it stands for | Asked |
 | --- | --- | --- |

@@ -3,3 +3,7 @@
 2027-01-02	knowledge-triggers	context	2
 2027-01-02	knowledge-triggers	context	3
 2027-01-02	no-swallowed-push	refuse	1
+2027-01-02	agent-work-folder	acted	3
+2027-01-02	knowledge-triggers	context	2
+2027-01-02	worktree-agent-starts-on-branch	refuse	1
+2027-01-02	worktree-dependencies	context	2

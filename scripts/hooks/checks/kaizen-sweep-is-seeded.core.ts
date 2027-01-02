@@ -4,7 +4,7 @@ import { type Check, type HookWorld, PASS, refuse, type Verdict } from '../check
 const RULE = 'kaizen-sweep-is-seeded';
 const DESKTOP_START = 'mcp__ccd_session__start_session';
 const END_OF_TURN_BOX = 'mcp__ccd_turn__wrap_up';
-const STATUS_WIDTH = 'XY '.length;
+const PORCELAIN_PATH = /(?<=^.{3}).+$/gmu;
 const SWEPT_PULL_REQUEST = /after-task-kaizen[\s\S]*?(?:PR|pull request) #(\d+)/iu;
 
 function hasOperatorMessages(world: HookWorld, pullRequest: string): boolean {
@@ -16,11 +16,10 @@ function hasOperatorMessages(world: HookWorld, pullRequest: string): boolean {
 
 function listUnseededLogs(world: HookWorld): readonly string[] {
   const { stdout } = world.run('git', ['status', '--porcelain', '--', 'docs/kaizen']);
-  return stdout
-    .split('\n')
-    .filter((line) => line !== '')
-    .map((line) => line.slice(STATUS_WIDTH))
-    .filter((log) => world.run('git', ['diff', '--quiet', 'FETCH_HEAD', '--', log]).status !== 0);
+  const logs = stdout.match(PORCELAIN_PATH) ?? [];
+  return logs.filter(
+    (log) => world.run('git', ['diff', '--quiet', 'FETCH_HEAD', '--', log]).status !== 0,
+  );
 }
 
 export const kaizenSweepIsSeeded: Check = {

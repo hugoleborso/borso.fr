@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { SCREENS, SCROLL_SCAN } from '../hooks/checks/screen-fits.core';
+import { SCREENS, SCROLL_SCAN } from '../screens/scroll-scan-script';
 import { describeMisfits, LAYOUT_SCAN } from '../screens/layout-scan-script';
 import type { LayoutDefect } from '../screens/layout-scan';
 import { pause } from './cdp-session';

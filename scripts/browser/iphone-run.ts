@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { SCROLL_SCAN } from '../hooks/checks/screen-fits.core.ts';
+import { SCROLL_SCAN } from '../screens/scroll-scan-script.ts';
 import type { LayoutDefect } from '../screens/layout-scan.ts';
 import { describeMisfits, LAYOUT_SCAN } from '../screens/layout-scan-script.ts';
 import { FIRST_VISIBLE_SCRIPT } from './first-visible.ts';

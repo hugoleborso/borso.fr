@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import type { Browser, Page } from 'playwright';
 import { launchChromium, WITHOUT_3D } from '../browser/chromium.setup';
-import { SCREENS, SCROLL_SCAN } from '../hooks/checks/screen-fits.core';
+import { SCREENS, SCROLL_SCAN } from './scroll-scan-script';
 import { startAnswerServer, type AnswerServer } from './answer-server';
 import type { FoundDefect } from './defect-report.core';
 import { LAYOUT_SCAN } from './layout-scan-script';
