@@ -335,7 +335,15 @@ describe('a small phone in Safari, its bars shown', () => {
   it.each(['expansionEight', 'expansionSeven'] as const)(
     'keeps the digit of a counted %s above its points on a short card',
     (kind) => {
-      const game = { ...makeFullGame('scoring'), hasExpansion: true };
+      const full = makeFullGame('scoring');
+      const rounds = full.rounds.map((round) => ({
+        ...round,
+        entries: round.entries.map((entry) => ({
+          ...entry,
+          bonuses: { ...entry.bonuses, [kind]: 1 },
+        })),
+      }));
+      const game = { ...full, rounds, hasExpansion: true };
       stage.show(
         <ScoringScreen
           game={game}
@@ -347,13 +355,14 @@ describe('a small phone in Safari, its bars shown', () => {
         { game },
       );
       const source = BONUS_CARD_IMAGES[kind];
+      const card = `button:has(> img[src="${source}"])`;
       const digit = /<svg x="\d+" y="(\d+)" width="\d+" height="(\d+)"/u.exec(readCard(source));
       const [, top, height] = (digit ?? []).map(Number);
       if (top === undefined || height === undefined) throw new Error(`${source} draws no digit`);
       const drawnWidth = 430;
-      const badge = 16;
-      const badgeOverhang = 4;
-      const width = measure(`button:has(> img[src="${source}"])`, 'w');
+      const badge = measure(`${card} > span`, 'text');
+      const badgeOverhang = measure(`${card} > span`, '-bottom');
+      const width = measure(card, 'w');
       const digitBottom = ((top + height) * width) / drawnWidth;
       expect(digitBottom).toBeLessThanOrEqual(CARD_RATIO * width + badgeOverhang - badge);
     },

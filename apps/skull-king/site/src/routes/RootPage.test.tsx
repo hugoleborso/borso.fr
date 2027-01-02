@@ -75,13 +75,15 @@ function readTypedName(): string | undefined {
   return document.querySelector<HTMLInputElement>('dialog input')?.value;
 }
 
-function renamePirate(name: string): Promise<void> {
+function renamePirate(...names: readonly string[]): Promise<void> {
   const field = document.querySelector<HTMLInputElement>('dialog input');
   if (field === null) throw new Error('no pirate is open');
   return act(async () => {
     field.focus();
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, name);
-    field.dispatchEvent(new Event('input', { bubbles: true }));
+    names.forEach((name) => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, name);
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    });
     await Promise.resolve();
     field.blur();
   });
@@ -296,6 +298,25 @@ describe('RootPage without a network', () => {
       color: 'ice',
       seen: { name: 'Anna', color: 'sky', avatar: suggestAvatar(0) },
     });
+  });
+
+  it.each([
+    ['put back', 'Anne'],
+    ['emptied', ''],
+  ])('shows the name another phone gave over a name typed and %s', async (_case, typed) => {
+    openGame('bidding', '&view=invite');
+    const network = holdWrites();
+    await press('Modifier Anne');
+    await renamePirate('Annex', typed);
+    expect(readTypedName()).toBe('Anne');
+    await press('Couleurs');
+    await press('Ciel');
+    const game = { ...renameAnne(makeFixtureGame('bidding', 9), 'Anna'), revision: 2 };
+    await network.answerWrite(0, Response.json({ game }));
+    expect(readTypedName()).toBe('Anna');
+
+    await renamePirate('Zoé');
+    expect(network.writes[1]?.body).toMatchObject({ name: 'Zoé', seen: { name: 'Anna' } });
   });
 
   it('shows what another phone changed after a tap on the colour already worn', async () => {

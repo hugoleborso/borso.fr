@@ -18,10 +18,10 @@
     "visual-validation": 2
   },
   "technical": {
-    "runs": 3,
+    "runs": 1,
     "verdict": "FAIL",
     "report": "docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-02-0111.md",
-    "fixed": false,
+    "fixed": true,
     "disclosures": [],
     "findings": [
       "Notes, no row number (defect): A03 has the same cause as a name emptied and left empty: `selectRename` answers null, so the field stays empty while the sheet is open (read, not run; it predates the branch). docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-02-0111.md",

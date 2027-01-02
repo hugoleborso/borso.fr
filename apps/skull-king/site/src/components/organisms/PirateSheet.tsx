@@ -58,9 +58,9 @@ export function PirateSheet({
   const commitName = () => {
     if (draftName === null) return;
     const name = selectRename(draftName.typed, draftName.seen);
+    setDraftName(null);
     if (name === null) return;
     change({ ...player, name }, { ...player, name: draftName.seen });
-    setDraftName(null);
   };
 
   return (
