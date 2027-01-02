@@ -1,6 +1,11 @@
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
-import { BONUS_KINDS, BONUS_POINTS, type BonusCounts, type BonusKind } from '@domain/scoring.core';
+import {
+  BONUS_POINTS,
+  type BonusCounts,
+  type BonusKind,
+  listBonusKinds,
+} from '@domain/scoring.core';
 import { hasBonus, isBonusFull } from '@site/lib/bonus-count.core';
 import { BONUS_CARD_IMAGES } from '@site/lib/card-faces.core';
 import { selectBonusBadge } from '@site/lib/game-scores.core';
@@ -10,6 +15,7 @@ import { CardTile } from '../atoms/CardTile';
 
 export interface BonusStripProps {
   readonly bonuses: BonusCounts;
+  readonly hasExpansion: boolean;
   readonly isBesideAbilities?: boolean;
   readonly onAdd: (kind: BonusKind) => void;
   readonly onRemove: (kind: BonusKind) => void;
@@ -20,6 +26,7 @@ const MINUS_SIGN = '−';
 // @FollowsBlueprint molecule-presentational
 export function BonusStrip({
   bonuses,
+  hasExpansion,
   isBesideAbilities = false,
   onAdd,
   onRemove,
@@ -34,9 +41,9 @@ export function BonusStrip({
         isBesideAbilities ? 'gap-1' : 'gap-1.5 short:gap-1',
       )}
     >
-      {BONUS_KINDS.map((kind) => {
+      {listBonusKinds(hasExpansion).map((kind) => {
         const card = t(BONUS_KEYS[kind]);
-        const isFull = isBonusFull(bonuses, kind);
+        const isFull = isBonusFull(bonuses, kind, hasExpansion);
         const hasCard = hasBonus(bonuses, kind);
         return (
           <div key={kind} className="flex flex-col items-center gap-2 short:gap-1.5">

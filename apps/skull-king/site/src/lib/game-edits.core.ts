@@ -1,31 +1,63 @@
-import type { PirateAvatar } from '@domain/pirate-avatar.core';
+import { isSameAvatar, type PirateAvatar } from '@domain/pirate-avatar.core';
 import type { PlayerColor, PlayerIcon } from '@domain/player-mark.core';
 import { type RoundPhase, selectCardCount } from '@domain/round.core';
 import {
-  DEFAULT_BID,
   type BidAdjustment,
   type BonusCounts,
-  NO_BONUS,
   RASCAL_BETS,
   type RascalBet,
+  UNWRITTEN_ENTRY,
 } from '@domain/scoring.core';
 import { selectStep, type StepDirection } from './ability-stepper.core';
 import type { GameEntry, GameRound, GameView } from './game-view.core';
+import type { RosterPlayer } from './roster.core';
 
-export interface EntryEdit {
+export interface CellEdit {
   readonly bid?: number | null;
   readonly bidAdjustment?: BidAdjustment;
   readonly rascalBet?: RascalBet;
   readonly isMissed?: boolean;
   readonly tricks?: number | null;
-  readonly bonuses?: BonusCounts;
 }
 
-export interface PlayerEdit {
+export interface SeenCellEdit extends CellEdit {
+  readonly seen: CellEdit;
+}
+
+export interface EntryEdit extends CellEdit {
+  readonly seen?: CellEdit;
+  readonly bonuses?: Partial<BonusCounts>;
+  readonly seenBonuses?: Partial<BonusCounts>;
+}
+
+export interface PlayerFields {
   readonly name?: string;
   readonly icon?: PlayerIcon;
   readonly color?: PlayerColor;
   readonly avatar?: PirateAvatar;
+}
+
+export interface SeenPlayerEdit extends PlayerFields {
+  readonly seen: PlayerFields;
+}
+
+export interface PlayerEdit extends PlayerFields {
+  readonly seen?: PlayerFields;
+}
+
+export function selectPlayerEdit(seen: RosterPlayer, next: RosterPlayer): SeenPlayerEdit | null {
+  const edit = {
+    ...(next.name === seen.name ? {} : { name: next.name }),
+    ...(next.color === seen.color ? {} : { color: next.color }),
+    ...(isSameAvatar(next.avatar, seen.avatar) ? {} : { avatar: next.avatar }),
+  };
+  if (Object.keys(edit).length === 0) return null;
+  return { ...edit, seen: { name: seen.name, color: seen.color, avatar: seen.avatar } };
+}
+
+export function withSeenCells(entry: GameEntry, edit: CellEdit): SeenCellEdit {
+  const { bid, bidAdjustment, rascalBet, isMissed, tricks } = entry;
+  return { ...edit, seen: { bid, bidAdjustment, rascalBet, isMissed, tricks } };
 }
 
 function editEntry(entry: GameEntry, edit: EntryEdit): GameEntry {
@@ -36,7 +68,7 @@ function editEntry(entry: GameEntry, edit: EntryEdit): GameEntry {
     rascalBet: edit.rascalBet ?? entry.rascalBet,
     isMissed: edit.isMissed ?? entry.isMissed,
     tricks: edit.tricks === undefined ? entry.tricks : edit.tricks,
-    bonuses: edit.bonuses ?? entry.bonuses,
+    bonuses: { ...entry.bonuses, ...edit.bonuses },
   };
 }
 
@@ -87,18 +119,10 @@ export function applyRoundEdit(game: GameView, roundNumber: number, edit: RoundE
 function openRound(game: GameView, roundNumber: number): GameRound {
   return {
     number: roundNumber,
-    cardCount: selectCardCount(roundNumber, game.players.length),
+    cardCount: selectCardCount(roundNumber, game.players.length, game.hasExpansion),
     isKrakenPlayed: false,
     isWhiteWhaleDiscard: false,
-    entries: game.players.map((player) => ({
-      playerId: player.id,
-      bid: DEFAULT_BID,
-      bidAdjustment: 0,
-      rascalBet: 0,
-      isMissed: false,
-      tricks: null,
-      bonuses: NO_BONUS,
-    })),
+    entries: game.players.map((player) => ({ playerId: player.id, ...UNWRITTEN_ENTRY })),
   };
 }
 
@@ -114,10 +138,11 @@ export function applyPhaseEdit(game: GameView, roundNumber: number, phase: Round
 }
 
 export function applyPlayerEdit(game: GameView, playerId: string, edit: PlayerEdit): GameView {
+  const { seen: _seen, ...fields } = edit;
   return {
     ...game,
     players: game.players.map((player) =>
-      player.id === playerId ? { ...player, ...edit } : player,
+      player.id === playerId ? { ...player, ...fields } : player,
     ),
   };
 }
@@ -142,6 +167,10 @@ export type GameEdit =
   | { readonly kind: 'phase'; readonly round: number; readonly phase: RoundPhase }
   | { readonly kind: 'player'; readonly playerId: string; readonly edit: PlayerEdit }
   | { readonly kind: 'seat'; readonly playerId: string; readonly accountId: string };
+
+export function isRefusalKept(change: GameEdit): boolean {
+  return change.kind === 'entry' || change.kind === 'round' || change.kind === 'player';
+}
 
 export function applyGameEdit(game: GameView, change: GameEdit): GameView {
   switch (change.kind) {

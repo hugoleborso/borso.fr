@@ -76,7 +76,9 @@ export function formatPointsOrPending(points: number | null, pending: string): s
 
 export function selectBonusBadge(count: number, pointsEach: number): string | null {
   if (count === 0) return null;
-  return count > 1 ? `${count}\u00d7${pointsEach}` : `+${pointsEach}`;
+  if (count === 1) return formatSignedPoints(pointsEach);
+  const points = formatSignedPoints(pointsEach).replace('+', '');
+  return `${count}\u00d7${points}`;
 }
 
 const NO_VALUE = '\u2013';

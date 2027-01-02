@@ -26,6 +26,7 @@ export interface GameToCreate {
   readonly joinCode: string;
   readonly phase: RoundPhase;
   readonly currentRound: number;
+  readonly hasExpansion: boolean;
   readonly players: readonly PlayerToSeat[];
   readonly now: Date;
 }
@@ -113,6 +114,7 @@ export async function insertGameUnlessCodeTaken(
       currentRound: input.currentRound,
       rematchJoinCode: null,
       revision: INITIAL_REVISION,
+      hasExpansion: input.hasExpansion,
       createdAt: input.now,
       updatedAt: input.now,
     })
@@ -196,13 +198,11 @@ export async function updatePlayer(
   gameId: string,
   playerId: string,
   changes: Partial<PlayerToSeat>,
-): Promise<PlayerRow | null> {
-  const [row] = await executor
+): Promise<void> {
+  await executor
     .update(playerTable)
     .set(changes)
-    .where(and(eq(playerTable.gameId, gameId), eq(playerTable.id, playerId)))
-    .returning();
-  return row ?? null;
+    .where(and(eq(playerTable.gameId, gameId), eq(playerTable.id, playerId)));
 }
 
 export async function recordRematch(

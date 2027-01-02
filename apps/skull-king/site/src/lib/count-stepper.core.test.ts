@@ -147,12 +147,20 @@ describe('formatCount', () => {
 });
 
 describe('selectBidStepEdit', () => {
-  it('writes the stepped bid', () => {
-    expect(selectBidStepEdit(null, 1, CARD_COUNT)).toStrictEqual({ bid: 1 });
+  const { playerId: _playerId, bonuses: _bonuses, ...seen } = MADE;
+
+  it('writes the stepped bid with every cell its author saw', () => {
+    expect(selectBidStepEdit({ ...MADE, bid: null }, 1, CARD_COUNT)).toStrictEqual({
+      bid: 1,
+      seen: { ...seen, bid: null },
+    });
   });
 
   it('keeps the bid when there is no step', () => {
-    expect(selectBidStepEdit(0, -1, CARD_COUNT)).toStrictEqual({ bid: 0 });
+    expect(selectBidStepEdit({ ...MADE, bid: 0 }, -1, CARD_COUNT)).toStrictEqual({
+      bid: 0,
+      seen: { ...seen, bid: 0 },
+    });
   });
 });
 
@@ -161,6 +169,13 @@ describe('selectMissedTricksStepEdit', () => {
     expect(selectMissedTricksStepEdit(MISSED, 1, CARD_COUNT)).toStrictEqual({
       isMissed: true,
       tricks: 3,
+      seen: {
+        bid: 2,
+        bidAdjustment: 0,
+        rascalBet: 0,
+        isMissed: true,
+        tricks: null,
+      },
     });
   });
 
@@ -168,6 +183,13 @@ describe('selectMissedTricksStepEdit', () => {
     expect(selectMissedTricksStepEdit({ ...MISSED, tricks: 0 }, -1, CARD_COUNT)).toStrictEqual({
       isMissed: true,
       tricks: 0,
+      seen: {
+        bid: 2,
+        bidAdjustment: 0,
+        rascalBet: 0,
+        isMissed: true,
+        tricks: 0,
+      },
     });
   });
 });
@@ -177,6 +199,13 @@ describe('selectTricksTakenStepEdit', () => {
     expect(selectTricksTakenStepEdit(MADE, -1, CARD_COUNT)).toStrictEqual({
       isMissed: true,
       tricks: 1,
+      seen: {
+        bid: 2,
+        bidAdjustment: 0,
+        rascalBet: 0,
+        isMissed: false,
+        tricks: null,
+      },
     });
   });
 
@@ -184,10 +213,25 @@ describe('selectTricksTakenStepEdit', () => {
     expect(selectTricksTakenStepEdit({ ...MISSED, tricks: 3 }, -1, CARD_COUNT)).toStrictEqual({
       isMissed: false,
       tricks: null,
+      seen: {
+        bid: 2,
+        bidAdjustment: 0,
+        rascalBet: 0,
+        isMissed: true,
+        tricks: 3,
+      },
     });
   });
 
   it('changes nothing when there is no step', () => {
-    expect(selectTricksTakenStepEdit({ ...MISSED, tricks: 0 }, -1, CARD_COUNT)).toStrictEqual({});
+    expect(selectTricksTakenStepEdit({ ...MISSED, tricks: 0 }, -1, CARD_COUNT)).toStrictEqual({
+      seen: {
+        bid: 2,
+        bidAdjustment: 0,
+        rascalBet: 0,
+        isMissed: true,
+        tricks: 0,
+      },
+    });
   });
 });

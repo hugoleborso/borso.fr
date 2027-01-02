@@ -1,8 +1,8 @@
 import { getTableConfig } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 import { suggestAvatar } from '@domain/pirate-avatar.core';
-import { MAXIMUM_PLAYERS, ROUND_COUNT } from '@domain/round.core';
-import { BONUS_KINDS, MAXIMUM_BONUS_COUNT } from '@domain/scoring.core';
+import { ROUND_COUNT, selectMaximumPlayers } from '@domain/round.core';
+import { BONUS_KINDS, selectMaximumBonusCount } from '@domain/scoring.core';
 import {
   accountGameTable,
   createGameSchema,
@@ -69,7 +69,7 @@ describe('createGameSchema', () => {
 
   it('refuses one player, too many players, an empty name and an unknown mark', () => {
     expect(createGameSchema.safeParse({ players: [HUGO, HUGO] }).success).toBe(false);
-    const crowd = Array.from({ length: MAXIMUM_PLAYERS + 1 }, () => HUGO);
+    const crowd = Array.from({ length: selectMaximumPlayers(false) + 1 }, () => HUGO);
     expect(createGameSchema.safeParse({ players: crowd }).success).toBe(false);
     expect(createGameSchema.safeParse({ players: [HUGO, { ...HUGO, name: ' ' }] }).success).toBe(
       false,
@@ -77,6 +77,13 @@ describe('createGameSchema', () => {
     expect(createGameSchema.safeParse({ players: [HUGO, { ...HUGO, icon: 'cat' }] }).success).toBe(
       false,
     );
+  });
+
+  it('takes the choice of the expansion, and nothing but a boolean for it', () => {
+    const players = [HUGO, HUGO, HUGO];
+    expect(createGameSchema.parse({ players, hasExpansion: true }).hasExpansion).toBe(true);
+    expect(createGameSchema.safeParse({ players }).success).toBe(true);
+    expect(createGameSchema.safeParse({ players, hasExpansion: 'yes' }).success).toBe(false);
   });
 
   it('takes one seat marked as the creator, and refuses two', () => {
@@ -111,8 +118,15 @@ describe('updatePlayerSchema', () => {
     expect(updatePlayerSchema.safeParse({ avatar: partial }).success).toBe(false);
   });
 
-  it('refuses a body that changes nothing', () => {
+  it('refuses a body that changes nothing, whatever its author saw', () => {
     expect(updatePlayerSchema.safeParse({}).success).toBe(false);
+    expect(updatePlayerSchema.safeParse({ seen: { name: 'Hugo' } }).success).toBe(false);
+  });
+
+  it('takes the fields its author saw beside the change, and no other', () => {
+    const change = { name: 'Anna', seen: { name: 'Hugo' } };
+    expect(updatePlayerSchema.parse(change)).toEqual(change);
+    expect(updatePlayerSchema.safeParse({ name: 'Anna', seen: { seat: 1 } }).success).toBe(false);
   });
 });
 
@@ -142,12 +156,36 @@ describe('writeEntrySchema', () => {
     expect(writeEntrySchema.safeParse({ tricks: ROUND_COUNT + 1 }).success).toBe(false);
   });
 
-  it('bounds every bonus kind by its own maximum', () => {
+  it('takes the value seen of each cell, and refuses one no cell can hold', () => {
+    const seen = { bid: null, bidAdjustment: 1, rascalBet: 10, isMissed: true, tricks: 2 };
+    expect(writeEntrySchema.parse({ seen })).toEqual({ seen });
+    expect(writeEntrySchema.parse({ seen: {} })).toEqual({ seen: {} });
+    expect(writeEntrySchema.safeParse({ seen: { bid: -1 } }).success).toBe(false);
+    expect(writeEntrySchema.safeParse({ seen: { score: 2 } }).success).toBe(false);
+  });
+
+  it('bounds every bonus kind, written or seen, by its maximum with the expansion', () => {
     for (const kind of BONUS_KINDS) {
-      const maximum = MAXIMUM_BONUS_COUNT[kind];
+      const maximum = selectMaximumBonusCount(kind, true);
       expect(writeEntrySchema.safeParse({ bonuses: { [kind]: maximum } }).success).toBe(true);
       expect(writeEntrySchema.safeParse({ bonuses: { [kind]: maximum + 1 } }).success).toBe(false);
+      expect(writeEntrySchema.safeParse({ seenBonuses: { [kind]: maximum } }).success).toBe(true);
+      expect(writeEntrySchema.safeParse({ seenBonuses: { [kind]: maximum + 1 } }).success).toBe(
+        false,
+      );
     }
+  });
+});
+
+describe('the choice of the expansion after the creation', () => {
+  it('has no place in any later write', () => {
+    const hasExpansion = true;
+    expect(updatePlayerSchema.safeParse({ name: 'Anna', hasExpansion }).success).toBe(false);
+    expect(writeEntrySchema.safeParse({ bid: 1, hasExpansion }).success).toBe(false);
+    expect(writeRoundSchema.safeParse({ isKrakenPlayed: true, hasExpansion }).success).toBe(false);
+    expect(movePhaseSchema.safeParse({ round: 1, phase: 'scoring', hasExpansion }).success).toBe(
+      false,
+    );
   });
 });
 

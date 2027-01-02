@@ -2,12 +2,13 @@ import { useTranslation } from 'react-i18next';
 import { selectCardCount } from '@domain/round.core';
 import { addBonus, removeBonus } from '@site/lib/bonus-count.core';
 import { selectMissedTricksStepEdit } from '@site/lib/count-stepper.core';
-import { selectNextBidAdjustment, stepRascalBet } from '@site/lib/game-edits.core';
+import { selectNextBidAdjustment, stepRascalBet, withSeenCells } from '@site/lib/game-edits.core';
 import { selectRound } from '@site/lib/game-scores.core';
 import type { GameEntry, GameView } from '@site/lib/game-view.core';
 import {
   type PhaseMove,
   useReadLatestEntry,
+  useWriteRefusal,
   useWriteEntry,
   useWriteRound,
 } from '@site/lib/queries/game.queries';
@@ -49,11 +50,12 @@ export function ScoringScreen({
   const writeEntry = useWriteEntry(game.joinCode);
   const writeRound = useWriteRound(game.joinCode);
   const readLatestEntry = useReadLatestEntry(game.joinCode);
+  const refusal = useWriteRefusal(game.joinCode);
 
   const roundNumber = game.currentRound;
   const round = selectRound(game, roundNumber) ?? {
     number: roundNumber,
-    cardCount: selectCardCount(roundNumber, game.players.length),
+    cardCount: selectCardCount(roundNumber, game.players.length, game.hasExpansion),
     isKrakenPlayed: false,
     isWhiteWhaleDiscard: false,
     entries: [],
@@ -97,6 +99,7 @@ export function ScoringScreen({
                 player={player}
                 entry={entry}
                 cardCount={round.cardCount}
+                hasExpansion={game.hasExpansion}
                 isHarryLocked={isHarryLocked(roundEntries, entry)}
                 isRascalLocked={isRascalLocked(roundEntries, entry)}
                 onToggle={() => {
@@ -121,35 +124,34 @@ export function ScoringScreen({
                   writeEntry.mutate({
                     roundNumber,
                     playerId: player.id,
-                    edit: { bonuses: addBonus(readLatest(player.id, entry).bonuses, kind) },
+                    edit: addBonus(readLatest(player.id, entry).bonuses, kind, game.hasExpansion),
                   });
                 }}
                 onRemoveBonus={(kind) => {
                   writeEntry.mutate({
                     roundNumber,
                     playerId: player.id,
-                    edit: { bonuses: removeBonus(readLatest(player.id, entry).bonuses, kind) },
+                    edit: removeBonus(readLatest(player.id, entry).bonuses, kind),
                   });
                 }}
                 onAdjustBid={(picked) => {
+                  const latest = readLatest(player.id, entry);
                   writeEntry.mutate({
                     roundNumber,
                     playerId: player.id,
-                    edit: {
-                      bidAdjustment: selectNextBidAdjustment(
-                        readLatest(player.id, entry).bidAdjustment,
-                        picked,
-                      ),
-                    },
+                    edit: withSeenCells(latest, {
+                      bidAdjustment: selectNextBidAdjustment(latest.bidAdjustment, picked),
+                    }),
                   });
                 }}
                 onStepRascalBet={(step) => {
+                  const latest = readLatest(player.id, entry);
                   writeEntry.mutate({
                     roundNumber,
                     playerId: player.id,
-                    edit: {
-                      rascalBet: stepRascalBet(readLatest(player.id, entry).rascalBet, step),
-                    },
+                    edit: withSeenCells(latest, {
+                      rascalBet: stepRascalBet(latest.rascalBet, step),
+                    }),
                   });
                 }}
               />
@@ -159,7 +161,10 @@ export function ScoringScreen({
       </ScrollList>
 
       <footer className="flex flex-col gap-3 border-t border-outline px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-planks short:gap-1 short:pt-1 short:pb-[max(0.25rem,env(safe-area-inset-bottom))]">
-        <ErrorNote code={readRejectionCode(writeEntry.error ?? writeRound.error ?? moveFailure)} />
+        <ErrorNote
+          code={readRejectionCode(refusal.failure ?? moveFailure)}
+          refused={refusal.refused}
+        />
         <div className="flex items-center gap-2">
           <TrickTally
             counted={check.counted}

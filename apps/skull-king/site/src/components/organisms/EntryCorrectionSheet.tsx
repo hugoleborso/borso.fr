@@ -8,10 +8,16 @@ import {
   stepBid,
   stepTricksTaken,
 } from '@site/lib/count-stepper.core';
-import { type EntryEdit, selectNextBidAdjustment, stepRascalBet } from '@site/lib/game-edits.core';
+import { selectNextBidAdjustment, stepRascalBet, withSeenCells } from '@site/lib/game-edits.core';
 import { formatPointsOrPending, selectEntry, selectPointsTone } from '@site/lib/game-scores.core';
 import type { GameEntry, GamePlayer, GameRound } from '@site/lib/game-view.core';
-import { useReadLatestEntry, useWriteEntry, useWriteRound } from '@site/lib/queries/game.queries';
+import {
+  type EntryWrite,
+  useReadLatestEntry,
+  useWriteRefusal,
+  useWriteEntry,
+  useWriteRound,
+} from '@site/lib/queries/game.queries';
 import { readRejectionCode } from '@site/lib/rejection-code.core';
 import { isHarryLocked, isRascalLocked, selectRoundCheck } from '@site/lib/round-results.core';
 import { Button } from '../atoms/Button';
@@ -29,6 +35,7 @@ import { DiscardToggles } from '../molecules/DiscardToggles';
 export interface EntryCorrectionSheetProps {
   readonly joinCode: string;
   readonly round: GameRound;
+  readonly hasExpansion: boolean;
   readonly player: GamePlayer;
   readonly onClose: () => void;
 }
@@ -39,6 +46,7 @@ const NO_POINTS = '–';
 export function EntryCorrectionSheet({
   joinCode,
   round,
+  hasExpansion,
   player,
   onClose,
 }: EntryCorrectionSheetProps) {
@@ -46,15 +54,17 @@ export function EntryCorrectionSheet({
   const writeEntry = useWriteEntry(joinCode);
   const writeRound = useWriteRound(joinCode);
   const readLatestEntry = useReadLatestEntry(joinCode);
+  const refusal = useWriteRefusal(joinCode);
   const entry = selectEntry(round, player.id);
   if (entry === null) return null;
   const points = scoreEntry(entry, round.cardCount);
   const check = selectRoundCheck(round);
+  const refusalCode = readRejectionCode(refusal.failure);
 
   const readLatest = (rendered: GameEntry): GameEntry =>
     readLatestEntry(round.number, player.id) ?? rendered;
 
-  const write = (edit: EntryEdit) => {
+  const write = (edit: EntryWrite['edit']) => {
     writeEntry.mutate({ roundNumber: round.number, playerId: player.id, edit });
   };
 
@@ -62,6 +72,9 @@ export function EntryCorrectionSheet({
     <Sheet
       label={t('scores.correction', { name: player.name, round: round.number })}
       closeLabel={t('common.close')}
+      notice={
+        refusalCode === null ? null : <ErrorNote code={refusalCode} refused={refusal.refused} />
+      }
       onClose={onClose}
     >
       <div className="flex items-center gap-2.5">
@@ -89,7 +102,7 @@ export function EntryCorrectionSheet({
           count={entry.bid}
           steps={selectCountSteps((direction) => stepBid(entry.bid, direction, round.cardCount))}
           onStep={(direction) => {
-            write(selectBidStepEdit(readLatest(entry).bid, direction, round.cardCount));
+            write(selectBidStepEdit(readLatest(entry), direction, round.cardCount));
           }}
         />
       </div>
@@ -106,32 +119,42 @@ export function EntryCorrectionSheet({
           }}
         />
       </div>
-      <div className="flex flex-col gap-2 short:grid short:grid-cols-[1fr_auto] short:content-start short:gap-1">
+      <div
+        className={
+          hasExpansion
+            ? 'grid grid-cols-[1fr_auto] content-start gap-2 short:gap-1'
+            : 'flex flex-col gap-2 short:grid short:grid-cols-[1fr_auto] short:content-start short:gap-1'
+        }
+      >
         <BonusStrip
           bonuses={entry.bonuses}
+          hasExpansion={hasExpansion}
           onAdd={(kind) => {
-            write({ bonuses: addBonus(readLatest(entry).bonuses, kind) });
+            write(addBonus(readLatest(entry).bonuses, kind, hasExpansion));
           }}
           onRemove={(kind) => {
-            write({ bonuses: removeBonus(readLatest(entry).bonuses, kind) });
+            write(removeBonus(readLatest(entry).bonuses, kind));
           }}
         />
         <AbilityStrip
           entry={entry}
-          placement="besideBonusesWhenShort"
+          placement={hasExpansion ? 'besideTwoRowsOfBonuses' : 'besideBonusesWhenShort'}
           isHarryLocked={isHarryLocked(round.entries, entry)}
           isRascalLocked={isRascalLocked(round.entries, entry)}
           onAdjustBid={(picked) => {
-            write({
-              bidAdjustment: selectNextBidAdjustment(readLatest(entry).bidAdjustment, picked),
-            });
+            const latest = readLatest(entry);
+            write(
+              withSeenCells(latest, {
+                bidAdjustment: selectNextBidAdjustment(latest.bidAdjustment, picked),
+              }),
+            );
           }}
           onStepRascalBet={(step) => {
-            write({ rascalBet: stepRascalBet(readLatest(entry).rascalBet, step) });
+            const latest = readLatest(entry);
+            write(withSeenCells(latest, { rascalBet: stepRascalBet(latest.rascalBet, step) }));
           }}
         />
       </div>
-      <ErrorNote code={readRejectionCode(writeEntry.error ?? writeRound.error)} />
       <div className="flex items-center gap-2">
         <TrickTally
           counted={check.counted}

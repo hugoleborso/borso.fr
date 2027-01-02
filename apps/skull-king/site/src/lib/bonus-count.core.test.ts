@@ -1,14 +1,19 @@
-import { MAXIMUM_BONUS_COUNT, NO_BONUS } from '@domain/scoring.core';
+import { NO_BONUS, selectMaximumBonusCount } from '@domain/scoring.core';
 import { describe, expect, it } from 'vitest';
 import { addBonus, hasBonus, isBonusFull, removeBonus } from './bonus-count.core';
 
-const FULL_FOURTEENS = { ...NO_BONUS, standardFourteen: MAXIMUM_BONUS_COUNT.standardFourteen };
+const FULL_FOURTEENS = {
+  ...NO_BONUS,
+  standardFourteen: selectMaximumBonusCount('standardFourteen', false),
+};
 
 // @FollowsBlueprint test-pure-unit
 describe('isBonusFull', () => {
   it('is full at the maximum count of the kind and not below it', () => {
-    expect(isBonusFull(FULL_FOURTEENS, 'standardFourteen')).toBe(true);
-    expect(isBonusFull({ ...NO_BONUS, standardFourteen: 2 }, 'standardFourteen')).toBe(false);
+    expect(isBonusFull(FULL_FOURTEENS, 'standardFourteen', false)).toBe(true);
+    expect(isBonusFull({ ...NO_BONUS, standardFourteen: 2 }, 'standardFourteen', false)).toBe(
+      false,
+    );
   });
 });
 
@@ -20,33 +25,36 @@ describe('hasBonus', () => {
 });
 
 describe('addBonus', () => {
-  it('adds one card of the kind it names', () => {
-    expect(addBonus(NO_BONUS, 'pirateBySkullKing')).toEqual({
-      ...NO_BONUS,
-      pirateBySkullKing: 1,
+  it('writes one more card of its kind alone, with the count it saw', () => {
+    const seen = { ...NO_BONUS, standardFourteen: 2, loot: 1 };
+    expect(addBonus(seen, 'standardFourteen', false)).toStrictEqual({
+      bonuses: { standardFourteen: 3 },
+      seenBonuses: { standardFourteen: 2 },
     });
   });
 
-  it('adds several colour 14s up to the maximum', () => {
-    expect(addBonus({ ...NO_BONUS, standardFourteen: 2 }, 'standardFourteen')).toEqual(
-      FULL_FOURTEENS,
-    );
+  it('stays at the maximum count', () => {
+    expect(addBonus(FULL_FOURTEENS, 'standardFourteen', false).bonuses).toStrictEqual({
+      standardFourteen: 3,
+    });
   });
 
-  it('changes nothing at the maximum count', () => {
-    expect(addBonus(FULL_FOURTEENS, 'standardFourteen')).toBe(FULL_FOURTEENS);
+  it('takes a seventh pirate with the expansion only', () => {
+    const sixPirates = { ...NO_BONUS, pirateBySkullKing: 6 };
+    expect(addBonus(sixPirates, 'pirateBySkullKing', false).bonuses.pirateBySkullKing).toBe(6);
+    expect(addBonus(sixPirates, 'pirateBySkullKing', true).bonuses.pirateBySkullKing).toBe(7);
   });
 });
 
 describe('removeBonus', () => {
-  it('removes one card of the kind it names', () => {
-    expect(removeBonus(FULL_FOURTEENS, 'standardFourteen')).toEqual({
-      ...NO_BONUS,
-      standardFourteen: 2,
+  it('writes one card less of its kind alone, with the count it saw', () => {
+    expect(removeBonus({ ...FULL_FOURTEENS, loot: 1 }, 'standardFourteen')).toStrictEqual({
+      bonuses: { standardFourteen: 2 },
+      seenBonuses: { standardFourteen: 3 },
     });
   });
 
-  it('changes nothing with no card of the kind', () => {
-    expect(removeBonus(NO_BONUS, 'loot')).toBe(NO_BONUS);
+  it('stays at no card', () => {
+    expect(removeBonus(NO_BONUS, 'loot').bonuses).toStrictEqual({ loot: 0 });
   });
 });

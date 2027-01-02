@@ -15,6 +15,8 @@ import {
 } from '@domain/scoring.core';
 import { z } from 'zod';
 
+const NO_CARD = 0;
+
 const bonusCountsSchema = z.object({
   standardFourteen: z.number(),
   blackFourteen: z.number(),
@@ -22,6 +24,10 @@ const bonusCountsSchema = z.object({
   pirateBySkullKing: z.number(),
   skullKingByMermaid: z.number(),
   loot: z.number(),
+  expansionEight: z.number().default(NO_CARD),
+  expansionSeven: z.number().default(NO_CARD),
+  firstMateCaptured: z.number().default(NO_CARD),
+  seaMonsterByDavyJones: z.number().default(NO_CARD),
 });
 
 const gameViewSchema = z.object({
@@ -59,11 +65,18 @@ const gameViewSchema = z.object({
     }),
   ),
   revision: z.number(),
+  hasExpansion: z.boolean().default(false),
   readAt: z.string(),
   rematchJoinCode: z.string().nullish(),
 });
 
 const broadcastSchema = z.object({ kind: z.literal('game'), game: gameViewSchema });
+
+const changeNoticeSchema = z.object({
+  kind: z.literal('game-changed'),
+  joinCode: z.string(),
+  revision: z.number(),
+});
 
 export interface GamePlayer {
   readonly id: string;
@@ -101,16 +114,31 @@ export interface GameView {
   readonly players: readonly GamePlayer[];
   readonly rounds: readonly GameRound[];
   readonly revision: number;
+  readonly hasExpansion: boolean;
   readonly readAt: string;
   readonly rematchJoinCode?: string | null;
 }
 
-export function parseBroadcast(rawMessage: unknown): GameView | null {
+export interface GameChangedNotice {
+  readonly joinCode: string;
+  readonly revision: number;
+}
+
+function readMessage<Message>(rawMessage: unknown, schema: z.ZodType<Message>): Message | null {
   try {
     const messageBody: unknown = JSON.parse(String(rawMessage));
-    const broadcast = broadcastSchema.safeParse(messageBody);
-    return broadcast.success ? broadcast.data.game : null;
+    const message = schema.safeParse(messageBody);
+    return message.success ? message.data : null;
   } catch {
     return null;
   }
+}
+
+export function parseBroadcast(rawMessage: unknown): GameView | null {
+  return readMessage(rawMessage, broadcastSchema)?.game ?? null;
+}
+
+export function parseChangeNotice(rawMessage: unknown): GameChangedNotice | null {
+  const notice = readMessage(rawMessage, changeNoticeSchema);
+  return notice === null ? null : { joinCode: notice.joinCode, revision: notice.revision };
 }

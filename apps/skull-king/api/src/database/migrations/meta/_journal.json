@@ -71,6 +71,13 @@
       "when": 1797686690834,
       "tag": "0009_copy_accounts_into_better_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798844109086,
+      "tag": "0010_expansion_cards",
+      "breakpoints": true
     }
   ]
 }

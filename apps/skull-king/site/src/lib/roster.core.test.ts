@@ -1,10 +1,9 @@
 import { suggestAvatar } from '@domain/pirate-avatar.core';
 import { PLAYER_COLORS, PLAYER_ICONS, PLAYER_NAME_MAX_LENGTH } from '@domain/player-mark.core';
-import { MAXIMUM_PLAYERS } from '@domain/round.core';
+import { selectMaximumPlayers } from '@domain/round.core';
 import { describe, expect, it } from 'vitest';
 import {
   canSeatAnother,
-  canStartGame,
   readRegulars,
   rememberRegulars,
   replacePlayer,
@@ -14,6 +13,7 @@ import {
   selectAbsentRegulars,
   dressRegular,
   selectFreeMark,
+  selectTableGap,
   selectTypedSeat,
   selectNewSeatAvatar,
   selectRename,
@@ -32,8 +32,8 @@ const MAX: RosterPlayer = {
   avatar: suggestAvatar(2),
 };
 
-function aFullTable(): readonly RosterPlayer[] {
-  return Array.from({ length: MAXIMUM_PLAYERS }, (_, seat) => ({
+function aTableOf(length: number): readonly RosterPlayer[] {
+  return Array.from({ length }, (_, seat) => ({
     name: `Player ${seat}`,
     icon: PLAYER_ICONS[seat] ?? 'skull',
     color: PLAYER_COLORS[seat] ?? 'gold',
@@ -135,6 +135,11 @@ describe('rememberRegulars', () => {
     const many = Array.from({ length: 20 }, (_, index) => ({ ...HUGO, name: `P${index}` }));
     expect(rememberRegulars(many, [])).toHaveLength(16);
   });
+
+  it('keeps the whole last table when it seats more than sixteen', () => {
+    const table = aTableOf(20);
+    expect(rememberRegulars([HUGO, LEA], table)).toEqual(table);
+  });
 });
 
 describe('selectAbsentRegulars', () => {
@@ -180,38 +185,53 @@ describe('selectFreeMark', () => {
     }));
     expect(selectFreeMark(everyMark)).toEqual({ icon: 'skull', color: 'amethyst' });
   });
+
+  it('gives the ninth player the first colour again', () => {
+    expect(selectFreeMark(aTableOf(PLAYER_COLORS.length)).color).toBe('gold');
+  });
 });
 
-describe('canSeatAnother and canStartGame', () => {
+describe('canSeatAnother and selectTableGap', () => {
   it('lets a table of two take another player but not start', () => {
-    expect(canSeatAnother([HUGO, LEA])).toBe(true);
-    expect(canStartGame([HUGO, LEA])).toBe(false);
+    expect(canSeatAnother([HUGO, LEA], false)).toBe(true);
+    expect(selectTableGap([HUGO, LEA], false)).toEqual({ kind: 'tooFew', limit: 3 });
   });
 
   it('lets a table of three start', () => {
-    expect(canStartGame([HUGO, LEA, MAX])).toBe(true);
+    expect(selectTableGap([HUGO, LEA, MAX], false)).toBeNull();
   });
 
-  it('refuses a ninth player', () => {
-    expect(canSeatAnother(aFullTable())).toBe(false);
+  it.each([
+    { hasExpansion: false, most: 70 },
+    { hasExpansion: true, most: 93 },
+  ])('seats $most players and no more, hasExpansion $hasExpansion', ({ hasExpansion, most }) => {
+    expect(canSeatAnother(aTableOf(most - 1), hasExpansion)).toBe(true);
+    expect(canSeatAnother(aTableOf(most), hasExpansion)).toBe(false);
+    expect(selectTableGap(aTableOf(most), hasExpansion)).toBeNull();
+    expect(selectTableGap(aTableOf(most + 1), hasExpansion)).toEqual({
+      kind: 'tooMany',
+      limit: most,
+    });
   });
 });
 
 describe('seatPlayer', () => {
   it('adds a new player at the end of the table', () => {
-    expect(seatPlayer([HUGO], LEA)).toEqual([HUGO, LEA]);
+    expect(seatPlayer([HUGO], LEA, false)).toEqual([HUGO, LEA]);
   });
 
   it('refuses a name already at the table', () => {
-    expect(seatPlayer([HUGO], { ...LEA, name: 'hugo' })).toEqual([HUGO]);
+    expect(seatPlayer([HUGO], { ...LEA, name: 'hugo' }, false)).toEqual([HUGO]);
   });
 
   it('refuses an empty name', () => {
-    expect(seatPlayer([HUGO], { ...LEA, name: '' })).toEqual([HUGO]);
+    expect(seatPlayer([HUGO], { ...LEA, name: '' }, false)).toEqual([HUGO]);
   });
 
   it('refuses a player once the table is full', () => {
-    expect(seatPlayer(aFullTable(), LEA)).toHaveLength(MAXIMUM_PLAYERS);
+    const full = aTableOf(selectMaximumPlayers(false));
+    expect(seatPlayer(full, LEA, false)).toBe(full);
+    expect(seatPlayer(full, LEA, true)).toHaveLength(full.length + 1);
   });
 });
 

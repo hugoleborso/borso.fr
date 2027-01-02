@@ -36,6 +36,11 @@ const TABLES: readonly Table[] = [
   { code: 'DONW', phase: 'finished', seats: 8, round: 10, areWide: true },
   { code: 'DONS', phase: 'finished', seats: 3, round: 10 },
   { code: 'NEWB', phase: 'bidding', seats: 8, round: 1 },
+  { code: 'INVX', phase: 'bidding', seats: 12, round: 1, hasExpansion: true },
+  { code: 'BIDX', phase: 'bidding', seats: 12, round: 10, entries: 'unbid', hasExpansion: true },
+  { code: 'SCOX', phase: 'scoring', seats: 12, round: 10, entries: 'mixed', hasExpansion: true },
+  { code: 'RANX', phase: 'bidding', seats: 12, round: 8, hasExpansion: true },
+  { code: 'DONX', phase: 'finished', seats: 12, round: 10, hasExpansion: true },
 ];
 const GAMES = new Map(TABLES.map((table) => [table.code, makeGame(table)]));
 const LONGEST_TEXTS = { name: PLAYER_NAME_MAX_LENGTH };
@@ -59,6 +64,17 @@ const failure = (name: string, answers: Answers, ...steps: readonly WalkStep[]):
   answers,
   shows: 'role=alert',
   data: AS_WRITTEN,
+});
+
+const ENTRY_ROUTE = 'PUT /api/games/:code/rounds/:round/entries/:playerId';
+const conflict = (
+  name: string,
+  route: string,
+  error: string,
+  ...steps: readonly WalkStep[]
+): WalkedSheet => ({
+  ...failure(name, { [route]: () => refuse(REFUSED, { error }) }, ...steps),
+  data: WITH_ROWS,
 });
 
 function gameOf(code: string | undefined): Game | undefined {
@@ -138,6 +154,15 @@ const HOME_SCREENS: readonly WalkedScreen[] = [
       failure('creation failed', { 'POST /api/games': () => refuse(FAILED, {}) }, button('Jouer')),
     ],
   }),
+  screen('home, expansion on', '/', {
+    device: regulars(16),
+    steps: [button('Extension'), ...seatRegulars(12)],
+  }),
+  screen('home, over the base deck', '/', {
+    device: regulars(71),
+    data: AS_WRITTEN,
+    steps: [button('Extension'), ...seatRegulars(71), button('Extension')],
+  }),
   screen('home, signed in', '/', {
     answers: SIGNED_IN,
     device: regulars(16),
@@ -171,9 +196,18 @@ const INVITE_SCREENS: readonly WalkedScreen[] = [
         button('Indigo'),
         button('Terminé'),
       ),
+      conflict(
+        'name changed meanwhile',
+        'PATCH /api/games/:code/players/:playerId',
+        'player-changed',
+        buttonLike('^Modifier '),
+        { field: 'role=dialog >> role=textbox[name="Nom"]', text: 'Constantinopolis' },
+        { key: 'Tab' },
+      ),
     ],
   }),
   game('invite, three wide', '/?game=WWWW&view=invite'),
+  game('invite, twelve', '/?game=INVX&view=invite'),
   game('invite, signed in', '/?game=INVA&view=invite', {
     answers: SIGNED_IN,
     sheets: [
@@ -198,21 +232,25 @@ const BIDDING_SCREENS: readonly WalkedScreen[] = [
     sheets: [
       failure(
         'bid refused',
-        {
-          'PUT /api/games/:code/rounds/:round/entries/:playerId': () =>
-            refuse(REFUSED, { error: 'value-out-of-range' }),
-        },
+        { [ENTRY_ROUTE]: () => refuse(REFUSED, { error: 'value-out-of-range' }) },
         oneMore,
       ),
+      conflict('bid changed meanwhile', ENTRY_ROUTE, 'bid-changed', oneMore),
     ],
   }),
   game('bidding, three', '/?game=BIDB'),
-  game('bidding, eight wide', '/?game=BIDW', { data: AS_WRITTEN }),
+  game('bidding, twelve', '/?game=BIDX'),
+  game('bidding, eight wide', '/?game=BIDW', {
+    data: AS_WRITTEN,
+    sheets: [conflict('bid changed meanwhile', ENTRY_ROUTE, 'bid-changed', oneMore)],
+  }),
 ];
 
 const OPEN_HARRY = buttonLike('^Harry le Géant');
 const OPEN_RASCAL = buttonLike('^Rascal de Roatan');
 const STEP_SHOWN = 'role=button[name=/^(Harry|Rascal) :/] >> nth=0';
+
+const ONE_MONSTER_LESS = buttonLike('^Monstre marin .*en retirer un');
 
 const SCORING_SCREENS: readonly WalkedScreen[] = [
   game('scoring, eight', '/?game=SCOA', {
@@ -224,10 +262,18 @@ const SCORING_SCREENS: readonly WalkedScreen[] = [
         { 'PUT /api/games/:code/rounds/:round': () => refuse(FAILED, {}) },
         button('Kraken joué'),
       ),
+      conflict('tricks changed meanwhile', ENTRY_ROUTE, 'tricks-changed', oneMore),
     ],
   }),
   game('scoring, three', '/?game=SCOB', {
     sheets: [{ name: 'harry', steps: [OPEN_HARRY], shows: STEP_SHOWN, data: WITH_ROWS }],
+  }),
+  game('scoring, twelve', '/?game=SCOX', {
+    sheets: [
+      { name: 'harry', steps: [OPEN_HARRY], shows: STEP_SHOWN, data: WITH_ROWS },
+      { name: 'rascal', steps: [OPEN_RASCAL], shows: STEP_SHOWN, data: WITH_ROWS },
+      conflict('card changed meanwhile', ENTRY_ROUTE, 'bonus-changed', ONE_MONSTER_LESS),
+    ],
   }),
   game('scoring, eight wide', '/?game=SCOW', { data: AS_WRITTEN }),
 ];
@@ -242,6 +288,14 @@ const roundsTab = (data: readonly ScreenData[] = WITH_ROWS): WalkedSheet => ({
   data,
 });
 
+const CORRECTION_REFUSED = failure(
+  'correction refused',
+  { [ENTRY_ROUTE]: () => refuse(REFUSED, { error: 'round-not-played' }) },
+  ROUNDS,
+  CELL,
+  'role=dialog >> role=button[name="Un de moins"][disabled=false] >> nth=0',
+);
+
 const SCORES_SCREENS: readonly WalkedScreen[] = [
   game('ranking, running', '/?game=RANK&view=scores', {
     sheets: [
@@ -249,16 +303,7 @@ const SCORES_SCREENS: readonly WalkedScreen[] = [
       sheet('correction', ROUNDS, CELL),
       sheet('correction, harry', ROUNDS, CELL, `role=dialog >> ${OPEN_HARRY}`),
       sheet('correction, rascal', ROUNDS, CELL, `role=dialog >> ${OPEN_RASCAL}`),
-      failure(
-        'correction refused',
-        {
-          'PUT /api/games/:code/rounds/:round/entries/:playerId': () =>
-            refuse(REFUSED, { error: 'round-not-played' }),
-        },
-        ROUNDS,
-        CELL,
-        'role=dialog >> role=button[name="Un de moins"][disabled=false] >> nth=0',
-      ),
+      CORRECTION_REFUSED,
     ],
   }),
   game('ranking, mid round', '/?game=SCOA&view=scores', {
@@ -283,6 +328,33 @@ const SCORES_SCREENS: readonly WalkedScreen[] = [
     data: AS_WRITTEN,
     sheets: [roundsTab(AS_WRITTEN)],
   }),
+  game('ranking, running, twelve', '/?game=RANX&view=scores', {
+    sheets: [
+      roundsTab(),
+      sheet('correction', ROUNDS, CELL),
+      sheet('correction, harry', ROUNDS, CELL, `role=dialog >> ${OPEN_HARRY}`),
+      sheet('correction, rascal', ROUNDS, CELL, `role=dialog >> ${OPEN_RASCAL}`),
+      CORRECTION_REFUSED,
+      conflict(
+        'power changed meanwhile',
+        ENTRY_ROUTE,
+        'ability-changed',
+        ROUNDS,
+        CELL,
+        `role=dialog >> ${OPEN_HARRY}`,
+        'role=dialog >> role=button[name="Harry : annonce plus un"]',
+      ),
+      conflict(
+        'card changed meanwhile',
+        ENTRY_ROUTE,
+        'bonus-changed',
+        ROUNDS,
+        CELL,
+        `role=dialog >> ${ONE_MONSTER_LESS}`,
+      ),
+    ],
+  }),
+  game('ranking, finished, twelve', '/?game=DONX', { sheets: [roundsTab()] }),
   game('ranking, finished, three', '/?game=DONS', {
     sheets: [roundsTab(), sheet('correction', ROUNDS, CELL)],
   }),

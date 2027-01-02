@@ -1,12 +1,16 @@
 // @vitest-environment jsdom
+import { suggestAvatar } from '@domain/pirate-avatar.core';
 import type { RoundPhase } from '@domain/round.core';
 import {
   findNamed,
   getNamed,
+  holdWrites,
   makeFixtureGame,
   prepareStage,
   press,
+  refuseWrite,
 } from '@site/lib/screen-stage.test-utils';
+import type { GameView } from '@site/lib/game-view.core';
 import { gameKeys } from '@site/lib/queries/game.queries';
 import { useQueryClient } from '@tanstack/react-query';
 import { act } from 'react';
@@ -27,9 +31,22 @@ function openGame(phase: RoundPhase, view = ''): void {
   stage.show(<RootPage />, { game, address: `/?game=${game.joinCode}${view}` });
 }
 
-function OtherPhone({ phase, round }: { readonly phase: RoundPhase; readonly round: number }) {
+function renameAnne(game: GameView, name: string): GameView {
+  return {
+    ...game,
+    players: game.players.map((player) => (player.name === 'Anne' ? { ...player, name } : player)),
+  };
+}
+
+interface OtherPhoneProps {
+  readonly phase: RoundPhase;
+  readonly round: number;
+  readonly newName?: string;
+}
+
+function OtherPhone({ phase, round, newName = 'Anne' }: OtherPhoneProps) {
   const queryClient = useQueryClient();
-  const game = makeFixtureGame(phase, round);
+  const game = renameAnne(makeFixtureGame(phase, round), newName);
   return (
     <button
       type="button"
@@ -58,13 +75,15 @@ function readTypedName(): string | undefined {
   return document.querySelector<HTMLInputElement>('dialog input')?.value;
 }
 
-function renamePirate(name: string): Promise<void> {
+function renamePirate(...names: readonly string[]): Promise<void> {
   const field = document.querySelector<HTMLInputElement>('dialog input');
   if (field === null) throw new Error('no pirate is open');
   return act(async () => {
     field.focus();
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, name);
-    field.dispatchEvent(new Event('input', { bubbles: true }));
+    names.forEach((name) => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, name);
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    });
     await Promise.resolve();
     field.blur();
   });
@@ -146,7 +165,7 @@ describe('RootPage without a network', () => {
     expect(readFailure('footer')).toBeNull();
   });
 
-  it('leaves the failure of a correction in its sheet', async () => {
+  it('keeps the failure of a correction on the scores once its sheet is closed, until the next tap', async () => {
     openGame('scoring', '&view=scores');
     await press('Manches');
     act(() => {
@@ -156,7 +175,21 @@ describe('RootPage without a network', () => {
     expect(readFailure('dialog')).toBe(FAILURE);
     await press('Terminé');
     expect(document.querySelector('dialog')).toBeNull();
+    expect(readFailure('footer')).toBe(FAILURE);
+    await press('Manche 9');
     expect(readFailure('footer')).toBeNull();
+  });
+
+  it('says on the scores that a card tapped just before the round was closed is refused', async () => {
+    openGame('scoring');
+    const network = holdWrites();
+    await press('Butin, 0, toucher pour ajouter');
+    await press('Valider la manche');
+    expect(readFailure('footer')).toBeNull();
+    await network.answerWrite(0, refuseWrite('bonus-changed'));
+    await network.answerWrite(1, Response.json({ game: makeFixtureGame('bidding', 10) }));
+    expect(getNamed('button', 'Manche 10')).not.toBeNull();
+    expect(readFailure('footer')).toBe('Anne, butin ×1 : trop tard');
   });
 
   it('forgets a refused round move once the game was left for home', async () => {
@@ -222,7 +255,97 @@ describe('RootPage without a network', () => {
     await press('Couleurs');
     expect(refusals.length).toBeGreaterThan(1);
     expect(drawPirate()).toBe(latest);
-    expect(readFailure('dialog')).toBeNull();
+    expect(readFailure('dialog')).toBe(FAILURE);
+  });
+
+  it('writes only the field changed with what its author saw, and tells of a refusal behind a later change', async () => {
+    openGame('bidding', '&view=invite');
+    const network = holdWrites();
+    await press('Modifier Anne');
+    await press('Couleurs');
+    await press('Ciel');
+    await press('Glace');
+    await renamePirate('Zoé');
+    await network.answerWrite(0, refuseWrite('player-changed'));
+    await network.answerWrite(1, refuseWrite('player-changed'));
+    const game = makeFixtureGame('bidding', 9);
+    await network.answerWrite(2, Response.json({ game }));
+
+    const seen = { name: 'Anne', color: 'gold', avatar: suggestAvatar(0) };
+    expect(network.writes.map((write) => write.body)).toEqual([
+      { color: 'sky', seen },
+      { color: 'ice', seen: { ...seen, color: 'sky' } },
+      { name: 'Zoé', seen: { ...seen, color: 'ice' } },
+    ]);
+    expect(readFailure('dialog')).toBe('Anne, glace : trop tard');
+  });
+
+  it('shows what another phone changed once its own change is stored, and writes the next one from it', async () => {
+    openGame('bidding', '&view=invite');
+    const network = holdWrites();
+    await press('Modifier Anne');
+    await press('Couleurs');
+    await press('Ciel');
+    const renamed = renameAnne(makeFixtureGame('bidding', 9), 'Anna');
+    const players = renamed.players.map((player) =>
+      player.name === 'Anna' ? { ...player, color: 'sky' } : player,
+    );
+    await network.answerWrite(0, Response.json({ game: { ...renamed, players, revision: 2 } }));
+    expect(readTypedName()).toBe('Anna');
+
+    await press('Glace');
+    expect(network.writes[1]?.body).toEqual({
+      color: 'ice',
+      seen: { name: 'Anna', color: 'sky', avatar: suggestAvatar(0) },
+    });
+  });
+
+  it.each([
+    ['put back', 'Anne'],
+    ['emptied', ''],
+  ])('shows the name another phone gave over a name typed and %s', async (_case, typed) => {
+    openGame('bidding', '&view=invite');
+    const network = holdWrites();
+    await press('Modifier Anne');
+    await renamePirate('Annex', typed);
+    expect(readTypedName()).toBe('Anne');
+    await press('Couleurs');
+    await press('Ciel');
+    const game = { ...renameAnne(makeFixtureGame('bidding', 9), 'Anna'), revision: 2 };
+    await network.answerWrite(0, Response.json({ game }));
+    expect(readTypedName()).toBe('Anna');
+
+    await renamePirate('Zoé');
+    expect(network.writes[1]?.body).toMatchObject({ name: 'Zoé', seen: { name: 'Anna' } });
+  });
+
+  it('shows what another phone changed after a tap on the colour already worn', async () => {
+    const game = makeFixtureGame('bidding', 9);
+    stage.show(
+      <>
+        <RootPage />
+        <OtherPhone phase="bidding" round={9} newName="Anna" />
+      </>,
+      { game, address: `/?game=${game.joinCode}&view=invite` },
+    );
+    await press('Modifier Anne');
+    await press('Couleurs');
+    await press('Or');
+    await press('bidding 9');
+    expect(readTypedName()).toBe('Anna');
+  });
+
+  it('tells on the bids of a new name refused after the table left the invitation', async () => {
+    openGame('bidding', '&view=invite');
+    const network = holdWrites();
+    await press('Modifier Anne');
+    await renamePirate('Zoé');
+    await press('Terminé');
+    await press('Manche 9');
+    await network.answerWrite(0, refuseWrite('player-changed'));
+
+    expect(getNamed('button', 'Jouer la manche')).not.toBeNull();
+    expect(readFailure('footer')).toBe('Anne → Zoé : trop tard');
   });
 
   it('says inside the sheet that the pirate could not be changed, until it is tried again', async () => {

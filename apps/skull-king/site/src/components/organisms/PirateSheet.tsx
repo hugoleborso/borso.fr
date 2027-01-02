@@ -1,12 +1,11 @@
 import clsx from 'clsx';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SKIN_TONES } from '@domain/pirate-avatar.core';
 import { PLAYER_NAME_MAX_LENGTH } from '@domain/player-mark.core';
 import { SKIN_HEX } from '@site/lib/pirate-portrait.core';
 import { type RosterPlayer, selectRename } from '@site/lib/roster.core';
 import { Button } from '../atoms/Button';
-import { ErrorNote } from '../atoms/ErrorNote';
 import { Glyph } from '../atoms/Glyph';
 import { PlayerMark } from '../atoms/PlayerMark';
 import { SectionTabs } from '../atoms/SectionTabs';
@@ -22,17 +21,22 @@ const PANEL_LOOKS = { shown: '', hidden: 'invisible' } as const;
 
 export interface PirateSheetProps {
   readonly player: RosterPlayer;
-  readonly failureCode: string | null;
-  readonly onChange: (player: RosterPlayer, onRefused: () => void) => void;
+  readonly notice: ReactNode;
+  readonly onChange: (next: RosterPlayer, seen: RosterPlayer, onSettled: () => void) => void;
   readonly onRemove: (() => void) | null;
   readonly onClaim: (() => void) | null;
   readonly onClose: () => void;
 }
 
+interface DraftName {
+  readonly typed: string;
+  readonly seen: string;
+}
+
 // @FollowsBlueprint organism-presentational
 export function PirateSheet({
   player: kept,
-  failureCode,
+  notice,
   onChange,
   onRemove,
   onClaim,
@@ -41,28 +45,29 @@ export function PirateSheet({
   const { t } = useTranslation();
   const [draft, setDraft] = useState<RosterPlayer | null>(null);
   const [tab, setTab] = useState<PirateTab>('traits');
-  const [draftName, setDraftName] = useState<string | null>(null);
+  const [draftName, setDraftName] = useState<DraftName | null>(null);
   const player = draft ?? kept;
 
-  const change = (next: RosterPlayer) => {
+  const change = (next: RosterPlayer, seen = player) => {
     setDraft(next);
-    onChange(next, () => {
+    onChange(next, seen, () => {
       setDraft(null);
     });
   };
 
   const commitName = () => {
-    const name = draftName === null ? null : selectRename(draftName, player.name);
-    if (name === null) return;
-    change({ ...player, name });
+    if (draftName === null) return;
+    const name = selectRename(draftName.typed, draftName.seen);
     setDraftName(null);
+    if (name === null) return;
+    change({ ...player, name }, { ...player, name: draftName.seen });
   };
 
   return (
     <Sheet
       label={t('pirate.title')}
       closeLabel={t('common.close')}
-      notice={failureCode === null ? null : <ErrorNote code={failureCode} />}
+      notice={notice}
       onClose={() => {
         commitName();
         onClose();
@@ -77,10 +82,13 @@ export function PirateSheet({
           <label className="flex min-w-0">
             <span className="sr-only">{t('picker.name')}</span>
             <TextInput
-              value={draftName ?? player.name}
+              value={draftName?.typed ?? player.name}
               maxLength={PLAYER_NAME_MAX_LENGTH}
               onChange={(event) => {
-                setDraftName(event.target.value);
+                setDraftName({
+                  typed: event.target.value,
+                  seen: draftName?.seen ?? player.name,
+                });
               }}
               onBlur={commitName}
               className="w-full font-display text-3xl font-normal"

@@ -5,6 +5,7 @@ import {
   addPendingEdit,
   dropPendingEdit,
   type GameCache,
+  isBehindNotice,
   type PendingEdit,
   readShownGame,
   receiveBroadcast,
@@ -47,11 +48,13 @@ function aGame(
       },
     ],
     revision,
+    hasExpansion: false,
     readAt,
   };
 }
 
 const hugoBids = (bid: number): PendingEdit => ({
+  id: Symbol('bid'),
   edit: { kind: 'entry', roundNumber: 1, playerId: 'hugo', edit: { bid } },
 });
 
@@ -61,6 +64,9 @@ const cacheOf = (server: GameView, pending: readonly PendingEdit[] = []): GameCa
 });
 
 const broadcastOf = (game: GameView) => JSON.stringify({ kind: 'game', game });
+
+const noticeOf = (revision: number, joinCode = 'BRIG') =>
+  JSON.stringify({ kind: 'game-changed', joinCode, revision });
 
 const bidsShown = (cache: GameCache | undefined) =>
   readShownGame(cache)?.rounds[0]?.entries.map((entry) => entry.bid);
@@ -130,6 +136,25 @@ describe('receiveBroadcast', () => {
   });
 });
 
+describe('isBehindNotice', () => {
+  const cache = cacheOf(aGame(2, LATER));
+
+  it('is behind a notice of a later revision, and not one it already holds', () => {
+    expect(isBehindNotice(cache, noticeOf(3), 'BRIG')).toBe(true);
+    expect(isBehindNotice(cache, noticeOf(2), 'BRIG')).toBe(false);
+    expect(isBehindNotice(cache, noticeOf(1), 'BRIG')).toBe(false);
+  });
+
+  it('is behind any notice of its game while it holds no game yet', () => {
+    expect(isBehindNotice(undefined, noticeOf(1), 'BRIG')).toBe(true);
+  });
+
+  it('ignores the notice of another game, and a message that is no notice', () => {
+    expect(isBehindNotice(cache, noticeOf(3, 'KRAK'), 'BRIG')).toBe(false);
+    expect(isBehindNotice(undefined, broadcastOf(aGame(3, LATER)), 'BRIG')).toBe(false);
+  });
+});
+
 describe('the edits this phone has not heard back about', () => {
   it('shows each pending edit over the newest server view, in the order they were tapped', () => {
     const cache = cacheOf(aGame(1, EARLIER, [null, 0]), [hugoBids(2), hugoBids(1)]);
@@ -153,6 +178,14 @@ describe('the edits this phone has not heard back about', () => {
     expect(withBoth?.pending).toStrictEqual([first, second]);
     expect(dropPendingEdit(withBoth, first)?.pending).toStrictEqual([second]);
     expect(dropPendingEdit(withBoth, first)?.server).toBe(withBoth?.server);
+  });
+
+  it('drops the edit that settled from a copy of the list, and keeps its equal twin', () => {
+    const first = hugoBids(1);
+    const twin = hugoBids(1);
+    const copied = cacheOf(aGame(1, EARLIER), [{ ...first }, { ...twin }]);
+
+    expect(dropPendingEdit(copied, first)?.pending).toStrictEqual([twin]);
   });
 
   it('drops a refused edit, so the screen goes back to what the server holds', () => {

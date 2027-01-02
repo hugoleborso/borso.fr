@@ -3,8 +3,18 @@ import { z } from 'zod';
 import { JOIN_CODE_LENGTH, normalizeJoinCode } from '@domain/join-code.core';
 import { pirateAvatarSchema } from '@domain/pirate-avatar.core';
 import { PLAYER_COLORS, PLAYER_ICONS, PLAYER_NAME_MAX_LENGTH } from '@domain/player-mark.core';
-import { MAXIMUM_PLAYERS, MINIMUM_PLAYERS, ROUND_COUNT, ROUND_PHASES } from '@domain/round.core';
-import { BID_ADJUSTMENTS, MAXIMUM_BONUS_COUNT, RASCAL_BETS } from '@domain/scoring.core';
+import {
+  MINIMUM_PLAYERS,
+  ROUND_COUNT,
+  ROUND_PHASES,
+  selectMaximumPlayers,
+} from '@domain/round.core';
+import {
+  BID_ADJUSTMENTS,
+  type BonusKind,
+  RASCAL_BETS,
+  selectMaximumBonusCount,
+} from '@domain/scoring.core';
 
 const FIRST_ROUND = 1;
 const NO_TRICK = 0;
@@ -18,6 +28,7 @@ export const gameTable = pgTable('game', {
   currentRound: integer('current_round').notNull(),
   rematchJoinCode: text('rematch_join_code'),
   revision: integer('revision'),
+  hasExpansion: boolean('has_expansion'),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull(),
 });
@@ -67,6 +78,10 @@ export const roundEntryTable = pgTable(
     pirateBySkullKing: integer('pirate_by_skull_king').notNull(),
     skullKingByMermaid: integer('skull_king_by_mermaid').notNull(),
     loot: integer('loot').notNull(),
+    expansionEight: integer('expansion_eight'),
+    expansionSeven: integer('expansion_seven'),
+    firstMateCaptured: integer('first_mate_captured'),
+    seaMonsterByDavyJones: integer('sea_monster_by_davy_jones'),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull(),
   },
   (table) => [primaryKey({ columns: [table.gameId, table.roundNumber, table.playerId] })],
@@ -103,36 +118,57 @@ export const createGameSchema = z
     players: z
       .array(seatToCreateSchema)
       .min(MINIMUM_PLAYERS)
-      .max(MAXIMUM_PLAYERS)
       .refine(
         (players) =>
           players.filter((player) => player.isMe === true).length <= MOST_SEATS_PER_ACCOUNT,
       ),
+    hasExpansion: z.boolean().optional(),
   })
-  .strict();
+  .strict()
+  .refine(
+    ({ players, hasExpansion }) => players.length <= selectMaximumPlayers(hasExpansion ?? false),
+  );
 
-export const updatePlayerSchema = z
+const playerFieldsSchema = z
   .object({
     name: nameSchema.optional(),
     icon: iconSchema.optional(),
     color: colorSchema.optional(),
     avatar: pirateAvatarSchema.optional(),
   })
-  .strict()
-  .refine((changes) => Object.keys(changes).length > 0);
+  .strict();
+
+export const updatePlayerSchema = playerFieldsSchema
+  .extend({ seen: playerFieldsSchema.optional() })
+  .refine(({ seen: _seen, ...changes }) => Object.keys(changes).length > 0);
 
 const trickCountSchema = z.number().int().min(NO_TRICK).max(ROUND_COUNT);
 
-const bonusCountSchema = (maximum: number) => z.number().int().min(0).max(maximum).optional();
+const bonusCountSchema = (kind: BonusKind) =>
+  z.number().int().min(0).max(selectMaximumBonusCount(kind, true)).optional();
 
 const bonusesSchema = z
   .object({
-    standardFourteen: bonusCountSchema(MAXIMUM_BONUS_COUNT.standardFourteen),
-    blackFourteen: bonusCountSchema(MAXIMUM_BONUS_COUNT.blackFourteen),
-    mermaidByPirate: bonusCountSchema(MAXIMUM_BONUS_COUNT.mermaidByPirate),
-    pirateBySkullKing: bonusCountSchema(MAXIMUM_BONUS_COUNT.pirateBySkullKing),
-    skullKingByMermaid: bonusCountSchema(MAXIMUM_BONUS_COUNT.skullKingByMermaid),
-    loot: bonusCountSchema(MAXIMUM_BONUS_COUNT.loot),
+    standardFourteen: bonusCountSchema('standardFourteen'),
+    blackFourteen: bonusCountSchema('blackFourteen'),
+    mermaidByPirate: bonusCountSchema('mermaidByPirate'),
+    pirateBySkullKing: bonusCountSchema('pirateBySkullKing'),
+    skullKingByMermaid: bonusCountSchema('skullKingByMermaid'),
+    loot: bonusCountSchema('loot'),
+    expansionEight: bonusCountSchema('expansionEight'),
+    expansionSeven: bonusCountSchema('expansionSeven'),
+    firstMateCaptured: bonusCountSchema('firstMateCaptured'),
+    seaMonsterByDavyJones: bonusCountSchema('seaMonsterByDavyJones'),
+  })
+  .strict();
+
+const seenCellsSchema = z
+  .object({
+    bid: trickCountSchema.nullable().optional(),
+    bidAdjustment: z.literal(BID_ADJUSTMENTS).optional(),
+    rascalBet: z.literal(RASCAL_BETS).optional(),
+    isMissed: z.boolean().optional(),
+    tricks: trickCountSchema.nullable().optional(),
   })
   .strict();
 
@@ -144,6 +180,8 @@ export const writeEntrySchema = z
     isMissed: z.boolean().optional(),
     tricks: trickCountSchema.nullable().optional(),
     bonuses: bonusesSchema.nullable().optional(),
+    seen: seenCellsSchema.optional(),
+    seenBonuses: bonusesSchema.optional(),
   })
   .strict();
 

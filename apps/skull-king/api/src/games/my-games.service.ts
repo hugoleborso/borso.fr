@@ -17,6 +17,7 @@ export async function listMyGames(accountId: string): Promise<MyGameView[]> {
       phase: game.phase,
       currentRound: game.currentRound,
       openedAt,
+      hasExpansion: game.hasExpansion,
       players: players.filter((player) => player.gameId === game.id),
       entries: entries.filter((entry) => entry.gameId === game.id),
     })),

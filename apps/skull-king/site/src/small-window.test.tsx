@@ -9,14 +9,17 @@ import { InviteScreen } from '@site/components/organisms/InviteScreen';
 import { PirateSheet } from '@site/components/organisms/PirateSheet';
 import { ScoresScreen } from '@site/components/organisms/ScoresScreen';
 import { ScoringScreen } from '@site/components/organisms/ScoringScreen';
+import { BONUS_CARD_IMAGES } from '@site/lib/card-faces.core';
 import type { GameView } from '@site/lib/game-view.core';
 import { saveRegulars } from '@site/lib/roster.store';
 import {
   getNamed,
+  holdWrites,
   makeFixtureGame,
   makeFixturePlayers,
   prepareStage,
   press,
+  refuseWrite,
 } from '@site/lib/screen-stage.test-utils';
 import {
   measureClassLength,
@@ -45,10 +48,15 @@ const FULL_BONUSES = {
   pirateBySkullKing: 6,
   skullKingByMermaid: 1,
   loot: 2,
+  expansionEight: 0,
+  expansionSeven: 0,
+  firstMateCaptured: 0,
+  seaMonsterByDavyJones: 0,
 };
 
 const stage = prepareStage();
 const STYLESHEET = readFileSync('site/src/styles/tokens.css', 'utf8');
+const readCard = (source: string) => readFileSync(`site/public${source}`, 'utf8');
 const isShort = (height: number) => height < readShortWindowLimit(STYLESHEET);
 
 function getClassNames(selector: string): string {
@@ -239,7 +247,7 @@ describe('a small phone in Safari, its bars shown', () => {
     stage.show(
       <PirateSheet
         player={player}
-        failureCode="unexpected-failure"
+        notice={<ErrorNote code="unexpected-failure" />}
         onChange={act}
         onRemove={act}
         onClaim={act}
@@ -268,7 +276,13 @@ describe('a small phone in Safari, its bars shown', () => {
     const [player] = game.players;
     if (round === undefined || player === undefined) throw new Error('the fixture played nothing');
     stage.show(
-      <EntryCorrectionSheet joinCode="BRIG" round={round} player={player} onClose={vi.fn()} />,
+      <EntryCorrectionSheet
+        joinCode="BRIG"
+        round={round}
+        hasExpansion={false}
+        player={player}
+        onClose={vi.fn()}
+      />,
       { game },
     );
     const sheetGap = measure('dialog > div', 'gap');
@@ -284,6 +298,113 @@ describe('a small phone in Safari, its bars shown', () => {
     expect(height + measureFailure(sheetGap)).toBeLessThanOrEqual(TALLEST_SHEET);
   });
 
+  it('opens an ability beside two rows of bonuses, and tells of a refusal above the sheet', async () => {
+    const game = { ...makeFullGame('finished'), hasExpansion: true };
+    const [round] = game.rounds;
+    const [player] = game.players;
+    if (round === undefined || player === undefined) throw new Error('the fixture played nothing');
+    stage.show(
+      <EntryCorrectionSheet
+        joinCode="BRIG"
+        round={round}
+        hasExpansion
+        player={player}
+        onClose={vi.fn()}
+      />,
+      { game },
+    );
+    const network = holdWrites();
+    await press('Butin, en retirer un');
+    await network.answerWrite(0, refuseWrite('bonus-changed'));
+    await press(
+      document.querySelector('button[aria-label^="Harry"]')?.getAttribute('aria-label') ?? '',
+    );
+    const rows = 2 * (CARD_RATIO * STEP + measure('[aria-label="Bonus"] > div', 'gap') + STEP);
+    const gaps = 4 * measure(PANEL, 'gap') + measure('[aria-label="Bonus"]', 'gap');
+    const around = HAIRLINE + measure(PANEL, 'pt') + measure(PANEL, 'pb');
+    const height = around + 3 * STEP + rows + 64 + gaps;
+    const abilities = document.querySelector('div:has(> button[aria-label^="Harry"])');
+    expect(abilities?.nextElementSibling?.querySelectorAll('button')).toHaveLength(2);
+    expect(abilities?.parentElement?.className).toContain('flex-col');
+    expect(height).toBeLessThanOrEqual(TALLEST_SHEET);
+    expect(document.querySelector(`${PANEL} [role="alert"]`)).toBeNull();
+    const underFailure = measure('dialog > div:has(> [role="alert"])', 'pb');
+    expect(height + measureFailure(underFailure)).toBeLessThanOrEqual(SAFARI);
+  });
+
+  it.each(['expansionEight', 'expansionSeven'] as const)(
+    'keeps the digit of a counted %s above its points on a short card',
+    (kind) => {
+      const full = makeFullGame('scoring');
+      const rounds = full.rounds.map((round) => ({
+        ...round,
+        entries: round.entries.map((entry) => ({
+          ...entry,
+          bonuses: { ...entry.bonuses, [kind]: 1 },
+        })),
+      }));
+      const game = { ...full, rounds, hasExpansion: true };
+      stage.show(
+        <ScoringScreen
+          game={game}
+          moveFailure={null}
+          onMovePhase={vi.fn()}
+          onScores={vi.fn()}
+          onRoundClosed={vi.fn()}
+        />,
+        { game },
+      );
+      const source = BONUS_CARD_IMAGES[kind];
+      const card = `button:has(> img[src="${source}"])`;
+      const digit = /<svg x="\d+" y="(\d+)" width="\d+" height="(\d+)"/u.exec(readCard(source));
+      const [, top, height] = (digit ?? []).map(Number);
+      if (top === undefined || height === undefined) throw new Error(`${source} draws no digit`);
+      const drawnWidth = 430;
+      const badge = measure(`${card} > span`, 'text');
+      const badgeOverhang = measure(`${card} > span`, '-bottom');
+      const width = measure(card, 'w');
+      const digitBottom = ((top + height) * width) / drawnWidth;
+      expect(digitBottom).toBeLessThanOrEqual(CARD_RATIO * width + badgeOverhang - badge);
+    },
+  );
+
+  it('keeps home whole on a phone held sideways in Safari, a name typed or a refusal shown', async () => {
+    const pageShown = 335;
+    const field = 52;
+    const narrowestShipWindow = 140;
+    const [, sidewaysLimit] = /sideways \(@media .*height < (\d+)px/u.exec(STYLESHEET) ?? [];
+    expect(pageShown).toBeLessThan(Number(sidewaysLimit));
+    const players = makeFixturePlayers().slice(0, 3);
+    saveRegulars(players);
+    stage.show(<HomeScreen />);
+    const controls = 'div:has(> div > div > button[aria-pressed])';
+    expect(getClassNames(controls)).toContain('sideways:flex-row');
+    const measureHome = (title: number) =>
+      measure('div:has(> h1)', 'pt') +
+      title +
+      narrowestShipWindow +
+      2 * measure('div:has(> h1)', 'gap') +
+      measure('[role="status"]', 'leading') +
+      measure('button[aria-pressed] + button', 'h') +
+      measure('div:has(> h1)', 'pb');
+    expect(measureHome(measure('h1', 'text'))).toBeLessThanOrEqual(pageShown);
+    expect(getClassNames('h1')).not.toContain('sideways:sr-only');
+
+    await press('Ajouter un joueur');
+    expect(getClassNames('h1')).toContain('sideways:sr-only');
+    expect(measureHome(field)).toBeLessThanOrEqual(pageShown);
+
+    for (const { name } of players) await press(`Ajouter ${name}`);
+    const network = holdWrites();
+    await press('Jouer');
+    await network.answerWrite(0, refuseWrite('value-out-of-range'));
+    expect(document.querySelector('input[placeholder="Nom"]')).toBeNull();
+    expect(getClassNames('h1')).toContain('sideways:sr-only');
+    const refusal = 2 * measure('[role="alert"]', 'py') + measure('[role="alert"]', 'text');
+    const refusalGap = measure(`div:has(> [role="alert"])`, 'gap');
+    expect(measureHome(0) + refusal + refusalGap).toBeLessThanOrEqual(pageShown);
+  });
+
   it('shows two rows of players on home while a name is typed', async () => {
     saveRegulars(makeFixturePlayers());
     stage.show(<HomeScreen />);
@@ -294,7 +415,7 @@ describe('a small phone in Safari, its bars shown', () => {
     const caption = 20;
     const row = mark + 6 + caption;
     const gap = measure('div:has(> h1)', 'gap');
-    const actions = 'div:has(> button.w-full)';
+    const actions = 'div:has(> div > div > button[aria-pressed])';
     const height =
       measure('div:has(> h1)', 'pt') +
       measure('h1', 'text') +
@@ -302,7 +423,8 @@ describe('a small phone in Safari, its bars shown', () => {
       2 * row +
       measure('ul', 'gap-y') +
       field +
-      measure(`${actions} > button`, 'h') +
+      measure('[role="status"]', 'leading') +
+      measure('button[aria-pressed] + button', 'h') +
       measure(actions, 'gap') +
       field +
       3 * gap +
@@ -326,6 +448,8 @@ describe('a small phone in Safari, its bars shown', () => {
       measure('button.w-full', 'h') +
       3 * measure(screen, 'gap') +
       measure(screen, 'pb');
+    expect(getClassNames(screen).split(' ')).toContain('h-svh');
+    expect(getNamed('button', 'Manche 1').closest('ul')).toBeNull();
     expect(height + measureFailure(actionsGap)).toBeLessThanOrEqual(SAFARI);
   });
 
@@ -400,7 +524,13 @@ describe('a small phone in Safari, its bars shown', () => {
     const [player] = game.players;
     if (round === undefined || player === undefined) throw new Error('the fixture played nothing');
     stage.show(
-      <EntryCorrectionSheet joinCode="BRIG" round={round} player={player} onClose={vi.fn()} />,
+      <EntryCorrectionSheet
+        joinCode="BRIG"
+        round={round}
+        hasExpansion={false}
+        player={player}
+        onClose={vi.fn()}
+      />,
       { game },
     );
     const strip = getNamed('[role="group"]', 'Bonus').className;

@@ -1,0 +1,49 @@
+{
+  "pilotedByTechLead": true,
+  "specPath": "docs/features/skull-king/expansion-cards/spec/spec.md",
+  "stage": "visual",
+  "slices": [
+    "Ten bonus kinds, two deck sizes and the five columns",
+    "The API creates, checks and protects an expansion game",
+    "A game too large for one socket frame reaches every phone",
+    "The site writes one bonus at a time and shows a refusal",
+    "The home switch, its memory and the seats it allows",
+    "Ranking, invite and round grid above eight players, and the screen walk"
+  ],
+  "slicesDone": 6,
+  "counts": {
+    "technical-conception": 1,
+    "implementation": 11,
+    "technical-validation": 6,
+    "visual-validation": 2
+  },
+  "technical": {
+    "runs": 3,
+    "verdict": "PASS",
+    "report": "docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-02-0122.md",
+    "fixed": false,
+    "disclosures": [],
+    "findings": [],
+    "status": "done",
+    "summary": "Technical validation run 3 passes on 015943c90 with no blocking finding, no non-blocking finding and no question.",
+    "artifacts": [
+      "docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-02-0122.md"
+    ]
+  },
+  "visual": {
+    "runs": 2,
+    "verdict": "PASS_EXCEPT_UNVERIFIABLE",
+    "report": "docs/features/skull-king/expansion-cards/validation/visual-validation-2027-01-02-0102.md",
+    "fixed": false,
+    "disclosures": [
+      "31 (UNVERIFIABLE): the English text of the spec's error case 11 is not reachable in the browser, because the app stays in French even with `&lng=en`. It exists in `en.json` (read, not seen in the browser). docs/features/skull-king/expansion-cards/validation/visual-validation-2027-01-02-0102.md",
+      "54 (UNVERIFIABLE): the English labels are not reachable in the browser, because the app stays in French even with `&lng=en`. They exist in `en.json` (read, not seen in the browser). docs/features/skull-king/expansion-cards/validation/visual-validation-2027-01-02-0102.md"
+    ],
+    "findings": [],
+    "status": "done",
+    "summary": "Visual validation run 2 passes except two rows that cannot be verified, the English texts, because the app always opens in French.",
+    "artifacts": [
+      "docs/features/skull-king/expansion-cards/validation/visual-validation-2027-01-02-0102.md"
+    ]
+  }
+}

@@ -1,9 +1,15 @@
 import { useTranslation } from 'react-i18next';
+import { UNWRITTEN_ENTRY } from '@domain/scoring.core';
 import { isEveryBidPlaced, ROUND_COUNT, selectCardCount } from '@domain/round.core';
 import { selectBidStepEdit, selectCountSteps, stepBid } from '@site/lib/count-stepper.core';
 import { selectEntry, selectRound, sumBids } from '@site/lib/game-scores.core';
 import type { GameView } from '@site/lib/game-view.core';
-import { type PhaseMove, useReadLatestEntry, useWriteEntry } from '@site/lib/queries/game.queries';
+import {
+  type PhaseMove,
+  useReadLatestEntry,
+  useWriteRefusal,
+  useWriteEntry,
+} from '@site/lib/queries/game.queries';
 import { readRejectionCode } from '@site/lib/rejection-code.core';
 import clsx from 'clsx';
 import { Button } from '../atoms/Button';
@@ -27,9 +33,11 @@ export function BiddingScreen({ game, moveFailure, onMovePhase, onScores }: Bidd
   const { t } = useTranslation();
   const writeEntry = useWriteEntry(game.joinCode);
   const readLatestEntry = useReadLatestEntry(game.joinCode);
+  const refusal = useWriteRefusal(game.joinCode);
   const roundNumber = game.currentRound;
   const round = selectRound(game, roundNumber);
-  const cardCount = round?.cardCount ?? selectCardCount(roundNumber, game.players.length);
+  const cardCount =
+    round?.cardCount ?? selectCardCount(roundNumber, game.players.length, game.hasExpansion);
   const bidSum = round === null ? 0 : sumBids(round);
   const canPlay = round !== null && isEveryBidPlaced(round.entries);
 
@@ -50,7 +58,8 @@ export function BiddingScreen({ game, moveFailure, onMovePhase, onScores }: Bidd
 
       <ScrollList className="flex flex-1 flex-col gap-2 px-4 py-1.25">
         {game.players.map((player) => {
-          const bid = round === null ? null : (selectEntry(round, player.id)?.bid ?? null);
+          const entry = round === null ? null : selectEntry(round, player.id);
+          const bid = entry?.bid ?? null;
           return (
             <li key={player.id} className="flex items-center gap-2">
               <NamedMark
@@ -67,15 +76,12 @@ export function BiddingScreen({ game, moveFailure, onMovePhase, onScores }: Bidd
                 count={bid}
                 steps={selectCountSteps((direction) => stepBid(bid, direction, cardCount))}
                 onStep={(direction) => {
-                  const latest = readLatestEntry(roundNumber, player.id);
+                  const latest = readLatestEntry(roundNumber, player.id) ??
+                    entry ?? { playerId: player.id, ...UNWRITTEN_ENTRY };
                   writeEntry.mutate({
                     roundNumber,
                     playerId: player.id,
-                    edit: selectBidStepEdit(
-                      latest === null ? bid : latest.bid,
-                      direction,
-                      cardCount,
-                    ),
+                    edit: selectBidStepEdit(latest, direction, cardCount),
                   });
                 }}
               />
@@ -85,7 +91,10 @@ export function BiddingScreen({ game, moveFailure, onMovePhase, onScores }: Bidd
       </ScrollList>
 
       <footer className="flex flex-col gap-3 px-4 pt-3 border-t border-outline pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-planks">
-        <ErrorNote code={readRejectionCode(writeEntry.error ?? moveFailure)} />
+        <ErrorNote
+          code={readRejectionCode(refusal.failure ?? moveFailure)}
+          refused={refusal.refused}
+        />
         <div className="flex items-center gap-3">
           <span
             aria-label={t('bidding.bidSum', { count: bidSum, total: cardCount })}

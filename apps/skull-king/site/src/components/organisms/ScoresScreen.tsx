@@ -10,13 +10,14 @@ import {
 import type { GameView } from '@site/lib/game-view.core';
 import { canClaimSeat, isMySeat } from '@site/lib/my-games.core';
 import { useClaimSeat, useMe } from '@site/lib/queries/account.queries';
-import { useRematch } from '@site/lib/queries/game.queries';
+import { useRematch, useWriteRefusal } from '@site/lib/queries/game.queries';
 import { readRejectionCode } from '@site/lib/rejection-code.core';
 import { hasUnbalancedClosedRound } from '@site/lib/round-results.core';
 import { Button } from '../atoms/Button';
 import { ErrorNote } from '../atoms/ErrorNote';
 import { Glyph } from '../atoms/Glyph';
 import { ScreenHeader } from '../atoms/ScreenHeader';
+import { ScrollList } from '../atoms/ScrollList';
 import { SectionTabs } from '../atoms/SectionTabs';
 import { RankingTile } from '../molecules/RankingTile';
 import { ScoreGrid } from '../molecules/ScoreGrid';
@@ -44,6 +45,7 @@ export function ScoresScreen({ game, moveFailure, onContinue, onRematch }: Score
   const { t } = useTranslation();
   const rematch = useRematch(game.joinCode);
   const claimSeat = useClaimSeat(game.joinCode);
+  const refusal = useWriteRefusal(game.joinCode);
   const accountId = useMe().data?.id ?? null;
   const isClaimable = canClaimSeat(game, accountId);
   const [tab, setTab] = useState<ScoresTab>('ranking');
@@ -82,8 +84,15 @@ export function ScoresScreen({ game, moveFailure, onContinue, onRematch }: Score
       </div>
 
       {isRankingShown ? (
-        <div role="tabpanel" aria-label={t('scores.ranking')} className="flex-1 pt-3">
-          <ol className="m-0 grid list-none grid-cols-4 gap-2 px-4 pb-4 short:pb-2">
+        <div
+          role="tabpanel"
+          aria-label={t('scores.ranking')}
+          className="flex min-h-0 flex-1 flex-col pt-3"
+        >
+          <ScrollList
+            isOrdered
+            className="grid grid-cols-4 content-start gap-2 px-4 pb-4 short:pb-2"
+          >
             {standings.map((standing) => (
               <RankingTile
                 key={standing.player.id}
@@ -98,7 +107,7 @@ export function ScoresScreen({ game, moveFailure, onContinue, onRematch }: Score
                 }}
               />
             ))}
-          </ol>
+          </ScrollList>
         </div>
       ) : (
         <div
@@ -110,6 +119,7 @@ export function ScoresScreen({ game, moveFailure, onContinue, onRematch }: Score
             players={game.players}
             rounds={selectScoredRounds(game)}
             onOpenCell={(roundNumber, playerId) => {
+              refusal.forget();
               setOpenCell({ roundNumber, playerId });
             }}
           />
@@ -117,13 +127,19 @@ export function ScoresScreen({ game, moveFailure, onContinue, onRematch }: Score
       )}
 
       <footer className="flex flex-col gap-3 px-4 pt-3 border-t border-outline pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-planks short:gap-2 short:pt-2 short:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <ErrorNote code={readRejectionCode(rematch.error ?? claimSeat.error ?? moveFailure)} />
+        <ErrorNote
+          code={readRejectionCode(
+            refusal.failure ?? rematch.error ?? claimSeat.error ?? moveFailure,
+          )}
+          refused={refusal.refused}
+        />
         {isFinished ? (
           <Button
             variant="primary"
             className="w-full"
             disabled={rematch.isPending}
             onClick={() => {
+              refusal.forget();
               rematch.mutate(undefined, {
                 onSuccess: (next) => {
                   onRematch(next.joinCode);
@@ -152,6 +168,7 @@ export function ScoresScreen({ game, moveFailure, onContinue, onRematch }: Score
         <EntryCorrectionSheet
           joinCode={game.joinCode}
           round={openRound}
+          hasExpansion={game.hasExpansion}
           player={openPlayer}
           onClose={() => {
             setOpenCell(null);

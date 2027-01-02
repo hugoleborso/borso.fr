@@ -1,3 +1,4 @@
+import type { GameErrorCode } from '@domain/game-error.core';
 import { suggestAvatar } from '@domain/pirate-avatar.core';
 import { type RoundPhase, selectCardCount } from '@domain/round.core';
 import { NO_BONUS } from '@domain/scoring.core';
@@ -55,14 +56,18 @@ export function makeFixtureGame(phase: RoundPhase, playedRounds: number): GameVi
     players,
     rounds: Array.from({ length: playedRounds }, (_, index) => ({
       number: index + 1,
-      cardCount: selectCardCount(index + 1, NAMES.length),
+      cardCount: selectCardCount(index + 1, NAMES.length, false),
       isKrakenPlayed: false,
       isWhiteWhaleDiscard: false,
       entries: players.map((player, seat) =>
-        makeFixtureEntry(player.id, seat === 0 ? selectCardCount(index + 1, NAMES.length) : 0),
+        makeFixtureEntry(
+          player.id,
+          seat === 0 ? selectCardCount(index + 1, NAMES.length, false) : 0,
+        ),
       ),
     })),
     revision: 1,
+    hasExpansion: false,
     readAt: '2026-12-23T10:00:00.000Z',
   };
 }
@@ -181,6 +186,53 @@ export async function press(name: string): Promise<void> {
       setTimeout(resolve, 0);
     });
   });
+}
+
+export interface SentWrite {
+  readonly body: unknown;
+}
+
+export interface HeldNetwork {
+  readonly writes: readonly SentWrite[];
+  readonly answerWrite: (index: number, answer: Response) => Promise<void>;
+  readonly countReads: () => number;
+}
+
+const SETTLING_MS = 20;
+
+export function holdWrites(): HeldNetwork {
+  const writes: SentWrite[] = [];
+  const answers: ((answer: Response) => void)[] = [];
+  const reads: string[] = [];
+  vi.stubGlobal('fetch', async (address: string, init?: RequestInit) => {
+    const method = init?.method ?? 'GET';
+    return await new Promise<Response>((resolve) => {
+      if (method === 'GET') {
+        reads.push(address);
+        return;
+      }
+      writes.push({ body: typeof init?.body === 'string' ? JSON.parse(init.body) : null });
+      answers.push(resolve);
+    });
+  });
+  return {
+    writes,
+    answerWrite: async (index, answer) => {
+      const resolve = answers[index];
+      if (resolve === undefined) throw new Error(`no write number ${String(index)}`);
+      await act(async () => {
+        resolve(answer);
+        await new Promise((settled) => {
+          setTimeout(settled, SETTLING_MS);
+        });
+      });
+    },
+    countReads: () => reads.length,
+  };
+}
+
+export function refuseWrite(code: GameErrorCode): Response {
+  return Response.json({ error: code }, { status: 409 });
 }
 
 export function isBefore(first: Element, second: Element): boolean {

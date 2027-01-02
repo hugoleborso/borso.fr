@@ -13,11 +13,11 @@ import {
   pirateAvatarSchema,
   suggestAvatar,
 } from '@domain/pirate-avatar.core';
-import { MAXIMUM_PLAYERS, MINIMUM_PLAYERS } from '@domain/round.core';
+import { MINIMUM_PLAYERS, selectMaximumPlayers } from '@domain/round.core';
 import { z } from 'zod';
 import { parseStoredList } from '@borso/shared/persistence/browser/stored-value';
 
-const MAXIMUM_REGULARS = 16;
+const FEWEST_REGULARS_KEPT = 16;
 
 const storedRegularSchema = z.object({
   name: z.string(),
@@ -68,7 +68,7 @@ export function rememberRegulars(
   table: readonly RosterPlayer[],
 ): readonly Regular[] {
   const others = regulars.filter((regular) => !isListed(table, regular.name));
-  return [...table, ...others].slice(0, MAXIMUM_REGULARS);
+  return [...table, ...others].slice(0, Math.max(FEWEST_REGULARS_KEPT, table.length));
 }
 
 export function selectAbsentRegulars(
@@ -100,20 +100,31 @@ export function selectFreeMark(table: readonly RosterPlayer[]): PlayerMark {
   };
 }
 
-export function canSeatAnother(table: readonly RosterPlayer[]): boolean {
-  return table.length < MAXIMUM_PLAYERS;
+export function canSeatAnother(table: readonly RosterPlayer[], hasExpansion: boolean): boolean {
+  return table.length < selectMaximumPlayers(hasExpansion);
 }
 
-export function canStartGame(table: readonly RosterPlayer[]): boolean {
-  return table.length >= MINIMUM_PLAYERS;
+export interface TableGap {
+  readonly kind: 'tooFew' | 'tooMany';
+  readonly limit: number;
+}
+
+export function selectTableGap(
+  table: readonly RosterPlayer[],
+  hasExpansion: boolean,
+): TableGap | null {
+  if (table.length < MINIMUM_PLAYERS) return { kind: 'tooFew', limit: MINIMUM_PLAYERS };
+  const most = selectMaximumPlayers(hasExpansion);
+  return table.length > most ? { kind: 'tooMany', limit: most } : null;
 }
 
 export function seatPlayer(
   table: readonly RosterPlayer[],
   player: RosterPlayer,
+  hasExpansion: boolean,
 ): readonly RosterPlayer[] {
-  if (player.name === '' || isListed(table, player.name) || !canSeatAnother(table)) return table;
-  return [...table, player];
+  const isSeatable = player.name !== '' && !isListed(table, player.name);
+  return isSeatable && canSeatAnother(table, hasExpansion) ? [...table, player] : table;
 }
 
 export function replacePlayer(

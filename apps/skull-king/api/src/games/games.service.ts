@@ -1,4 +1,4 @@
-import { MAXIMUM_PLAYERS, type RoundPhase } from '@domain/round.core';
+import type { RoundPhase } from '@domain/round.core';
 import type { DatabaseExecutor } from '../database/client';
 import { GameError } from '../helpers/errors/game-error.types';
 import { retryOnConflictAbort } from '@borso/shared/persistence/database/conflict-abort';
@@ -10,9 +10,9 @@ import {
   refuseRoundWrite,
   decideSeatClaim,
   seatTable,
-  selectPlayerChanges,
   selectEntryChanges,
 } from './game-write.core';
+import { refusePlayerWrite, selectPlayerChanges } from './player-write.core';
 import type {
   CreateGameInput,
   MovePhaseInput,
@@ -24,12 +24,12 @@ import {
   bumpGameRevision,
   findGameByJoinCode,
   type GameRow,
+  type GameToCreate,
   insertGameUnlessCodeTaken,
   linkSeat,
   listPlayers,
   listRoundEntries,
   listRounds,
-  type PlayerToSeat,
   recordRematch,
   runInOneTransaction,
   updateGamePhase,
@@ -47,7 +47,7 @@ export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
 const FIRST_ROUND = 1;
 const OPENING_PHASE: RoundPhase = 'bidding';
 const JOIN_CODE_ATTEMPTS = 8;
-const CONFLICT_RETRIES = MAXIMUM_PLAYERS - 1;
+const CONFLICT_RETRIES = 7;
 
 export interface Visit {
   readonly accountId: string | null;
@@ -84,6 +84,7 @@ async function describeGame(
     'game.revision': game.revision,
     'game.players': players.length,
     'game.entries': entries.length,
+    'game.has_expansion': game.hasExpansion ?? false,
   });
   return buildGameView({ game, players, rounds, entries, readAt: now });
 }
@@ -130,7 +131,7 @@ async function writeGame(joinCode: string, visit: Visit, write: GameWrite): Prom
 
 async function insertGameWithFreeCode(
   executor: DatabaseExecutor,
-  players: readonly PlayerToSeat[],
+  table: Pick<GameToCreate, 'players' | 'hasExpansion'>,
   now: Date,
 ): Promise<GameRow> {
   for (let attempt = 0; attempt < JOIN_CODE_ATTEMPTS; attempt += 1) {
@@ -138,7 +139,7 @@ async function insertGameWithFreeCode(
       joinCode: buildJoinCode(() => Math.random()),
       phase: OPENING_PHASE,
       currentRound: FIRST_ROUND,
-      players,
+      ...table,
       now,
     });
     if (game !== null) return game;
@@ -147,11 +148,14 @@ async function insertGameWithFreeCode(
 }
 
 export async function createGame(input: CreateGameInput, visit: Visit): Promise<GameView> {
-  const players = seatTable(input.players, visit.accountId);
+  const table = {
+    players: seatTable(input.players, visit.accountId),
+    hasExpansion: input.hasExpansion ?? false,
+  };
   const written = await retryOnConflictAbort(
     async () =>
       await runInOneTransaction(async (executor): Promise<WrittenGame> => {
-        const game = await insertGameWithFreeCode(executor, players, visit.now);
+        const game = await insertGameWithFreeCode(executor, table, visit.now);
         return { gameId: game.id, view: await describeGame(executor, game, visit.now) };
       }),
     CONFLICT_RETRIES,
@@ -183,20 +187,23 @@ export async function writeEntry(
   input: WriteEntryInput,
   visit: Visit,
 ): Promise<GameView> {
-  const changes = selectEntryChanges(input);
   addWideEventFields({
     'entry.round': address.roundNumber,
     'entry.player_id': address.playerId,
-    'entry.changed': Object.keys(changes),
   });
   return await writeGame(address.joinCode, visit, async (executor, game) => {
     const before = await describeGame(executor, game, visit.now);
+    const changes = selectEntryChanges(input, before.hasExpansion);
+    addWideEventFields({ 'entry.changed': Object.keys(changes) });
     const refusal = refuseEntryWrite({
       roundNumber: address.roundNumber,
       currentRound: game.currentRound,
       seatedPlayerIds: before.players.map((player) => player.id),
+      hasExpansion: before.hasExpansion,
       playerId: address.playerId,
       changes,
+      seen: input.seen ?? {},
+      seenBonuses: input.seenBonuses ?? {},
       roundEntries:
         before.rounds.find((round) => round.number === address.roundNumber)?.entries ?? [],
     });
@@ -249,13 +256,15 @@ export async function movePhase(
 export async function changePlayer(
   joinCode: string,
   playerId: string,
-  changes: UpdatePlayerInput,
+  input: UpdatePlayerInput,
   visit: Visit,
 ): Promise<GameView> {
+  const changes = selectPlayerChanges(input);
   addWideEventFields({ 'player.id': playerId, 'player.changed': Object.keys(changes) });
   return await writeGame(joinCode, visit, async (executor, game) => {
-    const player = await updatePlayer(executor, game.id, playerId, selectPlayerChanges(changes));
-    if (player === null) throw new GameError('player-not-found');
+    const refusal = refusePlayerWrite(await listPlayers(executor, game.id), playerId, input);
+    if (refusal !== null) throw new GameError(refusal);
+    await updatePlayer(executor, game.id, playerId, changes);
     return game;
   });
 }
@@ -285,14 +294,17 @@ async function seatRematch(executor: DatabaseExecutor, game: GameRow, now: Date)
   const players = await listPlayers(executor, game.id);
   const rematch = await insertGameWithFreeCode(
     executor,
-    players.map(({ seat, name, icon, color, avatar, accountId }) => ({
-      seat,
-      name,
-      icon,
-      color,
-      avatar,
-      accountId,
-    })),
+    {
+      players: players.map(({ seat, name, icon, color, avatar, accountId }) => ({
+        seat,
+        name,
+        icon,
+        color,
+        avatar,
+        accountId,
+      })),
+      hasExpansion: game.hasExpansion ?? false,
+    },
     now,
   );
   await recordRematch(executor, game.id, rematch.joinCode, now);

@@ -1,10 +1,18 @@
-export const BONUS_KINDS = [
+const BASE_BONUS_KINDS = [
   'standardFourteen',
   'blackFourteen',
   'mermaidByPirate',
   'pirateBySkullKing',
   'skullKingByMermaid',
   'loot',
+] as const;
+
+export const BONUS_KINDS = [
+  ...BASE_BONUS_KINDS,
+  'expansionEight',
+  'expansionSeven',
+  'firstMateCaptured',
+  'seaMonsterByDavyJones',
 ] as const;
 
 export type BonusKind = (typeof BONUS_KINDS)[number];
@@ -18,15 +26,32 @@ export const BONUS_POINTS: BonusCounts = {
   pirateBySkullKing: 30,
   skullKingByMermaid: 40,
   loot: 20,
+  expansionEight: 5,
+  expansionSeven: -5,
+  firstMateCaptured: 30,
+  seaMonsterByDavyJones: 20,
 };
 
-export const MAXIMUM_BONUS_COUNT: BonusCounts = {
+const BASE_MAXIMUM_COUNTS: BonusCounts = {
   standardFourteen: 3,
   blackFourteen: 1,
   mermaidByPirate: 2,
   pirateBySkullKing: 6,
   skullKingByMermaid: 1,
   loot: 2,
+  expansionEight: 0,
+  expansionSeven: 0,
+  firstMateCaptured: 0,
+  seaMonsterByDavyJones: 0,
+};
+
+const EXPANSION_MAXIMUM_COUNTS: BonusCounts = {
+  ...BASE_MAXIMUM_COUNTS,
+  pirateBySkullKing: 7,
+  expansionEight: 4,
+  expansionSeven: 4,
+  firstMateCaptured: 1,
+  seaMonsterByDavyJones: 3,
 };
 
 export const NO_BONUS: BonusCounts = {
@@ -36,7 +61,19 @@ export const NO_BONUS: BonusCounts = {
   pirateBySkullKing: 0,
   skullKingByMermaid: 0,
   loot: 0,
+  expansionEight: 0,
+  expansionSeven: 0,
+  firstMateCaptured: 0,
+  seaMonsterByDavyJones: 0,
 };
+
+export function listBonusKinds(hasExpansion: boolean): readonly BonusKind[] {
+  return hasExpansion ? BONUS_KINDS : BASE_BONUS_KINDS;
+}
+
+export function selectMaximumBonusCount(kind: BonusKind, hasExpansion: boolean): number {
+  return (hasExpansion ? EXPANSION_MAXIMUM_COUNTS : BASE_MAXIMUM_COUNTS)[kind];
+}
 
 const POINTS_PER_TRICK_MADE = 20;
 const POINTS_PER_TRICK_MISSED = 10;
@@ -62,6 +99,15 @@ export interface ScoredEntry {
   readonly tricks: number | null;
   readonly bonuses: BonusCounts;
 }
+
+export const UNWRITTEN_ENTRY: ScoredEntry = {
+  bid: DEFAULT_BID,
+  bidAdjustment: 0,
+  rascalBet: NO_RASCAL_BET,
+  isMissed: false,
+  tricks: null,
+  bonuses: NO_BONUS,
+};
 
 export function selectFinalBid(entry: ScoredEntry): number | null {
   return entry.bid === null ? null : Math.max(0, entry.bid + entry.bidAdjustment);

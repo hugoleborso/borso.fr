@@ -12,6 +12,51 @@ Held by: `games.controller.test.ts` › moves the phase idempotently, so two pho
 - A game is never deleted, even once it is finished.
 Held by: `games.controller.test.ts` › keeps a finished game for ever, with no route that deletes it
 
+## Expansion
+
+- A game is created with or without the expansion and stays so. No later
+  write accepts the choice.
+Held by: `games.controller.test.ts` › keeps the expansion a game was created with, whatever a later write asks
+- A rematch has the expansion when the game it follows has it.
+Held by: `games.controller.test.ts` › starts a rematch with the expansion of the game it follows: %s
+
+## Bonus
+
+- A game without the expansion refuses the four kinds of the expansion and a
+  seventh pirate.
+Held by: `games.controller.test.ts` › takes the four cards of the expansion and a seventh pirate only in a game that has it
+- Two phones counting two different cards of one player at the same instant
+  both land.
+Held by: `games.controller.test.ts` › keeps two cards of one player counted at the same instant, $first first
+
+## Count seen
+
+- Of two phones changing the same card of one player at the same instant, the
+  first lands, and the second is refused and its author told.
+Held by: `games.controller.test.ts` › refuses the second of two changes of one card at the same instant, $first first
+- A card is never written without the count its author saw.
+Held by: `games.controller.test.ts` › refuses a card written without the count its author saw
+
+## Cell seen
+
+- Two phones writing the bid and the tricks of one player at the same instant
+  both land.
+Held by: `games.controller.test.ts` › keeps the bid and the tricks of one player written at the same instant, $first first
+- Of two phones giving one cell two different values at the same instant, the
+  first lands, and the second is refused and its author told.
+Held by: `games.controller.test.ts` › refuses the second of two changes of one cell at the same instant, $first first
+- Tricks set to the bid store no count, so they are refused once the bid or its
+  adjustment changed.
+Held by: `games.controller.test.ts` › refuses the second of tricks set to the bid and a change of that bid at the same instant, $first first
+- A bid or an adjustment is refused once the tricks its author saw became the
+  bid.
+Held by: `games.controller.test.ts` › refuses the second of tricks set to the bid and a change of that bid at the same instant, $first first
+- One phone's quick taps never refuse each other while each one lands.
+Held by: `games.controller.test.ts` › takes the quick taps of one phone, each written with what the tap before it left
+- A bid, tricks, a missed mark or an ability is never written without the value
+  its author saw.
+Held by: `games.controller.test.ts` › refuses a cell written without the value its author saw
+
 ## Revision
 
 - Two phones writing two different cells of one game at once both land.
@@ -32,6 +77,14 @@ Held by: `games.controller.test.ts` › gives a join code to one of two games cl
 
 ## Player
 
+- Two phones changing two fields of one player at the same instant, the name,
+  the icon, the colour or the pirate, both land.
+Held by: `games.controller.test.ts` › keeps two fields of one player changed at the same instant, $first first
+- Of two phones giving one field of a player two different values at the same
+  instant, the first lands, and the second is refused and its author told.
+Held by: `games.controller.test.ts` › refuses the second of two changes of one player field at the same instant, $first first
+- A field of a player is never written without the one its author saw.
+Held by: `games.controller.test.ts` › refuses a player field written without the one its author saw
 - Two phones asking for a rematch at the same instant start one rematch.
 Held by: `games.controller.test.ts` › starts one rematch however many phones ask at the same instant
 

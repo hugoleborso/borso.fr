@@ -1,7 +1,8 @@
 import { applyGameEdit, type GameEdit } from './game-edits.core';
-import { type GameView, parseBroadcast } from './game-view.core';
+import { type GameView, parseBroadcast, parseChangeNotice } from './game-view.core';
 
 export interface PendingEdit {
+  readonly id: symbol;
   readonly edit: GameEdit;
 }
 
@@ -37,6 +38,16 @@ export function receiveBroadcast(
   return receiveGame(cache, incoming);
 }
 
+export function isBehindNotice(
+  cache: GameCache | undefined,
+  rawMessage: unknown,
+  joinCode: string,
+): boolean {
+  const notice = parseChangeNotice(rawMessage);
+  if (notice === null || notice.joinCode !== joinCode) return false;
+  return cache === undefined || notice.revision > cache.server.revision;
+}
+
 export function addPendingEdit(
   cache: GameCache | undefined,
   pending: PendingEdit,
@@ -50,7 +61,7 @@ export function dropPendingEdit(
 ): GameCache | undefined {
   return cache === undefined
     ? undefined
-    : { ...cache, pending: cache.pending.filter((candidate) => candidate !== pending) };
+    : { ...cache, pending: cache.pending.filter((candidate) => candidate.id !== pending.id) };
 }
 
 export function selectShownGame(cache: GameCache): GameView {

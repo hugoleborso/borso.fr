@@ -18,7 +18,10 @@
     "editPlayer": "Modifier {{name}}",
     "playerName": "Nom",
     "confirmName": "Ajouter",
+    "expansion": "Extension",
     "play": "Jouer",
+    "fewestPlayers": "{{limit}} joueurs minimum",
+    "mostPlayers": "{{limit}} joueurs maximum",
     "joinCode": "Code de la partie",
     "joinPlaceholder": "CODE",
     "join": "Rejoindre"
@@ -84,7 +87,11 @@
     "mermaidByPirate": "Sirène capturée par un pirate",
     "pirateBySkullKing": "Pirate capturé par le Skull King",
     "skullKingByMermaid": "Skull King capturé par une sirène",
-    "loot": "Butin"
+    "loot": "Butin",
+    "expansionEight": "8 de l'extension capturé",
+    "expansionSeven": "7 de l'extension capturé",
+    "firstMateCaptured": "Second capturé par le Skull King ou une sirène",
+    "seaMonsterByDavyJones": "Monstre marin capturé par Davy Jones"
   },
   "marks": {
     "colors": {
@@ -106,11 +113,47 @@
     "game-not-created": "La partie n’a pas pu être créée. Vérifie les joueurs et réessaie.",
     "unexpected-failure": "Quelque chose est passé par-dessus bord. Réessaie.",
     "reload": "Recharger",
+    "bonus-changed": "{{write}} : trop tard",
+    "bid-changed": "{{write}} : trop tard",
+    "tricks-changed": "{{write}} : trop tard",
+    "ability-changed": "{{write}} : trop tard",
+    "player-changed": "{{write}} : trop tard",
     "bids-missing": "Il manque une annonce.",
     "tricks-unbalanced": "Les plis d’une manche ne tombent pas juste.",
     "seat-taken": "Un autre compte occupe déjà cette place.",
     "session-required": "Connecte-toi d’abord.",
     "passkey-not-verified": "La clé d’accès n’a pas été reconnue."
+  },
+  "refused": {
+    "bid": "{{name}}, annonce {{value}}",
+    "tricks": "{{name}}, plis {{value}}",
+    "missed": "{{name}}, raté",
+    "harry": "{{name}}, Harry {{value}}",
+    "rascal": "{{name}}, Rascal {{value}}",
+    "name": "{{name}} → {{value}}",
+    "pirate": "{{name}}, pirate",
+    "cards": {
+      "standardFourteen": "{{name}}, 14 de couleur ×{{value}}",
+      "blackFourteen": "{{name}}, 14 noir ×{{value}}",
+      "mermaidByPirate": "{{name}}, sirène ×{{value}}",
+      "pirateBySkullKing": "{{name}}, pirate ×{{value}}",
+      "skullKingByMermaid": "{{name}}, Skull King ×{{value}}",
+      "loot": "{{name}}, butin ×{{value}}",
+      "expansionEight": "{{name}}, carte 8 ×{{value}}",
+      "expansionSeven": "{{name}}, carte 7 ×{{value}}",
+      "firstMateCaptured": "{{name}}, second ×{{value}}",
+      "seaMonsterByDavyJones": "{{name}}, monstre marin ×{{value}}"
+    },
+    "colors": {
+      "gold": "{{name}}, or",
+      "sky": "{{name}}, ciel",
+      "magenta": "{{name}}, magenta",
+      "ice": "{{name}}, glace",
+      "amethyst": "{{name}}, améthyste",
+      "sand": "{{name}}, sable",
+      "indigo": "{{name}}, indigo",
+      "slate": "{{name}}, ardoise"
+    }
   },
   "account": {
     "title": "Compte",

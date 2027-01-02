@@ -8,7 +8,9 @@ import {
   applyPhaseEdit,
   applyPlayerEdit,
   applySeatClaim,
+  isRefusalKept,
   selectNextBidAdjustment,
+  selectPlayerEdit,
   stepRascalBet,
 } from './game-edits.core';
 import type { GameView } from './game-view.core';
@@ -51,6 +53,7 @@ function aGame(): GameView {
       ],
     })),
     revision: 4,
+    hasExpansion: false,
     readAt: READ_AT,
   };
 }
@@ -86,11 +89,16 @@ describe('applyEntryEdit', () => {
     expect(applyEntryEdit(missed, 1, 'p1', { bid: 1 }).rounds[0]?.entries[0]?.isMissed).toBe(true);
   });
 
-  it('replaces the bonuses the edit carries', () => {
-    const bonuses = { ...NO_BONUS, loot: 1 };
-    const edited = applyEntryEdit(aGame(), 1, 'p1', { bonuses });
-    expect(edited.rounds[0]?.entries[0]?.bonuses).toEqual(bonuses);
-    expect(edited.rounds[0]?.entries[0]?.bid).toBe(1);
+  it('changes the bonus kind the edit carries and keeps the kind another phone wrote', () => {
+    const game = applyEntryEdit(aGame(), 1, 'p1', { bonuses: { expansionEight: 2, loot: 1 } });
+    const edited = applyEntryEdit(game, 1, 'p1', {
+      bonuses: { loot: 2 },
+      seenBonuses: { loot: 1 },
+    });
+    expect(edited.rounds[0]?.entries[0]).toStrictEqual({
+      ...aGame().rounds[0]?.entries[0],
+      bonuses: { ...NO_BONUS, expansionEight: 2, loot: 2 },
+    });
   });
 
   it('keeps the readAt of the cached view', () => {
@@ -149,6 +157,16 @@ describe('applyPhaseEdit', () => {
         },
       ],
     });
+  });
+
+  it('deals the next round from the deck of the game', () => {
+    const [player] = aGame().players;
+    if (player === undefined) throw new Error('the fixture seats nobody');
+    const players = Array.from({ length: 9 }, (_, seat) => ({ ...player, id: `p${seat}`, seat }));
+    const readCardCount = (hasExpansion: boolean) =>
+      applyPhaseEdit({ ...aGame(), players, hasExpansion }, 10, 'bidding').rounds.at(-1)?.cardCount;
+    expect(readCardCount(true)).toBe(10);
+    expect(readCardCount(false)).toBe(7);
   });
 
   it('drops the rounds after the one it moves back to', () => {
@@ -218,6 +236,35 @@ describe('applyEntryEdit with a Rascal bet', () => {
     const edited = applyEntryEdit(aGame(), 1, 'p1', { rascalBet: 20 });
     expect(edited.rounds[0]?.entries[0]?.rascalBet).toBe(20);
     expect(edited.rounds[0]?.entries[0]?.bidAdjustment).toBe(0);
+  });
+});
+
+describe('selectPlayerEdit', () => {
+  const HUGO = { name: 'Hugo', icon: 'skull', color: 'gold', avatar: suggestAvatar(0) } as const;
+  const seen = { name: 'Hugo', color: 'gold', avatar: suggestAvatar(0) };
+
+  it.each([{ name: 'Anna' }, { color: 'sky' }, { avatar: suggestAvatar(3) }] as const)(
+    'writes only %o, beside the fields its author saw',
+    (change) => {
+      expect(selectPlayerEdit(HUGO, { ...HUGO, ...change })).toStrictEqual({ ...change, seen });
+    },
+  );
+
+  it('writes nothing when nothing changed', () => {
+    expect(selectPlayerEdit(HUGO, { ...HUGO, avatar: { ...HUGO.avatar } })).toBeNull();
+  });
+});
+
+describe('isRefusalKept', () => {
+  it('holds for what a round or a player stores, and not for a phase or a seat', () => {
+    const changes = [
+      { kind: 'entry', roundNumber: 1, playerId: 'p1', edit: { bid: 2 } },
+      { kind: 'round', roundNumber: 1, edit: { isKrakenPlayed: true } },
+      { kind: 'phase', round: 2, phase: 'scoring' },
+      { kind: 'player', playerId: 'p2', edit: { name: 'Léane' } },
+      { kind: 'seat', playerId: 'p1', accountId: 'me' },
+    ] as const;
+    expect(changes.map(isRefusalKept)).toEqual([true, true, false, true, false]);
   });
 });
 

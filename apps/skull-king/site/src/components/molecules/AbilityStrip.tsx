@@ -30,6 +30,11 @@ const PLACEMENTS = {
       'gap-1.5 short:col-start-2 short:row-span-2 short:row-start-1 short:flex-col short:gap-1',
     stepper: 'short:row-start-2',
   },
+  besideTwoRowsOfBonuses: {
+    strip: 'flex flex-col items-center gap-1',
+    cards: 'flex-col gap-1',
+    stepper: 'flex-col gap-1 *:w-11',
+  },
   beforeTricksWhenShort: {
     strip: 'flex items-center gap-1.5 short:contents',
     cards: 'gap-1.5 short:-order-1 short:gap-1',

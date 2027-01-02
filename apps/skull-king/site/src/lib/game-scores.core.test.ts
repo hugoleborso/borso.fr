@@ -109,6 +109,7 @@ function aGame(phase: GameView['phase']): GameView {
       },
     ],
     revision: 1,
+    hasExpansion: false,
     readAt: '2026-11-22T10:00:00.000Z',
   };
 }
@@ -243,6 +244,11 @@ describe('selectBonusBadge', () => {
 
   it('shows the count times the points of several cards', () => {
     expect(selectBonusBadge(2, 30)).toBe('2\u00d730');
+  });
+
+  it('shows the points a card costs with a minus sign', () => {
+    expect(selectBonusBadge(1, -5)).toBe('\u22125');
+    expect(selectBonusBadge(2, -5)).toBe('2\u00d7\u22125');
   });
 });
 

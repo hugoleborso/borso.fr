@@ -8,6 +8,10 @@ export const BONUS_CARD_IMAGES: Readonly<Record<BonusKind, string>> = {
   pirateBySkullKing: '/cards/pirate.jpg',
   skullKingByMermaid: '/cards/skull-king.jpg',
   loot: '/cards/loot.jpg',
+  expansionEight: '/cards/expansion-eight.svg',
+  expansionSeven: '/cards/expansion-seven.svg',
+  firstMateCaptured: '/cards/first-mate-con.jpg',
+  seaMonsterByDavyJones: '/cards/davy-jones.jpg',
 };
 
 export const KRAKEN_CARD_IMAGE = '/cards/kraken.jpg';

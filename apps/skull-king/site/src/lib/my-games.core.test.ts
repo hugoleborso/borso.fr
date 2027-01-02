@@ -48,6 +48,7 @@ function aGame(): GameView {
     ],
     rounds: [],
     revision: 1,
+    hasExpansion: false,
     readAt: '2026-11-22T10:00:00.000Z',
   };
 }

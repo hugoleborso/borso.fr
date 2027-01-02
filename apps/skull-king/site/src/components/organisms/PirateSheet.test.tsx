@@ -7,24 +7,33 @@ import {
   prepareStage,
   press,
 } from '@site/lib/screen-stage.test-utils';
+import { act } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { PirateSheet } from './PirateSheet';
 
 const stage = prepareStage();
 
-function showSheet(onChange = vi.fn()): void {
+function showSheet(onChange = vi.fn(), name = 'Anne'): void {
   const [player] = makeFixturePlayers();
   if (player === undefined) throw new Error('the fixture seats nobody');
   stage.show(
     <PirateSheet
-      player={player}
-      failureCode={null}
+      player={{ ...player, name }}
+      notice={null}
       onChange={onChange}
       onRemove={vi.fn()}
       onClaim={null}
       onClose={vi.fn()}
     />,
   );
+}
+
+function typeIn(label: HTMLElement, text: string): void {
+  const field = label.querySelector('input');
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, text);
+    field?.dispatchEvent(new Event('input', { bubbles: true }));
+  });
 }
 
 describe('PirateSheet', () => {
@@ -67,6 +76,18 @@ describe('PirateSheet', () => {
     const [player] = makeFixturePlayers();
     expect(onChange).toHaveBeenCalledOnce();
     expect(onChange.mock.lastCall?.[0].avatar.skin).not.toBe(player?.avatar.skin);
+  });
+
+  it('renames from the name on screen when the typing began, whatever it became meanwhile', async () => {
+    const onChange = vi.fn();
+    showSheet(onChange);
+    typeIn(getNamed('dialog label', 'Nom'), 'Zoé');
+    showSheet(onChange, 'Anna');
+    await press('Terminé');
+
+    expect(onChange).toHaveBeenCalledOnce();
+    const [next, seen] = onChange.mock.lastCall ?? [];
+    expect([next.name, seen.name]).toEqual(['Zoé', 'Anne']);
   });
 
   it('draws the name of a part between its two arrows, and an arrow changes the part', async () => {

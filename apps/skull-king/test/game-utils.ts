@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { createApp } from '@api/app';
 import { pirateAvatarSchema } from '@domain/pirate-avatar.core';
+import { UNWRITTEN_ENTRY } from '@domain/scoring.core';
 
 const app = createApp();
 
@@ -12,6 +13,10 @@ const bonusesSchema = z
     pirateBySkullKing: z.number(),
     skullKingByMermaid: z.number(),
     loot: z.number(),
+    expansionEight: z.number(),
+    expansionSeven: z.number(),
+    firstMateCaptured: z.number(),
+    seaMonsterByDavyJones: z.number(),
   })
   .strict();
 
@@ -22,6 +27,7 @@ export const gameViewSchema = z
     currentRound: z.number(),
     rematchJoinCode: z.string().nullable(),
     revision: z.number(),
+    hasExpansion: z.boolean(),
     players: z.array(
       z
         .object({
@@ -104,21 +110,27 @@ export async function readGameEnvelope(response: Response): Promise<GameSnapshot
 
 export async function createAGame(
   players: readonly unknown[] = TABLE_OF_FOUR,
+  options: { readonly hasExpansion?: boolean } = {},
 ): Promise<GameSnapshot> {
-  return await readGameEnvelope(await request('POST', '/api/games', { players }));
+  return await readGameEnvelope(await request('POST', '/api/games', { players, ...options }));
 }
 
 export async function readGameView(joinCode: string): Promise<GameSnapshot> {
   return await readGameEnvelope(await request('GET', `/api/games/${joinCode}`));
 }
 
+const { bonuses: _counted, ...UNWRITTEN_CELLS } = UNWRITTEN_ENTRY;
+
 export async function writeEntry(
   joinCode: string,
   round: number,
   playerId: string,
-  body: unknown,
+  body: Readonly<Record<string, unknown>>,
 ): Promise<Response> {
-  return await request('PUT', `/api/games/${joinCode}/rounds/${round}/entries/${playerId}`, body);
+  return await request('PUT', `/api/games/${joinCode}/rounds/${round}/entries/${playerId}`, {
+    seen: UNWRITTEN_CELLS,
+    ...body,
+  });
 }
 
 export async function movePhase(joinCode: string, round: number, phase: string): Promise<Response> {

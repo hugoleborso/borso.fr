@@ -8,6 +8,11 @@ describe('GAME_ERROR_CODES', () => {
       expect.arrayContaining([
         'game-not-found',
         'round-not-played',
+        'bonus-changed',
+        'bid-changed',
+        'tricks-changed',
+        'ability-changed',
+        'player-changed',
         'bids-missing',
         'tricks-unbalanced',
         'seat-taken',

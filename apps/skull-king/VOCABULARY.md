@@ -26,11 +26,26 @@ Lives in: `api/src/games/`
 
 Invariants: `api/src/games/INVARIANTS.md`
 
+## Expansion
+
+The Skull King expansion pack a table adds to its deck. A game is created with
+or without it, `hasExpansion`, and a rematch copies the choice. It makes the
+deck larger (`selectDeckSize`), seats one player per card at most
+(`selectMaximumPlayers`), and adds four kinds of **bonus**. A game that stored
+nothing reads as one without it. The switch on the home screen makes the
+choice, and the phone remembers it on the tap for the next game it creates.
+
+Lives in: `api/src/games/`, `domain/round.core.ts`, `domain/scoring.core.ts`,
+`site/src/lib/roster.store.ts`
+
+Invariants: `api/src/games/INVARIANTS.md`
+
 ## Player
 
 One person seated at one game, at a fixed seat. A player is a name, a
 mark and a pirate, nothing more. A player is not a phone: the same phone may enter the
-score of every player at the table.
+score of every player at the table. A change to a player carries the fields its
+author saw, `seen`, and the API refuses a field that became another one meanwhile.
 
 Lives in: `api/src/games/`
 
@@ -73,8 +88,9 @@ Lives in: `site/src/lib/roster.core.ts`, `site/src/lib/roster.store.ts`
 ## Round
 
 One deal of the game, numbered 1 to 10. Round N deals
-`min(N, floor(70 / players))` cards, which `selectCardCount` in
-`domain/round.core.ts` holds.
+`min(N, floor(deck / players))` cards, which `selectCardCount` in
+`domain/round.core.ts` holds. The deck is `selectDeckSize`, larger with the
+expansion.
 
 Lives in: `api/src/games/`, `domain/round.core.ts`
 
@@ -112,10 +128,44 @@ Lives in: `api/src/games/`, `domain/scoring.core.ts`
 Points a player earns with a made bid for a capture or a loot alliance,
 counted per kind. A tap adds one card up to the kind's maximum, and the `−`
 under the card removes one (`site/src/lib/bonus-count.core.ts`). The kinds, their points and their maximum counts are
-`BONUS_KINDS`, `BONUS_POINTS` and `MAXIMUM_BONUS_COUNT` in
+`listBonusKinds`, `BONUS_POINTS` and `selectMaximumBonusCount` in
 `domain/scoring.core.ts`.
 
+The expansion adds four kinds. `expansionEight` is an 8 of the expansion
+captured and `expansionSeven` a 7, which costs points. `firstMateCaptured` is
+First Mate Con taken by the Skull King or a Mermaid. `seaMonsterByDavyJones` is
+the Kraken, the White Whale or the Spotted Stingray captured by Davy Jones.
+
 Lives in: `domain/scoring.core.ts`
+
+Invariants: `api/src/games/INVARIANTS.md`
+
+## Count seen
+
+The count of a bonus kind the phone showed when its player tapped,
+`seenBonuses` in a bonus write. The API refuses the write with `bonus-changed`
+when the stored count is another one, so no phone erases a card it never saw.
+
+Lives in: `api/src/games/`
+
+Invariants: `api/src/games/INVARIANTS.md`
+
+Often confused with **revision**. The revision changes at every write to the
+game; the count seen concerns one card of one player.
+
+## Cell seen
+
+What the phone showed of an entry when its player tapped, `seen` in the write of
+a bid, an adjustment, a bet, a missed mark or tricks. The API refuses the write
+when the stored cell is neither the one seen nor the one written. Two phones
+writing the same value agree, so both land. Tricks set to the bid store no count,
+so such a write also compares the bid and its adjustment, and a write of either
+on a made bid also compares the missed mark. A count of bonuses has no such rule,
+because two taps on one card are two cards.
+
+Lives in: `api/src/games/`, `site/src/lib/game-edits.core.ts`
+
+Invariants: `api/src/games/INVARIANTS.md`
 
 ## Bid adjustment
 
@@ -234,7 +284,8 @@ records which seat is the account's.
 
 The whole game as one phone shows it, `GameView`: players, every played
 round with its entries, the phase, the revision and the time the server
-read it. Every write answers it, and every connection receives it.
+read it. Every write answers it, and every connection receives it or a
+**change notice**.
 
 Lives in: `api/src/games/`
 
@@ -260,10 +311,21 @@ write answers or fails.
 
 Lives in: `site/src/lib/game-cache.core.ts`
 
+## Write refusal
+
+The last write to a round or a player the API refused this phone, kept until its
+next tap whatever screen it is on. It names the player and what was typed
+(`describeRefusedWrite`), even behind a later tap that was accepted.
+
+Lives in: `site/src/lib/queries/game.queries.ts`, `site/src/lib/refused-write.core.ts`
+
+Often confused with **pending edit**. A pending edit has no answer yet; a
+refusal is the answer.
+
 ## Connection
 
 One open WebSocket from one phone watching one game. It carries no command,
-only the game view pushed after each write.
+only the game view pushed after each write, or a **change notice**.
 
 Lives in: `api/src/realtime/`
 
@@ -271,3 +333,13 @@ Invariants: `api/src/realtime/INVARIANTS.md`
 
 Often confused with **player**. A phone is not a player, so a connection
 names a game and nobody in it.
+
+## Change notice
+
+The short message a connection receives instead of a view too large for one
+socket frame, `GameChangedNotice`. It names the game and its new revision, and
+the phone reads the game again when it holds an older one.
+
+Lives in: `api/src/realtime/broadcast-message.core.ts`, `site/src/lib/game-socket.hook.ts`
+
+Invariants: `api/src/realtime/INVARIANTS.md`

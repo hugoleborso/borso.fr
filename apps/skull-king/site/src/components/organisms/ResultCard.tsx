@@ -17,6 +17,7 @@ export interface ResultCardProps {
   readonly player: GamePlayer;
   readonly entry: GameEntry;
   readonly cardCount: number;
+  readonly hasExpansion: boolean;
   readonly isHarryLocked: boolean;
   readonly isRascalLocked: boolean;
   readonly onToggle: () => void;
@@ -88,6 +89,7 @@ export function ResultCard(props: ResultCardProps) {
         ) : (
           <BonusStrip
             bonuses={entry.bonuses}
+            hasExpansion={props.hasExpansion}
             isBesideAbilities
             onAdd={props.onAddBonus}
             onRemove={props.onRemoveBonus}
