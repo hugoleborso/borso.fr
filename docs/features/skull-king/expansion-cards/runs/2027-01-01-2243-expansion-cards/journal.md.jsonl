@@ -33,3 +33,6 @@
 {"event":"verdict","agent":"visual-validation-01","status":"failed","at":"2027-01-02T00:53:17Z"}
 {"event":"dispatch","agent":"implementation-10","at":"2027-01-02T00:53:57Z"}
 {"event":"verdict","agent":"implementation-10","status":"done","at":"2027-01-02T01:00:49Z"}
+{"event":"dispatch","agent":"visual-validation-02","at":"2027-01-02T01:10:20Z"}
+{"event":"verdict","agent":"visual-validation-02","status":"done","at":"2027-01-02T01:10:33Z"}
+{"event":"transition","to":"ship"}
