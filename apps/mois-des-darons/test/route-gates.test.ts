@@ -56,7 +56,10 @@ const GATES: Readonly<Record<string, RouteGate>> = {
   },
   'DELETE /api/tasks/:id': { audience: 'member', frozenWrite: { body: undefined } },
   'PUT /api/tasks/:id/vote': { audience: 'admin', frozenWrite: { body: { kind: 'refusal' } } },
-  'PATCH /api/tasks/:id/limit': { audience: 'admin', frozenWrite: { body: { limit: 'daily' } } },
+  'PATCH /api/tasks/:id/limit': {
+    audience: 'admin',
+    frozenWrite: { body: { limit: 'daily', seen: { limit: 'once' } } },
+  },
   'GET /api/successes': { audience: 'member' },
   'POST /api/successes': {
     audience: 'member',

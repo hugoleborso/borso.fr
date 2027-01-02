@@ -1,6 +1,5 @@
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { randomUUID } from 'node:crypto';
-import type { TaskLimit } from '@domain/competition.types';
 import { assertCompetitionIsOpen } from '../helpers/competition/competition-gate.core';
 import { CompetitionRefusalError } from '../helpers/errors/competition-refusal.types';
 import type { DatabaseExecutor } from '../database/client';
@@ -8,7 +7,7 @@ import { recordProductEvent } from '../helpers/observability/product-event.adapt
 import { alertAdmins } from '../notifications/notifications.service';
 import { projectTask, type TaskReading, type TaskView } from './task-view.core';
 import { didUpdateTaskLimit, findTaskRow, insertTask, listTaskRows } from './tasks.repository';
-import type { TaskProposal } from './tasks.schema';
+import type { TaskLimitChange, TaskProposal } from './tasks.schema';
 import { assertTaskCanBeDeleted } from './vote-gate.core';
 import {
   deleteTaskRows,
@@ -55,14 +54,15 @@ export async function proposeTask(proposal: TaskProposal, reading: TaskReading):
 
 export async function changeTaskLimit(
   taskId: string,
-  limit: TaskLimit,
+  { limit, seen }: TaskLimitChange,
   reading: TaskReading,
 ): Promise<TaskView> {
   addWideEventFields({ 'task.id': taskId, 'task.limit': limit });
   assertCompetitionIsOpen(reading.now);
-  const isTaskKnown = await didUpdateTaskLimit(taskId, limit);
-  if (!isTaskKnown) throw new CompetitionRefusalError('task-not-found');
-  return await getTask(taskId, reading);
+  const isChanged = await didUpdateTaskLimit(taskId, limit, seen.limit);
+  const task = await getTask(taskId, reading);
+  if (!isChanged) throw new CompetitionRefusalError('task-limit-changed');
+  return task;
 }
 
 export async function lockExistingTask(executor: DatabaseExecutor, taskId: string): Promise<void> {

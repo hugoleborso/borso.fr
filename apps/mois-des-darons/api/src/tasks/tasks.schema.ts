@@ -65,7 +65,11 @@ export const taskProposalSchema = z
   })
   .strict();
 
-export const taskLimitChangeSchema = z.object({ limit: taskLimitSchema }).strict();
+export const taskLimitChangeSchema = z
+  .object({ limit: taskLimitSchema, seen: z.object({ limit: taskLimitSchema }).strict() })
+  .strict();
+
+export type TaskLimitChange = z.infer<typeof taskLimitChangeSchema>;
 
 export const voteSchema = z.discriminatedUnion('kind', [
   z

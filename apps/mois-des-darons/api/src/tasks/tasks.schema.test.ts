@@ -59,8 +59,13 @@ describe('taskProposalSchema', () => {
 
 describe('taskLimitChangeSchema', () => {
   it('changes nothing but the limit', () => {
-    expect(taskLimitChangeSchema.safeParse({ limit: 'weekly' }).success).toBe(true);
-    expect(taskLimitChangeSchema.safeParse({ limit: 'weekly', title: 'a' }).success).toBe(false);
+    const change = { limit: 'weekly', seen: { limit: 'once' } };
+    expect(taskLimitChangeSchema.safeParse(change).success).toBe(true);
+    expect(taskLimitChangeSchema.safeParse({ ...change, title: 'a' }).success).toBe(false);
+  });
+
+  it('asks for the limit its author saw', () => {
+    expect(taskLimitChangeSchema.safeParse({ limit: 'weekly' }).success).toBe(false);
   });
 });
 

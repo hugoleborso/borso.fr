@@ -12,6 +12,7 @@ export function buildTaskAdminRouter() {
     .put(
       '/:id/vote',
       zValidator('param', taskIdParamSchema, refuseInvalidInput),
+      // eslint-disable-next-line borso/edit-names-what-was-seen -- an admin writes only their own vote
       zValidator('json', voteSchema, refuseInvalidInput),
       async (context) => {
         const task = await castVote(context.req.valid('param').id, context.req.valid('json'), {
@@ -26,8 +27,8 @@ export function buildTaskAdminRouter() {
       zValidator('param', taskIdParamSchema, refuseInvalidInput),
       zValidator('json', taskLimitChangeSchema, refuseInvalidInput),
       async (context) => {
-        const { limit } = context.req.valid('json');
-        const task = await changeTaskLimit(context.req.valid('param').id, limit, {
+        const change = context.req.valid('json');
+        const task = await changeTaskLimit(context.req.valid('param').id, change, {
           viewerId: getMemberId(context),
           now: readRequestNow(context),
         });

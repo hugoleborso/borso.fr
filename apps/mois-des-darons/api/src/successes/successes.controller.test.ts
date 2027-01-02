@@ -140,7 +140,7 @@ describe('the limit of a task', () => {
     const { author, admin, task } = await setUpAdoptedTask('unlimited');
     await declareSuccess(author.browser, task.id);
     await declareSuccess(author.browser, task.id);
-    await askLimit(admin.browser, task.id, 'once');
+    await askLimit(admin.browser, task.id, 'once', 'unlimited');
     expect(await readRefusal(await askDeclaration(author.browser, task.id))).toBe('limit-reached');
     expect(await readSuccesses(author.browser)).toHaveLength(2);
   });

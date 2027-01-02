@@ -140,6 +140,7 @@ describe('seeding a month', () => {
 
   it('seeds around the clock of the browser when no instant is given', async () => {
     const tester = new Browser(app);
+    await tester.moveClock(DECEMBER);
     expect((await askSeed(tester, {})).successes).toBe(0);
     await tester.moveClock(RUNNING_MONTH);
     const { now, successes } = await askSeed(tester, {});

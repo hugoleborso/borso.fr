@@ -309,10 +309,25 @@ describe('TasksPage', () => {
     });
     await userEvent.click(await screen.findByRole('button', { name: 'Changer la limite' }));
     await userEvent.click(screen.getByRole('radio', { name: 'Chaque semaine' }));
-    expect(readSentBody('PATCH')).toBe('{"limit":"weekly"}');
+    expect(readSentBody('PATCH')).toBe(`{"limit":"weekly","seen":{"limit":"${ADOPTED.limit}"}}`);
     await vi.waitFor(() => {
       expect(within(screen.getByRole('dialog')).getAllByText('Chaque semaine')).toHaveLength(2);
     });
+  });
+
+  it('names the limit refused and shows the one another admin picked', async () => {
+    openTask('adopted');
+    const { answer } = visitTasks({
+      member: ADMIN,
+      answers: { 'PATCH /api/tasks/adopted/limit': [409, { error: 'task-limit-changed' }] },
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Changer la limite' }));
+    answer('GET /api/tasks', [200, { tasks: [{ ...ADOPTED, limit: 'daily' }] }]);
+    await userEvent.click(screen.getByRole('radio', { name: 'Chaque semaine' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      '« Chaque semaine » arrive trop tard, la limite vient de changer.',
+    );
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Chaque jour' }).checked).toBe(true);
   });
 
   it('deletes the own task of a member after a question, then closes its detail', async () => {

@@ -9,7 +9,7 @@ import {
 } from './task-tool.core';
 import type { TaskReading } from './task-view.core';
 import type { TaskProposal } from './tasks.schema';
-import { changeTaskLimit, deleteTask, listTasks, proposeTask } from './tasks.service';
+import { changeTaskLimit, deleteTask, getTask, listTasks, proposeTask } from './tasks.service';
 import { castVote } from './votes.service';
 
 export { defineTool } from '../mcp/mcp.service';
@@ -55,6 +55,8 @@ export async function changeTaskLimitForTool(
   limit: TaskLimit,
   reading: TaskReading,
 ) {
-  const taskId = pickTaskId(await listTasks(reading), taskReference);
-  return projectTaskForTool(await changeTaskLimit(taskId, limit, reading));
+  const tasks = await listTasks(reading);
+  const task = await getTask(pickTaskId(tasks, taskReference), reading);
+  const change = { limit, seen: { limit: task.limit } };
+  return projectTaskForTool(await changeTaskLimit(task.id, change, reading));
 }

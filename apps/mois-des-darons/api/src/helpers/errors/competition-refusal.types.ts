@@ -18,6 +18,7 @@ const STATUS_BY_CODE: Readonly<Record<CompetitionRefusalCode, CompetitionRefusal
   'task-not-adopted': 409,
   'vote-closed': 409,
   'limit-reached': 409,
+  'task-limit-changed': 409,
   'success-not-found': 404,
   'success-already-refused': 409,
   'photo-not-found': 404,
