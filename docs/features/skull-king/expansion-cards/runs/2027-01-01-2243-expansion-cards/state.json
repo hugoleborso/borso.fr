@@ -1,7 +1,7 @@
 {
   "pilotedByTechLead": true,
   "specPath": "docs/features/skull-king/expansion-cards/spec/spec.md",
-  "stage": "ship",
+  "stage": "technical",
   "slices": [
     "Ten bonus kinds, two deck sizes and the five columns",
     "The API creates, checks and protects an expansion game",
@@ -14,22 +14,24 @@
   "counts": {
     "technical-conception": 1,
     "implementation": 10,
-    "technical-validation": 3,
+    "technical-validation": 4,
     "visual-validation": 2
   },
   "technical": {
-    "runs": 2,
-    "verdict": "PASS",
-    "report": "docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-02-0030.md",
+    "runs": 3,
+    "verdict": "FAIL",
+    "report": "docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-02-0111.md",
     "fixed": false,
     "disclosures": [],
-    "findings": [],
-    "status": "done",
-    "summary": "Technical validation round 2 passes on 8df6a45fc with no blocking finding, one non-blocking finding and three notes to triage.",
-    "artifacts": [
-      "docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-02-0030.md"
+    "findings": [
+      "Notes, no row number (defect): A03 has the same cause as a name emptied and left empty: `selectRename` answers null, so the field stays empty while the sheet is open (read, not run; it predates the branch). docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-02-0111.md",
+      "Notes, no row number (question): the test of D05 writes the height of the badge, 16 px, and its overhang, 4 px, as numbers instead of reading them from `CardTile.tsx`. A taller badge would cover the digit again and leave the test green. Should it read them? docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-02-0111.md"
     ],
-    "sha": "cfd8298376e1c4257892bd4afa9b5e348b503919"
+    "status": "failed",
+    "summary": "Technical validation round 3 fails on one blocking defect, A03: a name typed and put back stays in the open pirate sheet and hides the name another phone gave.",
+    "artifacts": [
+      "docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-02-0111.md"
+    ]
   },
   "visual": {
     "runs": 2,

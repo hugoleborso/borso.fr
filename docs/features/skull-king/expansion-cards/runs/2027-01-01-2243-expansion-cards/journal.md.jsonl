@@ -36,3 +36,6 @@
 {"event":"dispatch","agent":"visual-validation-02","at":"2027-01-02T01:10:20Z"}
 {"event":"verdict","agent":"visual-validation-02","status":"done","at":"2027-01-02T01:10:33Z"}
 {"event":"transition","to":"ship"}
+{"event":"dispatch","agent":"technical-validation-04","at":"2027-01-02T01:13:53Z"}
+{"event":"verdict","agent":"technical-validation-04","status":"failed","at":"2027-01-02T01:14:28Z"}
+{"event":"transition","to":"technical"}
