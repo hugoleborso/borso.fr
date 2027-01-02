@@ -14,22 +14,21 @@
   "counts": {
     "technical-conception": 1,
     "implementation": 11,
-    "technical-validation": 5,
+    "technical-validation": 6,
     "visual-validation": 2
   },
   "technical": {
-    "runs": 2,
+    "runs": 3,
     "verdict": "PASS",
-    "report": "docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-02-0119.md",
+    "report": "docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-02-0122.md",
     "fixed": false,
     "disclosures": [],
     "findings": [],
     "status": "done",
-    "summary": "Technical validation run 2 passes on fbc1c9100 with no blocking or non-blocking finding and one question in its Notes.",
+    "summary": "Technical validation run 3 passes on 015943c90 with no blocking finding, no non-blocking finding and no question.",
     "artifacts": [
-      "docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-02-0119.md"
-    ],
-    "sha": "a4334a69541b3eba7ea1164845f7b617d0fade8e"
+      "docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-02-0122.md"
+    ]
   },
   "visual": {
     "runs": 2,
