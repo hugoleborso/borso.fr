@@ -34,6 +34,7 @@ Swept in a session of its own. Sources: `operator-messages.md`, the friction log
 | 28 | 02:50, this sweep | The sheet of a task scrolled by 8 to 19 px once the refusal showed | visual reports 0250 and 0330, rows 08 and 14 | The walk opened no refusal, so nothing measured one | the correction of Last Loop | fixed: the refusal takes the place of the line on who proposed the task, and both refusals are now in the walk, one under the widest title |
 | 29 | 03:35, this sweep | A disabled button of Last Loop looks like one that works | visual report 0400, D5 | The shared button style had no disabled look, and the components that needed one each wrote their own | none: the `Button` of each other application has one | fixed: in `button-styles.ts`, which every `Button` and `ButtonLink` reads |
 | 30 | 03:55, this sweep | The list of runners of Last Loop has no `ORDER BY`, and a `psql` update moved one to the end | visual report 0430, Notes | The repository leaves the order to Postgres | not looked for | no-op: the one update of that table runs while the runner is registered, so no user moves a row |
+| 31 | 04:07, this sweep | A test of Skull King written in #635 failed in CI and passed here | CI job 164891890830 of this pull request | It waits for one tap to end, and the screen learns of a refusal from a timer set later. With that timer 40 ms late, it fails 148 times in 150 | the other tests of that file were not measured this way | fixed: it waits for the message, and passes 150 times in 150 under the same delay |
 
 The merge added no ADR.
 
