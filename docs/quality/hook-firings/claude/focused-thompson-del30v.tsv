@@ -13,3 +13,6 @@
 2027-01-02	worktree-agent-starts-on-branch	refuse	1
 2027-01-02	worktree-dependencies	context	1
 2027-01-02	knowledge-triggers	context	1
+2027-01-02	knowledge-triggers	context	4
+2027-01-02	notification-gets-no-reply	context	1
+2027-01-02	no-swallowed-push	refuse	1
