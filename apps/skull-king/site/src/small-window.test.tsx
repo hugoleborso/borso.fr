@@ -9,6 +9,7 @@ import { InviteScreen } from '@site/components/organisms/InviteScreen';
 import { PirateSheet } from '@site/components/organisms/PirateSheet';
 import { ScoresScreen } from '@site/components/organisms/ScoresScreen';
 import { ScoringScreen } from '@site/components/organisms/ScoringScreen';
+import { BONUS_CARD_IMAGES } from '@site/lib/card-faces.core';
 import type { GameView } from '@site/lib/game-view.core';
 import { saveRegulars } from '@site/lib/roster.store';
 import {
@@ -55,6 +56,7 @@ const FULL_BONUSES = {
 
 const stage = prepareStage();
 const STYLESHEET = readFileSync('site/src/styles/tokens.css', 'utf8');
+const readCard = (source: string) => readFileSync(`site/public${source}`, 'utf8');
 const isShort = (height: number) => height < readShortWindowLimit(STYLESHEET);
 
 function getClassNames(selector: string): string {
@@ -329,6 +331,33 @@ describe('a small phone in Safari, its bars shown', () => {
     const underFailure = measure('dialog > div:has(> [role="alert"])', 'pb');
     expect(height + measureFailure(underFailure)).toBeLessThanOrEqual(SAFARI);
   });
+
+  it.each(['expansionEight', 'expansionSeven'] as const)(
+    'keeps the digit of a counted %s above its points on a short card',
+    (kind) => {
+      const game = { ...makeFullGame('scoring'), hasExpansion: true };
+      stage.show(
+        <ScoringScreen
+          game={game}
+          moveFailure={null}
+          onMovePhase={vi.fn()}
+          onScores={vi.fn()}
+          onRoundClosed={vi.fn()}
+        />,
+        { game },
+      );
+      const source = BONUS_CARD_IMAGES[kind];
+      const digit = /<svg x="\d+" y="(\d+)" width="\d+" height="(\d+)"/u.exec(readCard(source));
+      const [, top, height] = (digit ?? []).map(Number);
+      if (top === undefined || height === undefined) throw new Error(`${source} draws no digit`);
+      const drawnWidth = 430;
+      const badge = 16;
+      const badgeOverhang = 4;
+      const width = measure(`button:has(> img[src="${source}"])`, 'w');
+      const digitBottom = ((top + height) * width) / drawnWidth;
+      expect(digitBottom).toBeLessThanOrEqual(CARD_RATIO * width + badgeOverhang - badge);
+    },
+  );
 
   it('shows two rows of players on home while a name is typed', async () => {
     saveRegulars(makeFixturePlayers());
