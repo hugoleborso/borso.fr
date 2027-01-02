@@ -36,7 +36,7 @@ function RoundNumberCell({ round }: { readonly round: GameRound }) {
         expected: check.expected,
       })}
       className={clsx(
-        'sticky left-0 z-1 flex flex-col items-center justify-center gap-1 bg-panel text-sm font-bold',
+        'sticky left-0 z-1 -mt-px flex flex-col items-center justify-center gap-1 border-t border-surface-2 text-sm font-bold',
         check.isBalanced ? 'text-muted-2' : 'text-accent',
       )}
     >
@@ -54,7 +54,12 @@ export function ScoreGrid({ players, rounds, onOpenCell }: ScoreGridProps) {
     () => [
       {
         id: ROUND_COLUMN_ID,
-        header: () => <span className="sticky left-0 z-1 bg-panel" />,
+        header: () => (
+          <>
+            <span className="sticky left-0 -z-1 col-start-1 row-start-1 -my-2 -mr-[100vw] w-screen bg-panel" />
+            <span className="sticky left-0 z-1 col-start-1 row-start-1 -my-2 bg-panel" />
+          </>
+        ),
         cell: ({ row }) => <RoundNumberCell round={row.original} />,
       },
       ...players.map((player): ColumnDef<GameRound> => ({
@@ -107,11 +112,15 @@ export function ScoreGrid({ players, rounds, onOpenCell }: ScoreGridProps) {
       // eslint-disable-next-line borso/no-vertical-scroll-container -- holds the one list of the rounds tab, the rounds, under the row of players that stays in view
       className="min-h-0 scroll-pl-5 overflow-auto panel sm:rounded-tile"
     >
-      <div className="min-w-fit">
+      <div className="min-w-fit overflow-clip">
+        <div
+          aria-hidden="true"
+          className="sticky top-0 left-0 z-1 -mb-[100svh] h-svh w-5 bg-panel"
+        />
         {table.getHeaderGroups().map((headerGroup) => (
           <div
             key={headerGroup.id}
-            className="sticky top-0 z-10 grid bg-panel py-2"
+            className="sticky top-0 z-10 grid py-2"
             style={layout}
             aria-hidden="true"
           >
