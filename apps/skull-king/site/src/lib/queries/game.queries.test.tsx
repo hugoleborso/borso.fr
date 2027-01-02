@@ -10,7 +10,7 @@ import {
   press,
   refuseWrite,
 } from '../screen-stage.test-utils';
-import { useChangePlayer, useGame, useRoundRefusal, useWriteEntry } from './game.queries';
+import { useChangePlayer, useGame, useWriteRefusal, useWriteEntry } from './game.queries';
 
 const stage = prepareStage();
 
@@ -27,7 +27,7 @@ function WriteProbe() {
   const bonuses = useGame('BRIG').data?.rounds[0]?.entries[0]?.bonuses ?? NO_BONUS;
   const writeEntry = useWriteEntry('BRIG');
   const changePlayer = useChangePlayer('BRIG');
-  const refusal = useRoundRefusal('BRIG');
+  const refusal = useWriteRefusal('BRIG');
   return (
     <>
       <button
@@ -45,7 +45,7 @@ function WriteProbe() {
       <button
         type="button"
         onClick={() => {
-          changePlayer.mutate({ playerId: 'p0', edit: { name: 'Zoe' } });
+          changePlayer.mutate({ playerId: 'p0', edit: { name: 'Zoe', seen: { name: 'Anne' } } });
         }}
       >
         rename
@@ -88,13 +88,13 @@ describe('useOptimisticGameWrite', () => {
     expect(readShown()).toBe('0 loot, no refusal');
   });
 
-  it('reads the game again when a write outside a round is refused, and keeps no refusal of it', async () => {
+  it('reads the game again when a player change is refused, and keeps its refusal', async () => {
     stage.show(<WriteProbe />, { game: makeGame(1, 0) });
     const network = holdWrites();
     await press('rename');
-    await network.answerWrite(0, refuseWrite('player-not-found'));
+    await network.answerWrite(0, refuseWrite('player-changed'));
 
-    expect(readShown()).toBe('0 loot, no refusal');
+    expect(readShown()).toBe('0 loot, player-changed');
     expect(network.countReads()).toBe(1);
   });
 });

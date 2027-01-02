@@ -75,11 +75,11 @@ export function formatCount(count: number | null): string {
 }
 
 export function selectBidStepEdit(
-  bid: number | null,
+  entry: GameEntry,
   direction: StepDirection,
   cardCount: number,
 ): SeenCellEdit {
-  return { bid: stepBid(bid, direction, cardCount) ?? bid, seen: { bid } };
+  return withSeenCells(entry, { bid: stepBid(entry.bid, direction, cardCount) ?? entry.bid });
 }
 
 export function selectMissedTricksStepEdit(

@@ -129,15 +129,18 @@ export const createGameSchema = z
     ({ players, hasExpansion }) => players.length <= selectMaximumPlayers(hasExpansion ?? false),
   );
 
-export const updatePlayerSchema = z
+const playerFieldsSchema = z
   .object({
     name: nameSchema.optional(),
     icon: iconSchema.optional(),
     color: colorSchema.optional(),
     avatar: pirateAvatarSchema.optional(),
   })
-  .strict()
-  .refine((changes) => Object.keys(changes).length > 0);
+  .strict();
+
+export const updatePlayerSchema = playerFieldsSchema
+  .extend({ seen: playerFieldsSchema.optional() })
+  .refine(({ seen: _seen, ...changes }) => Object.keys(changes).length > 0);
 
 const trickCountSchema = z.number().int().min(NO_TRICK).max(ROUND_COUNT);
 

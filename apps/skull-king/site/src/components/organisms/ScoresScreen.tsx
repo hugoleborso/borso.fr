@@ -10,7 +10,7 @@ import {
 import type { GameView } from '@site/lib/game-view.core';
 import { canClaimSeat, isMySeat } from '@site/lib/my-games.core';
 import { useClaimSeat, useMe } from '@site/lib/queries/account.queries';
-import { useRematch, useRoundRefusal } from '@site/lib/queries/game.queries';
+import { useRematch, useWriteRefusal } from '@site/lib/queries/game.queries';
 import { readRejectionCode } from '@site/lib/rejection-code.core';
 import { hasUnbalancedClosedRound } from '@site/lib/round-results.core';
 import { Button } from '../atoms/Button';
@@ -45,7 +45,7 @@ export function ScoresScreen({ game, moveFailure, onContinue, onRematch }: Score
   const { t } = useTranslation();
   const rematch = useRematch(game.joinCode);
   const claimSeat = useClaimSeat(game.joinCode);
-  const refusal = useRoundRefusal(game.joinCode);
+  const refusal = useWriteRefusal(game.joinCode);
   const accountId = useMe().data?.id ?? null;
   const isClaimable = canClaimSeat(game, accountId);
   const [tab, setTab] = useState<ScoresTab>('ranking');
@@ -131,6 +131,7 @@ export function ScoresScreen({ game, moveFailure, onContinue, onRematch }: Score
           code={readRejectionCode(
             refusal.failure ?? rematch.error ?? claimSeat.error ?? moveFailure,
           )}
+          refused={refusal.refused}
         />
         {isFinished ? (
           <Button

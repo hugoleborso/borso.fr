@@ -10,6 +10,7 @@ import {
   refuseWrite,
 } from '@site/lib/screen-stage.test-utils';
 import type { GameView } from '@site/lib/game-view.core';
+import { act } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { ScoresScreen } from './ScoresScreen';
 
@@ -27,6 +28,15 @@ async function openFirstScore(): Promise<void> {
   const cell = document.querySelector<HTMLElement>('[data-score-cell]');
   if (cell === null) throw new Error('the grid shows no score');
   await press(cell.getAttribute('aria-label') ?? '');
+}
+
+async function stepDown(stepper: string): Promise<void> {
+  await act(async () => {
+    getNamed('dialog [role="group"]', stepper)
+      .querySelector<HTMLButtonElement>('button[aria-label="Un de moins"]')
+      ?.click();
+    await Promise.resolve();
+  });
 }
 
 async function countCorrectedCards(hasExpansion: boolean): Promise<number> {
@@ -113,11 +123,32 @@ describe('ScoresScreen', () => {
     await press('Terminé');
     await network.answerWrite(0, refuseWrite('bonus-changed'));
 
-    expect(listNamed('footer [role="alert"]')).toEqual([
-      'Un autre téléphone a changé cette carte.',
-    ]);
+    expect(listNamed('footer [role="alert"]')).toEqual(['Anne, butin ×1 : trop tard']);
     await openFirstScore();
     expect(listNamed('[role="alert"]')).toEqual([]);
+  });
+
+  it('writes each quick tap of a correction with what the tap before it left', async () => {
+    showScores(makeFixtureGame('finished', 10));
+    await openFirstScore();
+    const network = holdWrites();
+    await stepDown('Plis');
+    await stepDown('Annonce');
+    await stepDown('Annonce');
+    const game = makeFixtureGame('finished', 10);
+    await network.answerWrite(0, Response.json({ game }));
+    await network.answerWrite(1, Response.json({ game }));
+
+    const unwritten = { bidAdjustment: 0, rascalBet: 0 };
+    expect(network.writes.map((write) => write.body)).toEqual([
+      {
+        isMissed: true,
+        tricks: 0,
+        seen: { ...unwritten, bid: 1, isMissed: false, tricks: null },
+      },
+      { bid: 0, seen: { ...unwritten, bid: 1, isMissed: true, tricks: 0 } },
+      { bid: 0, seen: { ...unwritten, bid: 0, isMissed: true, tricks: 0 } },
+    ]);
   });
 
   it('crowns the tile of each winner once the game is finished', () => {

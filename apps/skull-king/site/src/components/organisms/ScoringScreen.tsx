@@ -8,7 +8,7 @@ import type { GameEntry, GameView } from '@site/lib/game-view.core';
 import {
   type PhaseMove,
   useReadLatestEntry,
-  useRoundRefusal,
+  useWriteRefusal,
   useWriteEntry,
   useWriteRound,
 } from '@site/lib/queries/game.queries';
@@ -50,7 +50,7 @@ export function ScoringScreen({
   const writeEntry = useWriteEntry(game.joinCode);
   const writeRound = useWriteRound(game.joinCode);
   const readLatestEntry = useReadLatestEntry(game.joinCode);
-  const refusal = useRoundRefusal(game.joinCode);
+  const refusal = useWriteRefusal(game.joinCode);
 
   const roundNumber = game.currentRound;
   const round = selectRound(game, roundNumber) ?? {
@@ -161,7 +161,10 @@ export function ScoringScreen({
       </ScrollList>
 
       <footer className="flex flex-col gap-3 border-t border-outline px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-planks short:gap-1 short:pt-1 short:pb-[max(0.25rem,env(safe-area-inset-bottom))]">
-        <ErrorNote code={readRejectionCode(refusal.failure ?? moveFailure)} />
+        <ErrorNote
+          code={readRejectionCode(refusal.failure ?? moveFailure)}
+          refused={refusal.refused}
+        />
         <div className="flex items-center gap-2">
           <TrickTally
             counted={check.counted}

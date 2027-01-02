@@ -255,7 +255,7 @@ describe('a game of Skull King, end to end', () => {
       await writeEntry(created.joinCode, 2, max, {
         isMissed: false,
         tricks: null,
-        seen: { isMissed: true, tricks: 2 },
+        seen: { bid: 1, bidAdjustment: 0, isMissed: true, tricks: 2 },
         bonuses: null,
         seenBonuses: { ...NO_BONUS, standardFourteen: 3, skullKingByMermaid: 1 },
       }),
@@ -414,7 +414,7 @@ describe('a game of Skull King, end to end', () => {
       await writeEntry(created.joinCode, 1, hugo, {
         isMissed: false,
         tricks: null,
-        seen: { isMissed: true, tricks: null },
+        seen: { bid: madeBid, bidAdjustment: 0, isMissed: true, tricks: null },
       }),
     );
     const opened = await movePhase(created.joinCode, 2, 'bidding');
@@ -492,7 +492,7 @@ describe('a game of Skull King, end to end', () => {
     const takenBack = await readGameEnvelope(
       await writeEntry(created.joinCode, 1, hugo, {
         bidAdjustment: null,
-        seen: { bidAdjustment: 1 },
+        seen: { bidAdjustment: 1, isMissed: false },
       }),
     );
 
@@ -544,6 +544,7 @@ describe('a game of Skull King, end to end', () => {
       await request('PATCH', `/api/games/${created.joinCode}/players/${lea}`, {
         name: ' Léane ',
         color: 'sky',
+        seen: { name: 'Léa', color: 'ice' },
       }),
     );
 
@@ -581,12 +582,25 @@ describe('a game of Skull King, end to end', () => {
     const pirate = { ...suggestAvatar(1), headwear: 'tricorne', scar: 'eye' } as const;
 
     const game = await readGameEnvelope(
-      await request('PATCH', `/api/games/${created.joinCode}/players/${lea}`, { avatar: pirate }),
+      await request('PATCH', `/api/games/${created.joinCode}/players/${lea}`, {
+        avatar: pirate,
+        seen: { avatar: suggestAvatar(1) },
+      }),
     );
 
     expect(game.players[1]?.avatar).toEqual(pirate);
     expect(game.revision).toBe(created.revision + 1);
     expect((await readGameView(created.joinCode)).players[1]?.avatar).toEqual(pirate);
+  });
+
+  it('refuses a player field written without the one its author saw', async () => {
+    const created = await createAGame();
+    const path = `/api/games/${created.joinCode}/players/${seatId(created, 1)}`;
+
+    const blind = await request('PATCH', path, { name: 'Anna', seen: { color: 'ice' } });
+
+    expect(blind.status).toBe(400);
+    expect(await readError(blind)).toBe('value-out-of-range');
   });
 
   it('refuses to change a player who is not at the table', async () => {
@@ -891,6 +905,131 @@ describe('two phones writing one game at the same instant', () => {
       expect([landed.status, refused.status]).toEqual([200, 409]);
       expect(await readError(refused)).toBe(code);
       expect(entryOf(game, 1, hugo)).toMatchObject(first);
+    },
+  );
+
+  const TRICKS_TO_THE_BID = { isMissed: false, tricks: null };
+  const THREE_TRICKS = { bid: 2, isMissed: true, tricks: 3 };
+
+  it.each([
+    { first: { bid: 3 }, second: TRICKS_TO_THE_BID, code: 'bid-changed', kept: [3, 0, 3] },
+    { first: TRICKS_TO_THE_BID, second: { bid: 3 }, code: 'tricks-changed', kept: [2, 0, null] },
+    {
+      first: { bidAdjustment: 1 },
+      second: TRICKS_TO_THE_BID,
+      code: 'ability-changed',
+      kept: [2, 1, 3],
+    },
+    {
+      first: TRICKS_TO_THE_BID,
+      second: { bidAdjustment: 1 },
+      code: 'tricks-changed',
+      kept: [2, 0, null],
+    },
+  ])(
+    'refuses the second of tricks set to the bid and a change of that bid at the same instant, $first first',
+    async ({ first, second, code, kept }) => {
+      const created = await createAGame();
+      await reachRound(created, 5, 'bidding');
+      const hugo = seatId(created, 0);
+      const counted = await readGameEnvelope(
+        await writeEntry(created.joinCode, 5, hugo, THREE_TRICKS),
+      );
+      const { playerId: _hugo, bonuses: _none, ...seen } = entryOf(counted, 5, hugo);
+
+      const [landed, refused] = await runWritersWhileHeld(
+        holdGameRow(created.joinCode),
+        async () => await writeEntry(created.joinCode, 5, hugo, { ...first, seen }),
+        async () => await writeEntry(created.joinCode, 5, hugo, { ...second, seen }),
+      );
+      const entry = entryOf(await readGameView(created.joinCode), 5, hugo);
+
+      expect([landed.status, refused.status]).toEqual([200, 409]);
+      expect(await readError(refused)).toBe(code);
+      expect([entry.bid, entry.bidAdjustment, entry.tricks]).toEqual(kept);
+    },
+  );
+
+  it('takes the quick taps of one phone, each written with what the tap before it left', async () => {
+    const created = await createAGame();
+    await reachRound(created, 5, 'bidding');
+    const hugo = seatId(created, 0);
+    const taps = [
+      { bid: 1 },
+      { bid: 2 },
+      { isMissed: true, tricks: 3 },
+      { isMissed: false, tricks: null },
+      { bidAdjustment: 1 },
+      { bid: 3 },
+    ];
+    const {
+      playerId: _hugo,
+      bonuses: _none,
+      ...unwritten
+    } = entryOf(await readGameView(created.joinCode), 5, hugo);
+
+    let seen: Readonly<Record<string, unknown>> = unwritten;
+    const statuses: number[] = [];
+    for (const tap of taps) {
+      const answer = await writeEntry(created.joinCode, 5, hugo, { ...tap, seen });
+      statuses.push(answer.status);
+      seen = { ...seen, ...tap };
+    }
+
+    expect(statuses).toEqual(taps.map(() => 200));
+    expect(entryOf(await readGameView(created.joinCode), 5, hugo)).toMatchObject(seen);
+  });
+
+  const SEEN_LEA = { name: 'Léa', icon: 'bird', color: 'ice', avatar: suggestAvatar(1) };
+
+  it.each([
+    { first: { name: 'Anna' }, second: { color: 'sky' } },
+    { first: { color: 'sky' }, second: { name: 'Anna' } },
+    { first: { avatar: suggestAvatar(6) }, second: { icon: 'crown' } },
+    { first: { icon: 'crown' }, second: { avatar: suggestAvatar(6) } },
+  ])(
+    'keeps two fields of one player changed at the same instant, $first first',
+    async ({ first, second }) => {
+      const created = await createAGame();
+      const path = `/api/games/${created.joinCode}/players/${seatId(created, 1)}`;
+
+      const answers = await runWritersWhileHeld(
+        holdGameRow(created.joinCode),
+        async () => await request('PATCH', path, { ...first, seen: SEEN_LEA }),
+        async () => await request('PATCH', path, { ...second, seen: SEEN_LEA }),
+      );
+      const game = await readGameView(created.joinCode);
+
+      expect(answers.map((answer) => answer.status)).toEqual([200, 200]);
+      expect(game.players[1]).toMatchObject({ ...SEEN_LEA, ...first, ...second });
+    },
+  );
+
+  it.each([
+    { first: { name: 'Anna' }, second: { name: 'Zoé' } },
+    { first: { name: 'Zoé' }, second: { name: 'Anna' } },
+    { first: { icon: 'crown' }, second: { icon: 'skull' } },
+    { first: { icon: 'skull' }, second: { icon: 'crown' } },
+    { first: { color: 'sky' }, second: { color: 'gold' } },
+    { first: { color: 'gold' }, second: { color: 'sky' } },
+    { first: { avatar: suggestAvatar(6) }, second: { avatar: suggestAvatar(7) } },
+    { first: { avatar: suggestAvatar(7) }, second: { avatar: suggestAvatar(6) } },
+  ])(
+    'refuses the second of two changes of one player field at the same instant, $first first',
+    async ({ first, second }) => {
+      const created = await createAGame();
+      const path = `/api/games/${created.joinCode}/players/${seatId(created, 1)}`;
+
+      const [landed, refused] = await runWritersWhileHeld(
+        holdGameRow(created.joinCode),
+        async () => await request('PATCH', path, { ...first, seen: SEEN_LEA }),
+        async () => await request('PATCH', path, { ...second, seen: SEEN_LEA }),
+      );
+      const game = await readGameView(created.joinCode);
+
+      expect([landed.status, refused.status]).toEqual([200, 409]);
+      expect(await readError(refused)).toBe('player-changed');
+      expect(game.players[1]).toMatchObject({ ...SEEN_LEA, ...first });
     },
   );
 

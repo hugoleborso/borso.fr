@@ -118,8 +118,15 @@ describe('updatePlayerSchema', () => {
     expect(updatePlayerSchema.safeParse({ avatar: partial }).success).toBe(false);
   });
 
-  it('refuses a body that changes nothing', () => {
+  it('refuses a body that changes nothing, whatever its author saw', () => {
     expect(updatePlayerSchema.safeParse({}).success).toBe(false);
+    expect(updatePlayerSchema.safeParse({ seen: { name: 'Hugo' } }).success).toBe(false);
+  });
+
+  it('takes the fields its author saw beside the change, and no other', () => {
+    const change = { name: 'Anna', seen: { name: 'Hugo' } };
+    expect(updatePlayerSchema.parse(change)).toEqual(change);
+    expect(updatePlayerSchema.safeParse({ name: 'Anna', seen: { seat: 1 } }).success).toBe(false);
   });
 });
 

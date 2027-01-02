@@ -11,6 +11,7 @@ const STATUS_BY_CODE: Readonly<Record<GameErrorCode, GameErrorStatus>> = {
   'bid-changed': 409,
   'tricks-changed': 409,
   'ability-changed': 409,
+  'player-changed': 409,
   'bids-missing': 409,
   'tricks-unbalanced': 409,
   'seat-taken': 409,

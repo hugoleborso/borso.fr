@@ -10,9 +10,9 @@ import {
   refuseRoundWrite,
   decideSeatClaim,
   seatTable,
-  selectPlayerChanges,
   selectEntryChanges,
 } from './game-write.core';
+import { refusePlayerWrite, selectPlayerChanges } from './player-write.core';
 import type {
   CreateGameInput,
   MovePhaseInput,
@@ -256,13 +256,15 @@ export async function movePhase(
 export async function changePlayer(
   joinCode: string,
   playerId: string,
-  changes: UpdatePlayerInput,
+  input: UpdatePlayerInput,
   visit: Visit,
 ): Promise<GameView> {
+  const changes = selectPlayerChanges(input);
   addWideEventFields({ 'player.id': playerId, 'player.changed': Object.keys(changes) });
   return await writeGame(joinCode, visit, async (executor, game) => {
-    const player = await updatePlayer(executor, game.id, playerId, selectPlayerChanges(changes));
-    if (player === null) throw new GameError('player-not-found');
+    const refusal = refusePlayerWrite(await listPlayers(executor, game.id), playerId, input);
+    if (refusal !== null) throw new GameError(refusal);
+    await updatePlayer(executor, game.id, playerId, changes);
     return game;
   });
 }

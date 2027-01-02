@@ -198,13 +198,11 @@ export async function updatePlayer(
   gameId: string,
   playerId: string,
   changes: Partial<PlayerToSeat>,
-): Promise<PlayerRow | null> {
-  const [row] = await executor
+): Promise<void> {
+  await executor
     .update(playerTable)
     .set(changes)
-    .where(and(eq(playerTable.gameId, gameId), eq(playerTable.id, playerId)))
-    .returning();
-  return row ?? null;
+    .where(and(eq(playerTable.gameId, gameId), eq(playerTable.id, playerId)));
 }
 
 export async function recordRematch(

@@ -10,7 +10,6 @@ import {
   decideSeatClaim,
   seatTable,
   selectEntryChanges,
-  selectPlayerChanges,
 } from './game-write.core';
 
 const SEATED = ['p1', 'p2', 'p3', 'p4'];
@@ -103,7 +102,7 @@ describe('the one Harry the Giant of a round', () => {
       refuseEntryWrite(
         facts({
           changes: { bidAdjustment: 1 },
-          seen: { bidAdjustment: -1 },
+          seen: { bidAdjustment: -1, isMissed: false },
           roundEntries: roundWith('p2', { bidAdjustment: -1 }),
         }),
       ),
@@ -135,7 +134,7 @@ describe('the one Harry the Giant of a round', () => {
         facts({
           playerId: 'p1',
           changes: { bidAdjustment: 0 },
-          seen: { bidAdjustment: 1 },
+          seen: { bidAdjustment: 1, isMissed: false },
           roundEntries: roundWith('p1', { bidAdjustment: 1 }),
         }),
       ),
@@ -249,7 +248,7 @@ const CELL_CHANGES = [
   {
     cell: 'isMissed',
     changes: { isMissed: false },
-    seen: { isMissed: false },
+    seen: { bid: 2, bidAdjustment: 1, isMissed: false },
     code: 'tricks-changed',
   },
   { cell: 'tricks', changes: { tricks: 3 }, seen: { tricks: null }, code: 'tricks-changed' },
@@ -279,6 +278,82 @@ describe('the value a cell write saw', () => {
   it('looks at the cells it writes only, whatever the others became', () => {
     const write = { changes: { bid: 3 }, seen: { bid: 2, tricks: null }, roundEntries: [PLAYED] };
     expect(refuseEntryWrite(facts(write))).toBeNull();
+  });
+});
+
+const MADE_CELLS = { bidAdjustment: 0, rascalBet: 0, isMissed: false, tricks: null } as const;
+const SEEN_THREE_TRICKS = { ...MADE_CELLS, bid: 2, isMissed: true, tricks: 3 } as const;
+
+const fifthRound = (stored: Partial<RoundEntryFacts>) => ({
+  roundNumber: 5,
+  currentRound: 5,
+  seen: SEEN_THREE_TRICKS,
+  roundEntries: [{ ...entryOf('p2'), ...SEEN_THREE_TRICKS, ...stored }],
+});
+
+describe('a made bid, whose tricks are read from the bid and its adjustment', () => {
+  const madeBid = { isMissed: false, tricks: null } as const;
+
+  it.each([
+    { moved: 'bid', stored: { bid: 3 }, code: 'bid-changed' },
+    { moved: 'bidAdjustment', stored: { bidAdjustment: 1 }, code: 'ability-changed' },
+  ] as const)(
+    'refuses tricks equal to the bid once $moved changed, and lets an explicit count land',
+    ({ stored, code }) => {
+      const round = fifthRound(stored);
+      expect(refuseEntryWrite(facts({ ...round, changes: madeBid }))).toBe(code);
+      expect(refuseEntryWrite(facts({ ...round, changes: { isMissed: false } }))).toBe(code);
+      const explicit = { isMissed: true, tricks: 2 };
+      expect(refuseEntryWrite(facts({ ...round, changes: explicit }))).toBeNull();
+    },
+  );
+
+  it.each([{ bid: 3 }, { bidAdjustment: 1 }] as const)(
+    'refuses %o once the tricks its author saw became the bid, and lets it land on an explicit count',
+    (changes) => {
+      const made = fifthRound(madeBid);
+      expect(refuseEntryWrite(facts({ ...made, changes }))).toBe('tricks-changed');
+      const recounted = fifthRound({ tricks: 1 });
+      expect(refuseEntryWrite(facts({ ...recounted, changes }))).toBeNull();
+    },
+  );
+
+  it('refuses tricks written on a bid that stays made once the bid changed', () => {
+    const round = fifthRound({ ...madeBid, bid: 3 });
+    const write = { changes: { tricks: 1 }, seen: { ...MADE_CELLS, bid: 2 } };
+    expect(refuseEntryWrite(facts({ ...round, ...write }))).toBe('bid-changed');
+  });
+
+  it('keeps a bid and an adjustment independent while the bid stays made', () => {
+    const round = fifthRound({ ...madeBid, bidAdjustment: 1 });
+    const write = { changes: { bid: 3 }, seen: { ...MADE_CELLS, bid: 2 } };
+    expect(refuseEntryWrite(facts({ ...round, ...write }))).toBeNull();
+  });
+
+  it.each([
+    { left: 'the bid', changes: madeBid, seen: { isMissed: true, tricks: 3, bidAdjustment: 0 } },
+    { left: 'the adjustment', changes: madeBid, seen: { isMissed: true, tricks: 3, bid: 2 } },
+  ] as const)('refuses tricks equal to the bid written without $left seen', ({ changes, seen }) => {
+    expect(refuseEntryWrite(facts({ ...fifthRound({}), changes, seen }))).toBe(
+      'value-out-of-range',
+    );
+  });
+
+  it.each([
+    { changes: { bid: 3 }, seen: { bid: 2 } },
+    { changes: { bidAdjustment: 1 }, seen: { bidAdjustment: 0 } },
+  ] as const)(
+    'refuses $changes on a made bid written without the missed mark seen',
+    ({ changes, seen }) => {
+      expect(refuseEntryWrite(facts({ ...fifthRound(madeBid), changes, seen }))).toBe(
+        'value-out-of-range',
+      );
+    },
+  );
+
+  it('lets a bet land whatever the bid and the tricks became', () => {
+    const round = fifthRound({ ...madeBid, bid: 3 });
+    expect(refuseEntryWrite(facts({ ...round, changes: { rascalBet: 10 } }))).toBeNull();
   });
 });
 
@@ -626,22 +701,5 @@ describe('seatTable', () => {
   it('links nothing for a guest, even on the seat marked as the creator', () => {
     const seats = seatTable([{ ...anna, isMe: true }, bob], null);
     expect(seats.map((seat) => seat.accountId)).toStrictEqual([null, null]);
-  });
-});
-
-describe('selectPlayerChanges', () => {
-  it('changes only the fields it was sent', () => {
-    expect(selectPlayerChanges({})).toStrictEqual({});
-    expect(selectPlayerChanges({ name: 'Anna' })).toStrictEqual({ name: 'Anna' });
-    expect(selectPlayerChanges({ icon: 'crown', color: 'sky' })).toStrictEqual({
-      icon: 'crown',
-      color: 'sky',
-    });
-  });
-
-  it('writes a new pirate as the text of the column', () => {
-    expect(selectPlayerChanges({ avatar: suggestAvatar(2) })).toStrictEqual({
-      avatar: JSON.stringify(suggestAvatar(2)),
-    });
   });
 });

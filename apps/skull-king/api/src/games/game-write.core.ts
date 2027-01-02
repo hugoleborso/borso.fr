@@ -1,6 +1,6 @@
 import type { GameErrorCode } from '@domain/game-error.core';
 import type { PirateAvatar } from '@domain/pirate-avatar.core';
-import type { PlayerColor, PlayerIcon, PlayerMark } from '@domain/player-mark.core';
+import type { PlayerMark } from '@domain/player-mark.core';
 import {
   canCloseRound,
   isBidAdjustedOnce,
@@ -38,6 +38,14 @@ const CHANGED_CELL_CODES = {
   isMissed: 'tricks-changed',
   tricks: 'tricks-changed',
 } as const satisfies Record<EntryCell, GameErrorCode>;
+
+const CELLS_A_MADE_BID_LINKS: Readonly<Record<EntryCell, readonly EntryCell[]>> = {
+  bid: ['isMissed'],
+  bidAdjustment: ['isMissed'],
+  rascalBet: [],
+  isMissed: ['bid', 'bidAdjustment'],
+  tricks: ['bid', 'bidAdjustment'],
+};
 
 export type SeenCells = {
   readonly [Cell in EntryCell]?: ScoredEntry[Cell] | undefined;
@@ -114,14 +122,21 @@ function isBonusAllowed({ kind, count }: WrittenBonus, hasExpansion: boolean): b
   );
 }
 
+export function isChangedMeanwhile(stored: unknown, seen: unknown, written: unknown): boolean {
+  return stored !== seen && stored !== written;
+}
+
 function refuseCellWrite(
   { changes, seen }: EntryWriteFacts,
   stored: ScoredEntry,
 ): GameErrorCode | null {
   const written = ENTRY_CELLS.filter((cell) => changes[cell] !== undefined);
-  if (written.some((cell) => seen[cell] === undefined)) return 'value-out-of-range';
-  const conflicts = written.filter(
-    (cell) => stored[cell] !== seen[cell] && stored[cell] !== changes[cell],
+  const isMadeAfter = !(changes.isMissed ?? stored.isMissed);
+  const linked = isMadeAfter ? written.flatMap((cell) => CELLS_A_MADE_BID_LINKS[cell]) : [];
+  const compared = [...written, ...linked];
+  if (compared.some((cell) => seen[cell] === undefined)) return 'value-out-of-range';
+  const conflicts = compared.filter((cell) =>
+    isChangedMeanwhile(stored[cell], seen[cell], changes[cell]),
   );
   return conflicts.map((cell) => CHANGED_CELL_CODES[cell]).at(0) ?? null;
 }
@@ -206,29 +221,6 @@ export function seatTable(
     avatar: storeAvatar(avatar),
     accountId: isMe === true ? accountId : null,
   }));
-}
-
-export interface PlayerChangesInput {
-  readonly name?: string | undefined;
-  readonly icon?: PlayerIcon | undefined;
-  readonly color?: PlayerColor | undefined;
-  readonly avatar?: PirateAvatar | undefined;
-}
-
-export interface PlayerChanges {
-  readonly name?: string;
-  readonly icon?: PlayerIcon;
-  readonly color?: PlayerColor;
-  readonly avatar?: string;
-}
-
-export function selectPlayerChanges(input: PlayerChangesInput): PlayerChanges {
-  return {
-    ...(input.name === undefined ? {} : { name: input.name }),
-    ...(input.icon === undefined ? {} : { icon: input.icon }),
-    ...(input.color === undefined ? {} : { color: input.color }),
-    ...(input.avatar === undefined ? {} : { avatar: JSON.stringify(input.avatar) }),
-  };
 }
 
 export interface ClaimableSeat {

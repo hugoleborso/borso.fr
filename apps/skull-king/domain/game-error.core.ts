@@ -7,6 +7,7 @@ export const GAME_ERROR_CODES = [
   'bid-changed',
   'tricks-changed',
   'ability-changed',
+  'player-changed',
   'bids-missing',
   'tricks-unbalanced',
   'seat-taken',

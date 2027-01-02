@@ -245,7 +245,7 @@ describe('a small phone in Safari, its bars shown', () => {
     stage.show(
       <PirateSheet
         player={player}
-        failureCode="unexpected-failure"
+        notice={<ErrorNote code="unexpected-failure" />}
         onChange={act}
         onRemove={act}
         onClaim={act}

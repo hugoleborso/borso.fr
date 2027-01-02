@@ -147,12 +147,20 @@ describe('formatCount', () => {
 });
 
 describe('selectBidStepEdit', () => {
-  it('writes the stepped bid', () => {
-    expect(selectBidStepEdit(null, 1, CARD_COUNT)).toStrictEqual({ bid: 1, seen: { bid: null } });
+  const { playerId: _playerId, bonuses: _bonuses, ...seen } = MADE;
+
+  it('writes the stepped bid with every cell its author saw', () => {
+    expect(selectBidStepEdit({ ...MADE, bid: null }, 1, CARD_COUNT)).toStrictEqual({
+      bid: 1,
+      seen: { ...seen, bid: null },
+    });
   });
 
   it('keeps the bid when there is no step', () => {
-    expect(selectBidStepEdit(0, -1, CARD_COUNT)).toStrictEqual({ bid: 0, seen: { bid: 0 } });
+    expect(selectBidStepEdit({ ...MADE, bid: 0 }, -1, CARD_COUNT)).toStrictEqual({
+      bid: 0,
+      seen: { ...seen, bid: 0 },
+    });
   });
 });
 

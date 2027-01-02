@@ -19,7 +19,7 @@ import {
   useConfig,
   useGame,
   useMovePhase,
-  useRoundRefusal,
+  useWriteRefusal,
 } from '@site/lib/queries/game.queries';
 import { isTableStillAt } from '@site/lib/table-place.core';
 import { readRejectionCode } from '@site/lib/rejection-code.core';
@@ -45,7 +45,7 @@ export function RootPage() {
   const config = useConfig();
   const gameQuery = useGame(joinCode);
   const movePhase = useMovePhase(joinCode);
-  const refusal = useRoundRefusal(joinCode);
+  const refusal = useWriteRefusal(joinCode);
   useGameSocket(config.data?.websocketUrl ?? null, joinCode);
 
   const show = (code: string, sideView: SideView | null) => {

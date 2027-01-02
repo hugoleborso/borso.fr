@@ -44,7 +44,8 @@ Invariants: `api/src/games/INVARIANTS.md`
 
 One person seated at one game, at a fixed seat. A player is a name, a
 mark and a pirate, nothing more. A player is not a phone: the same phone may enter the
-score of every player at the table.
+score of every player at the table. A change to a player carries the fields its
+author saw, `seen`, and the API refuses a field that became another one meanwhile.
 
 Lives in: `api/src/games/`
 
@@ -157,7 +158,9 @@ game; the count seen concerns one card of one player.
 What the phone showed of an entry when its player tapped, `seen` in the write of
 a bid, an adjustment, a bet, a missed mark or tricks. The API refuses the write
 when the stored cell is neither the one seen nor the one written. Two phones
-writing the same value agree, so both land. A count of bonuses has no such rule,
+writing the same value agree, so both land. Tricks set to the bid store no count,
+so such a write also compares the bid and its adjustment, and a write of either
+on a made bid also compares the missed mark. A count of bonuses has no such rule,
 because two taps on one card are two cards.
 
 Lives in: `api/src/games/`, `site/src/lib/game-edits.core.ts`
@@ -308,13 +311,13 @@ write answers or fails.
 
 Lives in: `site/src/lib/game-cache.core.ts`
 
-## Round refusal
+## Write refusal
 
-The last write to a round the API refused this phone, kept until its next tap
-whatever screen it is on. It tells the player that their card was not counted,
-even behind a later tap that was accepted.
+The last write to a round or a player the API refused this phone, kept until its
+next tap whatever screen it is on. It names the player and what was typed
+(`describeRefusedWrite`), even behind a later tap that was accepted.
 
-Lives in: `site/src/lib/queries/game.queries.ts`
+Lives in: `site/src/lib/queries/game.queries.ts`, `site/src/lib/refused-write.core.ts`
 
 Often confused with **pending edit**. A pending edit has no answer yet; a
 refusal is the answer.

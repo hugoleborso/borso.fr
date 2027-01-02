@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { selectPlayerEdit } from '@site/lib/game-edits.core';
 import type { GameView } from '@site/lib/game-view.core';
 import { canClaimSeat } from '@site/lib/my-games.core';
 import { useClaimSeat, useMe } from '@site/lib/queries/account.queries';
-import { useChangePlayer } from '@site/lib/queries/game.queries';
+import { useChangePlayer, useWriteRefusal } from '@site/lib/queries/game.queries';
 import { readRejectionCode } from '@site/lib/rejection-code.core';
 import { saveLastPirate } from '@site/lib/roster.store';
 import { Button } from '../atoms/Button';
@@ -26,11 +27,12 @@ export function InviteScreen({ game, onPlay }: InviteScreenProps) {
   const navigate = useNavigate();
   const changePlayer = useChangePlayer(game.joinCode);
   const claimSeat = useClaimSeat(game.joinCode);
+  const refusal = useWriteRefusal(game.joinCode);
   const accountId = useMe().data?.id ?? null;
   const isClaimable = canClaimSeat(game, accountId);
   const [editedId, setEditedId] = useState<string | null>(null);
   const edited = game.players.find((player) => player.id === editedId);
-  const isEditedChangedLast = changePlayer.variables?.playerId === editedId;
+  const refusalCode = readRejectionCode(refusal.failure);
 
   return (
     <div className="mx-auto flex h-svh w-full max-w-lg flex-col gap-7 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-6">
@@ -62,6 +64,7 @@ export function InviteScreen({ game, onPlay }: InviteScreenProps) {
             isSeated
             label={t('home.editPlayer', { name: player.name })}
             onPress={() => {
+              refusal.forget();
               setEditedId(player.id);
             }}
           />
@@ -69,7 +72,10 @@ export function InviteScreen({ game, onPlay }: InviteScreenProps) {
       </ScrollList>
 
       <div className="mt-auto flex flex-col gap-4">
-        <ErrorNote code={readRejectionCode(changePlayer.error ?? claimSeat.error)} />
+        <ErrorNote
+          code={refusalCode ?? readRejectionCode(claimSeat.error)}
+          refused={refusal.refused}
+        />
         <Button variant="primary" className="w-full" onClick={onPlay}>
           <Glyph name="play" />
           {t('common.round', { number: game.currentRound })}
@@ -80,16 +86,14 @@ export function InviteScreen({ game, onPlay }: InviteScreenProps) {
         <PirateSheet
           key={edited.id}
           player={edited}
-          failureCode={isEditedChangedLast ? readRejectionCode(changePlayer.error) : null}
-          onChange={(player, onRefused) => {
-            changePlayer.mutate(
-              {
-                playerId: edited.id,
-                edit: { name: player.name, color: player.color, avatar: player.avatar },
-              },
-              { onError: onRefused },
-            );
-            saveLastPirate(player.avatar);
+          notice={
+            refusalCode === null ? null : <ErrorNote code={refusalCode} refused={refusal.refused} />
+          }
+          onChange={(next, seen, onRefused) => {
+            saveLastPirate(next.avatar);
+            const edit = selectPlayerEdit(seen, next);
+            if (edit === null) return;
+            changePlayer.mutateAsync({ playerId: edited.id, edit }).catch(onRefused);
           }}
           onRemove={null}
           onClaim={

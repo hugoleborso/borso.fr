@@ -17,10 +17,10 @@
     "technical-validation": 2
   },
   "technical": {
-    "runs": 2,
+    "runs": 1,
     "verdict": "FAIL",
     "report": "docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-01-2357.md",
-    "fixed": false,
+    "fixed": true,
     "disclosures": [],
     "findings": [
       "B01 (non-blocking): the three new refusal texts name neither the player nor the value refused, which the backend standard asks for (site/src/i18n/fr.json:117-119). docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-01-2357.md",

@@ -8,6 +8,8 @@ import {
   BONUS_KEYS,
   COLOR_KEYS,
   PIRATE_PART_KEYS,
+  REFUSED_CARD_KEYS,
+  REFUSED_COLOR_KEYS,
   selectCreateErrorKey,
   selectErrorKey,
   TABLE_GAP_KEYS,
@@ -27,6 +29,8 @@ describe('the lookup keys', () => {
       ...PIRATE_PARTS.map((part) => PIRATE_PART_KEYS[part]),
       ...PLAYER_COLORS.map((color) => COLOR_KEYS[color]),
       ...BONUS_KINDS.map((kind) => BONUS_KEYS[kind]),
+      ...BONUS_KINDS.map((kind) => REFUSED_CARD_KEYS[kind]),
+      ...PLAYER_COLORS.map((color) => REFUSED_COLOR_KEYS[color]),
       ...Object.values(TABLE_GAP_KEYS),
     ];
     for (const key of keys) {

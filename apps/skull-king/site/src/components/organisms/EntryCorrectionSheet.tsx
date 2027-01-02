@@ -14,7 +14,7 @@ import type { GameEntry, GamePlayer, GameRound } from '@site/lib/game-view.core'
 import {
   type EntryWrite,
   useReadLatestEntry,
-  useRoundRefusal,
+  useWriteRefusal,
   useWriteEntry,
   useWriteRound,
 } from '@site/lib/queries/game.queries';
@@ -54,7 +54,7 @@ export function EntryCorrectionSheet({
   const writeEntry = useWriteEntry(joinCode);
   const writeRound = useWriteRound(joinCode);
   const readLatestEntry = useReadLatestEntry(joinCode);
-  const refusal = useRoundRefusal(joinCode);
+  const refusal = useWriteRefusal(joinCode);
   const entry = selectEntry(round, player.id);
   if (entry === null) return null;
   const points = scoreEntry(entry, round.cardCount);
@@ -72,7 +72,9 @@ export function EntryCorrectionSheet({
     <Sheet
       label={t('scores.correction', { name: player.name, round: round.number })}
       closeLabel={t('common.close')}
-      notice={refusalCode === null ? null : <ErrorNote code={refusalCode} />}
+      notice={
+        refusalCode === null ? null : <ErrorNote code={refusalCode} refused={refusal.refused} />
+      }
       onClose={onClose}
     >
       <div className="flex items-center gap-2.5">
@@ -100,7 +102,7 @@ export function EntryCorrectionSheet({
           count={entry.bid}
           steps={selectCountSteps((direction) => stepBid(entry.bid, direction, round.cardCount))}
           onStep={(direction) => {
-            write(selectBidStepEdit(readLatest(entry).bid, direction, round.cardCount));
+            write(selectBidStepEdit(readLatest(entry), direction, round.cardCount));
           }}
         />
       </div>

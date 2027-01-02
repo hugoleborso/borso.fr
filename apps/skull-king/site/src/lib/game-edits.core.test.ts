@@ -8,8 +8,9 @@ import {
   applyPhaseEdit,
   applyPlayerEdit,
   applySeatClaim,
-  isRoundEdit,
+  isRefusalKept,
   selectNextBidAdjustment,
+  selectPlayerEdit,
   stepRascalBet,
 } from './game-edits.core';
 import type { GameView } from './game-view.core';
@@ -238,7 +239,23 @@ describe('applyEntryEdit with a Rascal bet', () => {
   });
 });
 
-describe('isRoundEdit', () => {
+describe('selectPlayerEdit', () => {
+  const HUGO = { name: 'Hugo', icon: 'skull', color: 'gold', avatar: suggestAvatar(0) } as const;
+  const seen = { name: 'Hugo', color: 'gold', avatar: suggestAvatar(0) };
+
+  it.each([{ name: 'Anna' }, { color: 'sky' }, { avatar: suggestAvatar(3) }] as const)(
+    'writes only %o, beside the fields its author saw',
+    (change) => {
+      expect(selectPlayerEdit(HUGO, { ...HUGO, ...change })).toStrictEqual({ ...change, seen });
+    },
+  );
+
+  it('writes nothing when nothing changed', () => {
+    expect(selectPlayerEdit(HUGO, { ...HUGO, avatar: { ...HUGO.avatar } })).toBeNull();
+  });
+});
+
+describe('isRefusalKept', () => {
   it('holds for what a round stores, and not for a phase, a player or a seat', () => {
     const changes = [
       { kind: 'entry', roundNumber: 1, playerId: 'p1', edit: { bid: 2 } },
@@ -247,7 +264,7 @@ describe('isRoundEdit', () => {
       { kind: 'player', playerId: 'p2', edit: { name: 'Léane' } },
       { kind: 'seat', playerId: 'p1', accountId: 'me' },
     ] as const;
-    expect(changes.map(isRoundEdit)).toEqual([true, true, false, false, false]);
+    expect(changes.map(isRefusalKept)).toEqual([true, true, false, true, false]);
   });
 });
 

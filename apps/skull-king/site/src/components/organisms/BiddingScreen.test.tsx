@@ -1,16 +1,19 @@
 // @vitest-environment jsdom
+import { UNWRITTEN_ENTRY } from '@domain/scoring.core';
 import {
   getNamed,
   holdWrites,
   makeFixtureGame,
   prepareStage,
   press,
+  refuseWrite,
 } from '@site/lib/screen-stage.test-utils';
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BiddingScreen } from './BiddingScreen';
 
 const stage = prepareStage();
+const { bonuses: _bonuses, ...UNWRITTEN_CELLS } = UNWRITTEN_ENTRY;
 
 beforeEach(() => {
   const game = makeFixtureGame('bidding', 9);
@@ -43,9 +46,19 @@ describe('BiddingScreen', () => {
     await network.answerWrite(0, Response.json({ game: makeFixtureGame('bidding', 9) }));
 
     expect(network.writes.map((write) => write.body)).toEqual([
-      { bid: 1, seen: { bid: 0 } },
-      { bid: 2, seen: { bid: 1 } },
+      { bid: 1, seen: { ...UNWRITTEN_CELLS, bid: 0 } },
+      { bid: 2, seen: { ...UNWRITTEN_CELLS, bid: 1 } },
     ]);
+  });
+
+  it('names the player and the bid of a refused tap', async () => {
+    const network = holdWrites();
+    await bidOneMore('Hugo');
+    await network.answerWrite(0, refuseWrite('bid-changed'));
+
+    expect(document.querySelector('footer [role="alert"]')?.textContent).toBe(
+      'Hugo, annonce 1 : trop tard',
+    );
   });
 
   it('shows a refused bid in the footer, outside the list', async () => {

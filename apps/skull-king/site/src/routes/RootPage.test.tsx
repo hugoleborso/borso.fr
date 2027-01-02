@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { suggestAvatar } from '@domain/pirate-avatar.core';
 import type { RoundPhase } from '@domain/round.core';
 import {
   findNamed,
@@ -172,7 +173,7 @@ describe('RootPage without a network', () => {
     await network.answerWrite(0, refuseWrite('bonus-changed'));
     await network.answerWrite(1, Response.json({ game: makeFixtureGame('bidding', 10) }));
     expect(getNamed('button', 'Manche 10')).not.toBeNull();
-    expect(readFailure('footer')).toBe('Un autre téléphone a changé cette carte.');
+    expect(readFailure('footer')).toBe('Anne, butin ×1 : trop tard');
   });
 
   it('forgets a refused round move once the game was left for home', async () => {
@@ -238,7 +239,42 @@ describe('RootPage without a network', () => {
     await press('Couleurs');
     expect(refusals.length).toBeGreaterThan(1);
     expect(drawPirate()).toBe(latest);
-    expect(readFailure('dialog')).toBeNull();
+    expect(readFailure('dialog')).toBe(FAILURE);
+  });
+
+  it('writes only the field changed with what its author saw, and tells of a refusal behind a later change', async () => {
+    openGame('bidding', '&view=invite');
+    const network = holdWrites();
+    await press('Modifier Anne');
+    await press('Couleurs');
+    await press('Ciel');
+    await press('Glace');
+    await renamePirate('Zoé');
+    await network.answerWrite(0, refuseWrite('player-changed'));
+    await network.answerWrite(1, refuseWrite('player-changed'));
+    const game = makeFixtureGame('bidding', 9);
+    await network.answerWrite(2, Response.json({ game }));
+
+    const seen = { name: 'Anne', color: 'gold', avatar: suggestAvatar(0) };
+    expect(network.writes.map((write) => write.body)).toEqual([
+      { color: 'sky', seen },
+      { color: 'ice', seen: { ...seen, color: 'sky' } },
+      { name: 'Zoé', seen: { ...seen, color: 'ice' } },
+    ]);
+    expect(readFailure('dialog')).toBe('Anne, glace : trop tard');
+  });
+
+  it('tells on the bids of a new name refused after the table left the invitation', async () => {
+    openGame('bidding', '&view=invite');
+    const network = holdWrites();
+    await press('Modifier Anne');
+    await renamePirate('Zoé');
+    await press('Terminé');
+    await press('Manche 9');
+    await network.answerWrite(0, refuseWrite('player-changed'));
+
+    expect(getNamed('button', 'Jouer la manche')).not.toBeNull();
+    expect(readFailure('footer')).toBe('Anne → Zoé : trop tard');
   });
 
   it('says inside the sheet that the pirate could not be changed, until it is tried again', async () => {
