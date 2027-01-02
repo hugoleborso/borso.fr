@@ -62,6 +62,17 @@ The review of the tree is in `validation/dantotsu-review.md`. It corrected roots
 - The create call of a pull request still wants a clean checkout, friction included. No CI has run yet at that moment, so a commit costs nothing there.
 - A fix round that changes documents alone is no longer reviewed.
 
+## Result
+
+What an organiser or an admin sees, in French, on the six sizes:
+
+- V1. Last Loop, `/admin`, tab Corrections. Two organisers have the same runner open at 00:55. The first saves 00:52. The second saves 00:54 and reads « Alice, 00:54 : trop tard, heure déjà corrigée. », and the field of that loop then shows 00:52.
+- V2. The same, in English: « Alice, 00:54: too late, time already corrected. »
+- V3. Last Loop. One organiser saves two times in a row on one loop. Both are saved and no refusal shows.
+- V4. Mois des darons, the detail of a task, « Changer la limite ». Two admins have it open. The first picks « Chaque semaine ». The second picks « Chaque jour » and reads « « Chaque jour » arrive trop tard, la limite vient de changer. », and the choice then shows « Chaque semaine ».
+- V5. Mois des darons. One admin picks two limits quickly, one after the other. The last one stays and no refusal shows.
+- V6. The longest runner name and the refusal of V1 fit, and so does V4, on each size.
+
 ## Shared test helper
 
 Four applications held their own software passkey for tests. They now share the file draft #633 holds, byte for byte. It removes 546 lines net and pays for the code this sweep adds.
