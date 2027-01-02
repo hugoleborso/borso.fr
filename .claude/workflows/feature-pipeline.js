@@ -98,6 +98,7 @@ const START_SCHEMA = {
     },
     adrIds: { type: 'array', items: { type: 'string' } },
     blueprints: { type: 'string' },
+    isCodeUnreviewed: { type: 'boolean' },
     isUiInScope: { type: 'boolean' },
     hasDesignBundle: { type: 'boolean' },
   },
@@ -113,6 +114,7 @@ const START_SCHEMA = {
     'slicesDone',
     'adrIds',
     'blueprints',
+    'isCodeUnreviewed',
     'isUiInScope',
     'hasDesignBundle',
   ],
@@ -121,7 +123,10 @@ const PLAN_SCHEMA = verdictSchema(
   { sha: { type: 'string' }, slices: { type: 'array', items: { type: 'string' } } },
   ['sha', 'slices'],
 );
-const WORK_SCHEMA = verdictSchema({ sha: { type: 'string' } }, ['sha']);
+const WORK_SCHEMA = verdictSchema(
+  { sha: { type: 'string' }, isCodeUnchanged: { type: 'boolean' } },
+  ['sha', 'isCodeUnchanged'],
+);
 const INTEGRATE_SCHEMA = verdictSchema({ sha: { type: 'string' }, stamp: { type: 'string' } }, [
   'sha',
   'stamp',
@@ -197,6 +202,7 @@ const start = await agent(
     `- the run. Run \`git fetch origin main\`. If ${featureDir}/runs/*/state.json exists and \`git diff --quiet origin/main -- <that file>\` exits 1, the run is not merged yet: return its folder as runDir and its stage, slices, slicesDone, counts, technical and visual. Otherwise runDir is ${featureDir}/runs/<stamp>-<slug>, the stamp printed by \`date -u +%Y-%m-%d-%H%M\`, stage is plan, slices is empty and slicesDone is 0;`,
     '- adrIds, the ADR ids of the Architectural choices section;',
     '- blueprints. Run `scripts/blueprint.sh list` for the layer names, then `scripts/blueprint.sh show <layer>...` with each layer the spec touches, and return what it prints, unedited;',
+    `- isCodeUnreviewed. Take the SHA of the \`Reviewed:\` line of the last ${featureDir}/validation/technical-validation-*.md and run \`git diff --quiet <that SHA> HEAD -- . ':!docs'\`. True when it exits 1, whoever wrote the commits since. False when it exits 0, and when there is no report;`,
     '- isUiInScope, false only when the spec shows a user nothing on a screen;',
     `- hasDesignBundle, true when a design-bundle/ directory exists under ${featureDir}/spec/.`,
   ].join('\n'),
@@ -210,7 +216,7 @@ const runDir = start.runDir;
 const counts = { ...start.counts };
 const reviews = { technical: start.technical || {}, visual: start.visual || {} };
 const firstStage = STAGES.indexOf(start.stage);
-const work = { head: start.headSha, slices: start.slices, isReviewed: !reviews.visual.fixed };
+const work = { head: start.headSha, slices: start.slices, isReviewed: !start.isCodeUnreviewed };
 
 function labelFor(skill) {
   counts[skill] = (counts[skill] || 0) + 1;
@@ -228,12 +234,15 @@ function standing(previousReport) {
   ].join('\n');
 }
 
-function inWorktree() {
+const COMMIT_THE_WORK =
+  'Commit what you write in this worktree, with conventional commits. Never push. Return as sha the SHA of your last commit, or the one you started from when you committed nothing.';
+
+function inWorktree(whatToCommit = COMMIT_THE_WORK) {
   return [
     `You run in your own git worktree, which may start on main. Before you read or change anything, run \`git reset --hard ${work.head}\`.`,
     'Run each git command alone in its Bash call, with no pipe, loop, heredoc or second command, and put multi-step git work in a script file you run with `bash <file>`.',
     'Run `scripts/ensure-installed.sh worktree` before the first command that reads node_modules.',
-    'Commit what you write in this worktree, with conventional commits. Never push. Return as sha the SHA of your last commit, or the one you started from when you committed nothing.',
+    whatToCommit,
   ].join('\n');
 }
 
@@ -292,6 +301,7 @@ async function implement(task, previousReport, patch, gradedFrom) {
       'A library the spec did not foresee does not stop you. Code of our own for a problem a library already solves is what needs a reason, in an ADR. Pick the library, check it against the threshold of docs/standards/13-dependencies.md, add it, and write its ADR from `scripts/adr.sh new <slug>` and its row under "Decided after the go" in the spec. Never add one under the threshold.',
       'The operator has left, so a product call the spec leaves open is yours. Take the option closest to the spec, its mockup and the standards, add it as a row under "Decided after the go" in the spec, and go on. Add no scope the spec does not hold.',
       '',
+      `Return isCodeUnchanged, true when \`git diff --quiet ${work.head} HEAD -- . ':!docs'\` exits 0 after your last commit.`,
       record(label, 'implementation', patch),
     ].join('\n'),
     { label, phase: 'Implement', schema: WORK_SCHEMA, model: 'opus', isolation: 'worktree' },
@@ -431,8 +441,7 @@ async function review(kind, run, previousReport) {
       `Your brief is the dispatch-brief template in .claude/skills/${skill}/template.md, section 1, with these inputs:`,
       ...inputs,
       '',
-      inWorktree(),
-      'Commit nothing: write the report and return its path.',
+      inWorktree('Commit nothing: write the report and return its path.'),
     ].join('\n'),
     { label, phase: phaseTitle, agentType, isolation: 'worktree' },
   );
@@ -446,7 +455,7 @@ async function review(kind, run, previousReport) {
       inWorktree(),
       '',
       `Where it is: ${found}`,
-      "Copy each file `git status --porcelain -- docs/kaizen` prints in the validator's worktree to the same path in yours, and commit it with the report. It holds the friction the validator logged, and the worktree is thrown away.",
+      "Copy each file that `diff -rq docs/kaizen <the validator's worktree>/docs/kaizen` names to the same path in yours, and commit it with the report. It holds the friction the validator logged, and the worktree is thrown away.",
       `Return verdict (PASS, PASS_EXCEPT_UNVERIFIABLE or FAIL), report (its repository path), disclosures (each UNVERIFIABLE row) and findings (each non-blocking finding, and each defect or question its Notes hold), each as one line with its row number, its text and the report path. When no report exists, return verdict FAIL, status failed and next.kind escalate with reason "validator-crash".`,
       `Map the verdict to status and next with the table "Verdict émis" of .claude/skills/technical-validation/SKILL.md.`,
       '',
@@ -482,13 +491,13 @@ function hasOpenWork(reviewed) {
 }
 
 async function fix(kind, reviewed, patch) {
-  work.isReviewed = false;
   const round = await implement(
     `Fix round after the ${kind} validation. Take each FAIL row, each finding and each question of the report. Fix it, or dismiss it with a concrete reason in a commit message. The spec, the plan and the gates answer most questions, and you decide the others. Before editing a file, read that file against the \`reviewer\` bullets of docs/standards/ and fix what else you find, because the next run reads only the commits after this one.`,
     reviewed.report,
     { [kind]: { ...reviewed, ...patch } },
     work.head,
   );
+  work.isReviewed = work.isReviewed && round.isCodeUnchanged === true;
   return exitFor(round, 'needs-main-session');
 }
 
@@ -496,6 +505,8 @@ async function validate(kind) {
   const { phaseTitle } = VALIDATIONS[kind];
   phase(phaseTitle);
   let last = reviews[kind];
+  const isFixedSince = kind === 'technical' && last.verdict === 'FAIL' && start.isCodeUnreviewed;
+  if (isFixedSince) last = { ...last, runs: 1, fixed: true };
   let runs = last.runs || 0;
   while (runs < TWO_RUNS) {
     if (runs === 1 && !hasOpenWork(last)) break;

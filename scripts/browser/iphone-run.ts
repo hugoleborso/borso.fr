@@ -1,6 +1,9 @@
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { SCROLL_SCAN } from '../hooks/checks/screen-fits.core.ts';
+import type { LayoutDefect } from '../screens/layout-scan.ts';
+import { describeMisfits, LAYOUT_SCAN } from '../screens/layout-scan-script.ts';
 import { FIRST_VISIBLE_SCRIPT } from './first-visible.ts';
 import { type IphoneStep, parseSteps, readField } from './iphone-steps.core.ts';
 
@@ -43,9 +46,22 @@ const STOP_ANIMATIONS_SCRIPT = `document.head.append(Object.assign(document.crea
   textContent: '*, ::before, ::after { animation: none !important }',
 }));`;
 
+const MEASURE_SCRIPT = `const answer = arguments[arguments.length - 1];
+const scrolls = ${SCROLL_SCAN};
+${LAYOUT_SCAN}(scrolls.startsWith('[')).then(
+  (misfits) => answer(JSON.stringify({ size: innerWidth + 'x' + innerHeight, scrolls, misfits })),
+  (error) => answer(JSON.stringify({ size: String(error), scrolls: 'not measured', misfits: [] })),
+);`;
+
 const DEVICE_LOG_COMMAND = `xcrun simctl spawn "$UDID" log show --last 6m --style compact \\
   --predicate 'process == "Web" OR process BEGINSWITH "com.apple.WebKit" OR eventMessage CONTAINS "com.apple.webapp"' \\
   > "$LOG_FILE"`;
+
+interface Measured {
+  readonly size: string;
+  readonly scrolls: string;
+  readonly misfits: readonly LayoutDefect[];
+}
 
 const pause = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
@@ -129,6 +145,17 @@ async function shoot(name: string): Promise<void> {
   execFileSync('xcrun', ['simctl', 'io', udid, 'screenshot', picture]);
   const orientation = await call('GET', `${session}/orientation`);
   if (orientation === 'LANDSCAPE') execFileSync('/usr/bin/sips', ['--rotate', '270', picture]);
+}
+
+async function shootAndMeasure(name: string): Promise<void> {
+  await shoot(name);
+  const measured = await call('POST', `${session}/execute/async`, {
+    script: MEASURE_SCRIPT,
+    args: [],
+  });
+  const { size, scrolls, misfits }: Measured = JSON.parse(String(measured));
+  log(`${name}, ${size}: ${scrolls === '[]' ? 'fits' : scrolls}`);
+  for (const line of describeMisfits(misfits)) log(line);
 }
 
 async function inNativeContext(act: () => Promise<unknown>): Promise<void> {
@@ -332,7 +359,7 @@ async function run(step: IphoneStep): Promise<unknown> {
     case 'pause':
       return pause(step.milliseconds);
     case 'shot':
-      return shoot(step.argument);
+      return shootAndMeasure(step.argument);
   }
 }
 

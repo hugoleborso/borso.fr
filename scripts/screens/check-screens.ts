@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { listSourceFiles } from '../source-files.adapter';
@@ -28,7 +29,7 @@ const [app = ''] = positionals;
 const walkFile = join('apps', app, 'test', 'screens', 'screen-walk.ts');
 if (app === '' || !existsSync(join('apps', app))) {
   process.stderr.write(
-    'usage: pnpm screens <app> [--only <pattern of a screen name>] [--shots <folder>] [--shard <n>/<count>] [--skip-build]\nOpens every screen of the application on the six sizes and prints what does not fit.\n',
+    'usage: pnpm screens <app> [--only <pattern of a screen name>] [--shots <folder>] [--shard <n>/<count>] [--skip-build]\nOpens every screen of the application on the six sizes and prints what does not fit. --shots keeps a picture of each defect, and of every screen with --only.\n',
   );
   process.exit(2);
 }
@@ -50,6 +51,11 @@ if (!existsSync(join('apps', app, 'dist', 'index.html'))) {
   process.stderr.write(`${app} has no build to open, so run the command without --skip-build\n`);
   process.exit(1);
 }
+const site = mkdtempSync(join(tmpdir(), 'screens-site-'));
+process.on('exit', () => {
+  rmSync(site, { recursive: true, force: true });
+});
+cpSync(join('apps', app, 'dist'), site, { recursive: true });
 const { screenWalk }: { screenWalk: ScreenWalk } = await import(resolve(walkFile));
 const declared = listDeclaredRoutes(
   listSourceFiles(join('apps', app, 'site', 'src'), '**/*.tsx')
@@ -70,10 +76,11 @@ const shots = options.shots === undefined ? null : resolve(options.shots);
 if (shots !== null) mkdirSync(shots, { recursive: true });
 const startedAt = Date.now();
 const { found, bannersSeen, measured } = await walkScreens({
-  folder: join('apps', app, 'dist'),
+  folder: site,
   walk: screenWalk,
   visits,
   shots,
+  isEveryScreenShot: options.only !== undefined,
   loadingTexts,
 });
 const isBannerLost =

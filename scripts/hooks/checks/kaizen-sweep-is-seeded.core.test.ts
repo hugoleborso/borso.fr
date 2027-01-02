@@ -73,6 +73,28 @@ describe('kaizenSweepIsSeeded', () => {
     expect(kaizenSweepIsSeeded.run(createSession(SWEEP_PROMPT), world)).toEqual({ kind: 'pass' });
   });
 
+  it('refuses a sweep whose branch lacks lines the hooks logged since the last commit', () => {
+    const log = 'docs/kaizen/claude/topic.md';
+    const answering = (isLogOnBranch: boolean): HookWorld => ({
+      ...worldAnswering(0, 0).world,
+      run: (_command, [verb, ...rest]) => ({
+        status: verb === 'diff' && !(isLogOnBranch && rest.at(-1) === log) ? 1 : 0,
+        stdout: verb === 'status' ? ` M ${log}\n` : '',
+        stderr: '',
+      }),
+    });
+    expect(kaizenSweepIsSeeded.run(createSession(SWEEP_PROMPT), answering(false))).toEqual({
+      kind: 'refuse',
+      rule: 'kaizen-sweep-is-seeded',
+      summary: 'started a kaizen sweep without the last lines of the friction log',
+      lines: [
+        `[kaizen-sweep-is-seeded] refused: ${log} holds lines written since the last commit, and origin/claude/lessons-from-pr-532 lacks them.`,
+        '[kaizen-sweep-is-seeded] Copy that file to the same path on that branch, commit, push, then start the session again.',
+      ],
+    });
+    expect(kaizenSweepIsSeeded.run(createSession(SWEEP_PROMPT), answering(true)).kind).toBe('pass');
+  });
+
   it('passes a session that names no sweep, or a sweep with no pull request number', () => {
     const { world, calls } = worldAnswering(1, 1);
     expect(kaizenSweepIsSeeded.run(createSession('Fix PR #12 CI'), world)).toEqual({

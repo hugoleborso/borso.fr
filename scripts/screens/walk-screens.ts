@@ -86,11 +86,15 @@ interface WalkOptions {
   readonly walk: ScreenWalk;
   readonly visits: readonly Visit[];
   readonly shots: string | null;
+  readonly isEveryScreenShot?: boolean;
   readonly loadingTexts: readonly string[];
   readonly visitLimitMs?: number;
 }
 
-interface OpenedVisit extends Pick<WalkOptions, 'walk' | 'shots' | 'loadingTexts'> {
+interface OpenedVisit extends Pick<
+  WalkOptions,
+  'walk' | 'shots' | 'isEveryScreenShot' | 'loadingTexts'
+> {
   readonly visit: Visit;
   readonly server: AnswerServer;
   readonly sizes: typeof SCREENS;
@@ -182,7 +186,7 @@ async function shoot(page: Page, shots: string | null, words: readonly string[])
 
 async function measure(
   page: Page,
-  { visit, sizes, shots, walked }: OpenedVisit,
+  { visit, sizes, shots, isEveryScreenShot, walked }: OpenedVisit,
   condition: Condition,
 ): Promise<void> {
   for (const { width, height, fits } of sizes) {
@@ -202,7 +206,8 @@ async function measure(
     ];
     const { name: screen, data } = visit;
     walked.found.push(...defects.map((defect) => ({ ...defect, screen, size, data, condition })));
-    if (defects.length > 0) await shoot(page, shots, [visit.name, data, condition, size]);
+    if (defects.length > 0 || isEveryScreenShot === true)
+      await shoot(page, shots, [visit.name, data, condition, size]);
   }
 }
 
@@ -326,7 +331,7 @@ async function walkOnce(browser: Browser, opened: OpenedVisit): Promise<void> {
 }
 
 export async function walkScreens(options: WalkOptions): Promise<Readonly<Walked>> {
-  const { folder, walk, visits, shots, loadingTexts, visitLimitMs = VISIT_LIMIT_MS } = options;
+  const { folder, walk, visits, visitLimitMs = VISIT_LIMIT_MS, ...shown } = options;
   const walked: Walked = { found: [], bannersSeen: new Set(), measured: [] };
   const browser = await launchChromium([
     ...LAUNCH_ARGUMENTS,
@@ -344,8 +349,7 @@ export async function walkScreens(options: WalkOptions): Promise<Readonly<Walked
         ...next,
         walk,
         server,
-        shots,
-        loadingTexts,
+        ...shown,
         visitLimitMs,
         walked,
         wrong: [],

@@ -21,7 +21,9 @@
 #   rotate landscape|portrait
 #   pause <ms>
 #   eval <js expression>         its value is written in run.log
-#   shot <name>                  the whole screen, Safari's bars included
+#   shot <name>                  the whole screen, Safari's bars included. run.log then says whether the page
+#                                fits, or may scroll at that size, and names each part that is lost, by the
+#                                measure of `pnpm screens`. Read it there, never from the picture.
 #
 # `open` measures where the page sits on the glass, so to tap sideways, rotate first
 # and open after.

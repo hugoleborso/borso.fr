@@ -3,6 +3,7 @@ import { type Check, type HookWorld, PASS, refuse, type Verdict } from '../check
 import { PULL_REQUEST_TOOLS, readPullRequestCall } from '../pull-request-call.core.ts';
 
 const RULE = 'merge-strands-no-work';
+const WRITTEN_BY_HOOKS = ['docs/kaizen', 'docs/quality/hook-firings'];
 
 function readOutputLines(world: HookWorld, args: readonly string[]): string[] | null {
   const result = world.run('git', args);
@@ -30,6 +31,9 @@ export const mergeStrandsNoWork: Check = {
       'status',
       '--porcelain',
       '--untracked-files=no',
+      '--',
+      '.',
+      ...WRITTEN_BY_HOOKS.map((folder) => `:(exclude)${folder}`),
     ]);
     const stashed = readOutputLines(world, ['-C', root, 'stash', 'list']);
     if (tracked === null || stashed === null) return PASS;

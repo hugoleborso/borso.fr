@@ -34,7 +34,8 @@ const MERGE: HookInput = {
 const ROOT = { 'git -C /session rev-parse --show-toplevel': answer('/checkout\n') };
 const CLEAN = {
   ...ROOT,
-  'git -C /checkout status --porcelain --untracked-files=no': answer(''),
+  'git -C /checkout status --porcelain --untracked-files=no -- . :(exclude)docs/kaizen :(exclude)docs/quality/hook-firings':
+    answer(''),
   'git -C /checkout stash list': answer(''),
 };
 
@@ -75,7 +76,8 @@ describe('mergeStrandsNoWork', () => {
   it('refuses a merge while tracked changes or stashes exist, because the container is reclaimed with them', () => {
     const { world } = createWorld({
       ...CLEAN,
-      'git -C /checkout status --porcelain --untracked-files=no': answer(' M a.ts\nM  b.ts\n'),
+      'git -C /checkout status --porcelain --untracked-files=no -- . :(exclude)docs/kaizen :(exclude)docs/quality/hook-firings':
+        answer(' M a.ts\nM  b.ts\n'),
       'git -C /checkout stash list': answer('stash@{0}: On main: probe\n'),
     });
     expect(mergeStrandsNoWork.run(MERGE, world)).toEqual({
@@ -105,7 +107,8 @@ describe('mergeStrandsNoWork', () => {
   it('refuses on tracked changes alone, and drops every trailing newline git prints', () => {
     const { world } = createWorld({
       ...CLEAN,
-      'git -C /checkout status --porcelain --untracked-files=no': answer(' M a.ts\n\n'),
+      'git -C /checkout status --porcelain --untracked-files=no -- . :(exclude)docs/kaizen :(exclude)docs/quality/hook-firings':
+        answer(' M a.ts\n\n'),
     });
     const verdict = mergeStrandsNoWork.run(MERGE, world);
     expect(verdict.kind === 'refuse' && verdict.lines.slice(1, 3)).toEqual([
@@ -119,7 +122,9 @@ describe('mergeStrandsNoWork', () => {
       'git -C /session rev-parse --show-toplevel': answer('/check\nout\n\n'),
     });
     mergeStrandsNoWork.run(MERGE, world);
-    expect(calls[1]).toBe('git -C /check\nout status --porcelain --untracked-files=no');
+    expect(calls[1]).toBe(
+      'git -C /check\nout status --porcelain --untracked-files=no -- . :(exclude)docs/kaizen :(exclude)docs/quality/hook-firings',
+    );
   });
 
   it('lets a merge from a clean checkout through, untracked files not counted', () => {
@@ -134,7 +139,7 @@ describe('mergeStrandsNoWork', () => {
   });
 
   it.each([
-    'git -C /checkout status --porcelain --untracked-files=no',
+    'git -C /checkout status --porcelain --untracked-files=no -- . :(exclude)docs/kaizen :(exclude)docs/quality/hook-firings',
     'git -C /checkout stash list',
   ])('lets the merge through when %s fails, as the old set -e exit did', (failing) => {
     const { world } = createWorld({ ...CLEAN, [failing]: answer(' M a.ts', 128) });
