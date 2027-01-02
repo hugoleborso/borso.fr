@@ -65,6 +65,7 @@ vi.mock('../../observability/sentry', () => ({
 }));
 
 const { CorrectionPanel } = await import('./CorrectionPanel');
+const { buildCorrectedFinishedAt } = await import('./correction-panel.core');
 
 const EDITION: RaceEditionDto = {
   slug: 'lepin-2026',
@@ -134,6 +135,42 @@ describe('CorrectionPanel', () => {
     expect(corrections.map(({ body }) => body)).toMatchObject([
       { seen: { finishedAt: PUNCH.finishedAt } },
       { seen: { finishedAt: corrected } },
+    ]);
+  });
+
+  it('keeps a time typed while the one before is being saved, and sends it over that one', async () => {
+    const corrected = buildCorrectedFinishedAt(PUNCH.finishedAt, '06:41') ?? '';
+    const correctedAgain = buildCorrectedFinishedAt(PUNCH.finishedAt, '06:40');
+    const exchanges = stubApi([PUNCH.finishedAt, corrected], () =>
+      Response.json({ punch: { ...PUNCH, finishedAt: corrected, correctedAt: corrected } }),
+    );
+    const answerAtOnce = fetch;
+    const pendingSaves: (() => void)[] = [];
+    vi.stubGlobal('fetch', async (...[input, init]: Parameters<typeof fetch>) => {
+      const answer = await answerAtOnce(input, init);
+      if (init?.method === 'PUT') await new Promise<void>((resolve) => pendingSaves.push(resolve));
+      return answer;
+    });
+    render(<CorrectionPanel edition={EDITION} onFailureChange={vi.fn()} />, { wrapper: Wrapper });
+    await userEvent.click(screen.getByRole('button', { name: /bruno/ }));
+    const typeTime = async (time: string) => {
+      const [hours] = await screen.findAllByRole('spinbutton');
+      if (hours !== undefined) await userEvent.click(hours);
+      await userEvent.keyboard(time);
+    };
+    await typeTime('0641');
+    const save = screen.getByRole<HTMLButtonElement>('button', { name: 'Fix' });
+    await userEvent.click(save);
+    await typeTime('0640');
+    pendingSaves[0]?.();
+    await vi.waitFor(() => {
+      expect(save.disabled).toBe(false);
+    });
+    await userEvent.click(save);
+    const corrections = exchanges.filter(({ request }) => request.startsWith('PUT'));
+    expect(corrections.map(({ body }) => body)).toMatchObject([
+      { finishedAt: corrected, seen: { finishedAt: PUNCH.finishedAt } },
+      { finishedAt: correctedAgain, seen: { finishedAt: corrected } },
     ]);
   });
 

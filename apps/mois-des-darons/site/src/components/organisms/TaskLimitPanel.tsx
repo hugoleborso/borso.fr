@@ -22,8 +22,9 @@ export function TaskLimitPanel({ taskId, limit }: TaskLimitPanelProps) {
     <div className="flex flex-col gap-2">
       <TaskLimitChoice
         limit={shownLimit}
+        isSaving={changeLimit.isPending}
         onChange={(picked) => {
-          changeLimit.mutate({ limit: picked, seenLimit: shownLimit });
+          changeLimit.mutate({ limit: picked, seenLimit: limit });
         }}
       />
       <FailureNote failure={changeLimit.error} refusedValue={t(selectLimitLabelKey(pickedLimit))} />

@@ -17,14 +17,18 @@ import { Show } from '../atoms/Show';
 import { TimeOfDayField } from '../molecules/TimeOfDayField';
 import {
   type AdminErrorMessage,
+  isChangedMeanwhile,
   selectCorrectionError,
   selectPunchError,
 } from './admin-errors.core';
 import {
   buildCorrectedFinishedAt,
   countRunnerLoopFinishes,
+  dropDraftMadeOverAnotherTime,
+  keepLaterDraft,
   selectPunchTone,
   selectToggledRunner,
+  type TimeDraft,
 } from './correction-panel.core';
 
 const PUNCH_ROW_CLASS =
@@ -66,7 +70,11 @@ function PunchTimeField({
 }: PunchTimeFieldProps) {
   const { t } = useTranslation();
   const correctPunch = useCorrectPunch();
-  const [timeOfDay, setTimeOfDay] = useState(() => formatHourMinute(new Date(finishedAt)));
+  const [draft, setDraft] = useState<TimeDraft | null>(null);
+  const { time: timeOfDay, seenFinishedAt } = draft ?? {
+    time: formatHourMinute(new Date(finishedAt)),
+    seenFinishedAt: finishedAt,
+  };
   const correctedFinishedAt = buildCorrectedFinishedAt(finishedAt, timeOfDay);
 
   function saveCorrection(): void {
@@ -78,13 +86,16 @@ function PunchTimeField({
           editionSlug,
           runnerSlug: runner.slug,
           finishedAt: corrected,
-          seenFinishedAt: finishedAt,
+          seenFinishedAt,
         })
         .then(
           () => {
+            setDraft((latest) => keepLaterDraft(latest, timeOfDay, corrected));
             recordAnalyticsEvent('correction_applied', { editionSlug, punchId });
           },
           (error: unknown) => {
+            const isRefusedAsChanged = isChangedMeanwhile(error);
+            setDraft((latest) => dropDraftMadeOverAnotherTime(latest, isRefusedAsChanged));
             onFailureChange(selectCorrectionError(error, runner.displayName, timeOfDay));
           },
         );
@@ -96,7 +107,9 @@ function PunchTimeField({
       <TimeOfDayField
         label={t('admin.corrections.time-label', { loop: loopIndex })}
         value={timeOfDay}
-        onValueChange={setTimeOfDay}
+        onValueChange={(time) => {
+          setDraft({ time, seenFinishedAt });
+        }}
       />
       <Button
         size="small"
@@ -162,7 +175,6 @@ function RunnerPunches({
               </span>
               <Show when={punch.voidedAt === null}>
                 <PunchTimeField
-                  key={punch.finishedAt}
                   punchId={punch.id}
                   finishedAt={punch.finishedAt}
                   loopIndex={punch.loopIndex}

@@ -9,7 +9,7 @@ const LINES_CLASS = {
   'two-lines': 'line-clamp-2 leading-normal',
   'by-height': 'line-clamp-2 leading-normal [@media(height>=48rem)]:line-clamp-4 lg:line-clamp-3',
   'beside-a-choice':
-    'line-clamp-1 leading-snug [@media(height>=48rem)]:line-clamp-4 lg:line-clamp-3',
+    'line-clamp-1 leading-snug [@media(height>=48rem)]:line-clamp-4 lg:line-clamp-2',
 } as const;
 
 const TAP_ROOM_CLASS = {

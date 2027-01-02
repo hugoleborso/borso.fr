@@ -315,32 +315,65 @@ describe('TasksPage', () => {
     });
   });
 
-  it('sends two quick picks of one admin in turn, the second made over the first', async () => {
+  it('takes the next pick once the first one is saved, over the limit it stored', async () => {
     openTask('adopted');
     visitTasks({ member: ADMIN });
     await userEvent.click(await screen.findByRole('button', { name: 'Changer la limite' }));
     const sent: unknown[] = [];
-    const answers: (() => void)[] = [];
+    const pendingAnswers: (() => void)[] = [];
     const answerReads = fetch;
     vi.stubGlobal('fetch', async (...[input, init]: Parameters<typeof fetch>) => {
       if (init?.method !== 'PATCH') return await answerReads(input, init);
       const change = JSON.parse(await new Response(init.body).text());
       sent.push(change);
-      await new Promise<void>((resolve) => answers.push(resolve));
+      await new Promise<void>((resolve) => pendingAnswers.push(resolve));
       return Response.json({ task: { ...ADOPTED, limit: change.limit } });
     });
     await userEvent.click(screen.getByRole('radio', { name: 'Chaque semaine' }));
-    await userEvent.click(screen.getByRole('radio', { name: 'Chaque jour' }));
+    const daily = screen.getByRole<HTMLInputElement>('radio', { name: 'Chaque jour' });
+    await userEvent.click(daily);
+    expect(daily.disabled).toBe(true);
     expect(sent).toEqual([{ limit: 'weekly', seen: { limit: ADOPTED.limit } }]);
-    answers[0]?.();
+    pendingAnswers[0]?.();
     await vi.waitFor(() => {
-      expect(sent[1]).toEqual({ limit: 'daily', seen: { limit: 'weekly' } });
+      expect(daily.disabled).toBe(false);
     });
-    answers[1]?.();
+    await userEvent.click(daily);
+    expect(sent[1]).toEqual({ limit: 'daily', seen: { limit: 'weekly' } });
+  });
+
+  it('keeps the limit just saved when a read sent before it answers late', async () => {
+    openTask('adopted');
+    visitTasks({
+      member: ADMIN,
+      answers: {
+        'PATCH /api/tasks/adopted/limit': [200, { task: { ...ADOPTED, limit: 'weekly' } }],
+      },
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Changer la limite' }));
+    const sent: unknown[] = [];
+    const lateReads: (() => void)[] = [];
+    const answerAtOnce = fetch;
+    vi.stubGlobal('fetch', async (...[input, init]: Parameters<typeof fetch>) => {
+      if ((init?.method ?? 'GET') === 'GET') {
+        await new Promise<void>((resolve) => lateReads.push(resolve));
+        return await answerAtOnce(input, init);
+      }
+      sent.push(JSON.parse(await new Response(init?.body).text()));
+      return await answerAtOnce(input, init);
+    });
+    window.dispatchEvent(new Event('visibilitychange'));
     await vi.waitFor(() => {
-      expect(within(screen.getByRole('dialog')).getAllByText('Chaque jour')).toHaveLength(2);
+      expect(lateReads.length).toBeGreaterThan(0);
     });
-    expect(screen.queryByRole('alert')).toBeNull();
+    await userEvent.click(screen.getByRole('radio', { name: 'Chaque semaine' }));
+    await vi.waitFor(() => {
+      expect(within(screen.getByRole('dialog')).getAllByText('Chaque semaine')).toHaveLength(2);
+    });
+    for (const answerRead of lateReads) answerRead();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await userEvent.click(screen.getByRole('radio', { name: 'Chaque jour' }));
+    expect(sent[1]).toEqual({ limit: 'daily', seen: { limit: 'weekly' } });
   });
 
   it('names the limit refused and shows the one another admin picked', async () => {
@@ -353,7 +386,7 @@ describe('TasksPage', () => {
     answer('GET /api/tasks', [200, { tasks: [{ ...ADOPTED, limit: 'daily' }] }]);
     await userEvent.click(screen.getByRole('radio', { name: 'Chaque semaine' }));
     expect((await screen.findByRole('alert')).textContent).toBe(
-      '« Chaque semaine » arrive trop tard, la limite vient de changer.',
+      '« Chaque semaine »\u00a0: trop tard, limite changée.',
     );
     expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Chaque jour' }).checked).toBe(true);
   });

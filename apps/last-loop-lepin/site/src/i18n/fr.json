@@ -344,7 +344,7 @@
       "void-action": "Annuler",
       "time-label": "Heure d'arrivée de la boucle {{loop}}",
       "correct-action": "Corriger",
-      "changed-meanwhile": "{{name}}, {{detail}} : trop tard, heure déjà corrigée."
+      "changed-meanwhile": "{{name}}, {{detail}} : trop tard, heure déjà corrigée."
     },
     "eyebrow": "Espace orga",
     "organisers-only": "Réservé aux comptes orga.",

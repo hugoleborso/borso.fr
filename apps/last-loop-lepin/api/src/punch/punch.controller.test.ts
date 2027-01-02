@@ -1,6 +1,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { organiserSessionCookie, truncateAllTables } from '../../../test/database-utils';
+import {
+  openConnectionsForConcurrentRequests,
+  organiserSessionCookie,
+  truncateAllTables,
+} from '../../../test/database-utils';
 import { makeEdition, makeRunner } from '../../../test/fixtures';
 import { createApp } from '../app';
 import { didInsertEdition } from '../edition/edition.repository';
@@ -153,6 +157,7 @@ describe('admin punch controller', () => {
     const cookie = await adminCookie();
     const created = await postPunch({ editionSlug: 'lepin-2026', runnerSlug: 'alice' }, cookie);
     const { punch } = punchResponseSchema.parse(await created.json());
+    await openConnectionsForConcurrentRequests();
     const answers = await Promise.all(
       ['2026-09-19T04:20:00.000Z', '2026-09-19T04:28:00.000Z'].map(
         async (finishedAt) => await correct(cookie, punch.id, finishedAt, punch.finishedAt),

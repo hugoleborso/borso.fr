@@ -43,7 +43,8 @@ export function useTasks(now: Date | null = null) {
 function useSettleTask() {
   const queryClient = useQueryClient();
   return {
-    onSuccess: (task: Task) => {
+    onSuccess: async (task: Task) => {
+      await queryClient.cancelQueries({ queryKey: tasksKeys.all });
       queryClient.setQueryData<TasksAnswer>(tasksKeys.all, (known) => writeTask(known, task));
     },
     onError: async () => {
@@ -74,8 +75,8 @@ export function useCastVote(taskId: string, onCast: () => void) {
       await refuseUnlessAccepted(response);
       return (await response.json()).task;
     },
-    onSuccess: (task) => {
-      settleTask.onSuccess(task);
+    onSuccess: async (task) => {
+      await settleTask.onSuccess(task);
       onCast();
     },
     onError: settleTask.onError,
@@ -91,7 +92,6 @@ interface TaskLimitPick {
 export function useChangeTaskLimit(taskId: string) {
   const settleTask = useSettleTask();
   return useMutation({
-    scope: { id: `task-limit-${taskId}` },
     mutationFn: async ({ limit, seenLimit }: TaskLimitPick) => {
       const response = await limitRoute({
         param: { id: taskId },

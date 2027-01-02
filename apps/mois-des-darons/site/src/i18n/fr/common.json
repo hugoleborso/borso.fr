@@ -64,7 +64,7 @@
     "task-not-adopted": "Cette tâche n'est pas encore adoptée.",
     "vote-closed": "Le vote est clos.",
     "limit-reached": "Déjà fait. La limite de cette tâche est atteinte.",
-    "task-limit-changed": "« {{value}} » arrive trop tard, la limite vient de changer.",
+    "task-limit-changed": "« {{value}} » : trop tard, limite changée.",
     "success-not-found": "Cette réussite n'existe pas.",
     "success-already-refused": "Cette réussite est déjà refusée.",
     "photo-not-found": "La photo est introuvable. Envoie-la à nouveau.",

@@ -256,12 +256,16 @@ export function selectPunchError(error: unknown, runnerName: string): AdminError
   return fallbackMessage(error, runnerName);
 }
 
+export function isChangedMeanwhile(error: unknown): boolean {
+  return listFieldsChangedMeanwhile(error).length > 0;
+}
+
 export function selectCorrectionError(
   error: unknown,
   runnerName: string,
   typedTime: string,
 ): AdminErrorMessage {
-  if (listFieldsChangedMeanwhile(error).length === 0) return selectPunchError(error, runnerName);
+  if (!isChangedMeanwhile(error)) return selectPunchError(error, runnerName);
   return buildMessage('admin.corrections.changed-meanwhile', {
     name: runnerName,
     detail: typedTime,

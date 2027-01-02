@@ -697,6 +697,24 @@ const ADMIN_SCREENS: readonly WalkedScreen[] = [
   admin('dnf in race', [adminTab('DNF'), buttonLike('^En course · ')]),
   admin('corrections', [adminTab('Corrections')]),
   admin('correction open', [adminTab('Corrections'), CORRECTION_TOGGLE], { data: WITH_ROWS }),
+  admin(
+    'correction refused',
+    [
+      adminTab('Corrections'),
+      CORRECTION_TOGGLE,
+      'css=main li li [role=spinbutton] >> nth=0',
+      { key: '1' },
+      buttonLike('^Corriger$'),
+    ],
+    {
+      answers: {
+        ...RACING_ORGANISER,
+        'PUT /api/admin/punches/:id': () =>
+          refuse(409, { error: 'change-conflict', fields: ['finishedAt'] }),
+      },
+      data: WITH_ROWS,
+    },
+  ),
   admin('registrations', [adminTab('Inscrits')]),
   admin('registrations password', [adminTab('Inscrits'), button('Mot de passe')], {
     data: ['usual'],

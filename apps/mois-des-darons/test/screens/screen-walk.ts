@@ -27,6 +27,8 @@ import {
   BEFORE_STANDINGS,
   DISCARDED_ID,
   DONE_ID,
+  FOUR_VOTES_ID,
+  THREE_VOTES_ID,
   type Member,
   meIn,
   NOW_BY_PHASE,
@@ -328,6 +330,16 @@ const TASK_DETAILS: readonly WalkedScreen[] = [
     steps: [button('Changer la limite'), button('Tout lire')],
     data: ['extreme'],
   }),
+  ...[ADOPTED_ID, FOUR_VOTES_ID, THREE_VOTES_ID].map((id) =>
+    task({
+      name: `limit refused, ${id}`,
+      id,
+      steps: [button('Changer la limite'), radio('Chaque semaine')],
+      answers: {
+        [`PATCH /api/tasks/${id}/limit`]: () => refuse(409, { error: 'task-limit-changed' }),
+      },
+    }),
+  ),
   task({ name: 'done', id: DONE_ID }),
   task({ name: 'without detail', id: BARE_ID }),
   task({ name: 'member', id: ADOPTED_ID, member: MEMBER_ONLY }),

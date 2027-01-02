@@ -34,3 +34,24 @@ export function buildCorrectedFinishedAt(
   corrected.setHours(Number(groups.hours), Number(groups.minutes), 0, 0);
   return corrected.toISOString();
 }
+
+export interface TimeDraft {
+  readonly time: string;
+  readonly seenFinishedAt: string;
+}
+
+export function dropDraftMadeOverAnotherTime(
+  latest: TimeDraft | null,
+  isRefusedAsChanged: boolean,
+): TimeDraft | null {
+  return isRefusedAsChanged ? null : latest;
+}
+
+export function keepLaterDraft(
+  latest: TimeDraft | null,
+  savedTime: string,
+  savedFinishedAt: string,
+): TimeDraft | null {
+  if (latest === null || latest.time === savedTime) return null;
+  return { time: latest.time, seenFinishedAt: savedFinishedAt };
+}
