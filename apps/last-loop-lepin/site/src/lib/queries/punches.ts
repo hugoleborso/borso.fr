@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { api, isResponseSuccessful, readApiError } from '../api';
+import { writeCorrection } from '../punch-correction.core';
 
 const PUNCHES_WRITE_SCOPE = { id: 'punches-writes' } as const;
 
@@ -117,10 +118,13 @@ export function useCorrectPunch() {
       if (!response.ok) throw await readApiError(response);
       return response.json();
     },
-    onSuccess: (_result, variables) => {
-      void queryClient.invalidateQueries({
-        queryKey: punchKeys.forRunner(variables.editionSlug, variables.runnerSlug),
-      });
+    onSuccess: async ({ punch }, variables) => {
+      const queryKey = punchKeys.forRunner(variables.editionSlug, variables.runnerSlug);
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<CachedPunchList>(queryKey, (known) =>
+        known === undefined ? known : { punches: writeCorrection(known.punches, punch) },
+      );
+      void queryClient.invalidateQueries({ queryKey });
     },
   });
 }

@@ -4,3 +4,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 
 - [2027-01-02 02:30] `hook:no-swallowed-push` piped git push or git commit without pipefail (where: Bash python3 - <<'E' exec(open('/tmp/claude-0/s/283897204121/scratchpad/k/fix.py').read().split("L='last" … .fr/actions/workflows/iphone.yml/runs?per_page=1" --jq '.workflow_runs[]|[.status,.conclusion]|@tsv')
 - [2027-01-02 02:30] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)
+- [2027-01-02 02:40] `technical-lessons-635-2027-01-02-0235` one text says to write the report at report_path and another says to write no report .md file (where: .claude/agents/technical-validator.md, procedure step 4, and the agent's system notes)

@@ -5,7 +5,7 @@ detected-at: review
 severity: low
 related-pr: '#635'
 fix-commits: [self]
-eradication-level: 1
+eradication-level: 4
 eradication-paths: [scripts/browser/iphone-run.ts, scripts/screens/layout-scan-script.ts]
 time-to-detect: hours
 tags: [skull-king, safari, iphone-simulator, validators, layout]
@@ -29,25 +29,26 @@ The fix is kept. Home now holds on one screen sideways, which is better than the
 ## Causal chain
 
 - The session fixed a page that broke no rule
-  - It wrote « the code row is cut at the bottom » at 01:41
-    - The simulator gave it a picture. ACTUAL a picture where the code stops at the edge, EXPECTED the measure « may scroll, nothing lost » **← line of defect**
-      - `case 'shot': return shoot(step.argument)` in `iphone-run.ts` saves a picture and measures nothing
+  - It wrote « the code row is cut at the bottom: the page needs 372 px and Safari sideways shows about 339 », at 01:41. ACTUAL a page taller than its window is a defect, EXPECTED it may scroll on a phone held sideways **← line of defect**
+    - It had the two numbers and compared them with « never any scroll »
 - Trigger: home at `dc86b268c`, in Chromium at 750 x 339. The page is 372 px high in 339. Nothing locks it, and after a scroll the code ends at 339, whole
 
 Below the line:
 
-- Why no measure? `pnpm screens` and `screens.ts` both print one. The simulator came first, on 2026-12-25, and the shared measure two days after. Nobody joined them, and `check-feature-success` went on saying « Look at each picture, and take a defect back ».
+- Why that rule? CLAUDE.md, which every session reads first, says « Never any scroll » on every screen. The table of `docs/standards/05-frontend-architecture.md` lets a phone held sideways scroll. The rule is from 2026-12-24 and the exception from the day after, and CLAUDE.md never followed.
+  - Why did the session not find the exception? It looked at 01:42:30, once the fix was built, for `667x375`. The standard writes `667 x 375`. The same search also asked for « sideways », and the row it then got says only « the same ».
+    - The tool that showed the page gave a picture and no verdict. `check-feature-success` said « Look at each picture, and take a defect back ».
 
 ## Root cause of occurrence
 
-*Thought a part missing from a picture is lost, actually a picture cannot tell what is cut from what is one scroll away.* (Machine)
+*Thought no screen may ever scroll, actually a phone held sideways may.* (Material: two texts give two rules, and the one read first is the older)
 
-Demonstration: the two last pictures of the run under *Proof* are the same page at the same size, one that scrolls and one that is locked.
+The session's reasoning is not in its transcript. Its friction line, its search of 01:42:30 and the option it refused in the spec, « keep the two rows and let the page scroll », are.
 
 ## Detection failure causes
 
+- **The simulator:** it gave a picture, which cannot tell a part that is lost from a part one scroll away.
 - **Code review:** it checked that the fix worked, and not that the page broke a rule.
-- **The rule itself:** CLAUDE.md says « never any scroll » and the standard allows it sideways. The session had read the first.
 
 ## Options
 
@@ -64,7 +65,9 @@ None on the screen. The fix of PR #635 stays.
 
 ## Eradication
 
-**Type:** structural impossibility (level 1). No picture of the simulator comes without its verdict.
+**Type:** detection (level 4). Each `shot` of the simulator now comes with the verdict of `pnpm screens`, which knows the exception. A session that still believes no page may scroll reads « may scroll » beside its picture.
+
+The cause itself is the second copy of the rule. Removing it means changing a product rule of CLAUDE.md, which the operator wrote, so it is his to accept. The proposal: CLAUDE.md keeps « never any scroll » and adds « except where the table of `05` allows it ».
 
 **Reference:** the commit adding this file.
 

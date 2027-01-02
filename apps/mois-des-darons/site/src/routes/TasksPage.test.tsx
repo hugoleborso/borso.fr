@@ -315,6 +315,34 @@ describe('TasksPage', () => {
     });
   });
 
+  it('sends two quick picks of one admin in turn, the second made over the first', async () => {
+    openTask('adopted');
+    visitTasks({ member: ADMIN });
+    await userEvent.click(await screen.findByRole('button', { name: 'Changer la limite' }));
+    const sent: unknown[] = [];
+    const answers: (() => void)[] = [];
+    const answerReads = fetch;
+    vi.stubGlobal('fetch', async (...[input, init]: Parameters<typeof fetch>) => {
+      if (init?.method !== 'PATCH') return await answerReads(input, init);
+      const change = JSON.parse(await new Response(init.body).text());
+      sent.push(change);
+      await new Promise<void>((resolve) => answers.push(resolve));
+      return Response.json({ task: { ...ADOPTED, limit: change.limit } });
+    });
+    await userEvent.click(screen.getByRole('radio', { name: 'Chaque semaine' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Chaque jour' }));
+    expect(sent).toEqual([{ limit: 'weekly', seen: { limit: ADOPTED.limit } }]);
+    answers[0]?.();
+    await vi.waitFor(() => {
+      expect(sent[1]).toEqual({ limit: 'daily', seen: { limit: 'weekly' } });
+    });
+    answers[1]?.();
+    await vi.waitFor(() => {
+      expect(within(screen.getByRole('dialog')).getAllByText('Chaque jour')).toHaveLength(2);
+    });
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('names the limit refused and shows the one another admin picked', async () => {
     openTask('adopted');
     const { answer } = visitTasks({

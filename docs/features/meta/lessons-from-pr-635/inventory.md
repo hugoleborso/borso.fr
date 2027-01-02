@@ -1,16 +1,16 @@
 # Friction inventory of PR #635
 
-Swept in a session of its own. Sources: `operator-messages.md`, the friction logs of the merge (the branch's and its agents'), the spec, the eleven validation reports, the pull request, its CI runs, the open pull requests, and the shipping session's transcript from 01:47 to 02:05. The transcript before 01:47 was not read. Times are UTC, on 2027-01-02 unless a date says otherwise.
+Swept in a session of its own. Sources: `operator-messages.md`, the friction logs of the merge (the branch's and its agents'), the spec, the eleven validation reports, the pull request, its CI runs, the open pull requests, and the shipping session's transcript from 01:42 to 02:05. The transcript before 01:42 was not read. Times are UTC, on 2027-01-02 unless a date says otherwise.
 
 | # | When | Friction | Sources / evidence | Cause | Elsewhere | Decision |
 | --- | --- | --- | --- | --- | --- | --- |
-| 01 | 23:43 to 00:30 | Bids, tricks, abilities and players still let the last write win in silence. Three rounds found them one after the other | technical reports 2339 (Notes), 2357 (A04) and 0030; five rows of *Decided after the go* | Root 1. The spec named the cards, and nothing lists the edits that do not say what their author saw | The finish time of Last Loop and the task limit of Mois des darons, both proven here | dantotsu: the-finish-time-a-second-organiser-erased. Skull King itself was fixed in #635 |
+| 01 | 23:43 to 00:30 | Bids, tricks, abilities and players still let the last write win in silence. Three rounds found them one after the other | technical reports 2339 (Notes), 2357 (A04) and 0030; five rows of *Decided after the go* | Root 1. The spec named the cards, and the code takes an edit that says nothing of what was seen for a valid one | The finish time of Last Loop and the task limit of Mois des darons, both proven here | dantotsu: the-finish-time-a-second-organiser-erased. Skull King itself was fixed in #635 |
 | 02 | 00:00 | A bid and the tricks that depend on it both landed, for +60 instead of -10 | report 2357, A04; log of `technical-validation-02` | Root 1. Each cell was compared alone, and a made bid reads its tricks from the bid | none found | fixed: `8df6a45fc`, in #635. The standard now asks for both values |
-| 03 | 01:41 | Home held sideways was called cut. It scrolls by 33 px, which the standard allows | log 01:41; replayed at `dc86b268c` | Root 2. The simulator gave a picture and no measure | PR #623 row 19 | dantotsu: the-home-page-called-cut-that-only-scrolled |
+| 03 | 01:41 | Home held sideways was called cut. It scrolls by 33 px, which the standard allows | log 01:41; replayed at `dc86b268c` | Root 2. CLAUDE.md forbids any scroll, and the standard allows it sideways | PR #623 row 19 | dantotsu: the-home-page-called-cut-that-only-scrolled |
 | 04 | 01:43 to 01:55 | That fix took three reviews, two of them FAIL, one on a reason nobody measured | reports 0144, 0149 and 0154 | Root 2. The work had no reason to exist | none | merge into the-home-page-called-cut-that-only-scrolled |
 | 05 | 01:16 | The session rewrote `state.json` twice to have its own fix reviewed | `fbc1c9100`, report 0119 (Notes), log of `implementation-11` | Root 3. The pipeline counted reviews, and a fix made by hand changes no count | the-review-that-stopped-before-the-last-change | refactor: a new run asks git whether code changed since the reviewed commit |
 | 06 | 01:22 | A reviewer was sent on a diff of reports and logs alone | report 0122, log of `technical-validation-06` | Root 3. Any fix round called for a review, whatever it changed | none | refactor: a round that changes documents alone calls for none |
-| 07 | 23:43 to 01:24 | Seven recording agents were refused the `git status` their brief asked for | seven lines of the agents' logs | Root 4. The brief asked for git in another worktree, which the guard refuses | the-validator-briefs-the-worktree-guard-refused | refactor: the brief compares the two folders with `diff -rq`, as the agents did |
+| 07 | 23:43 to 01:24 | Seven recording agents were refused the `git status` their brief asked for | seven lines of the agents' logs | Root 4. The brief asked for git in another worktree, which the guard refuses | the-validator-briefs-the-worktree-guard-refused | merge into the-validator-briefs-the-worktree-guard-refused: that entry ended on a sentence, and the sentence was copied wrong. The brief now asks for `diff -rq`, as the agents did, and a test reads every brief for the refused command |
 | 08 | 01:13, 01:20, 01:23 | One brief said both to commit and to commit nothing | three lines of the agents' logs | Root 4. A shared paragraph was added to a validator that must not commit | none | refactor: the paragraph takes what to commit as its argument |
 | 09 | 02:00 | The merge was refused over three friction lines, and CI ran again for them | `operator-messages.md`; CI run of `678e9f5f4` | Root 5. Hooks write a tracked file after the last commit, and the merge wants none changed | the-run-record-that-kept-its-own-pull-request-closed | refactor: the merge lets the hooks' own files through, and a kaizen starts only once its branch holds them |
 | 10 | 23:50, 00:26 | `pnpm screens --shots` left an empty folder, twice | two log lines | It shot defects alone, and said so nowhere | none | fixed: with `--only`, it shoots every screen, in this pull request |
@@ -37,26 +37,29 @@ The merge added no ADR.
 
 - A feature the operator never corrected took eleven validation runs
   - Changes went on being lost in silence, each found by the next review
-    - **Root 1.** Nothing lists the edits that do not say what their author saw, so a rule reaches only the ones somebody thinks of (Machine)
+    - **Root 1.** A write names its row and not what its author saw, and the shared comparison takes that silence for consent (Machine)
   - A fix, three reviews and two CI runs answered a defect that was none
-    - **Root 2.** The one tool that shows real Safari gives a picture, and a picture cannot tell cut from scrolled (Machine)
+    - **Root 2.** Two texts hold the rule on scrolling, and the older one is read first (Material)
   - Reviews ran on nothing, or had to be forced
     - **Root 3.** The pipeline counted reviews where it needed to know what had changed since the last one (Method)
   - Agents worked around their own briefs
-    - **Root 4.** Briefs are assembled from shared paragraphs, and no test read one whole (Machine)
+    - **Root 4.** A validator's friction is written in its own worktree, so another agent has to go and fetch it (Machine). Sending it to the session's checkout would leave that checkout changed while the pipeline needs it clean, so the fetch stays
   - A merge waited for a log
     - **Root 5.** Hooks write in a tracked file at any moment, and the merge reads any change as lost work (Method)
 
+The review of the tree is in `validation/dantotsu-review.md`. It corrected roots 1, 2 and 4, and found that root 3 held for the visual review too, which is now fixed.
+
 ## Structure
 
-- **What an edit must say.** `docs/standards/04-backend-architecture.md` holds the rule and `borso/edit-names-what-was-seen` lists who breaks it. In a year, `seen` could be added by the function that builds an edit schema, once #633 has put the routers in order.
+- **What an edit must say.** `docs/standards/04-backend-architecture.md` holds the rule and `borso/edit-names-what-was-seen` lists who breaks it. In a year, `seen-change.core.ts` refuses a request that says nothing seen, and the rule is left with the routes that do not call it.
 - **What is lost on a screen.** `scripts/screens/layout-scan.ts` owns it, for the walk, for a live page and now for Safari.
 - **When a review is due.** The `Reviewed:` line of the last report and git own it. The count of runs only says how many rounds one run may take.
 - **The friction log.** It belongs to the branch until the merge, and to the kaizen branch after it.
 
 ## Properties dropped
 
-- The merge hook no longer refuses a friction line left uncommitted. For a pull request that starts no kaizen, that line is lost.
+- The merge hook no longer refuses a friction line left uncommitted. For a pull request that starts no kaizen, that line is lost. So are the counts of `docs/quality/hook-firings` written after the last commit, in every case.
+- The create call of a pull request still wants a clean checkout, friction included. No CI has run yet at that moment, so a commit costs nothing there.
 - A fix round that changes documents alone is no longer reviewed.
 
 ## Shared test helper

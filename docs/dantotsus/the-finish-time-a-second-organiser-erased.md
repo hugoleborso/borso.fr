@@ -35,15 +35,15 @@ Measured on a local Postgres, before the fix. Nobody reported it. Production hol
 
 Below the line:
 
-- Why did the schema ask for nothing more? It is from May 2026, and the rule on two changes is from 2026-12-26.
-  - Why did the rule not reach it? PR #618 applied the rule to Pragma and Last Loop, from a list of edits each found by reading. The finish time was not in the list, and its spec does not say so.
-    - Why did nothing show the gap? No tool can list the edits that do not say what their author saw. The same holds for the spec of PR #635, which named the cards and not the bids, the tricks or the players.
+- Why did the request hold the new time alone? The write names the row by its `id`, which was enough in May 2026, when one organiser was expected.
+  - Why did it stay so after the rule of 2026-12-26? The rule came as text (`9fb29454d` changes three Markdown files). PR #618 then built the shared comparison, `seen-change.core.ts`, and there a request that says nothing of what was seen is accepted: `listConflictingFields(undefined, …)` answers « no conflict ».
+    - So an edit that ignores the rule looks, to the code, like an edit with nothing to report. PR #618 missed the finish time, and the spec of PR #635 named the cards and not the bids, the tricks or the players.
 
 ## Root cause of occurrence
 
-*Thought a rule applied to the edits someone lists is applied, actually an edit nobody lists compiles, passes its tests and answers 200.* (Machine)
+*Thought `where id = …` corrects the time the organiser was looking at, actually it replaces whatever is stored by then.* (Machine: the code takes silence for consent)
 
-Demonstration: put back either old schema. Every test but the new ones passes, and only the lint names the route.
+The belief is inferred from the code. The transcript of May 2026 was not read. Demonstration: the trigger above, in either order, keeps the second time and answers 200 twice.
 
 ## Detection failure causes
 
@@ -59,6 +59,7 @@ Each one ran on four pairs of writes made over the same reading: one field in bo
 | --- | --- | --- |
 | A version of the whole row | [`If-Match`, as MDN describes it](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/If-Match) | Refuses both orders of one field. Also refuses two different fields, and the same value twice, against the operator's first rule |
 | The value of each field, compared field by field | [Kubernetes, Server-Side Apply](https://kubernetes.io/docs/reference/using-api/server-side-apply/) makes a conflict of « a different value » on one field, and lets two set the same one. Ours compares the value seen, where it compares an owner | Refuses both orders of one field, keeps two different fields, accepts the same value twice |
+| A missing precondition is itself refused | [`428 Precondition Required`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/428) | What both routes do now: 400 without `seen`, in the schema tests |
 | Leave it, the last write wins | both routes before this commit | Loses a change in both orders of one field |
 
 ## Countermeasure
@@ -73,6 +74,10 @@ Both routes ask for `seen`. One conditional write compares it, so no read stands
 ```
 
 The field of Last Loop is keyed by the stored time. Without that key it kept the refused time on screen, and a second press would have overwritten a time its author still had not seen. The component test fails without it: `expected '06:41' to be '06:39'`.
+
+The first version of this fix refused one person who changed a value twice in a row, because the second request still named the value of before the first. The code review found it. Last Loop now writes the answer on the screen at once, and Mois des darons sends quick picks one after the other, each made over the last.
+
+The assistant of Mois des darons had the same hole. `set_task_limit` now takes the limit `list_tasks` gave, where it could have read the stored one a moment before the write.
 
 A tab open since before the deploy sends no `seen`. Its correction is refused until it reloads.
 
@@ -93,6 +98,8 @@ punch.controller.ts:60:5: error borso(edit-names-what-was-seen): `correctPunchIn
 votes.controller.ts:28:7: error borso(edit-names-what-was-seen): `taskLimitChangeSchema` takes an edit and not what its author saw
 ```
 
-**What it lets through:** a `post` that edits, a schema that asks for `seen` while its service ignores it, and a value that takes its meaning from a field left out of `seen`, as the tricks of a made bid do. The standard now says the last one.
+**What it lets through:** a `post` that edits, a `delete` over a change its author never saw, such as a finish time voided just after its correction, a schema where `seen` is optional, a schema that asks for `seen` while its service ignores it, and a value that takes its meaning from a field left out of `seen`, as the tricks of a made bid do. The standard now says the last one.
+
+An optional `seen` is the widest of these holes. `git grep -n "seen: seenValuesSchema.optional()" -- apps/pragma/api/src` lists it. PR #618 chose it so that an assistant that says nothing seen still gets through, and a test pins that choice. The site of Pragma always sends it. Making it mandatory in `seen-change.core.ts` would be level 1 for every route that calls it. It reverses that choice and touches the files draft #633 rewrites, so it waits for that merge and for the operator.
 
 **Similar instances:** the rule ran on every controller of the repository. It named these two and 21 more. Each of the 21 was read: one writer alone, a switch whose new value says the old one, or a move the server compares with the stored state.

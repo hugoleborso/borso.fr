@@ -107,6 +107,36 @@ describe('CorrectionPanel', () => {
     ]);
   });
 
+  it('corrects its own correction, even when the read that follows the first one fails', async () => {
+    const corrected = '2026-06-13T04:41:00.000Z';
+    const exchanges = stubApi([PUNCH.finishedAt], () =>
+      Response.json({ punch: { ...PUNCH, finishedAt: corrected, correctedAt: corrected } }),
+    );
+    const answer = fetch;
+    vi.stubGlobal('fetch', async (...[input, init]: Parameters<typeof fetch>) => {
+      const isRead = (init?.method ?? 'GET') === 'GET';
+      const hasCorrected = exchanges.some(({ request }) => request.startsWith('PUT'));
+      if (isRead && hasCorrected) return new Response(null, { status: 503 });
+      return await answer(input, init);
+    });
+    const onFailureChange = vi.fn();
+    render(<CorrectionPanel edition={EDITION} onFailureChange={onFailureChange} />, {
+      wrapper: Wrapper,
+    });
+    await userEvent.click(screen.getByRole('button', { name: /bruno/ }));
+    for (const time of ['0641', '0640']) {
+      const [hours] = await screen.findAllByRole('spinbutton');
+      if (hours !== undefined) await userEvent.click(hours);
+      await userEvent.keyboard(time);
+      await userEvent.click(screen.getByRole('button', { name: 'Fix' }));
+    }
+    const corrections = exchanges.filter(({ request }) => request.startsWith('PUT'));
+    expect(corrections.map(({ body }) => body)).toMatchObject([
+      { seen: { finishedAt: PUNCH.finishedAt } },
+      { seen: { finishedAt: corrected } },
+    ]);
+  });
+
   it('shows the time another organiser saved when a correction made over the old one is refused', async () => {
     const corrected = '2026-06-13T04:39:00.000Z';
     const exchanges = stubApi([PUNCH.finishedAt, corrected], () =>

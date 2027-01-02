@@ -15,14 +15,15 @@ interface TaskLimitPanelProps {
 // @FollowsBlueprint organism-mutation-panel
 export function TaskLimitPanel({ taskId, limit }: TaskLimitPanelProps) {
   const { t } = useTranslation();
-  const changeLimit = useChangeTaskLimit(taskId, limit);
-  const { variables: pickedLimit = limit } = changeLimit;
+  const changeLimit = useChangeTaskLimit(taskId);
+  const pickedLimit = changeLimit.variables?.limit ?? limit;
+  const shownLimit = changeLimit.isPending ? pickedLimit : limit;
   return (
     <div className="flex flex-col gap-2">
       <TaskLimitChoice
-        limit={changeLimit.isPending ? pickedLimit : limit}
+        limit={shownLimit}
         onChange={(picked) => {
-          changeLimit.mutate(picked);
+          changeLimit.mutate({ limit: picked, seenLimit: shownLimit });
         }}
       />
       <FailureNote failure={changeLimit.error} refusedValue={t(selectLimitLabelKey(pickedLimit))} />

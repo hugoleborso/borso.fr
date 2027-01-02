@@ -82,11 +82,17 @@ export function useCastVote(taskId: string, onCast: () => void) {
   });
 }
 
+interface TaskLimitPick {
+  readonly limit: TaskLimit;
+  readonly seenLimit: TaskLimit;
+}
+
 // @FollowsBlueprint query-pessimistic-mutation
-export function useChangeTaskLimit(taskId: string, seenLimit: TaskLimit) {
+export function useChangeTaskLimit(taskId: string) {
   const settleTask = useSettleTask();
   return useMutation({
-    mutationFn: async (limit: TaskLimit) => {
+    scope: { id: `task-limit-${taskId}` },
+    mutationFn: async ({ limit, seenLimit }: TaskLimitPick) => {
       const response = await limitRoute({
         param: { id: taskId },
         json: { limit, seen: { limit: seenLimit } },

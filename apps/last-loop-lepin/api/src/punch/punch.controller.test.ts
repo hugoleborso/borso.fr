@@ -148,6 +148,21 @@ describe('admin punch controller', () => {
     }
   });
 
+  it('lets one of two corrections sent at the same instant through', async () => {
+    vi.setSystemTime(new Date('2026-09-19T06:30:00+02:00'));
+    const cookie = await adminCookie();
+    const created = await postPunch({ editionSlug: 'lepin-2026', runnerSlug: 'alice' }, cookie);
+    const { punch } = punchResponseSchema.parse(await created.json());
+    const answers = await Promise.all(
+      ['2026-09-19T04:20:00.000Z', '2026-09-19T04:28:00.000Z'].map(
+        async (finishedAt) => await correct(cookie, punch.id, finishedAt, punch.finishedAt),
+      ),
+    );
+    expect(answers.map(({ status }) => status).toSorted((one, other) => one - other)).toEqual([
+      200, 409,
+    ]);
+  });
+
   it('answers 400, never 500, when a correction names an instant Postgres cannot hold', async () => {
     const cookie = await adminCookie();
     const created = await postPunch({ editionSlug: 'lepin-2026', runnerSlug: 'alice' }, cookie);

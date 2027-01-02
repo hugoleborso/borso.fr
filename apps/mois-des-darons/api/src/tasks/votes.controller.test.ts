@@ -411,6 +411,17 @@ describe('correcting the limit of a task', () => {
     expect((await change(second.browser, 'daily', 'weekly')).status).toBe(200);
   });
 
+  it('lets one of two limits sent at the same instant through', async () => {
+    const { first, second, task } = await setUpVote();
+    const answers = await Promise.all([
+      askLimit(first.browser, task.id, 'weekly'),
+      askLimit(second.browser, task.id, 'daily'),
+    ]);
+    expect(answers.map(({ status }) => status).toSorted((one, other) => one - other)).toEqual([
+      200, 409,
+    ]);
+  });
+
   it('leaves the limit of every other task as it was', async () => {
     const { author, first, task } = await setUpVote();
     const other = await proposeTask(author.browser, { limit: 'daily' });
