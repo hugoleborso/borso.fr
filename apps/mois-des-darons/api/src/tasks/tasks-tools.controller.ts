@@ -70,6 +70,6 @@ export const TASK_TOOLS = [
       'Admins only. Correct how often a member may score a task (its id or exact title). Past successes stay.',
     route: 'PATCH /api/tasks/:id/limit',
     inputSchema: taskLimitToolInputSchema,
-    run: async ({ task, limit }, actor) => await changeTaskLimitForTool(task, limit, actor),
+    run: async ({ task, ...change }, actor) => await changeTaskLimitForTool(task, change, actor),
   }),
 ];

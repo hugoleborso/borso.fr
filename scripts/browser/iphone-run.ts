@@ -49,8 +49,8 @@ const STOP_ANIMATIONS_SCRIPT = `document.head.append(Object.assign(document.crea
 const MEASURE_SCRIPT = `const answer = arguments[arguments.length - 1];
 const scrolls = ${SCROLL_SCAN};
 ${LAYOUT_SCAN}(scrolls.startsWith('[')).then(
-  (misfits) => answer(JSON.stringify({ size: innerWidth + 'x' + innerHeight, scrolls, misfits })),
-  (error) => answer(JSON.stringify({ size: String(error), scrolls: 'not measured', misfits: [] })),
+  (misfits) => answer(JSON.stringify({ size: innerWidth + 'x' + innerHeight, hidden: Math.round(innerHeight - visualViewport.height), scrolls, misfits })),
+  (error) => answer(JSON.stringify({ size: String(error), hidden: 0, scrolls: 'not measured', misfits: [] })),
 );`;
 
 const DEVICE_LOG_COMMAND = `xcrun simctl spawn "$UDID" log show --last 6m --style compact \\
@@ -59,6 +59,7 @@ const DEVICE_LOG_COMMAND = `xcrun simctl spawn "$UDID" log show --last 6m --styl
 
 interface Measured {
   readonly size: string;
+  readonly hidden: number;
   readonly scrolls: string;
   readonly misfits: readonly LayoutDefect[];
 }
@@ -153,9 +154,13 @@ async function shootAndMeasure(name: string): Promise<void> {
     script: MEASURE_SCRIPT,
     args: [],
   });
-  const { size, scrolls, misfits }: Measured = JSON.parse(String(measured));
+  const { size, hidden, scrolls, misfits }: Measured = JSON.parse(String(measured));
   log(`${name}, ${size}: ${scrolls === '[]' ? 'fits' : scrolls}`);
   for (const line of describeMisfits(misfits)) log(line);
+  if (hidden > 0)
+    log(
+      `  the keyboard covers the last ${hidden} px, which this measure does not judge: look there`,
+    );
 }
 
 async function inNativeContext(act: () => Promise<unknown>): Promise<void> {

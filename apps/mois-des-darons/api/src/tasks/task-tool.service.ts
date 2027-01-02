@@ -1,5 +1,5 @@
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
-import type { TaskLimit, TaskStatus, Vote } from '@domain/competition.types';
+import type { TaskStatus, Vote } from '@domain/competition.types';
 import { listSuccesses } from '../successes/successes.service';
 import {
   confirmProposal,
@@ -8,8 +8,8 @@ import {
   projectTasksForTool,
 } from './task-tool.core';
 import type { TaskReading } from './task-view.core';
-import type { TaskProposal } from './tasks.schema';
-import { changeTaskLimit, deleteTask, getTask, listTasks, proposeTask } from './tasks.service';
+import type { TaskLimitChange, TaskProposal } from './tasks.schema';
+import { changeTaskLimit, deleteTask, listTasks, proposeTask } from './tasks.service';
 import { castVote } from './votes.service';
 
 export { defineTool } from '../mcp/mcp.service';
@@ -52,11 +52,9 @@ export function runVoteTool<Input extends { readonly task: string }>(
 
 export async function changeTaskLimitForTool(
   taskReference: string,
-  limit: TaskLimit,
+  change: TaskLimitChange,
   reading: TaskReading,
 ) {
-  const tasks = await listTasks(reading);
-  const task = await getTask(pickTaskId(tasks, taskReference), reading);
-  const change = { limit, seen: { limit: task.limit } };
-  return projectTaskForTool(await changeTaskLimit(task.id, change, reading));
+  const taskId = pickTaskId(await listTasks(reading), taskReference);
+  return projectTaskForTool(await changeTaskLimit(taskId, change, reading));
 }

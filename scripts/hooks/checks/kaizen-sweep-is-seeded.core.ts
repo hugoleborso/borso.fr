@@ -16,8 +16,7 @@ function hasOperatorMessages(world: HookWorld, pullRequest: string): boolean {
 
 function listUnseededLogs(world: HookWorld): readonly string[] {
   const { stdout } = world.run('git', ['status', '--porcelain', '--', 'docs/kaizen']);
-  const logs = stdout.match(PORCELAIN_PATH) ?? [];
-  return logs.filter(
+  return Array.from(stdout.matchAll(PORCELAIN_PATH), ([log]) => log).filter(
     (log) => world.run('git', ['diff', '--quiet', 'FETCH_HEAD', '--', log]).status !== 0,
   );
 }

@@ -120,9 +120,9 @@ describe('the input of the task tools', () => {
     expect(taskReferenceToolInputSchema.safeParse({ task, reason: 'Trop facile' }).success).toBe(
       false,
     );
-    expect(taskLimitToolInputSchema.safeParse({ task, limit: 'daily' }).success).toBe(true);
-    expect(taskLimitToolInputSchema.safeParse({ task, limit: 'daily', points: 5 }).success).toBe(
-      false,
-    );
+    const change = { task, limit: 'daily', seen: { limit: 'once' } };
+    expect(taskLimitToolInputSchema.safeParse(change).success).toBe(true);
+    expect(taskLimitToolInputSchema.safeParse({ ...change, points: 5 }).success).toBe(false);
+    expect(taskLimitToolInputSchema.safeParse({ task, limit: 'daily' }).success).toBe(false);
   });
 });

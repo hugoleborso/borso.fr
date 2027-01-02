@@ -596,6 +596,22 @@ describe('the feature-pipeline workflow script', () => {
     expect(untouched.labels).not.toContain('technical-validation-03');
   });
 
+  it('looks again at a screen fixed by hand after the last visual report', async () => {
+    const run = await replay(SPEC, {
+      start: {
+        ...START,
+        stage: 'visual',
+        isScreenUnreviewed: true,
+        counts: { 'visual-validation': 2 },
+        technical: { runs: 1, verdict: 'PASS', report: 'r.md' },
+        visual: { runs: 2, verdict: 'FAIL', report: 'visual-2.md', fixed: false },
+      },
+    });
+
+    expect(run.outcome).toMatchObject({ outcome: 'pr-opened' });
+    expect(run.labels).toContain('visual-validation-03');
+  });
+
   it('sends no reviewer after a fix round that changed documents alone', async () => {
     const run = await replay(SPEC, {
       'visual-validation-01-record': fail('visual-1.md'),

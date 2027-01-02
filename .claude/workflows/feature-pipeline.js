@@ -99,6 +99,7 @@ const START_SCHEMA = {
     adrIds: { type: 'array', items: { type: 'string' } },
     blueprints: { type: 'string' },
     isCodeUnreviewed: { type: 'boolean' },
+    isScreenUnreviewed: { type: 'boolean' },
     isUiInScope: { type: 'boolean' },
     hasDesignBundle: { type: 'boolean' },
   },
@@ -115,6 +116,7 @@ const START_SCHEMA = {
     'adrIds',
     'blueprints',
     'isCodeUnreviewed',
+    'isScreenUnreviewed',
     'isUiInScope',
     'hasDesignBundle',
   ],
@@ -203,6 +205,7 @@ const start = await agent(
     '- adrIds, the ADR ids of the Architectural choices section;',
     '- blueprints. Run `scripts/blueprint.sh list` for the layer names, then `scripts/blueprint.sh show <layer>...` with each layer the spec touches, and return what it prints, unedited;',
     `- isCodeUnreviewed. Take the SHA of the \`Reviewed:\` line of the last ${featureDir}/validation/technical-validation-*.md and run \`git diff --quiet <that SHA> HEAD -- . ':!docs'\`. True when it exits 1, whoever wrote the commits since. False when it exits 0, and when there is no report;`,
+    '- isScreenUnreviewed, the same answer for the last visual-validation-*.md;',
     '- isUiInScope, false only when the spec shows a user nothing on a screen;',
     `- hasDesignBundle, true when a design-bundle/ directory exists under ${featureDir}/spec/.`,
   ].join('\n'),
@@ -505,8 +508,8 @@ async function validate(kind) {
   const { phaseTitle } = VALIDATIONS[kind];
   phase(phaseTitle);
   let last = reviews[kind];
-  const isFixedSince = kind === 'technical' && last.verdict === 'FAIL' && start.isCodeUnreviewed;
-  if (isFixedSince) last = { ...last, runs: 1, fixed: true };
+  const changedSince = { technical: start.isCodeUnreviewed, visual: start.isScreenUnreviewed };
+  if (last.verdict === 'FAIL' && changedSince[kind]) last = { ...last, runs: 1, fixed: true };
   let runs = last.runs || 0;
   while (runs < TWO_RUNS) {
     if (runs === 1 && !hasOpenWork(last)) break;
