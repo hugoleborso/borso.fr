@@ -217,7 +217,7 @@ describe('CorrectionPanel', () => {
     ]);
   });
 
-  it('corrects its own correction when the answer to the first one was lost', async () => {
+  it('claims to have seen no time it was not shown when the answer to a save was lost', async () => {
     const corrected = buildCorrectedFinishedAt(PUNCH.finishedAt, '06:41') ?? '';
     const exchanges = stubApi([PUNCH.finishedAt, corrected], () =>
       Response.json({}, { status: 503 }),
@@ -234,7 +234,7 @@ describe('CorrectionPanel', () => {
       });
     }
     const corrections = exchanges.filter(({ request }) => request.startsWith('PUT'));
-    expect(corrections[1]?.body).toMatchObject({ seen: { finishedAt: corrected } });
+    expect(corrections[1]?.body).toMatchObject({ seen: { finishedAt: PUNCH.finishedAt } });
   });
 
   it('shows the time another organiser saved when a correction made over the old one is refused', async () => {

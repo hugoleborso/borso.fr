@@ -40,15 +40,6 @@ export interface TimeDraft {
   readonly seenFinishedAt: string;
 }
 
-export function selectSeenTime(
-  draft: TimeDraft | null,
-  storedFinishedAt: string,
-  sentFinishedAt: string | null,
-): string {
-  const isOwnSaveStored = storedFinishedAt === sentFinishedAt;
-  return draft === null || isOwnSaveStored ? storedFinishedAt : draft.seenFinishedAt;
-}
-
 export function dropDraftMadeOverAnotherTime(
   latest: TimeDraft | null,
   isRefusedAsChanged: boolean,

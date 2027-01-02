@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../i18n/i18n.setup';
@@ -413,6 +413,24 @@ describe('TasksPage', () => {
     expect(await screen.findByText('Réparer le vélo')).toBeTruthy();
     await userEvent.click(screen.getByRole('radio', { name: 'Chaque jour' }));
     expect(sent[1]).toEqual({ limit: 'daily', seen: { limit: 'weekly' } });
+  });
+
+  it('forgets a refused pick ten seconds after the choice is closed', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    openTask('adopted');
+    visitTasks({
+      member: ADMIN,
+      answers: { 'PATCH /api/tasks/adopted/limit': [409, { error: 'task-limit-changed' }] },
+    });
+    const change = await screen.findByRole('button', { name: 'Changer la limite' });
+    fireEvent.click(change);
+    fireEvent.click(screen.getByRole('radio', { name: 'Chaque semaine' }));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    fireEvent.click(change);
+    await vi.advanceTimersByTimeAsync(10_000);
+    vi.useRealTimers();
+    await userEvent.click(change);
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('takes the next pick over the stored limit when the first one failed', async () => {

@@ -5,7 +5,6 @@ import {
   dropDraftMadeOverAnotherTime,
   keepLaterDraft,
   selectPunchTone,
-  selectSeenTime,
   selectToggledRunner,
 } from './correction-panel.core';
 
@@ -85,23 +84,5 @@ describe('dropDraftMadeOverAnotherTime', () => {
   it('drops the time typed over one that somebody else changed, and keeps it after any other failure', () => {
     expect(dropDraftMadeOverAnotherTime(draft, true)).toBeNull();
     expect(dropDraftMadeOverAnotherTime(draft, false)).toBe(draft);
-  });
-});
-
-describe('selectSeenTime', () => {
-  const shown = '2026-06-13T04:42:00.000Z';
-  const sent = '2026-06-13T04:41:00.000Z';
-  const draft = { time: '06:40', seenFinishedAt: shown };
-
-  it('says the time stored while nothing is typed', () => {
-    expect(selectSeenTime(null, shown, null)).toBe(shown);
-  });
-
-  it('says the time sent once it is the one stored, even when its answer was lost', () => {
-    expect(selectSeenTime(draft, sent, sent)).toBe(sent);
-  });
-
-  it('says the time on screen when typing began once somebody else changed it', () => {
-    expect(selectSeenTime(draft, '2026-06-13T04:39:00.000Z', sent)).toBe(shown);
   });
 });
