@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -100,8 +101,13 @@ export function HomeScreen() {
   };
 
   return (
-    <div className="mx-auto flex h-svh w-full max-w-lg flex-col gap-4 pt-14 pb-6 short:gap-3 short:pt-3 short:pb-3">
-      <h1 className="m-0 text-center font-display text-6xl leading-none short:text-5xl font-normal text-gilt">
+    <div className="mx-auto flex h-svh w-full max-w-lg flex-col gap-4 pt-14 pb-6 sideways:max-w-2xl short:gap-3 short:pt-3 short:pb-3">
+      <h1
+        className={clsx(
+          'm-0 text-center font-display text-6xl leading-none short:text-5xl font-normal text-gilt',
+          (isNameFieldShown || shownRejection !== null) && 'sideways:sr-only',
+        )}
+      >
         {t('appName')}
       </h1>
 
@@ -192,60 +198,64 @@ export function HomeScreen() {
 
       <div className="flex flex-col gap-4 px-4 short:gap-3">
         <ErrorNote code={shownRejection} selectKey={selectCreateErrorKey} />
-        <div>
-          <p
-            role="status"
-            className="m-0 text-center text-sm leading-7 text-muted-2 short:text-xs short:leading-5"
-          >
-            {tableGap === null ? null : t(TABLE_GAP_KEYS[tableGap.kind], { limit: tableGap.limit })}
-          </p>
-          <div className="flex gap-2">
-            <ExpansionSwitch
-              isOn={hasExpansion}
-              onChange={(isOn) => {
-                setHasExpansion(isOn);
-                saveHasExpansion(isOn);
-              }}
-            />
-            <Button
-              variant="primary"
-              disabled={tableGap !== null || createGame.isPending}
-              onClick={startGame}
-              className="flex-1"
+        <div className="flex flex-col gap-4 short:gap-3 sideways:flex-row sideways:items-end sideways:gap-2">
+          <div className="sideways:min-w-0 sideways:flex-1">
+            <p
+              role="status"
+              className="m-0 text-center text-sm leading-7 text-muted-2 short:text-xs short:leading-5"
             >
-              <Glyph name="play" />
-              {t('home.play')}
-            </Button>
+              {tableGap === null
+                ? null
+                : t(TABLE_GAP_KEYS[tableGap.kind], { limit: tableGap.limit })}
+            </p>
+            <div className="flex gap-2">
+              <ExpansionSwitch
+                isOn={hasExpansion}
+                onChange={(isOn) => {
+                  setHasExpansion(isOn);
+                  saveHasExpansion(isOn);
+                }}
+              />
+              <Button
+                variant="primary"
+                disabled={tableGap !== null || createGame.isPending}
+                onClick={startGame}
+                className="flex-1"
+              >
+                <Glyph name="play" />
+                {t('home.play')}
+              </Button>
+            </div>
           </div>
-        </div>
 
-        <JoinGameForm>
-          {account === null ? (
-            <Button
-              variant="surface"
-              size="large"
-              aria-label={t('account.title')}
-              onClick={() => {
-                setIsAccountOpen(true);
-              }}
-            >
-              <Glyph name="key" />
-            </Button>
-          ) : null}
-          {recentGames.length === 0 ? null : (
-            <Button
-              variant="surface"
-              size="large"
-              aria-label={t('account.myGames')}
-              title={t('account.myGames')}
-              onClick={() => {
-                setIsGamesOpen(true);
-              }}
-            >
-              <Glyph name="history" />
-            </Button>
-          )}
-        </JoinGameForm>
+          <JoinGameForm>
+            {account === null ? (
+              <Button
+                variant="surface"
+                size="large"
+                aria-label={t('account.title')}
+                onClick={() => {
+                  setIsAccountOpen(true);
+                }}
+              >
+                <Glyph name="key" />
+              </Button>
+            ) : null}
+            {recentGames.length === 0 ? null : (
+              <Button
+                variant="surface"
+                size="large"
+                aria-label={t('account.myGames')}
+                title={t('account.myGames')}
+                onClick={() => {
+                  setIsGamesOpen(true);
+                }}
+              >
+                <Glyph name="history" />
+              </Button>
+            )}
+          </JoinGameForm>
+        </div>
       </div>
 
       {isAccountOpen ? (

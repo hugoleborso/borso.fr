@@ -26,7 +26,7 @@ export function JoinGameForm({ children }: JoinGameFormProps) {
 
   return (
     <form
-      className="m-0 flex gap-2"
+      className="m-0 flex gap-2 sideways:min-w-0 sideways:flex-1"
       onSubmit={(event) => {
         event.preventDefault();
         void joinForm.handleSubmit();

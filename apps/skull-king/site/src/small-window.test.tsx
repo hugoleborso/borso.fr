@@ -368,6 +368,31 @@ describe('a small phone in Safari, its bars shown', () => {
     },
   );
 
+  it('keeps home whole on a phone held sideways in Safari, a name being typed or not', async () => {
+    const pageShown = 335;
+    const field = 52;
+    const narrowestShipWindow = 140;
+    const [, sidewaysLimit] = /sideways \(@media .*height < (\d+)px/u.exec(STYLESHEET) ?? [];
+    expect(pageShown).toBeLessThan(Number(sidewaysLimit));
+    stage.show(<HomeScreen />);
+    const controls = 'div:has(> div > div > button[aria-pressed])';
+    expect(getClassNames(controls)).toContain('sideways:flex-row');
+    const measureHome = (title: number) =>
+      measure('div:has(> h1)', 'pt') +
+      title +
+      narrowestShipWindow +
+      2 * measure('div:has(> h1)', 'gap') +
+      measure('[role="status"]', 'leading') +
+      measure('button[aria-pressed] + button', 'h') +
+      measure('div:has(> h1)', 'pb');
+    expect(measureHome(measure('h1', 'text'))).toBeLessThanOrEqual(pageShown);
+    expect(getClassNames('h1')).not.toContain('sideways:sr-only');
+
+    await press('Ajouter un joueur');
+    expect(getClassNames('h1')).toContain('sideways:sr-only');
+    expect(measureHome(field)).toBeLessThanOrEqual(pageShown);
+  });
+
   it('shows two rows of players on home while a name is typed', async () => {
     saveRegulars(makeFixturePlayers());
     stage.show(<HomeScreen />);
