@@ -77,6 +77,17 @@ The cause itself is the second copy of the rule. Removing it means changing a pr
 +      return shootAndMeasure(step.argument);
 ```
 
-**Proof it can fail:** PROOF_PENDING
+**Proof it can fail:** Safari on an iPhone 17 simulator, [run 53237029708](https://github.com/hugoleborso/borso.fr/actions/runs/53237029708). Home was given its 372 px back, then locked so that it could no longer scroll. Same page, same size:
+
+```
+home-sideways-as-before-the-fix, 874x220: not judged, a window under 375x553 may scroll
+home-sideways-locked, 874x220: not judged, a window under 375x553 may scroll
+  cut: input "CODE", 22 px past the bottom of the screen
+  cut: button "Rejoindre", 22 px past the bottom of the screen
+```
+
+The locked page names five more parts. The keyboard was up in both. One step of that run failed, an `open` sent while the keyboard showed, which Appium could not calibrate. It concerns the steps of this proof and no measure.
+
+**What it lets through:** the pictures of a failed step and of a launch carry no measure. What the keyboard covers is counted in pixels and not named.
 
 **Similar instances:** `grep -rn "LAYOUT_SCAN" scripts` lists who measures: the walk, `screens.ts`, and now the simulator.
