@@ -21,3 +21,6 @@
 {"event":"transition","to":"visual"}
 {"event":"dispatch","agent":"implementation-08","at":"2027-01-01T23:45:47Z"}
 {"event":"verdict","agent":"implementation-08","status":"done","at":"2027-01-01T23:56:30Z"}
+{"event":"dispatch","agent":"technical-validation-02","at":"2027-01-02T00:00:57Z"}
+{"event":"verdict","agent":"technical-validation-02","status":"failed","at":"2027-01-02T00:00:57Z"}
+{"event":"transition","to":"technical"}
