@@ -1,7 +1,7 @@
 {
   "pilotedByTechLead": true,
   "specPath": "docs/features/skull-king/expansion-cards/spec/spec.md",
-  "stage": "technical",
+  "stage": "visual",
   "slices": [
     "Ten bonus kinds, two deck sizes and the five columns",
     "The API creates, checks and protects an expansion game",
@@ -14,23 +14,22 @@
   "counts": {
     "technical-conception": 1,
     "implementation": 10,
-    "technical-validation": 4,
+    "technical-validation": 5,
     "visual-validation": 2
   },
   "technical": {
-    "runs": 1,
-    "verdict": "FAIL",
-    "report": "docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-02-0111.md",
-    "fixed": true,
+    "runs": 2,
+    "verdict": "PASS",
+    "report": "docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-02-0119.md",
+    "fixed": false,
     "disclosures": [],
     "findings": [
-      "Notes, no row number (defect): A03 has the same cause as a name emptied and left empty: `selectRename` answers null, so the field stays empty while the sheet is open (read, not run; it predates the branch). docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-02-0111.md",
-      "Notes, no row number (question): the test of D05 writes the height of the badge, 16 px, and its overhang, 4 px, as numbers instead of reading them from `CardTile.tsx`. A taller badge would cover the digit again and leave the test green. Should it read them? docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-02-0111.md"
+      "Notes, no row number (question): `fbc1c9100` sets `technical.runs` from 3 to 1 in the run's `state.json`, and its message says so. Four technical reports existed then, and `counts.technical-validation` still reads 4. The reset makes the pipeline run this review. Should the workflow have a way to review a fix made after its last run, without rewriting the count? docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-02-0119.md"
     ],
-    "status": "failed",
-    "summary": "Technical validation round 3 fails on one blocking defect, A03: a name typed and put back stays in the open pirate sheet and hides the name another phone gave.",
+    "status": "done",
+    "summary": "Technical validation run 2 passes on fbc1c9100 with no blocking or non-blocking finding and one question in its Notes.",
     "artifacts": [
-      "docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-02-0111.md"
+      "docs/features/skull-king/expansion-cards/validation/technical-validation-2027-01-02-0119.md"
     ]
   },
   "visual": {
