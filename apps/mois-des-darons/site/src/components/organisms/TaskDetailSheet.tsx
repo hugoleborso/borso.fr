@@ -5,9 +5,10 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { selectTimeLeft, selectTimeLeftKey } from '../../lib/countdown.core';
 import { selectDiscardLabelKey } from '../../lib/discard-label.core';
-import type { Task } from '../../lib/queries/tasks.queries';
+import { type Task, useLatestLimitPick } from '../../lib/queries/tasks.queries';
 import { selectLimitLabelKey } from '../../lib/task-limit-label.core';
 import { Button } from '../atoms/Button';
+import { FailureNote } from '../atoms/FailureNote';
 import { Icon } from '../atoms/Icon';
 import { ScoreFigure } from '../atoms/ScoreFigure';
 import { LongText } from '../molecules/LongText';
@@ -45,6 +46,10 @@ export function TaskDetailSheet({
 }: TaskDetailSheetProps) {
   const { t } = useTranslation();
   const [isChangingLimit, setIsChangingLimit] = useState(false);
+  const latestPick = useLatestLimitPick(task.id);
+  const limitFailure = isChangingLimit ? (latestPick?.error ?? null) : null;
+  const hasLimitFailure = limitFailure !== null;
+  const refusedLimit = latestPick?.variables?.limit ?? task.limit;
   const { status } = task;
   const isAdopted = status.kind === 'adopted';
   const isDiscarded = status.kind === 'discarded';
@@ -95,9 +100,16 @@ export function TaskDetailSheet({
           <p className="text-[1.0625rem] leading-tight font-bold">
             {t(selectLimitLabelKey(task.limit))}
           </p>
-          <p className="mt-1 text-sm leading-tight font-medium wrap-break-word text-ink-mute">
-            {t('tasks.proposed-by', { pseudo: task.proposedBy.pseudo })}
-          </p>
+          {hasLimitFailure ? (
+            <FailureNote
+              failure={limitFailure}
+              refusedValue={t(selectLimitLabelKey(refusedLimit))}
+            />
+          ) : (
+            <p className="mt-1 text-sm leading-tight font-medium wrap-break-word text-ink-mute">
+              {t('tasks.proposed-by', { pseudo: task.proposedBy.pseudo })}
+            </p>
+          )}
         </div>
         <div
           className={clsx(

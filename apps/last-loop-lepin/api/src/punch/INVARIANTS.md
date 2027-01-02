@@ -15,6 +15,9 @@ Held by: `punch.service.test.ts` › keeps one punch when a catch-up and a live 
 - Correcting a punch records when it was corrected, so the standings can say
   they were amended.
 Held by: `punch.controller.test.ts` › corrects a punch (sets corrected_at)
+- Of two corrections made over the same time, the later is refused and the
+  first stays.
+Held by: `punch.controller.test.ts` › refuses the later of two corrections made over the same time, in both orders, and keeps the first
 
 ## Did not finish
 

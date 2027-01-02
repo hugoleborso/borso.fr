@@ -30,6 +30,7 @@ export function buildNotificationRouters() {
     .get('/public-key', async (context) => context.json({ publicKey: await readVapidPublicKey() }))
     .put(
       '/subscription',
+      // eslint-disable-next-line borso/edit-names-what-was-seen -- only the device itself writes its subscription
       zValidator('json', pushSubscriptionInputSchema, refuseInvalidInput),
       async (context) => {
         await subscribeDevice(context.req.valid('json'), {

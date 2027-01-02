@@ -41,7 +41,7 @@ const MEMBER_WRITES: Readonly<Record<string, Record<string, unknown>>> = {
 const ADMIN_WRITES: Readonly<Record<string, Record<string, unknown>>> = {
   vote_on_task: { task: TITLE, points: 37 },
   refuse_task: { task: TITLE },
-  set_task_limit: { task: TITLE, limit: 'daily' },
+  set_task_limit: { task: TITLE, limit: 'daily', seen: { limit: 'once' } },
   refuse_success: { success: SOME_ID, reason: 'Photo floue' },
 };
 
@@ -221,9 +221,11 @@ describe('the month through an assistant', () => {
     const first = await connectAdmin('Mamie Gâteau', DECEMBER);
     const second = await connectAdmin('Tonton Bricole', DECEMBER);
     await first.assistant.read('propose_task', { title: TITLE, limit: 'once' });
-    expect(
-      await first.assistant.read('set_task_limit', { task: TITLE, limit: 'weekly' }),
-    ).toMatchObject({ limit: 'weekly' });
+    const change = { task: TITLE, limit: 'weekly', seen: { limit: 'once' } };
+    expect(await first.assistant.read('set_task_limit', change)).toMatchObject({ limit: 'weekly' });
+    expect(await second.assistant.call('set_task_limit', { ...change, limit: 'daily' })).toEqual(
+      refusal('task-limit-changed'),
+    );
     await first.assistant.read('refuse_task', { task: TITLE });
     expect(await second.assistant.read('refuse_task', { task: TITLE })).toMatchObject({
       status: { kind: 'discarded', reason: 'refused' },
@@ -281,7 +283,11 @@ describe('a vote still open', () => {
     expect(await second.assistant.read('list_tasks')).toMatchObject({
       tasks: [{ ownVote: 'refusal' }],
     });
-    const changed = await third.assistant.call('set_task_limit', { task: TITLE, limit: 'daily' });
+    const changed = await third.assistant.call('set_task_limit', {
+      task: TITLE,
+      limit: 'daily',
+      seen: { limit: 'once' },
+    });
     expect(changed.text).not.toMatch(/"ownVote"|"votes"|refusal/u);
   });
 });

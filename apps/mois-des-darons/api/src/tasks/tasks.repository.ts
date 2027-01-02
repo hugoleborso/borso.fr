@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import { getDatabase } from '../database/client';
 import { authUserTable, taskTable } from '../database/schema';
 import type { StoredTask } from './task-view.core';
@@ -38,11 +38,12 @@ export async function insertTask(task: NewTaskRow): Promise<void> {
 export async function didUpdateTaskLimit(
   taskId: string,
   limit: StoredTask['limit'],
+  seenLimit: StoredTask['limit'],
 ): Promise<boolean> {
   const updated = await getDatabase()
     .update(taskTable)
     .set({ limit })
-    .where(eq(taskTable.id, taskId))
+    .where(and(eq(taskTable.id, taskId), inArray(taskTable.limit, [seenLimit, limit])))
     .returning({ id: taskTable.id });
   return updated.length > 0;
 }

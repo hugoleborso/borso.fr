@@ -37,8 +37,16 @@ export function buildNotificationsRouter() {
       const preferences = await getPreferences(readMemberId(context));
       return context.json({ preferences });
     })
-    .put('/preferences', zValidator('json', preferencesUpdateSchema), async (context) => {
-      const preferences = await updatePreference(readMemberId(context), context.req.valid('json'));
-      return context.json({ preferences });
-    });
+    .put(
+      '/preferences',
+      // eslint-disable-next-line borso/edit-names-what-was-seen -- a member writes only their own preferences
+      zValidator('json', preferencesUpdateSchema),
+      async (context) => {
+        const preferences = await updatePreference(
+          readMemberId(context),
+          context.req.valid('json'),
+        );
+        return context.json({ preferences });
+      },
+    );
 }

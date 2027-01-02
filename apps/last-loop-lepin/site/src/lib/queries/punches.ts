@@ -1,6 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { api, isResponseSuccessful, readApiError } from '../api';
+import { writeCorrection } from '../punch-correction.core';
 
 const PUNCHES_WRITE_SCOPE = { id: 'punches-writes' } as const;
 
@@ -22,10 +23,10 @@ export type RecordDidNotFinishVariables = Parameters<typeof api.api.admin.dnfs.$
 export type SelfPunchVariables = Parameters<(typeof api.api)['self-punches']['$post']>[0]['json'];
 
 export interface CorrectPunchVariables {
-  readonly punchId: string;
   readonly editionSlug: string;
   readonly runnerSlug: string;
   readonly finishedAt: string;
+  readonly seenFinishedAt: string;
 }
 
 export interface VoidPunchVariables {
@@ -96,24 +97,43 @@ export function useVoidPunch() {
 }
 
 // @FollowsBlueprint query-pessimistic-mutation
-export function useCorrectPunch() {
+export function useCorrectPunch(punchId: string) {
   const queryClient = useQueryClient();
-  return useMutation({
+  const mutationKey = ['punch-correction', punchId];
+  const isSaving = useIsMutating({ mutationKey }) > 0;
+  const correction = useMutation({
+    mutationKey,
     scope: PUNCHES_WRITE_SCOPE,
+    onError: async (_error, variables) => {
+      await queryClient.invalidateQueries({
+        queryKey: punchKeys.forRunner(variables.editionSlug, variables.runnerSlug),
+      });
+    },
     mutationFn: async (variables: CorrectPunchVariables) => {
       const response = await api.api.admin.punches[':id'].$put({
-        param: { id: variables.punchId },
-        json: { finishedAt: variables.finishedAt },
+        param: { id: punchId },
+        json: {
+          finishedAt: variables.finishedAt,
+          seen: { finishedAt: variables.seenFinishedAt },
+        },
       });
       if (!response.ok) throw await readApiError(response);
       return response.json();
     },
-    onSuccess: (_result, variables) => {
-      void queryClient.invalidateQueries({
-        queryKey: punchKeys.forRunner(variables.editionSlug, variables.runnerSlug),
-      });
+    onSuccess: async ({ punch }, variables) => {
+      const queryKey = punchKeys.forRunner(variables.editionSlug, variables.runnerSlug);
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<CachedPunchList>(queryKey, (known) =>
+        known === undefined ? known : { punches: writeCorrection(known.punches, punch) },
+      );
+      void queryClient.invalidateQueries({ queryKey });
     },
   });
+  return {
+    saveCorrection: correction.mutateAsync,
+    isSaving,
+    isSavingFromEarlierOpening: isSaving && !correction.isPending,
+  };
 }
 
 // @FollowsBlueprint query-pessimistic-mutation

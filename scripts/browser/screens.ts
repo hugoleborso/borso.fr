@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { SCREENS, SCROLL_SCAN } from '../hooks/checks/screen-fits.core';
-import { LAYOUT_SCAN } from '../screens/layout-scan-script';
+import { SCREENS, SCROLL_SCAN } from '../screens/scroll-scan-script';
+import { describeMisfits, LAYOUT_SCAN } from '../screens/layout-scan-script';
 import type { LayoutDefect } from '../screens/layout-scan';
 import { pause } from './cdp-session';
 
@@ -46,9 +46,6 @@ for (const { width, height, fits } of SCREENS) {
   const misfits: readonly LayoutDefect[] = JSON.parse(
     browse('eval', `(${LAYOUT_SCAN})(${String(fits)})`),
   );
-  for (const { kind, element, measure, by } of misfits)
-    process.stdout.write(
-      `  ${kind}: ${element}, ${measure}${by === undefined ? '' : `, by ${by}`}\n`,
-    );
+  for (const line of describeMisfits(misfits)) process.stdout.write(`${line}\n`);
 }
 browse('set', 'viewport', ...windowBefore);

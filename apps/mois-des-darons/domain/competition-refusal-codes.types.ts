@@ -15,6 +15,7 @@ export type CompetitionRefusalCode =
   | 'task-not-adopted'
   | 'vote-closed'
   | 'limit-reached'
+  | 'task-limit-changed'
   | 'success-not-found'
   | 'success-already-refused'
   | 'photo-not-found'

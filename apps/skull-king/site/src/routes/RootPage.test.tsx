@@ -252,10 +252,14 @@ describe('RootPage without a network', () => {
     refusals.forEach((refuse) => {
       refuse();
     });
-    await press('Couleurs');
+    await vi.waitFor(async () => {
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(readFailure('dialog')).toBe(FAILURE);
+    });
     expect(refusals.length).toBeGreaterThan(1);
     expect(drawPirate()).toBe(latest);
-    expect(readFailure('dialog')).toBe(FAILURE);
   });
 
   it('writes only the field changed with what its author saw, and tells of a refusal behind a later change', async () => {

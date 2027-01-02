@@ -4,6 +4,7 @@
 #
 #   pnpm screens <app> [--only <pattern>] [--shots <folder>] [--shard <n>/<count>] [--skip-build]
 #
+# --shots keeps a picture of each defect, and of every screen with --only.
 # See docs/standards/10-testing.md, *Every screen fits*.
 
 set -euo pipefail

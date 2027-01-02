@@ -60,9 +60,13 @@ const adminPunchRouter = new Hono()
     zValidator('json', correctPunchInputSchema, answerInvalidInput),
     async (context) => {
       const { id } = context.req.valid('param');
-      const { finishedAt } = context.req.valid('json');
       try {
-        const punch = await correctPunch(id, finishedAt, new Date(), context.get('accountId'));
+        const punch = await correctPunch(
+          id,
+          context.req.valid('json'),
+          new Date(),
+          context.get('accountId'),
+        );
         return context.json({ punch });
       } catch (error) {
         if (error instanceof PunchNotFoundError)

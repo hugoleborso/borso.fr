@@ -9,17 +9,24 @@ const TWENTY_FOUR_HOUR_CLOCK = 24;
 interface TimeOfDayFieldProps {
   readonly label: string;
   readonly value: string;
+  readonly isDisabled?: boolean;
   readonly onValueChange: (value: string) => void;
 }
 
 // @FollowsBlueprint molecule-field
-export function TimeOfDayField({ label, value, onValueChange }: TimeOfDayFieldProps) {
+export function TimeOfDayField({
+  label,
+  value,
+  isDisabled = false,
+  onValueChange,
+}: TimeOfDayFieldProps) {
   const { i18n } = useTranslation();
   return (
     <I18nProvider locale={selectPickerLocale(i18n.language)}>
       <TimeField<Time>
         aria-label={label}
-        className="min-w-0"
+        className="min-w-0 data-disabled:opacity-50"
+        isDisabled={isDisabled}
         value={readTimeOfDay(value)}
         onChange={(picked) => {
           onValueChange(writeTimeOfDay(picked));

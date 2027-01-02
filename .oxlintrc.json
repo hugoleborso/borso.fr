@@ -544,6 +544,7 @@
       "files": ["apps/*/api/src/**/*.ts"],
       "rules": {
         "borso/no-array-methods-in-controllers": "error",
+        "borso/edit-names-what-was-seen": "error",
         "borso/api-slice-adds-wide-event-fields": "error",
         "borso/no-horizontal-folders-in-api": "error",
         "borso/no-cross-slice-repository-imports": "error",

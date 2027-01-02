@@ -101,6 +101,7 @@ export function buildSetlistsRouter() {
     .put(
       '/:id/votes/:songId',
       zValidator('param', setlistSongParamSchema),
+      // eslint-disable-next-line borso/edit-names-what-was-seen -- a member writes only their own score
       zValidator('json', setlistVoteScoreSchema),
       async (context) => {
         const { id, songId } = context.req.valid('param');

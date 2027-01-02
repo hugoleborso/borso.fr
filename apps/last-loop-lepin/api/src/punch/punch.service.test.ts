@@ -48,7 +48,15 @@ describe('punch.service', () => {
       ORGANISER_ACCOUNT_ID,
     );
     expect(await findPunchRecorder(punch.id)).toBe(ORGANISER_ACCOUNT_ID);
-    await correctPunch(punch.id, '2026-09-19T06:31:00+02:00', new Date(), 'google-sub-second');
+    await correctPunch(
+      punch.id,
+      {
+        finishedAt: '2026-09-19T06:31:00+02:00',
+        seen: { finishedAt: punch.finishedAt.toISOString() },
+      },
+      new Date(),
+      'google-sub-second',
+    );
     expect(await findPunchRecorder(punch.id)).toBe('google-sub-second');
     await voidPunch(punch.id, new Date(), 'google-sub-third');
     expect(await findPunchRecorder(punch.id)).toBe('google-sub-third');
@@ -216,7 +224,10 @@ describe('punch.service', () => {
     );
     const corrected = await correctPunch(
       punch.id,
-      '2026-09-19T06:31:00+02:00',
+      {
+        finishedAt: '2026-09-19T06:31:00+02:00',
+        seen: { finishedAt: punch.finishedAt.toISOString() },
+      },
       new Date('2026-09-19T06:35:00+02:00'),
       ORGANISER_ACCOUNT_ID,
     );

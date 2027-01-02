@@ -13,7 +13,7 @@ import {
   createSoftwareAuthenticator,
   type KeyAlgorithm,
   type SoftwareAuthenticator,
-} from './software-authenticator';
+} from '@borso/shared/account-handling/software-authenticator.test-utils';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ACCOUNT_COPY_MIGRATION = resolve(

@@ -4,6 +4,7 @@ import { type Check, type HookWorld, PASS, refuse, type Verdict } from '../check
 const RULE = 'kaizen-sweep-is-seeded';
 const DESKTOP_START = 'mcp__ccd_session__start_session';
 const END_OF_TURN_BOX = 'mcp__ccd_turn__wrap_up';
+const PORCELAIN_PATH = /(?<=^.{3}).+$/gmu;
 const SWEPT_PULL_REQUEST = /after-task-kaizen[\s\S]*?(?:PR|pull request) #(\d+)/iu;
 
 function hasOperatorMessages(world: HookWorld, pullRequest: string): boolean {
@@ -11,6 +12,13 @@ function hasOperatorMessages(world: HookWorld, pullRequest: string): boolean {
   if (world.run('git', ['fetch', '-q', 'origin', branch]).status !== 0) return false;
   const path = `FETCH_HEAD:docs/features/meta/lessons-from-pr-${pullRequest}/operator-messages.md`;
   return world.run('git', ['cat-file', '-e', path]).status === 0;
+}
+
+function listUnseededLogs(world: HookWorld): readonly string[] {
+  const { stdout } = world.run('git', ['status', '--porcelain', '--', 'docs/kaizen']);
+  return Array.from(stdout.matchAll(PORCELAIN_PATH), ([log]) => log).filter(
+    (log) => world.run('git', ['diff', '--quiet', 'FETCH_HEAD', '--', log]).status !== 0,
+  );
 }
 
 export const kaizenSweepIsSeeded: Check = {
@@ -37,7 +45,15 @@ export const kaizenSweepIsSeeded: Check = {
     }
     const pullRequest =
       typeof prompt === 'string' ? SWEPT_PULL_REQUEST.exec(prompt)?.[1] : undefined;
-    if (pullRequest === undefined || hasOperatorMessages(world, pullRequest)) return PASS;
+    if (pullRequest === undefined) return PASS;
+    if (hasOperatorMessages(world, pullRequest)) {
+      const [log] = listUnseededLogs(world);
+      if (log === undefined) return PASS;
+      return refuse(RULE, 'started a kaizen sweep without the last lines of the friction log', [
+        `refused: ${log} holds lines written since the last commit, and origin/claude/lessons-from-pr-${pullRequest} lacks them.`,
+        'Copy that file to the same path on that branch, commit, push, then start the session again.',
+      ]);
+    }
     return refuse(RULE, 'started a kaizen sweep session its branch does not seed', [
       `refused: origin/claude/lessons-from-pr-${pullRequest} holds no operator-messages.md, and only this session can read its transcript.`,
       `Cut claude/lessons-from-pr-${pullRequest} from origin/main, read node_modules/.bin/tsx scripts/kaizen/operator-messages.ts, restate each correction in engineering words with no quote, because the repository is public, in docs/features/meta/lessons-from-pr-${pullRequest}/operator-messages.md, commit, push, then start the session on that branch.`,

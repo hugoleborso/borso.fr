@@ -12,6 +12,7 @@ export function buildSetlistSpotifyPlaylistRouter(options: BuildSpotifyRoutersOp
     '/:id/spotify-playlist',
     requireMemberSession,
     zValidator('param', setlistIdParamSchema),
+    // eslint-disable-next-line borso/edit-names-what-was-seen -- an export of the stored setlist, whose body only names an untitled one
     zValidator('json', setlistSpotifyPlaylistSchema),
     async (context) => {
       const outcome = await exportSetlistToSpotify({

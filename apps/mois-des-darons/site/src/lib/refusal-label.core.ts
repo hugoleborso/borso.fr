@@ -26,6 +26,7 @@ const LABEL_KEY_BY_CODE: {
   'task-not-adopted': 'refusal.task-not-adopted',
   'vote-closed': 'refusal.vote-closed',
   'limit-reached': 'refusal.limit-reached',
+  'task-limit-changed': 'refusal.task-limit-changed',
   'success-not-found': 'refusal.success-not-found',
   'success-already-refused': 'refusal.success-already-refused',
   'photo-not-found': 'refusal.photo-not-found',

@@ -221,7 +221,7 @@ describe('the feature-pipeline workflow script', () => {
   it('leaves the FAIL screenshots to the agent that opens the pull request, which writes no tracked file first', async () => {
     const run = await replay(SPEC);
     const recorder = find(run, 'visual-validation-01-record').prompt;
-    expect(recorder).toContain('git status --porcelain -- docs/kaizen');
+    expect(recorder).toContain('`diff -rq docs/kaizen');
     const opener = find(run, 'open-pr-01').prompt;
 
     expect(recorder).toContain('Publish nothing: the agent that opens the pull request does');
@@ -569,6 +569,68 @@ describe('the feature-pipeline workflow script', () => {
       'integrate-01',
     ]);
     expect(ungraded.labels.slice(0, 3)).toEqual(['start', 'implementation-03', 'integrate-01']);
+  });
+
+  it('reviews a fix made by hand after the last report, on a new run that nobody prepared', async () => {
+    const stopped = {
+      ...START,
+      isUiInScope: false,
+      isCodeUnreviewed: true,
+      counts: { 'technical-validation': 2 },
+      technical: { runs: 2, verdict: 'FAIL', report: 'round-2.md', fixed: false },
+    };
+    const atReview = await replay(SPEC, { start: { ...stopped, stage: 'technical' } });
+    const atShip = await replay(SPEC, {
+      start: { ...stopped, stage: 'ship', technical: { runs: 1, verdict: 'PASS', report: 'r.md' } },
+    });
+    const untouched = await replay(SPEC, {
+      start: { ...stopped, stage: 'technical', isCodeUnreviewed: false },
+    });
+
+    for (const run of [atReview, atShip]) {
+      expect(run.outcome).toMatchObject({ outcome: 'pr-opened' });
+      expect(run.labels).toContain('technical-validation-03');
+      expect(run.labels.filter((label) => label.startsWith('implementation'))).toEqual([]);
+    }
+    expect(untouched.outcome).toMatchObject({ outcome: 'needs-main-session' });
+    expect(untouched.labels).not.toContain('technical-validation-03');
+  });
+
+  it('looks again at a screen fixed by hand after the last visual report', async () => {
+    const run = await replay(SPEC, {
+      start: {
+        ...START,
+        stage: 'visual',
+        isScreenUnreviewed: true,
+        counts: { 'visual-validation': 2 },
+        technical: { runs: 1, verdict: 'PASS', report: 'r.md' },
+        visual: { runs: 2, verdict: 'FAIL', report: 'visual-2.md', fixed: false },
+      },
+    });
+
+    expect(run.outcome).toMatchObject({ outcome: 'pr-opened' });
+    expect(run.labels).toContain('visual-validation-03');
+  });
+
+  it('sends no reviewer after a fix round that changed documents alone', async () => {
+    const run = await replay(SPEC, {
+      'visual-validation-01-record': fail('visual-1.md'),
+      'implementation-04': finish({ sha: 'documents', isCodeUnchanged: true }),
+    });
+
+    expect(run.outcome).toMatchObject({ outcome: 'pr-opened' });
+    expect(run.labels).not.toContain('technical-validation-02');
+  });
+
+  it('asks an agent for nothing its worktree refuses, and never to commit and not to', async () => {
+    const run = await replay(SPEC);
+
+    for (const { prompt } of run.dispatches) {
+      expect(prompt).not.toContain('git status --porcelain -- docs/kaizen');
+      expect(prompt.includes('Commit nothing') && prompt.includes('Commit what you write')).toBe(
+        false,
+      );
+    }
   });
 
   it.each([

@@ -107,11 +107,18 @@ const VOTES = times(8, (index) => ({
 export const ADOPTED_ID = 'adopted-1';
 export const DONE_ID = 'adopted-5';
 export const BARE_ID = 'adopted-3';
+export const FOUR_VOTES_ID = 'adopted-2';
+export const THREE_VOTES_ID = 'adopted-4';
+
+const VOTE_COUNT_BY_ID: Readonly<Record<string, number>> = {
+  [FOUR_VOTES_ID]: 4,
+  [THREE_VOTES_ID]: 3,
+};
 
 const ADOPTED: readonly Task[] = times(14, (index) => ({
   ...factsOf(`adopted-${String(index + 1)}`, index),
   status: { kind: 'adopted', points: BIG_POINTS - index * 5 },
-  votes: VOTES,
+  votes: VOTES.slice(0, VOTE_COUNT_BY_ID[`adopted-${String(index + 1)}`]),
 }));
 
 export const VOTE_ASKED_ID = 'voting-1';
@@ -145,6 +152,12 @@ export const DISCARDED_ID = 'discarded-1';
 
 export function tasksAt(now: string): Answer<Api['tasks']['$get']> {
   return { tasks: [...ADOPTED, ...times(12, (index) => votingAt(now, index)), ...DISCARDED] };
+}
+
+const WIDEST_TITLE = 'W'.repeat(INPUT_BOUNDS.taskTitleLength.maximum);
+
+export function tasksWithWidestTitles(now: string): Answer<Api['tasks']['$get']> {
+  return { tasks: tasksAt(now).tasks.map((task) => ({ ...task, title: WIDEST_TITLE })) };
 }
 
 export const OWN_SUCCESS_ID = 'success-1';

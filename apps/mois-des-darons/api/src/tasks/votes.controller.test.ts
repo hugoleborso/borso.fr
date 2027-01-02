@@ -398,6 +398,30 @@ describe('correcting the limit of a task', () => {
     });
   });
 
+  it('refuses the later of two limits picked over the same one, and keeps the first', async () => {
+    const { first, second, task } = await setUpVote();
+    const change = async (browser: Browser, limit: string, seenLimit: string) =>
+      await askLimit(browser, task.id, limit, seenLimit);
+    expect((await change(first.browser, 'weekly', task.limit)).status).toBe(200);
+    const refused = await change(second.browser, 'daily', task.limit);
+    expect(refused.status).toBe(409);
+    expect(await readRefusal(refused)).toBe('task-limit-changed');
+    expect(await readTasks(first.browser)).toMatchObject([{ limit: 'weekly' }]);
+    expect((await change(second.browser, 'weekly', task.limit)).status).toBe(200);
+    expect((await change(second.browser, 'daily', 'weekly')).status).toBe(200);
+  });
+
+  it('lets one of two limits sent at the same instant through', async () => {
+    const { first, second, task } = await setUpVote();
+    const answers = await Promise.all([
+      askLimit(first.browser, task.id, 'weekly'),
+      askLimit(second.browser, task.id, 'daily'),
+    ]);
+    expect(answers.map(({ status }) => status).toSorted((one, other) => one - other)).toEqual([
+      200, 409,
+    ]);
+  });
+
   it('leaves the limit of every other task as it was', async () => {
     const { author, first, task } = await setUpVote();
     const other = await proposeTask(author.browser, { limit: 'daily' });

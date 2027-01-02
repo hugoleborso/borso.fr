@@ -82,22 +82,28 @@ export function buildMeRouter() {
         return context.json({ calendarFeeds });
       },
     )
-    .put('/password', zValidator('json', passwordChangeSchema), async (context) => {
-      const { currentPassword, newPassword } = context.req.valid('json');
-      const outcome = await changePassword({
-        memberId: readMemberId(context),
-        currentPassword,
-        newPassword,
-        now: readNow(),
-        headers: context.req.raw.headers,
-      });
-      if (outcome.kind === 'unknown-member') return context.json({ error: 'unknown-member' }, 404);
-      if (outcome.kind === 'invalid-password') {
-        return context.json({ error: 'invalid-password' }, 401);
-      }
-      forwardCookies(context, outcome.session.setCookies);
-      return context.json({ expiresAt: outcome.session.expiresAt });
-    })
+    .put(
+      '/password',
+      // eslint-disable-next-line borso/edit-names-what-was-seen -- a member changes only their own password
+      zValidator('json', passwordChangeSchema),
+      async (context) => {
+        const { currentPassword, newPassword } = context.req.valid('json');
+        const outcome = await changePassword({
+          memberId: readMemberId(context),
+          currentPassword,
+          newPassword,
+          now: readNow(),
+          headers: context.req.raw.headers,
+        });
+        if (outcome.kind === 'unknown-member')
+          return context.json({ error: 'unknown-member' }, 404);
+        if (outcome.kind === 'invalid-password') {
+          return context.json({ error: 'invalid-password' }, 401);
+        }
+        forwardCookies(context, outcome.session.setCookies);
+        return context.json({ expiresAt: outcome.session.expiresAt });
+      },
+    )
     .get('/passkeys', async (context) => {
       return context.json({ passkeys: await listPasskeys(readMemberId(context)) });
     })
@@ -126,6 +132,7 @@ export function buildMeRouter() {
     .patch(
       '/passkeys/:passkeyId',
       zValidator('param', passkeyIdParamSchema),
+      // eslint-disable-next-line borso/edit-names-what-was-seen -- a member names only their own passkeys
       zValidator('json', passkeyLabelSchema),
       async (context) => {
         const { passkeyId } = context.req.valid('param');

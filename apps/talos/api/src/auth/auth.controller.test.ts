@@ -19,8 +19,8 @@ import { truncateAllTables } from '../../../test/database-utils';
 import { insertLegacyPasskey, runAccountCopy } from '../../../test/legacy-account-utils';
 import {
   createSoftwareAuthenticator,
-  type SoftwareAlgorithm,
-} from '../../../test/software-authenticator';
+  type KeyAlgorithm,
+} from '@borso/shared/account-handling/software-authenticator.test-utils';
 import { buildSessionCookieHeader } from './session-token.utils';
 
 const ORIGIN = 'http://localhost:5180';
@@ -291,7 +291,7 @@ describe('signing in with a passkey', () => {
     expect(stored?.counter).toBe(1);
   });
 
-  it.each<SoftwareAlgorithm>(['ES256', 'RS256'])(
+  it.each<KeyAlgorithm>(['ES256', 'RS256'])(
     'signs in with a %s passkey registered before the switch, and its counter rises',
     async (algorithm) => {
       const { app } = buildTestContext();

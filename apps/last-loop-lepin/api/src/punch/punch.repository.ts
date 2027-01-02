@@ -1,4 +1,4 @@
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { loopPunchClaimsTable, loopPunchesTable, manualDidNotFinishesTable } from './punch.schema';
 import type { LoopPunch, ManualDidNotFinish, PunchSource } from './punch.types';
@@ -128,16 +128,23 @@ export async function findPunchById(id: string): Promise<LoopPunch | null> {
   return first === undefined ? null : rowToLoopPunch(first);
 }
 
-export async function markPunchCorrected(
+export async function didCorrectPunch(
   id: string,
-  finishedAt: Date,
-  correctedAt: Date,
+  correction: { readonly finishedAt: Date; readonly correctedAt: Date },
+  seenFinishedAt: Date,
   recordedByAccountId: string | null = null,
-): Promise<void> {
-  await getDatabase()
+): Promise<boolean> {
+  const corrected = await getDatabase()
     .update(loopPunchesTable)
-    .set({ finishedAt, correctedAt, recordedByAccountId })
-    .where(eq(loopPunchesTable.id, id));
+    .set({ ...correction, recordedByAccountId })
+    .where(
+      and(
+        eq(loopPunchesTable.id, id),
+        inArray(loopPunchesTable.finishedAt, [seenFinishedAt, correction.finishedAt]),
+      ),
+    )
+    .returning({ id: loopPunchesTable.id });
+  return corrected.length > 0;
 }
 
 export async function markPunchVoided(

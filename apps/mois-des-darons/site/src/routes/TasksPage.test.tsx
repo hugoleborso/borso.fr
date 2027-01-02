@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../i18n/i18n.setup';
@@ -309,10 +309,156 @@ describe('TasksPage', () => {
     });
     await userEvent.click(await screen.findByRole('button', { name: 'Changer la limite' }));
     await userEvent.click(screen.getByRole('radio', { name: 'Chaque semaine' }));
-    expect(readSentBody('PATCH')).toBe('{"limit":"weekly"}');
+    expect(readSentBody('PATCH')).toBe(`{"limit":"weekly","seen":{"limit":"${ADOPTED.limit}"}}`);
     await vi.waitFor(() => {
       expect(within(screen.getByRole('dialog')).getAllByText('Chaque semaine')).toHaveLength(2);
     });
+  });
+
+  it('takes the next pick once the first one is saved, over the limit it stored', async () => {
+    openTask('adopted');
+    visitTasks({ member: ADMIN });
+    await userEvent.click(await screen.findByRole('button', { name: 'Changer la limite' }));
+    const sent: unknown[] = [];
+    const pendingAnswers: (() => void)[] = [];
+    const answerReads = fetch;
+    vi.stubGlobal('fetch', async (...[input, init]: Parameters<typeof fetch>) => {
+      if (init?.method !== 'PATCH') return await answerReads(input, init);
+      const change = JSON.parse(await new Response(init.body).text());
+      sent.push(change);
+      await new Promise<void>((resolve) => pendingAnswers.push(resolve));
+      return Response.json({ task: { ...ADOPTED, limit: change.limit } });
+    });
+    await userEvent.click(screen.getByRole('radio', { name: 'Chaque semaine' }));
+    const daily = screen.getByRole<HTMLInputElement>('radio', { name: 'Chaque jour' });
+    await userEvent.click(daily);
+    expect(daily.disabled).toBe(true);
+    expect(sent).toEqual([{ limit: 'weekly', seen: { limit: ADOPTED.limit } }]);
+    pendingAnswers[0]?.();
+    await vi.waitFor(() => {
+      expect(daily.disabled).toBe(false);
+    });
+    await userEvent.click(daily);
+    expect(sent[1]).toEqual({ limit: 'daily', seen: { limit: 'weekly' } });
+  });
+
+  it('takes no second pick during a save, even once the choice is closed and opened again', async () => {
+    openTask('adopted');
+    visitTasks({ member: ADMIN });
+    await userEvent.click(await screen.findByRole('button', { name: 'Changer la limite' }));
+    const sent: unknown[] = [];
+    const pendingAnswers: (() => void)[] = [];
+    const answerReads = fetch;
+    vi.stubGlobal('fetch', async (...[input, init]: Parameters<typeof fetch>) => {
+      if (init?.method !== 'PATCH') return await answerReads(input, init);
+      const change = JSON.parse(await new Response(init.body).text());
+      sent.push(change);
+      await new Promise<void>((resolve) => pendingAnswers.push(resolve));
+      return Response.json({ task: { ...ADOPTED, limit: change.limit } });
+    });
+    await userEvent.click(screen.getByRole('radio', { name: 'Chaque semaine' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Changer la limite' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Changer la limite' }));
+    const daily = screen.getByRole<HTMLInputElement>('radio', { name: 'Chaque jour' });
+    await userEvent.click(daily);
+    expect(daily.disabled).toBe(true);
+    expect(sent).toEqual([{ limit: 'weekly', seen: { limit: ADOPTED.limit } }]);
+    pendingAnswers[0]?.();
+    await vi.waitFor(() => {
+      expect(daily.disabled).toBe(false);
+    });
+    await userEvent.click(daily);
+    expect(sent[1]).toEqual({ limit: 'daily', seen: { limit: 'weekly' } });
+  });
+
+  it('keeps the limit just saved when a read sent before it answers late, and reads again', async () => {
+    openTask('adopted');
+    const { answer } = visitTasks({
+      member: ADMIN,
+      answers: {
+        'PATCH /api/tasks/adopted/limit': [200, { task: { ...ADOPTED, limit: 'weekly' } }],
+      },
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Changer la limite' }));
+    const sent: unknown[] = [];
+    const lateReads: (() => void)[] = [];
+    const answerAtOnce = fetch;
+    vi.stubGlobal('fetch', async (...[input, init]: Parameters<typeof fetch>) => {
+      if ((init?.method ?? 'GET') === 'GET') {
+        const answered = await answerAtOnce(input, init);
+        await new Promise<void>((resolve) => lateReads.push(resolve));
+        return answered;
+      }
+      sent.push(JSON.parse(await new Response(init?.body).text()));
+      return await answerAtOnce(input, init);
+    });
+    window.dispatchEvent(new Event('visibilitychange'));
+    await vi.waitFor(() => {
+      expect(lateReads.length).toBeGreaterThan(0);
+    });
+    answer('GET /api/tasks', [
+      200,
+      {
+        tasks: [
+          { ...ADOPTED, limit: 'weekly' },
+          { ...VOTING, title: 'Réparer le vélo' },
+        ],
+      },
+    ]);
+    await userEvent.click(screen.getByRole('radio', { name: 'Chaque semaine' }));
+    await vi.waitFor(() => {
+      expect(within(screen.getByRole('dialog')).getAllByText('Chaque semaine')).toHaveLength(2);
+    });
+    for (const answerRead of lateReads) answerRead();
+    expect(await screen.findByText('Réparer le vélo')).toBeTruthy();
+    await userEvent.click(screen.getByRole('radio', { name: 'Chaque jour' }));
+    expect(sent[1]).toEqual({ limit: 'daily', seen: { limit: 'weekly' } });
+  });
+
+  it('forgets a refused pick ten seconds after the choice is closed', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    openTask('adopted');
+    visitTasks({
+      member: ADMIN,
+      answers: { 'PATCH /api/tasks/adopted/limit': [409, { error: 'task-limit-changed' }] },
+    });
+    const change = await screen.findByRole('button', { name: 'Changer la limite' });
+    fireEvent.click(change);
+    fireEvent.click(screen.getByRole('radio', { name: 'Chaque semaine' }));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    fireEvent.click(change);
+    await vi.advanceTimersByTimeAsync(10_000);
+    vi.useRealTimers();
+    await userEvent.click(change);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('takes the next pick over the stored limit when the first one failed', async () => {
+    openTask('adopted');
+    visitTasks({ member: ADMIN, answers: { 'PATCH /api/tasks/adopted/limit': [500, {}] } });
+    await userEvent.click(await screen.findByRole('button', { name: 'Changer la limite' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Chaque semaine' }));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    await userEvent.click(screen.getByRole('radio', { name: 'Chaque jour' }));
+    const bodies = vi
+      .mocked(fetch)
+      .mock.calls.flatMap(([, init]) => (init?.method === 'PATCH' ? [init.body] : []));
+    expect(bodies[1]).toBe(`{"limit":"daily","seen":{"limit":"${ADOPTED.limit}"}}`);
+  });
+
+  it('names the limit refused and shows the one another admin picked', async () => {
+    openTask('adopted');
+    const { answer } = visitTasks({
+      member: ADMIN,
+      answers: { 'PATCH /api/tasks/adopted/limit': [409, { error: 'task-limit-changed' }] },
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Changer la limite' }));
+    answer('GET /api/tasks', [200, { tasks: [{ ...ADOPTED, limit: 'daily' }] }]);
+    await userEvent.click(screen.getByRole('radio', { name: 'Chaque semaine' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      '« Chaque semaine »\u00a0: trop tard, limite changée.',
+    );
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Chaque jour' }).checked).toBe(true);
   });
 
   it('deletes the own task of a member after a question, then closes its detail', async () => {

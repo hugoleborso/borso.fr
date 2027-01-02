@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { ChangeConflictError } from '@borso/shared/persistence/database/change-conflict';
 import type { DatabaseExecutor } from '../database/client';
 import { hourlyTopOfLoopMs, loopIndexAt } from '@domain/race-clock.core';
 import { getEdition } from '../edition/edition.service';
@@ -10,6 +11,7 @@ import { z } from 'zod';
 import { type PunchRejectReason, validatePunchTiming } from './punch.core';
 import {
   catchupPunchInputSchema,
+  type CorrectPunchInput,
   createDidNotFinishInputSchema,
   createPunchInputSchema,
   selfPunchInputSchema,
@@ -18,6 +20,7 @@ import {
   deleteAllEditionPunchesAndDidNotFinishes,
   deleteManualDidNotFinish,
   didClaimLoop,
+  didCorrectPunch,
   didInsertManualDidNotFinish,
   findActivePunchForLoop,
   findPunchById,
@@ -26,7 +29,6 @@ import {
   insertPunch,
   listManualDidNotFinishesForEdition,
   listPunchesForEdition,
-  markPunchCorrected,
   markPunchVoided,
   releaseLoopClaim,
   runInOneTransaction,
@@ -186,16 +188,18 @@ export async function registerSelfPunch(
 
 export async function correctPunch(
   id: string,
-  finishedAtIso: string,
+  { finishedAt, seen }: CorrectPunchInput,
   now: Date,
   recordedByAccountId: string,
 ): Promise<LoopPunch> {
   addWideEventFields({ 'punch.id': id, 'punch.event': 'punch_corrected' });
   const existing = await findPunchById(id);
   if (existing === null) throw new PunchNotFoundError(id);
-  const newFinishedAt = new Date(finishedAtIso);
-  await markPunchCorrected(id, newFinishedAt, now, recordedByAccountId);
-  return { ...existing, finishedAt: newFinishedAt, correctedAt: now };
+  const correction = { finishedAt: new Date(finishedAt), correctedAt: now };
+  const seenFinishedAt = new Date(seen.finishedAt);
+  const isCorrected = await didCorrectPunch(id, correction, seenFinishedAt, recordedByAccountId);
+  if (!isCorrected) throw new ChangeConflictError(['finishedAt']);
+  return { ...existing, ...correction };
 }
 
 export async function voidPunch(

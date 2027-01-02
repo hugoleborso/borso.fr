@@ -39,6 +39,7 @@ export function buildBoardRouters() {
     .put(
       '/:id',
       zValidator('param', boardIdParamSchema, refuseInvalidInput),
+      // eslint-disable-next-line borso/edit-names-what-was-seen -- only the author of a board saves its draft
       zValidator('json', boardContentSchema, refuseInvalidInput),
       async (context) => {
         const { id } = context.req.valid('param');

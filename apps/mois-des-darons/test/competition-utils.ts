@@ -179,8 +179,16 @@ export async function askTaskDeletion(browser: Browser, taskId: string): Promise
   return await browser.request('DELETE', `/api/tasks/${taskId}`);
 }
 
-export async function askLimit(browser: Browser, taskId: string, limit: unknown) {
-  return await browser.request('PATCH', `/api/tasks/${taskId}/limit`, { limit });
+export async function askLimit(
+  browser: Browser,
+  taskId: string,
+  limit: unknown,
+  seenLimit: unknown = 'once',
+) {
+  return await browser.request('PATCH', `/api/tasks/${taskId}/limit`, {
+    limit,
+    seen: { limit: seenLimit },
+  });
 }
 
 export async function signUpAdmin(pseudo: string) {

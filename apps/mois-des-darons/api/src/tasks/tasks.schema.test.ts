@@ -59,8 +59,13 @@ describe('taskProposalSchema', () => {
 
 describe('taskLimitChangeSchema', () => {
   it('changes nothing but the limit', () => {
-    expect(taskLimitChangeSchema.safeParse({ limit: 'weekly' }).success).toBe(true);
-    expect(taskLimitChangeSchema.safeParse({ limit: 'weekly', title: 'a' }).success).toBe(false);
+    const change = { limit: 'weekly', seen: { limit: 'once' } };
+    expect(taskLimitChangeSchema.safeParse(change).success).toBe(true);
+    expect(taskLimitChangeSchema.safeParse({ ...change, title: 'a' }).success).toBe(false);
+  });
+
+  it('asks for the limit its author saw', () => {
+    expect(taskLimitChangeSchema.safeParse({ limit: 'weekly' }).success).toBe(false);
   });
 });
 
@@ -115,9 +120,9 @@ describe('the input of the task tools', () => {
     expect(taskReferenceToolInputSchema.safeParse({ task, reason: 'Trop facile' }).success).toBe(
       false,
     );
-    expect(taskLimitToolInputSchema.safeParse({ task, limit: 'daily' }).success).toBe(true);
-    expect(taskLimitToolInputSchema.safeParse({ task, limit: 'daily', points: 5 }).success).toBe(
-      false,
-    );
+    const change = { task, limit: 'daily', seen: { limit: 'once' } };
+    expect(taskLimitToolInputSchema.safeParse(change).success).toBe(true);
+    expect(taskLimitToolInputSchema.safeParse({ ...change, points: 5 }).success).toBe(false);
+    expect(taskLimitToolInputSchema.safeParse({ task, limit: 'daily' }).success).toBe(false);
   });
 });

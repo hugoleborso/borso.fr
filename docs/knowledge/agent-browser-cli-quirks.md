@@ -3,6 +3,7 @@ summary: 'agent-browser traps: ignored launch flags, wedged sessions, no-op clic
 triggers:
   commands:
     - '\bagent-browser\b'
+    - '[?&]lng=(en|fr)\b'
     - 'AGENT_BROWSER_(USER_AGENT|ARGS)'
     - '\baddinitscript\b'
     - '\brecord\s+start\b'

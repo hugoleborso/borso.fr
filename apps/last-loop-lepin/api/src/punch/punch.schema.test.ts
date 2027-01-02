@@ -24,10 +24,17 @@ describe('createPunchInputSchema', () => {
 
 describe('correctPunchInputSchema', () => {
   it('needs a timestamp carrying its offset', () => {
+    const seen = { finishedAt: '2026-09-19T07:00:00+02:00' };
+    expect(correctPunchInputSchema.safeParse({ ...seen, seen }).success).toBe(true);
+    expect(correctPunchInputSchema.safeParse({ finishedAt: '2026-09-19', seen }).success).toBe(
+      false,
+    );
+  });
+
+  it('needs the time its author saw', () => {
     expect(
       correctPunchInputSchema.safeParse({ finishedAt: '2026-09-19T07:00:00+02:00' }).success,
-    ).toBe(true);
-    expect(correctPunchInputSchema.safeParse({ finishedAt: '2026-09-19' }).success).toBe(false);
+    ).toBe(false);
   });
 });
 

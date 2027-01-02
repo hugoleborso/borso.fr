@@ -15,12 +15,20 @@ import { Card, CardBody } from '../atoms/Card';
 import { Pill } from '../atoms/Pill';
 import { Show } from '../atoms/Show';
 import { TimeOfDayField } from '../molecules/TimeOfDayField';
-import { type AdminErrorMessage, selectPunchError } from './admin-errors.core';
+import {
+  type AdminErrorMessage,
+  isChangedMeanwhile,
+  selectCorrectionError,
+  selectPunchError,
+} from './admin-errors.core';
 import {
   buildCorrectedFinishedAt,
   countRunnerLoopFinishes,
+  dropDraftMadeOverAnotherTime,
+  keepLaterDraft,
   selectPunchTone,
   selectToggledRunner,
+  type TimeDraft,
 } from './correction-panel.core';
 
 const PUNCH_ROW_CLASS =
@@ -61,23 +69,37 @@ function PunchTimeField({
   onFailureChange,
 }: PunchTimeFieldProps) {
   const { t } = useTranslation();
-  const correctPunch = useCorrectPunch();
-  const [timeOfDay, setTimeOfDay] = useState(() => formatHourMinute(new Date(finishedAt)));
+  const {
+    saveCorrection: sendCorrection,
+    isSaving,
+    isSavingFromEarlierOpening,
+  } = useCorrectPunch(punchId);
+  const [draft, setDraft] = useState<TimeDraft | null>(null);
+  const { time: timeOfDay, seenFinishedAt } = draft ?? {
+    time: formatHourMinute(new Date(finishedAt)),
+    seenFinishedAt: finishedAt,
+  };
   const correctedFinishedAt = buildCorrectedFinishedAt(finishedAt, timeOfDay);
 
   function saveCorrection(): void {
     onFailureChange(null);
     for (const corrected of listPresent(correctedFinishedAt)) {
-      void correctPunch
-        .mutateAsync({ punchId, editionSlug, runnerSlug: runner.slug, finishedAt: corrected })
-        .then(
-          () => {
-            recordAnalyticsEvent('correction_applied', { editionSlug, punchId });
-          },
-          (error: unknown) => {
-            onFailureChange(selectPunchError(error, runner.displayName));
-          },
-        );
+      void sendCorrection({
+        editionSlug,
+        runnerSlug: runner.slug,
+        finishedAt: corrected,
+        seenFinishedAt,
+      }).then(
+        () => {
+          setDraft((latest) => keepLaterDraft(latest, timeOfDay, corrected));
+          recordAnalyticsEvent('correction_applied', { editionSlug, punchId });
+        },
+        (error: unknown) => {
+          const isRefusedAsChanged = isChangedMeanwhile(error);
+          setDraft((latest) => dropDraftMadeOverAnotherTime(latest, isRefusedAsChanged));
+          onFailureChange(selectCorrectionError(error, runner.displayName, timeOfDay));
+        },
+      );
     }
   }
 
@@ -86,12 +108,15 @@ function PunchTimeField({
       <TimeOfDayField
         label={t('admin.corrections.time-label', { loop: loopIndex })}
         value={timeOfDay}
-        onValueChange={setTimeOfDay}
+        isDisabled={isSavingFromEarlierOpening}
+        onValueChange={(time) => {
+          setDraft({ time, seenFinishedAt });
+        }}
       />
       <Button
         size="small"
         onClick={saveCorrection}
-        disabled={correctPunch.isPending || correctedFinishedAt === null}
+        disabled={isSaving || correctedFinishedAt === null}
       >
         {t('admin.corrections.correct-action')}
       </Button>

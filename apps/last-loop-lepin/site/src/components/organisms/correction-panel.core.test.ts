@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   buildCorrectedFinishedAt,
   countRunnerLoopFinishes,
+  dropDraftMadeOverAnotherTime,
+  keepLaterDraft,
   selectPunchTone,
   selectToggledRunner,
 } from './correction-panel.core';
@@ -56,5 +58,31 @@ describe('countRunnerLoopFinishes', () => {
     const loopFinishes = [{ runnerSlug: 'alice' }, { runnerSlug: 'bob' }, { runnerSlug: 'alice' }];
     expect(countRunnerLoopFinishes(loopFinishes, 'alice')).toBe(2);
     expect(countRunnerLoopFinishes(loopFinishes, 'carol')).toBe(0);
+  });
+});
+
+describe('keepLaterDraft', () => {
+  const seenFinishedAt = '2026-06-13T04:42:00.000Z';
+  const saved = '2026-06-13T04:41:00.000Z';
+
+  it('keeps a time typed during the save, now made over the time just saved', () => {
+    expect(keepLaterDraft({ time: '06:40', seenFinishedAt }, '06:41', saved)).toEqual({
+      time: '06:40',
+      seenFinishedAt: saved,
+    });
+  });
+
+  it('keeps nothing once the time shown is the one saved', () => {
+    expect(keepLaterDraft({ time: '06:41', seenFinishedAt }, '06:41', saved)).toBeNull();
+    expect(keepLaterDraft(null, '06:41', saved)).toBeNull();
+  });
+});
+
+describe('dropDraftMadeOverAnotherTime', () => {
+  const draft = { time: '06:40', seenFinishedAt: '2026-06-13T04:42:00.000Z' };
+
+  it('drops the time typed over one that somebody else changed, and keeps it after any other failure', () => {
+    expect(dropDraftMadeOverAnotherTime(draft, true)).toBeNull();
+    expect(dropDraftMadeOverAnotherTime(draft, false)).toBe(draft);
   });
 });

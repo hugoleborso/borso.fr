@@ -1,7 +1,8 @@
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { type HookInput, type HookWorld, PASS } from '../check.core.ts';
-import { SCROLL_SCAN, screenFits } from './screen-fits.core.ts';
+import { SCROLL_SCAN } from '../../screens/scroll-scan-script.ts';
+import { screenFits } from './screen-fits.core.ts';
 
 const TALL = '"[\\"the page scrolls down: 1200 px in 667 px, 0 px of it one list\\"]"';
 

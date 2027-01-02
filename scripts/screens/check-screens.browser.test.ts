@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -48,6 +48,15 @@ describe('check-screens', () => {
     const { status, stdout } = check();
     expect(stdout).toContain('demo: no defect on 1 screen, 18 measures');
     expect(status).toBe(0);
+  });
+
+  it('shoots every screen it was asked for by name, defect or not, and none of a whole clean walk', () => {
+    writeWalk('#banner');
+    const shots = join(root, 'shots');
+    check('--shots', shots);
+    expect(readdirSync(shots)).toEqual([]);
+    check('--shots', shots, '--only', 'home');
+    expect(readdirSync(shots)).toContain('home-usual-plain-667x375.png');
   });
 
   it('fails when the pattern matches no screen', () => {
