@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { sql } from 'drizzle-orm';
 import { passkeyTable } from '../api/src/auth/auth.schema';
 import { getDatabase } from '../api/src/database/client';
-import type { SoftwareAuthenticator } from './software-authenticator';
+import type { SoftwareAuthenticator } from '@borso/shared/account-handling/software-authenticator.test-utils';
 
 const COPY_MIGRATIONS = [
   new URL(

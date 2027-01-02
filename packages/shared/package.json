@@ -27,6 +27,7 @@
     "./account-handling/account-handling-error": "./account-handling/account-handling-error.utils.ts",
     "./account-handling/copied-credential": "./account-handling/copied-credential.utils.ts",
     "./account-handling/google-identity": "./account-handling/browser/google-identity.adapter.ts",
+    "./account-handling/software-authenticator.test-utils": "./account-handling/software-authenticator.test-utils.ts",
     "./observability/thrown-value": "./observability/thrown-value.core.ts",
     "./observability/failed-query": "./observability/failed-query.core.ts",
     "./observability/database-span": "./observability/database-span.core.ts",
