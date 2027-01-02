@@ -31,8 +31,8 @@ results card with the four cards lit. Anyone who opens the app sees the result.
 - **Results and correction.** The 8, the 7, First Mate Con and Davy Jones follow
   the loot, only in a game with the expansion. They behave as the six others.
   The badge of the 7 reads `−5`, then `2×−5`. Lit, each has the `−` button under
-  it, which the mockup leaves out. The 8 is green and the 7 red. At 320 px the
-  ten cards take three rows (computed, not measured).
+  it, which the mockup leaves out. The 8 is green and the 7 red. The ten cards
+  take two rows at every width, 320 px included (measured).
 - **Scores.** The ranking scrolls in its tab above eight players.
 
 ## Behaviours

@@ -13,7 +13,7 @@
   "slicesDone": 6,
   "counts": {
     "technical-conception": 1,
-    "implementation": 9,
+    "implementation": 10,
     "technical-validation": 3,
     "visual-validation": 1
   },
@@ -35,7 +35,7 @@
     "runs": 1,
     "verdict": "FAIL",
     "report": "docs/features/skull-king/expansion-cards/validation/visual-validation-2027-01-02-0038.md",
-    "fixed": false,
+    "fixed": true,
     "disclosures": [
       "31 (UNVERIFIABLE): the English text of the spec's error case 11 cannot be reached in the browser, because the app is always in French and offers no language choice. docs/features/skull-king/expansion-cards/validation/visual-validation-2027-01-02-0038.md",
       "54 (UNVERIFIABLE): the English labels cannot be reached in the browser, because the app always opens in French. docs/features/skull-king/expansion-cards/validation/visual-validation-2027-01-02-0038.md"
@@ -46,6 +46,12 @@
       "11 (Notes, spec defect): two lines of the spec disagree. \"Three rows\" is labelled a computation, and the later decision says the ten cards always take two. The screen shows two, so the first line is out of date. docs/features/skull-king/expansion-cards/validation/visual-validation-2027-01-02-0038.md",
       "Notes, no row number (coverage gap): the refusals of a Rascal bet, of a missed mark and of a name were not raced in the browser. docs/features/skull-king/expansion-cards/validation/visual-validation-2027-01-02-0038.md",
       "Notes, no row number (tooling defect): the first run of `pnpm screens` crashed because the production build of the served site ran at the same time. The result quoted is the second run, alone. docs/features/skull-king/expansion-cards/validation/visual-validation-2027-01-02-0038.md"
-    ]
+    ],
+    "status": "failed",
+    "summary": "Visual validation run 1 fails on two local display defects: the points badge hides 6 px of a counted 8 or 7 on short screens, and a vertical seam runs beside the round numbers of the grid.",
+    "artifacts": [
+      "docs/features/skull-king/expansion-cards/validation/visual-validation-2027-01-02-0038.md"
+    ],
+    "sha": "2045ec6285cc1fd1b5b0e8fad2610d6bc1893331"
   }
 }
