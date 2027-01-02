@@ -10,6 +10,7 @@ import {
   press,
   refuseWrite,
 } from '@site/lib/screen-stage.test-utils';
+import type { GameView } from '@site/lib/game-view.core';
 import { gameKeys } from '@site/lib/queries/game.queries';
 import { useQueryClient } from '@tanstack/react-query';
 import { act } from 'react';
@@ -30,9 +31,22 @@ function openGame(phase: RoundPhase, view = ''): void {
   stage.show(<RootPage />, { game, address: `/?game=${game.joinCode}${view}` });
 }
 
-function OtherPhone({ phase, round }: { readonly phase: RoundPhase; readonly round: number }) {
+function renameAnne(game: GameView, name: string): GameView {
+  return {
+    ...game,
+    players: game.players.map((player) => (player.name === 'Anne' ? { ...player, name } : player)),
+  };
+}
+
+interface OtherPhoneProps {
+  readonly phase: RoundPhase;
+  readonly round: number;
+  readonly newName?: string;
+}
+
+function OtherPhone({ phase, round, newName = 'Anne' }: OtherPhoneProps) {
   const queryClient = useQueryClient();
-  const game = makeFixtureGame(phase, round);
+  const game = renameAnne(makeFixtureGame(phase, round), newName);
   return (
     <button
       type="button"
@@ -262,6 +276,42 @@ describe('RootPage without a network', () => {
       { name: 'Zoé', seen: { ...seen, color: 'ice' } },
     ]);
     expect(readFailure('dialog')).toBe('Anne, glace : trop tard');
+  });
+
+  it('shows what another phone changed once its own change is stored, and writes the next one from it', async () => {
+    openGame('bidding', '&view=invite');
+    const network = holdWrites();
+    await press('Modifier Anne');
+    await press('Couleurs');
+    await press('Ciel');
+    const renamed = renameAnne(makeFixtureGame('bidding', 9), 'Anna');
+    const players = renamed.players.map((player) =>
+      player.name === 'Anna' ? { ...player, color: 'sky' } : player,
+    );
+    await network.answerWrite(0, Response.json({ game: { ...renamed, players, revision: 2 } }));
+    expect(readTypedName()).toBe('Anna');
+
+    await press('Glace');
+    expect(network.writes[1]?.body).toEqual({
+      color: 'ice',
+      seen: { name: 'Anna', color: 'sky', avatar: suggestAvatar(0) },
+    });
+  });
+
+  it('shows what another phone changed after a tap on the colour already worn', async () => {
+    const game = makeFixtureGame('bidding', 9);
+    stage.show(
+      <>
+        <RootPage />
+        <OtherPhone phase="bidding" round={9} newName="Anna" />
+      </>,
+      { game, address: `/?game=${game.joinCode}&view=invite` },
+    );
+    await press('Modifier Anne');
+    await press('Couleurs');
+    await press('Or');
+    await press('bidding 9');
+    expect(readTypedName()).toBe('Anna');
   });
 
   it('tells on the bids of a new name refused after the table left the invitation', async () => {

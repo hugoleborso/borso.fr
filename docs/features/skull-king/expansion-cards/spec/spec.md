@@ -137,6 +137,7 @@ reparler. »
 | A refusal names the player and what was typed: « Hugo, annonce 3 : trop tard », "Hugo, bid 3: too late". It replaces « Un autre téléphone a changé cette carte. » and its three variants | Keep the sentence that names neither. Add what changed, such as « annonce changée » | The concurrency rule asks for the name of the thing and the value typed. With a name of 16 letters, « annonce changée » runs 13 px over one line at 375 px (measured) and « trop tard » fits |
 | A change to a player writes only the field changed, with the name, colour and pirate its author saw. Two fields both land. One field changed meanwhile to another value answers 409 `player-changed` | Keep the last write, as before this feature. Compare the pirate part by part | The concurrency rule has no exception for players, and each change rewrote the name, the colour and the pirate together. The pirate is stored as one value |
 | The refusal of a player change stays until the next tap, on the next screen too | Show it on the invitation only | « Manche 1 » tapped right after a rename closes the invitation before the answer, so its author would not be told |
+| The open pirate sheet shows what another phone changed as soon as its own change is answered | Keep its own copy until it closes | The old copy hid the other change, so the next tap on that field was refused though its author never saw that change |
 
 ## Architectural choices
 

@@ -256,7 +256,7 @@ describe('selectPlayerEdit', () => {
 });
 
 describe('isRefusalKept', () => {
-  it('holds for what a round stores, and not for a phase, a player or a seat', () => {
+  it('holds for what a round or a player stores, and not for a phase or a seat', () => {
     const changes = [
       { kind: 'entry', roundNumber: 1, playerId: 'p1', edit: { bid: 2 } },
       { kind: 'round', roundNumber: 1, edit: { isKrakenPlayed: true } },

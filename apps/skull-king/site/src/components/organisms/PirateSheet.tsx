@@ -22,7 +22,7 @@ const PANEL_LOOKS = { shown: '', hidden: 'invisible' } as const;
 export interface PirateSheetProps {
   readonly player: RosterPlayer;
   readonly notice: ReactNode;
-  readonly onChange: (next: RosterPlayer, seen: RosterPlayer, onRefused: () => void) => void;
+  readonly onChange: (next: RosterPlayer, seen: RosterPlayer, onSettled: () => void) => void;
   readonly onRemove: (() => void) | null;
   readonly onClaim: (() => void) | null;
   readonly onClose: () => void;

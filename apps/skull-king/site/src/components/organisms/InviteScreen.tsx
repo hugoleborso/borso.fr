@@ -89,11 +89,14 @@ export function InviteScreen({ game, onPlay }: InviteScreenProps) {
           notice={
             refusalCode === null ? null : <ErrorNote code={refusalCode} refused={refusal.refused} />
           }
-          onChange={(next, seen, onRefused) => {
+          onChange={(next, seen, onSettled) => {
             saveLastPirate(next.avatar);
             const edit = selectPlayerEdit(seen, next);
-            if (edit === null) return;
-            changePlayer.mutateAsync({ playerId: edited.id, edit }).catch(onRefused);
+            if (edit === null) {
+              onSettled();
+              return;
+            }
+            changePlayer.mutateAsync({ playerId: edited.id, edit }).then(onSettled, onSettled);
           }}
           onRemove={null}
           onClaim={

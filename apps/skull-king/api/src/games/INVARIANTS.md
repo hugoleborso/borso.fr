@@ -51,7 +51,7 @@ Held by: `games.controller.test.ts` › refuses the second of tricks set to the 
 - A bid or an adjustment is refused once the tricks its author saw became the
   bid.
 Held by: `games.controller.test.ts` › refuses the second of tricks set to the bid and a change of that bid at the same instant, $first first
-- One phone's quick taps never refuse each other.
+- One phone's quick taps never refuse each other while each one lands.
 Held by: `games.controller.test.ts` › takes the quick taps of one phone, each written with what the tap before it left
 - A bid, tricks, a missed mark or an ability is never written without the value
   its author saw.
