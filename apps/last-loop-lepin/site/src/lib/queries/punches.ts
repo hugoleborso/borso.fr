@@ -26,6 +26,7 @@ export interface CorrectPunchVariables {
   readonly editionSlug: string;
   readonly runnerSlug: string;
   readonly finishedAt: string;
+  readonly seenFinishedAt: string;
 }
 
 export interface VoidPunchVariables {
@@ -100,10 +101,18 @@ export function useCorrectPunch() {
   const queryClient = useQueryClient();
   return useMutation({
     scope: PUNCHES_WRITE_SCOPE,
+    onError: async (_error, variables) => {
+      await queryClient.invalidateQueries({
+        queryKey: punchKeys.forRunner(variables.editionSlug, variables.runnerSlug),
+      });
+    },
     mutationFn: async (variables: CorrectPunchVariables) => {
       const response = await api.api.admin.punches[':id'].$put({
         param: { id: variables.punchId },
-        json: { finishedAt: variables.finishedAt },
+        json: {
+          finishedAt: variables.finishedAt,
+          seen: { finishedAt: variables.seenFinishedAt },
+        },
       });
       if (!response.ok) throw await readApiError(response);
       return response.json();

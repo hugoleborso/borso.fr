@@ -70,7 +70,10 @@ export const punchIdParamSchema = z.object({ id: z.uuid() });
 
 export const correctPunchInputSchema = z.object({
   finishedAt: storedInstantSchema,
+  seen: z.object({ finishedAt: storedInstantSchema }),
 });
+
+export type CorrectPunchInput = z.infer<typeof correctPunchInputSchema>;
 
 const MAX_LATITUDE_DEGREES = 90;
 const MAX_LONGITUDE_DEGREES = 180;

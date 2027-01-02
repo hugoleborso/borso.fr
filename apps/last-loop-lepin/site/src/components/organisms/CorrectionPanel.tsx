@@ -15,7 +15,11 @@ import { Card, CardBody } from '../atoms/Card';
 import { Pill } from '../atoms/Pill';
 import { Show } from '../atoms/Show';
 import { TimeOfDayField } from '../molecules/TimeOfDayField';
-import { type AdminErrorMessage, selectPunchError } from './admin-errors.core';
+import {
+  type AdminErrorMessage,
+  selectCorrectionError,
+  selectPunchError,
+} from './admin-errors.core';
 import {
   buildCorrectedFinishedAt,
   countRunnerLoopFinishes,
@@ -69,13 +73,19 @@ function PunchTimeField({
     onFailureChange(null);
     for (const corrected of listPresent(correctedFinishedAt)) {
       void correctPunch
-        .mutateAsync({ punchId, editionSlug, runnerSlug: runner.slug, finishedAt: corrected })
+        .mutateAsync({
+          punchId,
+          editionSlug,
+          runnerSlug: runner.slug,
+          finishedAt: corrected,
+          seenFinishedAt: finishedAt,
+        })
         .then(
           () => {
             recordAnalyticsEvent('correction_applied', { editionSlug, punchId });
           },
           (error: unknown) => {
-            onFailureChange(selectPunchError(error, runner.displayName));
+            onFailureChange(selectCorrectionError(error, runner.displayName, timeOfDay));
           },
         );
     }
@@ -152,6 +162,7 @@ function RunnerPunches({
               </span>
               <Show when={punch.voidedAt === null}>
                 <PunchTimeField
+                  key={punch.finishedAt}
                   punchId={punch.id}
                   finishedAt={punch.finishedAt}
                   loopIndex={punch.loopIndex}

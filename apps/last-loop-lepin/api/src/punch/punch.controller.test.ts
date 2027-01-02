@@ -53,6 +53,14 @@ describe('admin punch controller', () => {
     });
   }
 
+  async function correct(cookie: string, id: string, finishedAt: string, seenFinishedAt: string) {
+    return app.request(`/api/admin/punches/${id}`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', cookie },
+      body: JSON.stringify({ finishedAt, seen: { finishedAt: seenFinishedAt } }),
+    });
+  }
+
   it('persists a punch and returns it at 201', async () => {
     vi.setSystemTime(new Date('2026-09-19T06:30:00+02:00'));
     const cookie = await adminCookie();
@@ -94,7 +102,10 @@ describe('admin punch controller', () => {
     const corrected = await app.request(`/api/admin/punches/${createdBody.punch.id}`, {
       method: 'PUT',
       headers: { 'content-type': 'application/json', cookie },
-      body: JSON.stringify({ finishedAt: correctedAtIso }),
+      body: JSON.stringify({
+        finishedAt: correctedAtIso,
+        seen: { finishedAt: createdBody.punch.finishedAt },
+      }),
     });
     expect(corrected.status).toBe(200);
     const correctedBody = punchResponseSchema.parse(await corrected.json());
@@ -109,6 +120,34 @@ describe('admin punch controller', () => {
     ]);
   });
 
+  it('refuses the later of two corrections made over the same time, in both orders, and keeps the first', async () => {
+    const SHOWN = '2026-09-19T04:30:00.000Z';
+    const EARLIER = '2026-09-19T04:20:00.000Z';
+    const LATER = '2026-09-19T04:28:00.000Z';
+    for (const [first, second] of [
+      [EARLIER, LATER],
+      [LATER, EARLIER],
+    ] as const) {
+      await truncateAllTables();
+      await didInsertEdition(makeEdition({ status: 'live' }));
+      await didInsertRunner(getDatabase(), makeRunner('alice'));
+      vi.setSystemTime(new Date(SHOWN));
+      const cookie = await adminCookie();
+      const created = await postPunch({ editionSlug: 'lepin-2026', runnerSlug: 'alice' }, cookie);
+      const { punch } = punchResponseSchema.parse(await created.json());
+
+      expect((await correct(cookie, punch.id, first, SHOWN)).status).toBe(200);
+      const refused = await correct(cookie, punch.id, second, SHOWN);
+      expect(refused.status).toBe(409);
+      expect(await refused.json()).toEqual({ error: 'change-conflict', fields: ['finishedAt'] });
+      expect(await listEditionPunches('lepin-2026')).toMatchObject([
+        { finishedAt: new Date(first) },
+      ]);
+      expect((await correct(cookie, punch.id, first, SHOWN)).status).toBe(200);
+      expect((await correct(cookie, punch.id, second, first)).status).toBe(200);
+    }
+  });
+
   it('answers 400, never 500, when a correction names an instant Postgres cannot hold', async () => {
     const cookie = await adminCookie();
     const created = await postPunch({ editionSlug: 'lepin-2026', runnerSlug: 'alice' }, cookie);
@@ -116,7 +155,10 @@ describe('admin punch controller', () => {
     const corrected = await app.request(`/api/admin/punches/${punch.id}`, {
       method: 'PUT',
       headers: { 'content-type': 'application/json', cookie },
-      body: JSON.stringify({ finishedAt: '0000-05-15T05:00:00Z' }),
+      body: JSON.stringify({
+        finishedAt: '0000-05-15T05:00:00Z',
+        seen: { finishedAt: punch.finishedAt },
+      }),
     });
     expect(corrected.status).toBe(400);
   });
@@ -171,6 +213,7 @@ describe('admin punch controller', () => {
   it('answers 400, never 500, when a correction or a void names a malformed punch id', async () => {
     const corrected = await sendAdmin('PUT', '/punches/not-a-uuid', {
       finishedAt: '2026-09-19T06:33:00+02:00',
+      seen: { finishedAt: '2026-09-19T06:30:00+02:00' },
     });
     const voided = await sendAdmin('DELETE', '/punches/not-a-uuid');
     expect([corrected.status, voided.status]).toEqual([400, 400]);

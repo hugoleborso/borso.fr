@@ -3,20 +3,41 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n';
+import { formatHourMinute } from '../../lib/formatters.utils';
 import type { RaceEditionDto, RunnerDto } from '../../lib/race.types';
 
-const punchesRequests = vi.fn<(runnerSlug: string, isEnabled: boolean) => void>();
+const PUNCH = {
+  id: 'punch-1',
+  loopIndex: 1,
+  finishedAt: '2026-06-13T04:42:00.000Z',
+  voidedAt: null,
+};
 
-vi.mock('../../lib/queries/punches', () => ({
-  useRunnerPunches: (_editionSlug: string, runnerSlug: string, isEnabled = true) => {
-    punchesRequests(runnerSlug, isEnabled);
-    return { data: undefined };
-  },
-  useCorrectPunch: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  useVoidPunch: () => ({ mutateAsync: vi.fn(), isPending: false }),
-}));
+interface Exchange {
+  readonly request: string;
+  readonly body: unknown;
+}
+
+function stubApi(finishedAtByRead: readonly string[], correction: () => Response) {
+  const exchanges: Exchange[] = [];
+  const reads = [...finishedAtByRead];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn<typeof fetch>((input, init) => {
+      const { pathname } = new URL(input instanceof Request ? input.url : input, 'http://site');
+      const method = init?.method ?? 'GET';
+      const body: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : null;
+      exchanges.push({ request: `${method} ${pathname}`, body });
+      if (method === 'PUT') return Promise.resolve(correction());
+      const finishedAt = reads.shift() ?? finishedAtByRead.at(-1);
+      const punches = finishedAt === undefined ? [] : [{ ...PUNCH, finishedAt }];
+      return Promise.resolve(Response.json({ punches }));
+    }),
+  );
+  return exchanges;
+}
 
 function buildRunner(slug: string, bib: number): RunnerDto {
   return {
@@ -67,27 +88,58 @@ function Wrapper({ children }: { readonly children: ReactNode }) {
   return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
 }
 
-function listRunnersWhosePunchesAreRequested(): readonly string[] {
-  const requested = punchesRequests.mock.calls.filter(([, isEnabled]) => isEnabled);
-  return [...new Set(requested.map(([runnerSlug]) => runnerSlug))];
-}
-
 // @FollowsBlueprint test-component-render
 describe('CorrectionPanel', () => {
-  beforeEach(() => {
-    punchesRequests.mockReset();
-  });
-
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
   });
 
   it('requests no runner punches on opening, then only those of the runner opened', async () => {
+    const exchanges = stubApi([], () => Response.json({}));
     render(<CorrectionPanel edition={EDITION} onFailureChange={vi.fn()} />, {
       wrapper: Wrapper,
     });
-    expect(listRunnersWhosePunchesAreRequested()).toEqual([]);
+    expect(exchanges).toEqual([]);
     await userEvent.click(screen.getByRole('button', { name: /bruno/ }));
-    expect(listRunnersWhosePunchesAreRequested()).toEqual(['bruno']);
+    expect(exchanges.map(({ request }) => request)).toEqual([
+      'GET /api/editions/lepin-2026/runners/bruno/punches',
+    ]);
+  });
+
+  it('shows the time another organiser saved when a correction made over the old one is refused', async () => {
+    const corrected = '2026-06-13T04:39:00.000Z';
+    const exchanges = stubApi([PUNCH.finishedAt, corrected], () =>
+      Response.json({ error: 'change-conflict', fields: ['finishedAt'] }, { status: 409 }),
+    );
+    const onFailureChange = vi.fn();
+    render(<CorrectionPanel edition={EDITION} onFailureChange={onFailureChange} />, {
+      wrapper: Wrapper,
+    });
+    await userEvent.click(screen.getByRole('button', { name: /bruno/ }));
+    const readTime = () =>
+      screen
+        .getAllByRole('spinbutton')
+        .map(({ textContent }) => textContent)
+        .join(':');
+    const [hours] = await screen.findAllByRole('spinbutton');
+    expect(hours).toBeDefined();
+    if (hours !== undefined) await userEvent.click(hours);
+    await userEvent.keyboard('0641');
+    expect(readTime()).toBe('06:41');
+    await userEvent.click(screen.getByRole('button', { name: 'Fix' }));
+
+    await vi.waitFor(() => {
+      expect(onFailureChange).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          key: 'admin.corrections.changed-meanwhile',
+          parameters: expect.objectContaining({ name: 'bruno', detail: '06:41' }),
+        }),
+      );
+    });
+    expect(exchanges.find(({ request }) => request.startsWith('PUT'))?.body).toMatchObject({
+      seen: { finishedAt: PUNCH.finishedAt },
+    });
+    expect(readTime()).toBe(formatHourMinute(new Date(corrected)));
   });
 });

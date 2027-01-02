@@ -7,11 +7,11 @@ import { didInsertRunner } from '../runner/runner.repository';
 import {
   findActivePunchForLoop,
   findPunchById,
+  didCorrectPunch,
   didInsertManualDidNotFinish,
   insertPunch,
   listManualDidNotFinishesForEdition,
   listPunchesForEdition,
-  markPunchCorrected,
   markPunchVoided,
 } from './punch.repository';
 import { loopPunchesTable } from './punch.schema';
@@ -61,12 +61,15 @@ describe('punch.repository', () => {
     expect(found?.id).toBe(punch.id);
   });
 
-  it('markPunchCorrected updates finishedAt + correctedAt', async () => {
+  it('didCorrectPunch updates finishedAt + correctedAt, and nothing over a time nobody saw', async () => {
     const punch = makePunch('alice', 1, '2026-09-19T06:55:00+02:00');
     await insertPunch(getDatabase(), punch);
     const newFinishedAt = new Date('2026-09-19T06:54:30+02:00');
     const correctedAt = new Date('2026-09-19T07:01:00+02:00');
-    await markPunchCorrected(punch.id, newFinishedAt, correctedAt);
+    const correction = { finishedAt: newFinishedAt, correctedAt };
+    expect(await didCorrectPunch(punch.id, correction, correctedAt)).toBe(false);
+    expect((await findPunchById(punch.id))?.correctedAt).toBeNull();
+    expect(await didCorrectPunch(punch.id, correction, punch.finishedAt)).toBe(true);
     const found = await findPunchById(punch.id);
     expect(found?.correctedAt).not.toBeNull();
     expect(found?.finishedAt.toISOString()).toBe(newFinishedAt.toISOString());

@@ -343,7 +343,8 @@
       "voided": "cancelled",
       "void-action": "Cancel",
       "time-label": "Finish time of loop {{loop}}",
-      "correct-action": "Fix"
+      "correct-action": "Fix",
+      "changed-meanwhile": "{{name}}, {{detail}}: too late, time already corrected."
     },
     "eyebrow": "Organiser area",
     "organisers-only": "Organiser accounts only.",

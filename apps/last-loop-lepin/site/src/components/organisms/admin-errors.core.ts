@@ -3,6 +3,7 @@ import { EDITION_ENDS_BEFORE_START_REASON } from '@domain/edition-limits.core';
 import { EDITION_PART_CHANGED_ERROR } from '@domain/edition-merge.core';
 import { BIB_TAKEN_REASON } from '@domain/runner-limits.core';
 import { ApiError } from '../../lib/api-error';
+import { listFieldsChangedMeanwhile } from '../../lib/change-conflict.utils';
 import type { PhotoRejection } from './runner-form.core';
 import { type PasswordResetErrorKey, selectPasswordResetErrorKey } from './password-reset.core';
 import { type RegistrationErrorKey, selectRegistrationErrorKey } from './registration-status.core';
@@ -29,6 +30,7 @@ export type AdminErrorKey =
   | 'admin.punch.already-out'
   | 'admin.punch.loop-not-started'
   | 'admin.punch.punch-gone'
+  | 'admin.corrections.changed-meanwhile'
   | 'admin.punch.runner-not-in-edition'
   | 'admin.punch.station-gone'
   | 'admin.session-expired'
@@ -252,6 +254,18 @@ export function selectPunchError(error: unknown, runnerName: string): AdminError
     return buildMessage('admin.punch.already-punched', { name: runnerName });
   }
   return fallbackMessage(error, runnerName);
+}
+
+export function selectCorrectionError(
+  error: unknown,
+  runnerName: string,
+  typedTime: string,
+): AdminErrorMessage {
+  if (listFieldsChangedMeanwhile(error).length === 0) return selectPunchError(error, runnerName);
+  return buildMessage('admin.corrections.changed-meanwhile', {
+    name: runnerName,
+    detail: typedTime,
+  });
 }
 
 export function selectRegistrationActionError(error: unknown): AdminErrorMessage {

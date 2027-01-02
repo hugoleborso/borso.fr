@@ -9,6 +9,7 @@ import {
   selectShownNames,
   selectEditionWriteError,
   selectPasswordResetError,
+  selectCorrectionError,
   selectPunchError,
   selectSheetFailure,
   selectRegistrationActionError,
@@ -158,6 +159,21 @@ describe('selectRunnerCreateError', () => {
     const message = selectRunnerCreateError(new RunnerPhotoUploadFailedError(403));
     expect(message.key).toBe('admin.runners.upload-failed');
     expect(message.parameters.status).toBe('403');
+  });
+});
+
+describe('selectCorrectionError', () => {
+  it('names the runner and the time typed when another organiser corrected it first', () => {
+    const conflict = new ApiError(409, { error: 'change-conflict', fields: ['finishedAt'] });
+    expect(selectCorrectionError(conflict, 'Alice', '07:42')).toEqual({
+      key: 'admin.corrections.changed-meanwhile',
+      parameters: { ...EMPTY_DETAIL_MESSAGE.parameters, name: 'Alice', detail: '07:42' },
+    });
+  });
+
+  it('says any other refusal as a punch does', () => {
+    const gone = new ApiError(404, { error: 'punch-not-found' });
+    expect(selectCorrectionError(gone, 'Alice', '07:42')).toEqual(selectPunchError(gone, 'Alice'));
   });
 });
 
