@@ -251,7 +251,8 @@ on the six sizes of [05](./05-frontend-architecture.md), and prints one entry
 per defect. It serves the built site and answers its API from the fixtures of
 `apps/<app>/test/screens/`, so no server and no database run. Read its output
 before you open a screen by hand. `--only <pattern>` keeps the screens whose
-name matches, `--shots <folder>` saves a picture of each defect and
+name matches, `--shots <folder>` saves a picture of each defect, and of every
+screen with `--only`, and
 `--skip-build` measures the last build again.
 
 The page reaches no address but the command's own server. A site that loads its

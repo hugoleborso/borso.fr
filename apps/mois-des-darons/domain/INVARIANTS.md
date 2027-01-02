@@ -32,6 +32,9 @@ Held by: `task-status.core.test.ts` › keeps the vote open without a closing ti
 - A week is a Paris calendar one that starts on Monday, not the seven days
   after a success.
 Held by: `task-limit.core.test.ts` › opens a new weekly period on Monday at the Paris midnight
+- Of two limits two admins pick over the same one, the later is refused and the
+  first stays.
+Held by: `api/src/tasks/votes.controller.test.ts` › refuses the later of two limits picked over the same one, and keeps the first
 
 ## Component
 

@@ -239,6 +239,12 @@ over a spec that says otherwise.
 In Pragma, a deletion is the exception. It goes through over a change its author
 never saw, without a message (operator, 2026-12-27).
 
+Every edit route takes what its author saw in `seen`, and a single conditional
+write compares it with the stored value, as `didCorrectPunch` does in
+last-loop-lepin. A route one person alone writes says so on its line. A value
+that takes its meaning from another, as the tricks of a made bid do from the
+bid, sends both in `seen`.
+
 A spec that meets two writers of one thing says which parts merge and which
 conflict, and its tests play both orders of arrival.
 
@@ -318,6 +324,9 @@ is checked, or the preview's stack withholds the secret the call needs.
 - `reviewer` checks that an adapter that writes outside the application cannot do
   it from a preview.
 
+- `oxlint:borso/edit-names-what-was-seen` rejects a `put` or a `patch` whose body
+  schema names nothing its author saw. It reads the schema file, and not the
+  comparison the service makes. A `post` that edits escapes it.
 - `oxlint:borso/no-controller-imports-outside-service` keeps a controller to its
   own service, its own schema, and the framework.
 - `oxlint:borso/no-cross-slice-repository-imports` stops a service reaching into
